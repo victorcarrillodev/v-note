@@ -72,6 +72,38 @@ describe("OAuthTokenStore", () => {
     await store.clear();
     expect(await store.getAccessToken()).toBeNull();
   });
+
+  it("isConnected devuelve true/false según el llavero y false si el llavero no responde (no lanza)", async () => {
+    const kc = new MemoryKeychain();
+    const store = new OAuthTokenStore({ keychain: kc, fetch: (async () => jsonRes(200, {})) as never, provider: "dropbox", clientId: "cid" });
+    expect(await store.isConnected()).toBe(false);
+    await kc.set("oauth:dropbox", "R");
+    expect(await store.isConnected()).toBe(true);
+    const broken = { get: async () => { throw new Error("sin llavero"); }, set: async () => {}, delete: async () => {} };
+    expect(await new OAuthTokenStore({ keychain: broken, fetch: (async () => jsonRes(200, {})) as never, provider: "dropbox", clientId: "cid" }).isConnected()).toBe(false);
+  });
+
+  it("no re-escribe el refresh en el llavero si el proveedor no entrega uno nuevo", async () => {
+    const kc = new MemoryKeychain();
+    let sets = 0;
+    const counting = { get: kc.get.bind(kc), set: async (a: string, s: string) => { sets++; await kc.set(a, s); }, delete: kc.delete.bind(kc) };
+    const f = async () => jsonRes(200, { access_token: "A", expires_in: 3600 }); // sin refresh_token
+    const store = new OAuthTokenStore({ keychain: counting, fetch: f as never, provider: "dropbox", clientId: "cid" });
+    await store.saveRefreshToken("R");
+    const afterSave = sets;
+    expect(await store.getAccessToken()).toBe("A");
+    expect(sets).toBe(afterSave); // renovar no re-escribe si no hay refresh nuevo
+  });
+
+  it("clear no lanza si el llavero no responde y resetea el access token", async () => {
+    const kc = new MemoryKeychain();
+    await kc.set("oauth:dropbox", "R");
+    const store = new OAuthTokenStore({ keychain: { get: kc.get.bind(kc), set: kc.set.bind(kc), delete: async () => { throw new Error("sin llavero"); } }, fetch: (async () => jsonRes(200, { access_token: "A", expires_in: 3600 })) as never, provider: "dropbox", clientId: "cid" });
+    expect(await store.getAccessToken()).toBe("A"); // pobla access
+    await expect(store.clear()).resolves.toBeUndefined(); // no lanza aunque el borrado falle
+    // access cacheado reseteado; la renovación vuelve a intentarse con el refresh
+    expect(await store.getAccessToken()).toBe("A");
+  });
 });
 
 describe("connectOAuth", () => {

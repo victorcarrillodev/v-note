@@ -161,12 +161,16 @@ export class OAuthTokenStore {
   }
 
   async isConnected(): Promise<boolean> {
-    return (await this.d.keychain.get(this.account)) !== null;
+    try {
+      return (await this.d.keychain.get(this.account)) !== null;
+    } catch {
+      return false; // sin llavero no hay sesión persistida; no debe romper la UI
+    }
   }
 
   async clear(): Promise<void> {
     this.access = null;
-    await this.d.keychain.delete(this.account);
+    try { await this.d.keychain.delete(this.account); } catch { /* sin llavero: nada que borrar */ }
   }
 
   async getAccessToken(): Promise<string | null> {
