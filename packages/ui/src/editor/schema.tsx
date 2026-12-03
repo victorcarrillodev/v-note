@@ -24,17 +24,17 @@ export const CALLOUT_VARIANTS = ["info", "success", "warning", "danger"] as cons
 type Variant = (typeof CALLOUT_VARIANTS)[number];
 const ICON: Record<Variant, IconName> = { info: "info", success: "success", warning: "warning", danger: "error" };
 const TONE: Record<Variant, string> = {
-  info: "border-l-[var(--c-accent)] bg-[var(--chip-info-bg)] text-[var(--chip-info-fg)]",
-  success: "border-l-[var(--c-success)] bg-[var(--chip-success-bg)] text-[var(--chip-success-fg)]",
-  warning: "border-l-[var(--c-warning)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]",
-  danger: "border-l-[var(--c-danger)] bg-[var(--chip-error-bg)] text-[var(--chip-error-fg)]",
+  info: "border-[color-mix(in_srgb,var(--chip-info-fg)_24%,transparent)] bg-[var(--chip-info-bg)] text-[var(--chip-info-fg)]",
+  success: "border-[color-mix(in_srgb,var(--chip-success-fg)_24%,transparent)] bg-[var(--chip-success-bg)] text-[var(--chip-success-fg)]",
+  warning: "border-[color-mix(in_srgb,var(--chip-warning-fg)_24%,transparent)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]",
+  danger: "border-[color-mix(in_srgb,var(--chip-error-fg)_24%,transparent)] bg-[var(--chip-error-bg)] text-[var(--chip-error-fg)]",
 };
 
 export function CalloutView({ variant, onVariant, content }: { variant: string; onVariant: (v: Variant) => void; content: ReactNode }) {
   const { t } = useTranslation();
   const v = (CALLOUT_VARIANTS as readonly string[]).includes(variant) ? (variant as Variant) : "info";
   return (
-    <div data-callout-variant={v} className={`flex w-full items-start gap-2 rounded-[var(--radius-md)] border border-l-4 border-[var(--c-border)] p-3 ${TONE[v]}`}>
+    <div data-callout-variant={v} className={`flex w-full items-start gap-2 rounded-[var(--radius-md)] border p-3 ${TONE[v]}`}>
       <span className="mt-0.5 shrink-0" contentEditable={false}><Icon name={ICON[v]} size={20} /></span>
       <div className="min-w-0 flex-1">
         <div contentEditable={false} className="mb-1 flex items-center gap-2 text-[length:var(--text-ui-small-size)] font-semibold">

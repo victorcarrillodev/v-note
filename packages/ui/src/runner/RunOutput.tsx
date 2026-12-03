@@ -9,9 +9,11 @@ export function RunOutput({ result, onClear }: { result: RunResult; onClear: () 
     : result.cancelled ? t("editor.run.cancelled")
     : result.truncated ? t("editor.run.tooLong")
     : result.errorKey ? t(`editor.run.errors.${result.errorKey}`, { detail: result.error ?? "" })
+    : result.exitCode !== undefined && result.exitCode !== 0 && !result.ok ? t("editor.run.exitCode", { code: result.exitCode })
     : result.error;
   return (
     <div contentEditable={false} data-run-output className="border-t border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2 text-[length:var(--text-ui-small-size)]">
+      {result.html !== undefined && <iframe title={t("editor.run.preview")} sandbox="" srcDoc={result.html} data-run-preview className="h-64 w-full rounded border border-[var(--c-border)] bg-white" />}
       {result.stdout !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)]">{result.stdout}</pre>}
       {result.stderr !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)] text-[var(--c-warning)]">{result.stderr}</pre>}
       {result.value !== undefined && <p className="m-0 font-[family-name:var(--font-mono)]">{t("editor.run.value")} {result.value}</p>}

@@ -65,7 +65,7 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
   const runner = useRunner();
   const [phase, setPhase] = useState<RunPhase | "idle">("idle");
   const [output, setOutput] = useState<RunResult | null>(null);
-  const runnable = runnableLanguage(block.props.language);
+  const runnable = runnableLanguage(block.props.language, runner);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []); // al desmontar, su ejecución no sigue ocupando la cola
   const run = async () => {
@@ -115,7 +115,7 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
         </div>
         <div className="flex items-center gap-2">
           {runner && runnable && (phase === "idle"
-            ? <button type="button" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()} className="rounded-[var(--radius-sm)] px-2 text-[length:var(--text-note-size)] font-semibold text-[var(--c-accent)] hover:bg-[var(--c-raised)]">{t("editor.run.run")}</button>
+            ? <button type="button" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()} className="rounded-[var(--radius-sm)] bg-[var(--c-accent)] px-3 py-0.5 text-[length:var(--text-note-size)] font-semibold text-[var(--c-on-accent)] hover:opacity-90">▶ {t("editor.run.run")}</button>
             : <>
                 <span role="status" className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{phase === "loading" ? t("editor.run.loading", { language: findLanguage(runnable)?.label ?? runnable }) : t("editor.run.running")}</span>
                 <button type="button" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()} className="rounded-[var(--radius-sm)] px-2 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)]">{t("editor.run.stop")}</button>

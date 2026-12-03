@@ -24,8 +24,10 @@ test-runner: bun run typecheck && bun run test
 |---|---|---|---|
 | T-1 | `bun run test packages/core/src/flashcards packages/ui/src/study packages/ui/src/i18n` | RED: módulo `streak` ausente y 2 pruebas de la vista; GREEN 71 pruebas (días por tarjeta sin duplicar y con tope de 60, racha entre tarjetas, ayer cuenta, cambio de mes/año, vista «Racha» y «Mejor racha» que crece al repasar). Dos fallos fueron de mis pruebas (ayer sí cuenta; «good» repetido desborda la fecha) y se corrigieron. `bun run typecheck` limpio | 2026-11-27 |
 
-| T-2, T-3 | `bun run test packages/core/src/links packages/core/src/search packages/ui/src/palette packages/ui/src/tags`; `searchFilters.test.ts`, `Backlinks.test.tsx` | La función ya existía; pruebas nuevas en verde sin cambiar código de producto | 2026-11-27 |
-| T-4, T-6 | `indexPdfs.test.ts`, `assetNotes.test.ts`, `assetText.test.ts`, `PageAttachments.test.tsx`; e2e `pdfAttachmentCsp` | Chrome con la CSP de escritorio: PDF dibujado, nota guardada, texto encontrado, sin violaciones. La e2e halló que el diálogo se salía de la pantalla (corregido) | 2026-11-27 |
+| T-2 | `bun run test packages/core/src/links packages/core/src/search packages/ui/src/palette packages/ui/src/tags`; `searchFilters.test.ts`, `Backlinks.test.tsx` | La función ya existía; pruebas nuevas en verde sin cambiar código de producto | 2026-11-27 |
+| T-3 | `bun run test packages/core/src/links packages/core/src/search packages/ui/src/palette packages/ui/src/tags`; `searchFilters.test.ts`, `Backlinks.test.tsx` | La función ya existía; pruebas nuevas en verde sin cambiar código de producto | 2026-11-27 |
+| T-4 | `indexPdfs.test.ts`, `assetNotes.test.ts`, `assetText.test.ts`, `PageAttachments.test.tsx`; e2e `pdfAttachmentCsp` | Chrome con la CSP de escritorio: PDF dibujado, nota guardada, texto encontrado, sin violaciones. La e2e halló que el diálogo se salía de la pantalla (corregido) | 2026-11-27 |
+| T-6 | `indexPdfs.test.ts`, `assetNotes.test.ts`, `assetText.test.ts`, `PageAttachments.test.tsx`; e2e `pdfAttachmentCsp` | Chrome con la CSP de escritorio: PDF dibujado, nota guardada, texto encontrado, sin violaciones. La e2e halló que el diálogo se salía de la pantalla (corregido) | 2026-11-27 |
 | T-5 | `clipper.test.ts` | El código del marcador se ejecuta y copia el mismo texto que `clipMarkdown`; no probado en un navegador como marcador real | 2026-11-27 |
 
 ## Log

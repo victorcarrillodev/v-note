@@ -6,6 +6,7 @@ import {
   buildAuthorizationUrl,
   connectOAuth,
   exchangeCode,
+  fetchOAuthAccount,
   generatePkce,
   parseRedirect,
 } from "./oauthPkce";
@@ -103,5 +104,27 @@ describe("connectOAuth", () => {
     await expect(mk(async () => { throw new TypeError("Failed to fetch"); }).getAccessToken()).rejects.toThrow();
     await expect(mk(async () => jsonRes(503, {})).getAccessToken()).rejects.toThrow();
     expect(await mk(async () => jsonRes(400, { error: "invalid_grant" })).getAccessToken()).toBeNull();
+  });
+
+  it("fetchOAuthAccount obtiene nombre y correo en Google Drive y Dropbox", async () => {
+    const fg = async () => jsonRes(200, { user: { displayName: "Ana", emailAddress: "ana@example.com" } });
+    expect(await fetchOAuthAccount(fg as never, "google-drive", "tok")).toEqual({ name: "Ana", email: "ana@example.com" });
+
+    const fd = async () => jsonRes(200, { name: { display_name: "Ana D" }, email: "ana@dropbox.com" });
+    expect(await fetchOAuthAccount(fd as never, "dropbox", "tok")).toEqual({ name: "Ana D", email: "ana@dropbox.com" });
+  });
+
+  it("connectOAuth devuelve los datos de la cuenta cuando el proveedor los entrega", async () => {
+    const kc = new MemoryKeychain();
+    const port = {
+      redirectUri: "http://127.0.0.1:4567/cb",
+      authorize: async (url: string) => `http://127.0.0.1:4567/cb?code=abc&state=${new URL(url).searchParams.get("state")}`,
+    };
+    const f = async (url: string) => {
+      if (url.includes("token")) return jsonRes(200, { access_token: "A", refresh_token: "R", expires_in: 3600 });
+      return jsonRes(200, { user: { displayName: "Ana", emailAddress: "ana@example.com" } });
+    };
+    const r = await connectOAuth({ port, fetch: f as never, provider: "google-drive", clientId: "cid", keychain: kc });
+    expect(r).toEqual({ ok: true, account: { name: "Ana", email: "ana@example.com" } });
   });
 });

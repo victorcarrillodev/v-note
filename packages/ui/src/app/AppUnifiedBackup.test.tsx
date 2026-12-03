@@ -50,7 +50,7 @@ describe("respaldo unificado en la aplicación", () => {
     const { user, workspaces, disk, writes, clock } = await mount();
     await user.click(await screen.findByRole("button", { name: "Respaldo" }));
     await user.click(await screen.findByRole("button", { name: "Elegir carpeta" }));
-    await screen.findByText("/respaldo");
+    await screen.findAllByText("/respaldo");
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
     const ids = (await workspaces.list()) as { ok: true; value: { id: string }[] };
@@ -71,7 +71,7 @@ describe("respaldo unificado en la aplicación", () => {
     const { user, workspaces } = await mount();
     await user.click(await screen.findByRole("button", { name: "Respaldo" }));
     await user.click(await screen.findByRole("button", { name: "Elegir carpeta" }));
-    await screen.findByText("/respaldo");
+    await screen.findAllByText("/respaldo");
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Respaldar ahora" })).toBeEnabled(), { timeout: 15_000 });
     await user.click(screen.getByRole("button", { name: "Restaurar todo" }));

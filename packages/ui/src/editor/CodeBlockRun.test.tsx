@@ -144,3 +144,48 @@ describe("ejecutar código", () => {
     }
   });
 });
+
+describe("ejecutar otros lenguajes (T-8)", () => {
+  const native = (impl: RunnerApi["run"]): RunnerApi & { run: ReturnType<typeof vi.fn> } => ({ run: vi.fn(impl), supports: (l) => ["rust", "bash", "go", "java", "cpp", "php", "javascript", "python", "markdown"].includes(l) });
+  it("Rust y los demás muestran «Ejecutar» cuando el ejecutor los admite, y enseñan su salida", async () => {
+    for (const lang of ["rust", "bash", "go", "java", "cpp", "php"]) {
+      const runner = native(async () => result({ stdout: `salida-${lang}\n` }));
+      const user = userEvent.setup();
+      const r = await mount(lang, "codigo", runner);
+      await user.click(screen.getByRole("button", { name: "Ejecutar" }));
+      expect(runner.run, lang).toHaveBeenCalledWith(lang, "codigo", expect.anything());
+      expect(await screen.findByText(new RegExp(`salida-${lang}`))).toBeInTheDocument();
+      r.unmount();
+    }
+  });
+  it("sin soporte del ejecutor (p. ej. en la web) el lenguaje no ofrece «Ejecutar»", async () => {
+    await mount("rust", "fn main(){}", fakeRunner(async () => result()));
+    expect(screen.queryByRole("button", { name: "Ejecutar" })).toBeNull();
+  });
+  it("si falta la herramienta dice cuál instalar", async () => {
+    const runner = native(async () => result({ ok: false, errorKey: "missingTool", error: "go" }));
+    const user = userEvent.setup();
+    await mount("go", "package main", runner);
+    await user.click(screen.getByRole("button", { name: "Ejecutar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/«go»/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/instál/i);
+  });
+  it("un programa que termina con error muestra su código de salida", async () => {
+    const runner = native(async () => result({ ok: false, stderr: "boom\n", exitCode: 3 }));
+    const user = userEvent.setup();
+    await mount("bash", "exit 3", runner);
+    await user.click(screen.getByRole("button", { name: "Ejecutar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/3/);
+  });
+  it("HTML y Markdown se ven en un marco aislado, sin permiso para scripts", async () => {
+    const runner = native(async () => result({ html: "<h1>Hola</h1>" }));
+    const user = userEvent.setup();
+    const r = await mount("markdown", "# Hola", runner);
+    await user.click(screen.getByRole("button", { name: "Ejecutar" }));
+    const frame = await screen.findByTitle("Vista previa");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame.getAttribute("sandbox")).toBe(""); // vacío: nada permitido (ni scripts ni mismo origen)
+    expect(frame.getAttribute("srcdoc")).toBe("<h1>Hola</h1>");
+    r.unmount();
+  });
+});

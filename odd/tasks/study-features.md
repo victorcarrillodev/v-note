@@ -15,10 +15,10 @@ test-runner: bun run typecheck && bun run test
 - `mermaid`: dibujar diagramas desde texto; se carga solo cuando hay un bloque, con `securityLevel: "strict"`.
 
 ## Tareas
-- [x] T-1 (S1) Bloque de ecuación (KaTeX), con exportación y búsqueda
-- [x] T-2 (S1) Bloque de diagrama por texto (Mermaid)
-- [x] T-3 (S1) Plantillas insertables desde «/»
-- [x] T-4 (S1) Flashcards con repetición espaciada
+- [x] T-1 (S1) Bloque de ecuación (KaTeX), con exportación y búsqueda. Risk: ítem 5 (dependencia `katex`)
+- [x] T-2 (S1) Bloque de diagrama por texto (Mermaid). Risk: ítem 5 (dependencia `mermaid`, `securityLevel: "strict"`)
+- [x] T-3 (S1) Plantillas insertables desde «/». Risk: none
+- [x] T-4 (S1) Flashcards con repetición espaciada. Risk: ítem 3 (estado de tarjeta persistido; las viejas se leen con valores por defecto)
 
 ## Evidencia
 | Tarea | Comando / comprobación | Resultado observado | Fecha |

@@ -41,6 +41,9 @@ export class CodeRunner {
 
   constructor(private makeWorker: () => WorkerLike) {}
 
+  /** Lenguajes que ejecuta este anfitrión (dentro de un Worker aislado). */
+  supports(lang: string): boolean { return lang === "javascript" || lang === "typescript" || lang === "python" || lang === "sql"; }
+
   run(lang: RunnableLanguage, code: string, opts: RunCallOptions = {}): Promise<RunResult> {
     if (opts.signal?.aborted) return Promise.resolve(cancelled());
     return new Promise<RunResult>((resolve) => {

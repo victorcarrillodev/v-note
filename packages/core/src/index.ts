@@ -44,6 +44,8 @@ export * from "./backup/markdown";
 export * from "./backup/gitHash";
 export * from "./backup/serialize";
 export * from "./backup/githubClient";
+export * from "./backup/githubAuth";
+export * from "./backup/googleDriveDestination";
 export * from "./backup/runBackup";
 export * from "./backup/backupWorker";
 export * from "./backup/scheduler";

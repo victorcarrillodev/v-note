@@ -196,3 +196,48 @@ export class GoogleDriveDestination implements BackupDestination {
     }
   }
 }
+
+export type DriveFolder = { id: string; name: string };
+
+/** Lista carpetas disponibles en Google Drive (no enviadas a la papelera) para elegir sin copiar IDs. */
+export async function listDriveFolders(fetch: FetchLike, accessToken: string): Promise<DestResult<DriveFolder[]>> {
+  try {
+    const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=name&pageSize=50`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
+    const json = (await r.json()) as { files?: { id: string; name: string }[] };
+    return ok((json.files ?? []).filter((f) => f.id && f.name).map((f) => ({ id: f.id, name: f.name })));
+  } catch (e) {
+    return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
+  }
+}
+
+/** Busca o crea una carpeta dedicada en la raíz de Google Drive para guardar los respaldos sin ensuciar la raíz. */
+export async function ensureDriveBackupFolder(
+  fetch: FetchLike,
+  accessToken: string,
+  name = "v-note-backup",
+): Promise<DestResult<DriveFolder>> {
+  try {
+    const safeName = name.replace(/'/g, "\\'");
+    const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${safeName}' and trashed=false`);
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=1`, { headers });
+    if (listRes.status < 200 || listRes.status >= 300) return err(mapDriveError(listRes.status, await listRes.text()));
+    const existing = ((await listRes.json()) as { files?: { id: string; name: string }[] }).files?.[0];
+    if (existing?.id) return ok({ id: existing.id, name: existing.name || name });
+
+    const createRes = await fetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder" }),
+    });
+    if (createRes.status < 200 || createRes.status >= 300) return err(mapDriveError(createRes.status, await createRes.text()));
+    const created = (await createRes.json()) as { id: string; name: string };
+    return ok({ id: created.id, name: created.name || name });
+  } catch (e) {
+    return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
+  }
+}

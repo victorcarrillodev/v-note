@@ -1,21 +1,27 @@
 import { err, ok } from "../result";
+import { oauthDefaults } from "../brand";
 import type { BackupDestination, DestResult } from "./destination";
 import { DropboxDestination } from "./dropboxDestination";
 import { GitHubDestination } from "./githubDestination";
 import { GoogleDriveDestination } from "./googleDriveDestination";
 import type { FetchLike } from "./githubClient";
 import { LocalFolderDestination, type FolderSyncPort } from "./localFolderDestination";
-import { OAuthTokenStore } from "./oauthPkce";
+import { OAuthTokenStore, type OAuthProviderId } from "./oauthPkce";
 import type { Keychain } from "./tokenStore";
 
 /** Configuración serializable del destino elegido (sin secretos: los tokens van al llavero). */
 export type DestinationConfig =
   | { kind: "local-folder" }
-  | { kind: "google-drive"; clientId: string; folderId: string }
-  | { kind: "dropbox"; clientId: string; basePath?: string }
-  | { kind: "github"; owner: string; repo: string; branch?: string };
+  | { kind: "google-drive"; clientId?: string; folderId: string; folderName?: string; accountLabel?: string }
+  | { kind: "dropbox"; clientId?: string; basePath?: string; accountLabel?: string }
+  | { kind: "github"; owner: string; repo: string; branch?: string; accountLabel?: string };
 
 export const GITHUB_BACKUP_ACCOUNT = "github:backup";
+
+/** Resuelve el Client ID efectivo: el personalizado si existe, o el predeterminado de la aplicación. */
+export function resolveOAuthClientId(provider: OAuthProviderId | "github", customClientId?: string): string {
+  return customClientId?.trim() || oauthDefaults[provider] || "";
+}
 
 export type DestinationDeps = {
   fetch: FetchLike;
@@ -34,13 +40,15 @@ export async function createDestination(cfg: DestinationConfig, d: DestinationDe
       return port ? ok(new LocalFolderDestination(port)) : bad("Elige primero una carpeta de destino");
     }
     case "google-drive": {
-      if (!cfg.clientId.trim() || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
-      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId: cfg.clientId.trim() });
+      const clientId = resolveOAuthClientId("google-drive", cfg.clientId);
+      if (!clientId || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId });
       return ok(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), folderId: cfg.folderId.trim() }));
     }
     case "dropbox": {
-      if (!cfg.clientId.trim()) return bad("Falta el client ID de Dropbox");
-      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId: cfg.clientId.trim() });
+      const clientId = resolveOAuthClientId("dropbox", cfg.clientId);
+      if (!clientId) return bad("Falta el client ID de Dropbox");
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId });
       return ok(new DropboxDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) }));
     }
     case "github": {

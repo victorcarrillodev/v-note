@@ -86,4 +86,21 @@ describe("ejecutar código con la CSP de escritorio", () => {
     const errors = [...page.errors, ...violations].filter((e) => /Content Security Policy|Refused to|violates/i.test(e));
     expect(errors).toEqual([]);
   }, 600_000);
+
+  it("TypeScript y SQL (T-9) corren con la misma CSP: SQLite carga su .wasm sin violaciones", async () => {
+    const ts = await runCode("typescript", "const f = (x: number): number => x * 2; console.log(f(21))", 60_000);
+    expect(ts).toContain("42");
+    const sql = await runCode("sql", "CREATE TABLE t(a INTEGER); INSERT INTO t VALUES (7), (8); SELECT a FROM t;", 90_000);
+    expect(sql).toContain("7");
+    expect(sql).toMatch(/2 filas/);
+    const js2 = await runCode("json", '{"a":1,"b":[2,3]}', 30_000);
+    expect(js2).toContain('"b"');
+    const yml = await runCode("yaml", "uno: 1", 30_000);
+    expect(yml).toContain('"uno": 1');
+    await runCode("markdown", "# Titulo", 30_000);
+    expect(await page.eval<string>("document.querySelector('.bn-editor [data-run-preview]')?.getAttribute('sandbox') ?? 'sin-marco'")).toBe("");
+    expect(await page.eval<boolean>("(document.querySelector('.bn-editor [data-run-preview]')?.getAttribute('srcdoc') ?? '').includes('Titulo')")).toBe(true);
+    const errors = [...page.errors, ...violations].filter((e) => /Content Security Policy|Refused to|violates/i.test(e));
+    expect(errors).toEqual([]);
+  }, 300_000);
 });

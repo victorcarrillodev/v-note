@@ -33,7 +33,7 @@ describe("bloques con el estándar (U-162, U-164, U-165)", () => {
   const rule = (sel: string) => new RegExp(`${sel.replace(/[.\[\]()*^$|?+\\]/g, "\\$&")}[^{]*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
   it("las tablas usan borde y encabezado de los tokens", () => {
     const r = rule(".bn-container .bn-block-content[data-content-type=\"table\"] td");
-    expect(r).toContain("var(--c-border)");
+    expect(r).toContain("var(--c-border-control)"); // borde visible también en oscuro (T-4)
     expect(css).toMatch(/\[data-content-type="table"\] th \{\s*background: var\(--c-raised\)/);
   });
   it("la imagen se ajusta al ancho, tiene marco neutro y pie atenuado", () => {
@@ -46,9 +46,9 @@ describe("bloques con el estándar (U-162, U-164, U-165)", () => {
   it("la lista de verificación marcada se atenúa con el color del texto atenuado", () => {
     expect(rule(".bn-container [data-content-type=\"checkListItem\"][data-checked=\"true\"] .bn-inline-content")).toContain("var(--c-text-muted)");
   });
-  it("el código usa la fuente monoespaciada y el fondo elevado", () => {
+  it("el código usa la fuente monoespaciada; el fondo lo ponen la tarjeta (cuerpo) y su cabecera elevada (T-4)", () => {
     const r = rule(".bn-container .bn-block-content[data-content-type=\"codeBlock\"]");
     expect(r).toContain("var(--font-mono)");
-    expect(r).toContain("var(--c-raised)");
+    expect(r).toContain("background: transparent");
   });
 });

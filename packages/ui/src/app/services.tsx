@@ -27,6 +27,8 @@ export type UnifiedBackupRuntime = {
   /** Al abrir la app: vuelve a autorizar la carpeta elegida antes. */
   restoreFolder?: (path: string) => Promise<boolean>;
   oauth?: OAuthPort;
+  /** Abre la URL de verificación (p. ej. GitHub Device Flow) en el navegador del sistema. */
+  openAuthUrl?: (url: string) => void;
 };
 
 /** Recordatorios (RF-11): el notificador de la plataforma y el tic periódico que dispara la revisión. */

@@ -1,5 +1,8 @@
 /// <reference lib="webworker" />
 import { runJs } from "./jsEngine";
+import { runTs } from "./tsEngine";
+import { runSql } from "./sqlEngine";
+import sqlWasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import { createPythonEngine, lockdownGlobals } from "./pythonEngine";
 import type { RunMessage, RunRequest } from "./types";
 
@@ -14,6 +17,13 @@ const python = createPythonEngine(async () => {
   return py as never;
 });
 
+/** SQLite (WebAssembly) se descarga al arrancar el Worker: el bloqueo de red que se aplica al cargar Python ya no deja a sql.js pedirlo después. */
+const sqlWasm: Promise<ArrayBuffer> = fetch(sqlWasmUrl).then((r) => {
+  if (!r.ok) throw new Error(`No se pudo cargar SQLite (${r.status})`);
+  return r.arrayBuffer();
+});
+sqlWasm.catch(() => {});
+
 const post = (m: RunMessage) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
 
 self.onmessage = async (e: MessageEvent<RunRequest>) => {
@@ -22,6 +32,16 @@ self.onmessage = async (e: MessageEvent<RunRequest>) => {
     if (lang === "javascript") {
       post({ id, phase: "running" });
       post({ id, result: await runJs(code, opts) });
+      return;
+    }
+    if (lang === "typescript") {
+      post({ id, phase: "running" });
+      post({ id, result: await runTs(code, opts) });
+      return;
+    }
+    if (lang === "sql") {
+      post({ id, phase: "loading" });
+      post({ id, result: await runSql(code, opts, { binary: sqlWasm }) });
       return;
     }
     post({ id, phase: "loading" });

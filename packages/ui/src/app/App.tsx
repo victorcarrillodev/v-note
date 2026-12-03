@@ -22,6 +22,8 @@ import { AppShell } from "../layout/AppShell";
 import { AppHeader } from "../layout/AppHeader";
 import { loadAppearance, applyAppearance, useStorageSync } from "../design/appearance";
 import { WelcomeScreen } from "../identity/WelcomeScreen";
+import { seedGuideWorkspace } from "../guide/seedGuide";
+import { loadGuideShots } from "../guide/loadShots";
 import { WorkspaceSwitcher } from "../sidebar/WorkspaceSwitcher";
 import { SidebarLinks } from "../sidebar/SidebarLinks";
 import { useDensity, rowHeightFor } from "../design/useDensity";
@@ -85,7 +87,7 @@ export function App({ services, preferences, renderPageBody }: AppProps) {
 }
 
 function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["renderPageBody"]; preferences: PreferenceStore }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { workspaces, clock, backup, unifiedBackup, updates, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
   const [view, setView] = useState<View>("loading");
@@ -330,7 +332,7 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       {view === "loading" && <p role="status" className="p-4 opacity-70">{t("app.loading")}</p>}
       {view === "workspaces" && noWorkspaces && !opened && (
         <WelcomeScreen
-          onCreate={(name) => void workspaces.create({ name }).then((r) => { if (r.ok) { setNoWorkspaces(false); void openWorkspace(r.value.id); } else setError(coreText(r.error.message)); })}
+          onCreate={(name) => void workspaces.create({ name }).then(async (r) => { if (r.ok) { setNoWorkspaces(false); await openWorkspace(r.value.id); void seedGuideWorkspace({ workspaces, clock, lang: i18n.language.startsWith("en") ? "en" : "es", name: tRef.current("guide.workspaceName"), ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}) }).then(() => setWorkspacesVersion((v) => v + 1)).catch(() => {}); } else setError(coreText(r.error.message)); })}
           {...(backup ? { onRestore: () => { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } : {})}
         />
       )}
@@ -369,13 +371,12 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
       {view === "backup" && opened && backup && (
-        <>
-          {unified && unifiedBackup && (
-            <UnifiedBackupPanel controller={unified} preferences={preferences} keychain={unifiedBackup.keychain} fetch={unifiedBackup.fetch}
-              pickFolder={unifiedBackup.pickFolder} oauth={unifiedBackup.oauth} onRestoreAll={() => setView("restoreAll")} />
-          )}
+        unified && unifiedBackup ? (
+          <UnifiedBackupPanel controller={unified} preferences={preferences} keychain={unifiedBackup.keychain} fetch={unifiedBackup.fetch}
+            pickFolder={unifiedBackup.pickFolder} oauth={unifiedBackup.oauth} openAuthUrl={unifiedBackup.openAuthUrl} onRestoreAll={() => setView("restoreAll")} />
+        ) : (
           <BackupPanelFor ws={opened.workspace} workspaces={workspaces} serviceFor={serviceFor} platform={backup.platform} />
-        </>
+        )
       )}
       {view === "restoreAll" && unified && (
         <RestoreAllPanel restore={restoreAll} onDone={() => setView("workspaces")} onCancel={() => setView("backup")} />

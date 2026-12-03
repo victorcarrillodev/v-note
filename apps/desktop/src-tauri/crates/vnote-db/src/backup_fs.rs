@@ -67,9 +67,13 @@ pub fn folder_list(root: &Path) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// ¿Es una página de autorización OAuth permitida (Google o Dropbox, https, sin espacios)? Es lo único que se abre para conectar.
+/// ¿Es una página de autorización OAuth permitida (Google, Dropbox o GitHub Device, https, sin espacios)? Es lo único que se abre para conectar.
 pub fn is_oauth_url(url: &str) -> bool {
-    let allowed = ["https://accounts.google.com/o/oauth2/", "https://www.dropbox.com/oauth2/authorize"];
+    let allowed = [
+        "https://accounts.google.com/o/oauth2/",
+        "https://www.dropbox.com/oauth2/authorize",
+        "https://github.com/login/device",
+    ];
     allowed.iter().any(|p| url.starts_with(p)) && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 

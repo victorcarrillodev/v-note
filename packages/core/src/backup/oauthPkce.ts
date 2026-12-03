@@ -87,14 +87,58 @@ async function postToken(fetch: FetchLike, provider: OAuthProviderId, params: Re
   };
 }
 
-export function exchangeCode(i: { fetch: FetchLike; provider: OAuthProviderId; clientId: string; redirectUri: string; code: string; verifier: string }): Promise<TokenResult> {
+export function exchangeCode(i: {
+  fetch: FetchLike;
+  provider: OAuthProviderId;
+  clientId: string;
+  clientSecret?: string;
+  redirectUri: string;
+  code: string;
+  verifier: string;
+}): Promise<TokenResult> {
   return postToken(i.fetch, i.provider, {
     grant_type: "authorization_code",
     code: i.code,
     client_id: i.clientId,
+    ...(i.clientSecret ? { client_secret: i.clientSecret } : {}),
     redirect_uri: i.redirectUri,
     code_verifier: i.verifier,
   });
+}
+
+export type OAuthAccountInfo = { name?: string; email?: string };
+
+/** Consulta el nombre/correo de la cuenta conectada (mejor esfuerzo; si falla o es mock, devuelve null). */
+export async function fetchOAuthAccount(
+  fetch: FetchLike,
+  provider: OAuthProviderId,
+  accessToken: string,
+): Promise<OAuthAccountInfo | null> {
+  try {
+    if (provider === "google-drive") {
+      const r = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (r.status < 200 || r.status >= 300) return null;
+      const json = (await r.json().catch(() => null)) as { user?: { displayName?: string; emailAddress?: string } } | null;
+      const name = json?.user?.displayName;
+      const email = json?.user?.emailAddress;
+      if (!name && !email) return null;
+      return { ...(name ? { name } : {}), ...(email ? { email } : {}) };
+    }
+    const r = await fetch("https://api.dropboxapi.com/2/users/get_current_account", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (r.status < 200 || r.status >= 300) return null;
+    const json = (await r.json().catch(() => null)) as { name?: { display_name?: string }; email?: string } | null;
+    const name = json?.name?.display_name;
+    const email = json?.email;
+    if (!name && !email) return null;
+    return { ...(name ? { name } : {}), ...(email ? { email } : {}) };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -106,7 +150,7 @@ export class OAuthTokenStore {
   private readonly account: string;
   private readonly now: () => number;
 
-  constructor(private d: { keychain: Keychain; fetch: FetchLike; provider: OAuthProviderId; clientId: string; now?: () => number }) {
+  constructor(private d: { keychain: Keychain; fetch: FetchLike; provider: OAuthProviderId; clientId: string; clientSecret?: string; now?: () => number }) {
     this.account = `oauth:${d.provider}`;
     this.now = d.now ?? Date.now;
   }
@@ -129,7 +173,12 @@ export class OAuthTokenStore {
     if (this.access && this.now() < this.access.expiresAt - 60_000) return this.access.token;
     const refresh = await this.d.keychain.get(this.account);
     if (!refresh) return null;
-    const r = await postToken(this.d.fetch, this.d.provider, { grant_type: "refresh_token", refresh_token: refresh, client_id: this.d.clientId });
+    const r = await postToken(this.d.fetch, this.d.provider, {
+      grant_type: "refresh_token",
+      refresh_token: refresh,
+      client_id: this.d.clientId,
+      ...(this.d.clientSecret ? { client_secret: this.d.clientSecret } : {}),
+    });
     // Fallo transitorio (sin red, 5xx, 429): se lanza para que el respaldo se reintente; solo un token revocado cuenta como «sin sesión».
     if (!r.ok) { if (r.retryable) throw new Error(r.message); return null; }
     if (r.refreshToken) await this.d.keychain.set(this.account, r.refreshToken);
@@ -149,7 +198,14 @@ export interface OAuthPort {
 }
 
 /** Flujo completo de conexión: PKCE → navegador → intercambio → refresh token al llavero. */
-export async function connectOAuth(i: { port: OAuthPort; fetch: FetchLike; provider: OAuthProviderId; clientId: string; keychain: Keychain }): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function connectOAuth(i: {
+  port: OAuthPort;
+  fetch: FetchLike;
+  provider: OAuthProviderId;
+  clientId: string;
+  clientSecret?: string;
+  keychain: Keychain;
+}): Promise<{ ok: true; account?: OAuthAccountInfo } | { ok: false; message: string }> {
   try { await i.port.prepare?.(); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
   const { verifier, challenge } = await generatePkce();
   const state = randomToken(16);
@@ -161,9 +217,24 @@ export async function connectOAuth(i: { port: OAuthPort; fetch: FetchLike; provi
   }
   const parsed = parseRedirect(redirected, state);
   if (!parsed.ok) return parsed;
-  const t = await exchangeCode({ fetch: i.fetch, provider: i.provider, clientId: i.clientId, redirectUri: i.port.redirectUri, code: parsed.code, verifier });
+  const t = await exchangeCode({
+    fetch: i.fetch,
+    provider: i.provider,
+    clientId: i.clientId,
+    ...(i.clientSecret ? { clientSecret: i.clientSecret } : {}),
+    redirectUri: i.port.redirectUri,
+    code: parsed.code,
+    verifier,
+  });
   if (!t.ok) return { ok: false, message: t.message };
   if (!t.refreshToken) return { ok: false, message: "El proveedor no entregó un token de renovación" };
-  await new OAuthTokenStore({ keychain: i.keychain, fetch: i.fetch, provider: i.provider, clientId: i.clientId }).saveRefreshToken(t.refreshToken);
-  return { ok: true };
+  await new OAuthTokenStore({
+    keychain: i.keychain,
+    fetch: i.fetch,
+    provider: i.provider,
+    clientId: i.clientId,
+    ...(i.clientSecret ? { clientSecret: i.clientSecret } : {}),
+  }).saveRefreshToken(t.refreshToken);
+  const account = await fetchOAuthAccount(i.fetch, i.provider, t.accessToken);
+  return account ? { ok: true, account } : { ok: true };
 }

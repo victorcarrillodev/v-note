@@ -3,7 +3,8 @@ import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { FakeClock, WorkspaceManager } from "@vnote/core";
+import { FakeClock, WorkspaceManager, type AssetStore } from "@vnote/core";
+import { seedGuideWorkspace } from "../guide/seedGuide";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "../theme/theme";
@@ -32,6 +33,27 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: "Crear espacio" }));
     // al crear el primero se abre solo: aparece la barra lateral con su mensaje de vacío
     expect(await screen.findByText(/aún no hay páginas/i)).toBeInTheDocument();
+  });
+  it("primer inicio: además del espacio de la persona, viene un espacio con la guía de la app", async () => {
+    const { user, workspaces } = await mount();
+    await user.type(await screen.findByRole("textbox", { name: "Nombre del espacio" }), "Personal");
+    await user.click(screen.getByRole("button", { name: "Crear espacio" }));
+    await screen.findByText(/aún no hay páginas/i); // se abre el de la persona, vacío, como siempre
+    await waitFor(async () => { const l = await workspaces.list(); expect(l.ok && l.value.length).toBe(2); });
+    const list = await workspaces.list();
+    const all = list.ok ? list.value : [];
+    expect(all.map((w) => w.name).sort()).toEqual(["Guía de la app", "Personal"]);
+    const personal = all.find((w) => w.name === "Personal")!;
+    expect(personal.isCaptureDefault).toBe(true); // la captura rápida sigue yendo al espacio de la persona
+    const guide = await workspaces.open(all.find((w) => w.name === "Guía de la app")!.id);
+    const titles = guide.ok ? await guide.value.store.query<{ title: string }>("SELECT title FROM pages WHERE deleted_at IS NULL") : [];
+    expect(titles.map((x) => x.title)).toEqual(expect.arrayContaining(["Empieza aquí", "El editor de bloques", "Estudio y código"]));
+  });
+  it("con un espacio existente no vuelve a crear la guía", async () => {
+    const { workspaces } = await mount({ existing: ["Personal"] });
+    await screen.findByText(/aún no hay páginas/i);
+    const l = await workspaces.list();
+    expect(l.ok && l.value.map((w) => w.name)).toEqual(["Personal"]);
   });
   it("con un espacio existente lo abre directamente", async () => {
     await mount({ existing: ["Personal"] });
@@ -82,5 +104,15 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("La ubicación de datos de este espacio no está disponible");
     expect(w.ok).toBe(true);
     expect(screen.getByRole("heading", { name: "Espacios de trabajo" })).toBeInTheDocument();
+  });
+
+  it("si la siembra de la guía falla a medias, no deja un espacio vacío registrado", async () => {
+    const clock = new FakeClock(1_000);
+    const workspaces = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+    const broken: AssetStore = { put: () => Promise.reject(new Error("disco lleno")), get: async () => null, has: async () => false, delete: async () => {}, list: async () => [] };
+    const r = await seedGuideWorkspace({ workspaces, clock, lang: "es", name: "Guía de la app", assetsFor: () => broken, loadShots: async () => ({ "01-espacios": { hash: "h1", bytes: new Uint8Array([1]) } }) });
+    expect(r.ok).toBe(false);
+    const list = await workspaces.list();
+    expect(list.ok && list.value).toEqual([]);
   });
 });

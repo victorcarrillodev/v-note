@@ -1,5 +1,5 @@
 /** Lenguajes que se pueden ejecutar dentro de la aplicación. */
-export type RunnableLanguage = "javascript" | "python";
+export type RunnableLanguage = "javascript" | "typescript" | "sql" | "json" | "yaml" | "xml" | "html" | "markdown" | "css" | "python" | "bash" | "rust" | "go" | "java" | "cpp" | "php";
 
 export type RunOptions = {
   /** Tiempo máximo de ejecución (ms). */
@@ -19,7 +19,7 @@ export type RunResult = {
   /** Detalle técnico del intérprete (excepción, mensaje de Python…), tal cual. Si hay `errorKey`, es solo el detalle de ese aviso. */
   error?: string;
   /** Fallo propio de la ejecución (no del código): la interfaz lo traduce y le añade `error` como detalle. */
-  errorKey?: "start" | "crashed" | "silent" | "pythonLoad";
+  errorKey?: "start" | "crashed" | "silent" | "pythonLoad" | "missingTool";
   timedOut?: boolean;
   /** La persona detuvo la ejecución. */
   cancelled?: boolean;
@@ -27,6 +27,10 @@ export type RunResult = {
   truncated?: boolean;
   /** Límite de tiempo (ms) que se agotó, para mostrarlo traducido. */
   limitMs?: number;
+  /** Vista previa en HTML ya saneado (HTML y Markdown): se muestra en un marco aislado, sin scripts ni red. */
+  html?: string;
+  /** Código de salida del programa (lenguajes nativos). */
+  exitCode?: number;
   /** Duración total (ms). */
   ms: number;
 };

@@ -2,8 +2,8 @@
    Cada tema define las mismas variables; `auto` (sin atributo) usa los colores de la app y cambia con el tema claro/oscuro. */
 
 [data-code-block] {
-  --code-bg: var(--c-raised);
-  --code-bar: var(--c-card);
+  --code-bg: var(--c-card);
+  --code-bar: var(--c-raised);
   --code-fg: var(--c-text);
   --code-muted: var(--c-text-muted);
   --code-keyword: #7c3aed;

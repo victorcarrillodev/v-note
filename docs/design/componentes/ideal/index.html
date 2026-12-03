@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Maquetas ideales de componentes</title>
+<!-- Maquetas «ideal» (T-2 de detallado-componentes). Usan los mismos tokens de color de la guía de estilo. Captura: bun docs/design/componentes/capture-ideal.ts -->
+<style>
+:root, [data-theme="light"] {
+  --canvas:#FCF9F5; --card:#FFFFFF; --raised:#EFEDE8; --border:#E9E8E4; --border-control:#8A8884; --text:#37352F; --text-muted:#65635F;
+  --accent:#0B6BCB; --on-accent:#fff; --success:#1B7F6E; --warning:#9A4F08; --danger:#C0312F;
+  --info-fg:#0B5CAD; --info-bg:#DCEBFA; --warn-fg:#7A3F06; --warn-bg:#FCE8D3; --ok-fg:#145E4F; --ok-bg:#DDF1E5; --err-fg:#9E2523; --err-bg:#FBE3E1;
+  --line:#D9D6CF; --code-kw:#7A3FB5; --code-str:#1B7F4E; --code-com:#8A8884; --code-num:#A8540A;
+}
+[data-theme="dark"] {
+  --canvas:#131313; --card:#222323; --raised:#2A2B2B; --border:#282828; --border-control:#807F7B; --text:#E3E2DE; --text-muted:#A3A29E;
+  --accent:#5CA6D6; --on-accent:#0B1B26; --success:#4DAB9A; --warning:#E08A3C; --danger:#EC6A67;
+  --info-fg:#8EC3E8; --info-bg:#1D3447; --warn-fg:#F0AE72; --warn-bg:#46301B; --ok-fg:#7BD0AE; --ok-bg:#1F3A2B; --err-fg:#F5A19E; --err-bg:#472624;
+  --line:#3A3B3B; --code-kw:#B58AE0; --code-str:#5BC08A; --code-com:#8C8B87; --code-num:#E08A3C;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; padding: 24px; }
+.shot { width: 760px; padding: 20px 28px; margin: 0 0 18px; background: var(--canvas); }
+.mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+
+/* Tabla: encabezado teñido, borde visible, esquinas redondeadas, filas con aire */
+.tbl { border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 15px; }
+.tbl th, .tbl td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); min-width: 150px; }
+.tbl tr > :last-child { border-right: 0; }
+.tbl tr:last-child > * { border-bottom: 0; }
+.tbl th { background: var(--raised); font-weight: 600; }
+.tbl tbody tr:hover td { background: color-mix(in srgb, var(--raised) 45%, transparent); }
+
+/* Código: tarjeta con cabecera, chip de lenguaje, Copiar con ícono y Ejecutar destacado */
+.code { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.code-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 14px; background: var(--raised); border-bottom: 1px solid var(--line); font-size: 13px; }
+.chip { font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; font-size: 11.5px; }
+.spacer { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-muted); font: 500 13px Inter, system-ui, sans-serif; }
+.btn.run { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.code pre { margin: 0; padding: 14px 16px; font-size: 14px; line-height: 1.65; overflow-x: auto; }
+.k { color: var(--code-kw); font-weight: 600; } .s { color: var(--code-str); } .c { color: var(--code-com); font-style: italic; } .n { color: var(--code-num); }
+.out { border-top: 1px solid var(--line); background: var(--raised); padding: 10px 16px; font-size: 13.5px; }
+.out small { display: block; margin-top: 6px; color: var(--text-muted); font-family: Inter, system-ui, sans-serif; }
+
+/* Tarea: casilla propia, redondeada, con relleno de acento; lo hecho se atenúa */
+.todo { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border-control); display: grid; place-items: center; flex: none; }
+.box.on { background: var(--accent); border-color: var(--accent); }
+.box.on::after { content: ""; width: 5px; height: 10px; border: solid var(--on-accent); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.done { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+
+/* Cita: sin caja, barra fina, texto un punto mayor */
+.quote { border-left: 3px solid var(--border-control); padding: 2px 0 2px 18px; margin: 0; font-size: 17px; color: var(--text); }
+.quote cite { display: block; margin-top: 4px; font-size: 13.5px; color: var(--text-muted); font-style: normal; }
+
+/* Aviso: fondo teñido, ícono, sin borde grueso; el selector de variante solo aparece al pasar el cursor */
+.callout { position: relative; display: flex; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); background: var(--bg); color: var(--text); }
+.callout .ico { color: var(--fg); font-size: 20px; line-height: 1.5; flex: none; }
+.callout.info { --fg: var(--info-fg); --bg: var(--info-bg); } .callout.warn { --fg: var(--warn-fg); --bg: var(--warn-bg); }
+.callout .variant { position: absolute; top: 8px; right: 10px; opacity: 0; font-size: 12px; color: var(--fg); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; }
+.callout:hover .variant { opacity: 1; }
+.callout.show-variant .variant { opacity: 1; }
+
+/* Ecuación: centrada, sin marco pesado; en foco, un aro suave */
+.eq { text-align: center; padding: 14px 12px; border-radius: 10px; font: italic 22px/1.4 "Latin Modern Math", "STIX Two Math", Cambria, "Times New Roman", serif; }
+.eq.focus { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.eq .hint { display: block; margin-top: 4px; font: 12px Inter, system-ui, sans-serif; font-style: normal; color: var(--text-muted); }
+
+/* Imagen con pie */
+.fig { margin: 0; } .fig .img { height: 190px; border-radius: 10px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--info-bg), var(--ok-bg)); }
+.fig figcaption { margin-top: 8px; font-size: 13.5px; color: var(--text-muted); text-align: center; }
+
+/* Archivo adjunto (PDF): tarjeta con ícono, nombre, tamaño y acciones */
+.file { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.file .badge { width: 40px; height: 48px; border-radius: 6px; background: var(--err-bg); color: var(--err-fg); font: 700 11px Inter, system-ui, sans-serif; display: grid; place-items: end center; padding-bottom: 6px; }
+.file .meta { flex: 1; } .file .meta b { display: block; font-weight: 600; } .file .meta span { font-size: 13px; color: var(--text-muted); }
+
+/* Barra lateral: filas de 32 px, activa con barra de acento y fondo suave, sin cajas duras */
+.side { width: 260px; padding: 8px; background: color-mix(in srgb, var(--raised) 55%, var(--canvas)); border-radius: 10px; font-size: 14.5px; }
+.row { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px; color: var(--text); position: relative; }
+.row .g { width: 16px; color: var(--text-muted); text-align: center; }
+.row.hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.row.active { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.row.active::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--accent); }
+.row.child { margin-left: 18px; }
+</style>
+</head>
+<body>
+
+<section class="shot" data-shot="texto/tabla">
+  <table class="tbl"><thead><tr><th>Concepto</th><th>Definición</th><th>Ejemplo</th></tr></thead>
+  <tbody><tr><td>Pila</td><td>Estructura LIFO</td><td>Deshacer</td></tr><tr><td>Cola</td><td>Estructura FIFO</td><td>Impresión</td></tr></tbody></table>
+</section>
+
+<section class="shot" data-shot="texto/bloque-codigo">
+  <div class="code">
+    <div class="code-bar"><span class="chip">JavaScript</span><span class="spacer"></span><button class="btn">⧉ Copiar</button><button class="btn run">▶ Ejecutar</button></div>
+    <pre class="mono"><span class="k">function</span> suma(a, b) {
+  <span class="k">return</span> a + b; <span class="c">// suma dos números</span>
+}
+console.log(suma(<span class="n">2</span>, <span class="n">3</span>));</pre>
+    <div class="out mono">5<small>12 ms · Limpiar</small></div>
+  </div>
+</section>
+
+<section class="shot" data-shot="texto/tareas">
+  <div class="todo"><span class="box on"></span><span class="done">Leer el capítulo 3</span></div>
+  <div class="todo"><span class="box"></span><span>Revisar el capítulo</span></div>
+  <div class="todo"><span class="box"></span><span>Hacer los ejercicios de pilas</span></div>
+</section>
+
+<section class="shot" data-shot="texto/cita">
+  <blockquote class="quote">Una idea que vale la pena recordar.<cite>— Tus apuntes</cite></blockquote>
+</section>
+
+<section class="shot" data-shot="texto/aviso">
+  <div class="callout info show-variant"><span class="ico">ⓘ</span><div>Recuerda repasar este tema antes del examen.</div><span class="variant">Información ▾</span></div>
+</section>
+
+<section class="shot" data-shot="estudio/ecuacion">
+  <div class="eq focus">E = mc² + a⁄b<span class="hint">Pulsa para editar la fórmula</span></div>
+</section>
+
+<section class="shot" data-shot="medios/imagen">
+  <figure class="fig"><div class="img"></div><figcaption>Diagrama de la arquitectura general</figcaption></figure>
+</section>
+
+<section class="shot" data-shot="medios/archivo-pdf">
+  <div class="file"><div class="badge">PDF</div><div class="meta"><b>apuntes-capitulo-3.pdf</b><span>2.4 MB · 18 páginas</span></div><button class="btn">Abrir</button><button class="btn">Notas</button></div>
+</section>
+
+<section class="shot" data-shot="paneles/barra-lateral" style="width:316px">
+  <div class="side">
+    <div class="row hover"><span class="g">⌕</span>Buscar</div>
+    <div class="row active"><span class="g">▾</span>Guía</div>
+    <div class="row child"><span class="g">▫</span>Empieza aquí</div>
+    <div class="row child"><span class="g">▫</span>El editor de bloques</div>
+    <div class="row"><span class="g">🗑</span>Papelera</div>
+  </div>
+</section>
+
+</body>
+</html>

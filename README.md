@@ -36,6 +36,7 @@ bun run test:e2e
 - [Manual de uso](docs/manual/README.md)
 - [Formato del respaldo](docs/backup-format.md)
 - [Constitución del proyecto](docs/constitution.md)
+- [Política de firma de código](docs/code-signing-policy.md)
 
 ## Licencia
 [MIT](LICENSE). El proyecto está en desarrollo y todavía no publica instaladores oficiales.

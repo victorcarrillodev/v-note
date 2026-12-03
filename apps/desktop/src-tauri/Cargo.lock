@@ -4702,6 +4702,16 @@ dependencies = [
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
  "vnote-db",
+ "vnote-runner",
+]
+
+[[package]]
+name = "vnote-runner"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "serde",
+ "tempfile",
 ]
 
 [[package]]
