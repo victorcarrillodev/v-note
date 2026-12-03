@@ -17,6 +17,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Recortador web: un marcador copia título, enlace y selección para pegarlos en la captura rápida.
 - Racha diaria en el repaso.
 - Respaldo unificado: todos los espacios en un solo destino (carpeta local, Google Drive, Dropbox o GitHub) que se actualiza en el lugar, sin copias repetidas; respaldo continuo al dejar de escribir y «Restaurar todo».
+- **Respaldo local integrado en producción**: destino `destinations/localDestination.ts` (`LocalFolderDestination` sobre `FolderSyncPort`) listo para uso con el puerto de archivos de Tauri. Scripts y directorio de prueba eliminados tras validación exitosa.
 
 ### Cambiado
 - Portadas más bajas: 180, 260 y 340 px.
