@@ -1,0 +1,80 @@
+import { err, ok } from "@vnote/shared";
+import { oauthDefaults, oauthSecrets } from "@vnote/core";
+import type { BackupDestination, DestResult } from "../domain/destination";
+import { DropboxDestination } from "./destinations/dropboxDestination";
+import { GitHubDestination } from "./destinations/githubDestination";
+import { GoogleDriveDestination } from "./destinations/googleDriveDestination";
+import type { FetchLike } from "./destinations/githubClient";
+import { LocalFolderDestination, type FolderSyncPort } from "./destinations/localFolderDestination";
+import { OAuthTokenStore, type OAuthProviderId } from "./oauthPkce";
+import type { Keychain } from "@vnote/shared";
+
+/** Configuración serializable del destino elegido (sin secretos: los tokens van al llavero). */
+export type DestinationConfig =
+  | { kind: "local-folder" }
+  | { kind: "google-drive"; clientId?: string; folderId: string; folderName?: string; accountLabel?: string }
+  | { kind: "dropbox"; clientId?: string; basePath?: string; accountLabel?: string }
+  | { kind: "github"; owner: string; repo: string; branch?: string; accountLabel?: string };
+
+export const GITHUB_BACKUP_ACCOUNT = "github:backup";
+
+/** Resuelve el Client ID efectivo: el personalizado si existe, o el predeterminado de la aplicación. */
+export function resolveOAuthClientId(provider: OAuthProviderId | "github", customClientId?: string): string {
+  return customClientId?.trim() || oauthDefaults[provider] || "";
+}
+
+/**
+ * Secreto de cliente de la app: solo aplica con el Client ID de la app, nunca con uno propio de la persona.
+ * Es la regla pura y con tablas inyectables (por eso se exporta: las pruebas la ejercitan sin tocar el entorno de compilación).
+ */
+export function resolveOAuthClientSecret(
+  provider: OAuthProviderId | "github",
+  clientId: string,
+  secrets: Record<OAuthProviderId | "github", string> = oauthSecrets,
+  defaults: Record<OAuthProviderId | "github", string> = oauthDefaults,
+): string {
+  return clientId && clientId === defaults[provider] ? secrets[provider] || "" : "";
+}
+
+/** Fragmento `{ clientSecret }` para los constructores OAuth, vacío si no hay secreto. Es la forma que usan los llamadores (con las tablas reales); se exporta porque la UI también conecta por OAuth. */
+export function oauthSecretOf(provider: OAuthProviderId, clientId: string): { clientSecret?: string } {
+  const secret = resolveOAuthClientSecret(provider, clientId);
+  return secret ? { clientSecret: secret } : {};
+}
+
+export type DestinationDeps = {
+  fetch: FetchLike;
+  keychain: Keychain;
+  /** Carpeta elegida por la persona (la aporta la plataforma). */
+  folderPort: () => FolderSyncPort | null;
+};
+
+const bad = (message: string): DestResult<BackupDestination> => err({ kind: "INVALID", message, retryable: false });
+const NAME = /^[A-Za-z0-9_.-]+$/;
+
+export async function createDestination(cfg: DestinationConfig, d: DestinationDeps): Promise<DestResult<BackupDestination>> {
+  switch (cfg.kind) {
+    case "local-folder": {
+      const port = d.folderPort();
+      return port ? ok(new LocalFolderDestination(port)) : bad("Elige primero una carpeta de destino");
+    }
+    case "google-drive": {
+      const clientId = resolveOAuthClientId("google-drive", cfg.clientId);
+      if (!clientId || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId, ...oauthSecretOf("google-drive", clientId) });
+      return ok(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), folderId: cfg.folderId.trim() }));
+    }
+    case "dropbox": {
+      const clientId = resolveOAuthClientId("dropbox", cfg.clientId);
+      if (!clientId) return bad("Falta el client ID de Dropbox");
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId, ...oauthSecretOf("dropbox", clientId) });
+      return ok(new DropboxDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) }));
+    }
+    case "github": {
+      if (!NAME.test(cfg.owner.trim()) || !NAME.test(cfg.repo.trim())) return bad("El propietario o el repositorio de GitHub no son válidos");
+      const token = await d.keychain.get(GITHUB_BACKUP_ACCOUNT);
+      if (!token) return err({ kind: "AUTH", message: "Falta el token de GitHub", retryable: false });
+      return ok(new GitHubDestination({ fetch: d.fetch, token, owner: cfg.owner.trim(), repo: cfg.repo.trim(), ...(cfg.branch ? { branch: cfg.branch } : {}) }));
+    }
+  }
+}

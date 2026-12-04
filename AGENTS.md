@@ -37,6 +37,19 @@ bun run tauri build    # AppImage/.deb/.rpm en Linux, .msi/.exe en Windows
 - El nombre del proyecto vive en un solo lugar de configuración; no lo escribas a mano en varios archivos.
 - El proyecto debe tener una arquitectura estilo scream arquitecture contando con un directorio "/shared" para componentes, codigo y utils reutilizables.
 
+## Arquitectura (obligatoria al crear o mover archivos)
+
+Spec completa: `docs/architecture.md`. Scream architecture con módulos verticales; lee ese documento antes de crear archivos.
+
+- Estructura: `apps/*` (solo ensamblan) → `packages/platform-*` y `packages/modules` → `packages/shared`.
+- Cada funcionalidad es un módulo `packages/modules/src/<modulo>/` con `domain/` (TS puro), `application/` (casos de uso, solo puertos), `ports/`, `ui/` (React responsivo, una sola UI), `i18n/` e `index.ts` (API pública).
+- Un módulo solo importa a otro por su `index.ts`. Sin ciclos. `domain` y `application` nunca importan React, DOM, Tauri ni `platform-*`.
+- Lo que depende de plataforma/SO: un puerto en `ports/` del módulo y su implementación en `platform-tauri/src/<modulo>/` y `platform-web/src/<modulo>/`. Nunca `if (os)` ni imports de Tauri dentro de un módulo.
+- Páginas, bloques, búsqueda, bases de datos y afines viven en el módulo agrupado `content/<submodulo>/`; solo se importa su `index.ts` desde fuera.
+- Algo va a `packages/shared` solo si lo usan 2+ módulos. Sin carpetas técnicas sueltas (`utils`, `helpers`, `components`, `hooks`) en la raíz de un módulo.
+- No agregues archivos a `packages/core` ni `packages/ui` (en retirada): código nuevo va al módulo dueño. Mover código existente a su módulo es parte de la migración por tareas ODD (`odd/tasks/arquitectura-modular.md`).
+- `tests/architecture.test.ts` hace cumplir estas reglas; no lo debilites ni agregues excepciones a `tests/architecture.legacy.json` (solo puede encogerse).
+
 ## Reglas
 
 - Lee `docs/constitution.md` antes de tocar código y sigue el flujo **ODD** (`v-ia`, `odd/tasks/`).

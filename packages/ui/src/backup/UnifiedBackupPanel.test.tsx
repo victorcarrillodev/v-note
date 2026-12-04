@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryKeychain } from "@vnote/core";
+import { MemoryKeychain, oauthDefaults } from "@vnote/core";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { MemoryPreferences } from "../theme/theme";
 import { UnifiedBackupPanel } from "./UnifiedBackupPanel";
@@ -27,7 +27,7 @@ async function setup(over: Partial<React.ComponentProps<typeof UnifiedBackupPane
   const onRestoreAll = vi.fn();
   const r = await renderWithI18n(
     <UnifiedBackupPanel controller={controller as never} preferences={prefs} keychain={keychain} fetch={(async () => ({})) as never}
-      pickFolder={async () => "/home/u/Respaldo"} oauth={{ redirectUri: "http://127.0.0.1:1/cb", authorize: async () => "" }} onRestoreAll={onRestoreAll} {...over} />,
+      pickFolder={async () => "/home/u/Respaldo"} oauth={{ redirectUri: "http://127.0.0.1:1/cb", authorize: async () => "" }} onRestoreAll={onRestoreAll} showDropbox {...over} />,
   );
   return { user, controller, prefs, keychain, onRestoreAll, ...r };
 }
@@ -69,6 +69,11 @@ describe("UnifiedBackupPanel", () => {
     expect(onRestoreAll).toHaveBeenCalledTimes(1);
   });
 
+  it("por defecto solo ofrece Carpeta local, Google Drive y GitHub (Dropbox oculto)", async () => {
+    await setup({ showDropbox: false });
+    expect(screen.getAllByRole("radio").map((r) => r.textContent?.trim())).toEqual(["Carpeta local", "Google Drive", "GitHub"]);
+  });
+
   it("sin puerto OAuth (web) no ofrece Drive ni Dropbox, y sin carpeta nativa no ofrece carpeta local", async () => {
     await setup({ oauth: undefined, pickFolder: undefined });
     const radios = screen.getAllByRole("radio");
@@ -81,9 +86,9 @@ describe("UnifiedBackupPanel", () => {
     await user.click(screen.getByRole("radio", { name: "Dropbox" }));
     await user.type(screen.getByLabelText("Client ID de OAuth"), "cid");
     await user.click(screen.getByRole("button", { name: "Guardar destino" }));
-    await user.click(screen.getByRole("button", { name: "Conectar cuenta" }));
+    await user.click(screen.getByRole("button", { name: "Conectar con Dropbox" }));
     expect(await screen.findByText(/llavero bloqueado/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Conectar cuenta" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Conectar con Dropbox" })).toBeEnabled();
   });
 
   it("si el llavero falla al guardar el token de GitHub, avisa y no pierde el formulario", async () => {
@@ -119,10 +124,81 @@ describe("UnifiedBackupPanel", () => {
       },
     });
     await user.click(screen.getByRole("radio", { name: "Google Drive" }));
-    await user.type(screen.getByLabelText("Client ID de OAuth"), "gd_cid");
-    await user.click(screen.getByRole("button", { name: "Conectar cuenta" }));
+    await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
     expect(await screen.findByText(/Conectado como ana@example.com/)).toBeInTheDocument();
     expect(loadUnifiedConfig(prefs).destination).toMatchObject({ kind: "google-drive", folderId: "f_backup", folderName: "v-note-backup", accountLabel: "ana@example.com" });
+  });
+
+  it("mientras espera la autorización avisa que se abrió el navegador, ofrece reabrir la página y cancelar", async () => {
+    let finish: (v: string) => void = () => {};
+    let authUrl = "";
+    const openAuthUrl = vi.fn();
+    const cancel = vi.fn(async () => finish(""));
+    const { user } = await setup({
+      openAuthUrl,
+      oauth: { redirectUri: "http://127.0.0.1:1/cb", authorize: (url: string) => { authUrl = url; return new Promise<string>((r) => { finish = r; }); }, cancel },
+    });
+    await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+    await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Se abrió tu navegador");
+    expect(status).toHaveTextContent("Autoriza");
+    await user.click(screen.getByRole("button", { name: "Abrir la página de nuevo" }));
+    expect(openAuthUrl).toHaveBeenCalledWith(authUrl);
+    await user.click(screen.getByRole("button", { name: "Cancelar autorización" }));
+    expect(cancel).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  });
+
+  it("Google Drive no pide Client ID, ID de carpeta ni configuración avanzada: solo «Conectar»", async () => {
+    const { user } = await setup();
+    await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+    expect(screen.getByRole("button", { name: "Conectar con Google Drive" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Client ID de OAuth")).not.toBeInTheDocument();
+    expect(screen.queryByText("Configuración avanzada")).not.toBeInTheDocument();
+  });
+
+  describe("con Client ID de la app incluido (sin configuración técnica)", () => {
+    const defaults = oauthDefaults as unknown as Record<string, string>;
+    const saved = { ...defaults };
+    beforeEach(() => { defaults["dropbox"] = "dbx_app"; defaults["github"] = "gh_app"; });
+    afterEach(() => { Object.assign(defaults, saved); });
+
+    it("Dropbox solo ofrece «Conectar»: sin Client ID ni configuración avanzada", async () => {
+      const { user } = await setup();
+      await user.click(screen.getByRole("radio", { name: "Dropbox" }));
+      expect(screen.getByRole("button", { name: "Conectar con Dropbox" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("Client ID de OAuth")).not.toBeInTheDocument();
+      expect(screen.queryByText("Configuración avanzada")).not.toBeInTheDocument();
+    });
+
+    it("GitHub no pide token, repositorio ni Client ID; crea el repositorio privado al conectar", async () => {
+      const created: string[] = [];
+      const f = async (url: string, init?: { method?: string; body?: string | Uint8Array }) => {
+        const res = (body: unknown, status = 200) => ({ status, headers: { get: () => null }, json: async () => body, text: async () => "" });
+        if (url.endsWith("/user")) return res({ login: "vic", name: "Víctor" });
+        if (url.endsWith("/user/repos") && init?.method === "POST") { created.push(String(init.body)); return res({ owner: { login: "vic" }, name: "v-note-backup", full_name: "vic/v-note-backup", private: true }, 201); }
+        if (url.includes("/user/repos")) return res([]);
+        return res({});
+      };
+      const keychain = new MemoryKeychain();
+      await keychain.set("github:backup", "ghp_tok");
+      const { user, prefs } = await setup({ fetch: f as never, keychain });
+      await user.click(screen.getByRole("radio", { name: "GitHub" }));
+      await waitFor(() => expect(loadUnifiedConfig(prefs).destination).toMatchObject({ kind: "github", owner: "vic", repo: "v-note-backup" }));
+      expect(created).toHaveLength(1);
+      expect(screen.queryByLabelText("Token de GitHub")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Client ID de GitHub (OAuth)")).not.toBeInTheDocument();
+      expect(await screen.findByText(/repositorio privado «vic\/v-note-backup»/)).toBeInTheDocument();
+    });
+  });
+
+  it("el selector de destino muestra el logo de cada servicio", async () => {
+    await setup();
+    for (const name of ["Google Drive", "Dropbox", "GitHub"]) {
+      expect(screen.getByRole("radio", { name }).querySelector("svg[data-brand]")).not.toBeNull();
+    }
   });
 
   it("GitHub Device Flow: conecta con código, guarda token y permite crear repositorio privado", async () => {
@@ -152,6 +228,25 @@ describe("UnifiedBackupPanel", () => {
     expect(await keychain.get("github:backup")).toBe("gho_dev");
     await user.click(screen.getByRole("button", { name: "Crear repositorio privado" }));
     await waitFor(() => expect(loadUnifiedConfig(prefs).destination).toMatchObject({ kind: "github", owner: "vic", repo: "v-note-backup" }));
+  });
+
+  it("si cambias de destino mientras una consulta de GitHub sigue en curso, el destino elegido no se revierte", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const f = async (url: string) => {
+      await gate;
+      const body = url.endsWith("/user") ? { login: "vic", name: "Víctor" } : [];
+      return { status: 200, headers: { get: () => null }, json: async () => body, text: async () => "" };
+    };
+    const keychain = new MemoryKeychain();
+    await keychain.set("github:backup", "ghp_tok");
+    const { user, prefs } = await setup({ fetch: f as never, keychain });
+    await user.click(screen.getByRole("radio", { name: "GitHub" }));
+    await user.click(screen.getByRole("radio", { name: "Carpeta local" }));
+    release();
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(loadUnifiedConfig(prefs).destination.kind).toBe("local-folder");
+    expect(screen.getByRole("radio", { name: "Carpeta local" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("pide confirmación antes de desconectar una cuenta conectada", async () => {

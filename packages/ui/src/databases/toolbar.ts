@@ -1,4 +1,4 @@
-import type { Condition, Filter, Property, QueryRow, ViewConfig } from "@vnote/core";
+import type { Condition, Filter, Property, QueryRow, ViewConfig } from "@vnote/modules/content";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

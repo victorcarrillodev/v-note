@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { cssVarsFor, type PageStyle } from "@vnote/core";
+import { cssVarsFor, type PageStyle } from "@vnote/modules/content";
 import { cx } from "../design/cx";
 import "./pageStyle.css";
 

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Popover } from "../components/Popover";
 import { Icon } from "../design/Icon";
 import { TOC_MIN_VIEWPORT, TOC_WIDTH } from "./tocLayout";
-import { shouldShowToc, type Heading } from "@vnote/core";
+import { shouldShowToc, type Heading } from "@vnote/modules/content";
 
 export type JumpBehavior = "smooth" | "auto";
 

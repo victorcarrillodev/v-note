@@ -2,9 +2,12 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
-import { BackupService, FakeClock, GitHubTokenStore, MemoryAssetStore, MemoryKeychain, RestoreSource, WorkspaceManager, type AssetStore } from "@vnote/core";
-import { FakeGithub } from "../../../core/tests/support/fakeGithub";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock, MemoryKeychain } from "@vnote/core";
+import { MemoryAssetStore, type AssetStore } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { BackupService, GitHubTokenStore, RestoreSource } from "@vnote/modules/backup";
+import { FakeGithub } from "@vnote/modules/backup/testing";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "../theme/theme";
 import { App } from "./App";

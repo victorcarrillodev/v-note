@@ -1,7 +1,10 @@
 // T-112, T-113, T-114, T-116, T-117 (prueba primero): controlador de un espacio de trabajo (lógica de interfaz, sin componentes).
 import { describe, it, expect, beforeEach } from "vitest";
-import { FakeClock, QuickCapture, migrate, migrations, type SqlParam, type SqlStore } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { type SqlParam, type SqlStore } from "@vnote/modules/content";
+import { migrate, migrations } from "@vnote/modules/content";
+import { QuickCapture } from "@vnote/modules/capture";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { WorkspaceController } from "./controller";
 
 let db: SqlStore;

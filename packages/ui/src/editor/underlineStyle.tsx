@@ -1,5 +1,5 @@
 import { createReactStyleSpec } from "@blocknote/react";
-import { parseUnderline, UNDERLINE_STYLE_KEY } from "@vnote/core";
+import { parseUnderline, UNDERLINE_STYLE_KEY } from "@vnote/modules/content";
 
 /**
  * Subrayado con estilo (liso, difuminado o marcatextos, en varios colores). El valor del estilo es «tipo:color»; si no se entiende,

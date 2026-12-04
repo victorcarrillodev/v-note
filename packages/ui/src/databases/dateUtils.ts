@@ -1,4 +1,4 @@
-import type { DateValue } from "@vnote/core";
+import type { DateValue } from "@vnote/modules/content";
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 const parts = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number) as [number, number, number]; return { y, m, d }; };

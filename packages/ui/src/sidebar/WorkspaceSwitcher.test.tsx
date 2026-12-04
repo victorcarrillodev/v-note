@@ -2,8 +2,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock, WorkspaceManager } from "@vnote/core";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock } from "@vnote/core";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 

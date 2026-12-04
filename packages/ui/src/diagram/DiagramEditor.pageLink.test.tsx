@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { addNode, emptyDiagram, parseDiagram, serializeDiagram, setNodePage } from "@vnote/core";
+import { addNode, emptyDiagram, parseDiagram, serializeDiagram, setNodePage } from "@vnote/modules/content";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";

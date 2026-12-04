@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AssetStore } from "@vnote/core";
+import type { AssetStore } from "@vnote/modules/content";
 
 /** URL local de una imagen del almacén (`blob:` o, sin soporte, `data:`); se libera al cambiar o desmontar. `null` mientras carga o si falta. */
 export function useCoverImage(assets: AssetStore | undefined, hash: string | null): string | null {

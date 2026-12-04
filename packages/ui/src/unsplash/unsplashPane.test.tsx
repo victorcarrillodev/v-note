@@ -2,7 +2,9 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryAssetStore, MemoryKeychain, UnsplashClient, type UnsplashFetch } from "@vnote/core";
+import { MemoryKeychain } from "@vnote/core";
+import { MemoryAssetStore } from "@vnote/modules/content";
+import { UnsplashClient, type UnsplashFetch } from "@vnote/modules/unsplash";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageHeader } from "../page/PageHeader";

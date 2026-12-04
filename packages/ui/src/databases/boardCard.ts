@@ -1,4 +1,4 @@
-import type { Property, QueryRow } from "@vnote/core";
+import type { Property, QueryRow } from "@vnote/modules/content";
 
 /** Etiquetas visibles en una tarjeta antes de resumir el resto como «+N» (CL-9). */
 export const MAX_TAGS = 3;

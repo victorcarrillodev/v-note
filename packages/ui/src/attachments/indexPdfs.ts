@@ -1,4 +1,6 @@
-import { AssetTextService, type AssetStore, type Clock, type SqlStore } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { AssetTextService, type AssetStore } from "@vnote/modules/content";
 
 type Reader = (bytes: Uint8Array) => Promise<string>;
 const readPdf: Reader = async (bytes) => (await import("./pdf")).extractPdfText(bytes);

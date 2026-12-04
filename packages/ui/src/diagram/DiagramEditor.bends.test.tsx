@@ -4,7 +4,7 @@ import { fireEvent, screen, within, cleanup } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
-import { addNode, connect, connectorPath, emptyDiagram, parseDiagram, pointAtPath, serializeDiagram, type DEdge, type Diagram, type Route } from "@vnote/core";
+import { addNode, connect, connectorPath, emptyDiagram, parseDiagram, pointAtPath, serializeDiagram, type DEdge, type Diagram, type Route } from "@vnote/modules/content";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 const two = (): Diagram => {

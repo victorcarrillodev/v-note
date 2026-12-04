@@ -61,6 +61,7 @@ export const en: Widen<typeof esMX> = {
     previewBody: "A sample paragraph to check the chosen typeface and density.",
   },
   guide: {
+    open: "Open the welcome guide",
     workspaceName: "App guide",
   },
   welcome: {
@@ -346,6 +347,18 @@ export const en: Widen<typeof esMX> = {
     saveFailed: "The change could not be saved: {{message}}. It will be retried automatically.",
   },
   backupAll: {
+    githubSavesIn: "Your backups are saved in your private “{{repo}}” GitHub repository.",
+    githubPreparing: "Preparing your private backup repository…",
+    driveSavesIn: "Your backups are saved in the “{{folder}}” folder of your Google Drive.",
+    localFolderShort: "Local folder",
+    connectWith: "Connect with {{service}}",
+    connectIntro: "Keep a copy of your notes in your {{service}} account. Only backup files are created and updated.",
+    step1: "Your browser will open.",
+    step2: "Sign in and click “Allow”.",
+    step3: "Come back here: the connection finishes by itself.",
+    waitingTitle: "Your browser opened to connect {{service}}",
+    waitingBody: "Authorize access in the new tab. When you are done, this screen will update by itself.",
+    reopenPage: "Open the page again",
     cancelAuthorize: "Cancel authorization",
     title: "Unified backup",
     hint: "All your workspaces in a single destination. Only what changed is updated, with no repeated copies.",

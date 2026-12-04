@@ -1,4 +1,4 @@
-import { planImport, type ImportKind, type SourceFile } from "@vnote/core";
+import { planImport, type ImportKind, type SourceFile } from "@vnote/modules/import";
 
 // El análisis de la importación (leer Markdown, CSV, calcular hashes) corre fuera del hilo de la interfaz y se puede cancelar (D-31, RNF-12).
 type Req = { type: "plan"; files: SourceFile[]; kind: ImportKind; name: string } | { type: "cancel" };

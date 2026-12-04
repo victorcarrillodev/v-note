@@ -1,4 +1,4 @@
-import { parseIcon, type AssetStore } from "@vnote/core";
+import { parseIcon, type AssetStore } from "@vnote/modules/content";
 import { cx } from "../../design/cx";
 import { useCoverImage } from "../cover/useCoverImage";
 

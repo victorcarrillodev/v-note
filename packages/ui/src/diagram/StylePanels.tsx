@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, type Cap, type DEdge, type DNode, type EdgeStyle, type NodeStyle } from "@vnote/core";
+import { CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, type Cap, type DEdge, type DNode, type EdgeStyle, type NodeStyle } from "@vnote/modules/content";
 import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { loadRecentColors, pushRecentColor } from "./recentColors";

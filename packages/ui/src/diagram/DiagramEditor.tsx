@@ -4,13 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
 import { useFlowPageZoom } from "../page/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
-import {
-  DiagramHistory, SHAPES, addEdge, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, isAttached, magnetRadius, moveNode,
-  nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText,
-  applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, addControlPoint, connectorPath, curvatureForPoint, insertIndexFor, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints,
-  DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint,
-  type Attached, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape,
-} from "@vnote/core";
+import { DiagramHistory, SHAPES, addEdge, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, isAttached, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, addControlPoint, connectorPath, curvatureForPoint, insertIndexFor, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type Attached, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
 import { AnchorOverlay } from "./AnchorOverlay";
 import { CanvasFrame } from "../canvas/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../canvas/FloatingMenu";

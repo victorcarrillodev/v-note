@@ -25,10 +25,13 @@
       "path": "../../packages/core"
     },
     {
-      "path": "../../packages/adapters-tauri"
+      "path": "../../packages/platform-tauri"
     },
     {
       "path": "../../packages/ui"
+    },
+    {
+      "path": "../../packages/modules"
     }
   ]
 }

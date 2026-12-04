@@ -146,7 +146,7 @@ describe("acciones (T-116)", () => {
 
 describe("eliminar una página que está en varias bases (T-278, RF-22)", () => {
   async function inDatabases(count: number) {
-    const { DatabaseService } = await import("@vnote/core");
+    const { DatabaseService } = await import("@vnote/modules/content");
     const { controller, db, clock } = await makeController();
     const dbs = new DatabaseService(db, clock);
     const ids: string[] = [];

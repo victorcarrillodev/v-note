@@ -1,6 +1,11 @@
-import {
-  BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, flashcardsFromBlocks, type Flashcard, type CardState, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, collectExportPages, databaseViewProvider, exportHtml, GraphService, LinkService, QuickCapture, ViewService, DocSession, DocStore, PagesRepo, PageService, SearchIndex, appError, err, ok,
-  type AssetStore, type Backlink, type DocSessionOptions, type Clock, type ExportOutcome, type ExportPalette, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type Result, type SqlStore, type TrashEntry, trashWithUndo, TagService, duplicateWithUndo, moveWithUndo } from "@vnote/core";
+import { appError, err, ok, type Clock, type Result } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, PagesRepo, PageService, SearchIndex, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry } from "@vnote/modules/content";
+import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcome, type ExportPalette } from "@vnote/modules/export";
+import { QuickCapture } from "@vnote/modules/capture";
+import { trashWithUndo, duplicateWithUndo, moveWithUndo } from "@vnote/modules/undo";
+import { TagService } from "@vnote/modules/tags";
+import { flashcardsFromBlocks, type Flashcard, type CardState } from "@vnote/modules/flashcards";
 
 import { DatabaseController } from "../databases/databaseController";
 

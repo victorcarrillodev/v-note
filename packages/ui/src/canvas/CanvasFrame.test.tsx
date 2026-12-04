@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { CanvasFrame } from "./CanvasFrame";
 import { FloatingMenu } from "./FloatingMenu";
-import { MAX_HEIGHT, MIN_HEIGHT } from "@vnote/core";
+import { MAX_HEIGHT, MIN_HEIGHT } from "@vnote/modules/content";
 
 const zoom = () => ({ level: 1, min: 0.02, max: 4, onIn: vi.fn(), onOut: vi.fn(), onFit: vi.fn(), onReset: vi.fn() });
 const hist = () => ({ canUndo: true, canRedo: false, onUndo: vi.fn(), onRedo: vi.fn() });

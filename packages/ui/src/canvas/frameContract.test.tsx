@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "../diagram/DiagramEditor";
 import { MindMapEditor } from "../diagram/MindMapEditor";
-import { addChild, addNode, emptyDiagram, newTree, serializeDiagram, serializeTree } from "@vnote/core";
+import { addChild, addNode, emptyDiagram, newTree, serializeDiagram, serializeTree } from "@vnote/modules/content";
 
 const must = <T,>(r: { ok: boolean; value?: T }): T => { if (!r.ok) throw new Error("no ok"); return r.value as T; };
 type Host = { name: string; testId: string; label: string; value: (view?: { height: number }) => string; render: (value: string, onChange: (s: string) => void) => ReactElement; view: (saved: string) => { height?: number } | undefined };

@@ -1,7 +1,8 @@
 // Controlador de una base de datos para la interfaz: carga, edita celdas, propiedades y vistas, y notifica cambios.
 import { describe, it, expect } from "vitest";
-import { FakeClock, migrate, migrations, DatabaseService } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { migrate, migrations, DatabaseService } from "@vnote/modules/content";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { DatabaseController } from "./databaseController";
 
 async function setup() {

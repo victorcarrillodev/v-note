@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { AssetNotesService, type AssetNote, type AssetStore, type Clock, type NoteRect, type SqlStore } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { AssetNotesService, type AssetNote, type AssetStore, type NoteRect } from "@vnote/modules/content";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
 import type { PageAttachment } from "./attachments";

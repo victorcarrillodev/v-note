@@ -1,6 +1,6 @@
 // T-367, T-368 (prueba primero): geometría del lienzo del grafo — zoom, desplazamiento, acierto de nodos y conexiones resaltadas.
 import { describe, it, expect } from "vitest";
-import type { GraphData } from "@vnote/core";
+import type { GraphData } from "@vnote/modules/content";
 import { connections, fitTransform, hitNode, panBy, toScreen, toWorld, zoomAt } from "./graphGeometry";
 
 const graph: GraphData = {

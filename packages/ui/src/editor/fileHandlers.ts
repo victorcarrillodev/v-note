@@ -1,5 +1,5 @@
 import { coreText } from "../i18n/coreText";
-import { attachFile, parseAssetUrl, type AssetStore } from "@vnote/core";
+import { attachFile, parseAssetUrl, type AssetStore } from "@vnote/modules/content";
 
 const readBytes = (f: Blob): Promise<Uint8Array> =>
   typeof f.arrayBuffer === "function"

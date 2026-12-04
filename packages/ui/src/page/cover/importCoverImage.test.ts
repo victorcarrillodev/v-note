@@ -1,6 +1,7 @@
 // E-078 (RF-2.2, RF-2.3) y E-080 (CL-1): importar una imagen como portada.
 import { describe, it, expect, vi } from "vitest";
-import { MemoryAssetStore, MAX_COVER_INPUT_BYTES, ok, err, appError } from "@vnote/core";
+import { ok, err, appError } from "@vnote/core";
+import { MemoryAssetStore, MAX_COVER_INPUT_BYTES } from "@vnote/modules/content";
 import { importCoverImage } from "./importCoverImage";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);

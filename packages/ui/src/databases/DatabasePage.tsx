@@ -3,7 +3,7 @@ import type { WorkspaceController } from "../workspace/controller";
 import type { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
 import { Skeleton } from "../components/Skeleton";
-import type { AssetStore } from "@vnote/core";
+import type { AssetStore } from "@vnote/modules/content";
 import { DatabaseAssetsContext } from "./AssetsContext";
 
 /** Página cuyo contenido es una base de datos o un tablero: carga su controlador y abre las filas como páginas completas. */

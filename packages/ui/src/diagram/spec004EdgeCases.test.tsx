@@ -5,10 +5,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { MindMapEditor } from "./MindMapEditor";
 import { FloatingMenu } from "../canvas/FloatingMenu";
 import { anchorVisible } from "../canvas/menuGeometry";
-import {
-  addBendAt, addChild, addNode, connect, curvedThroughCmds, effectiveBase, emptyDiagram, findNode, moveBranch, newTree, parseDiagram, parseTree, removeBend, resolveTreeLayout, serializeDiagram,
-  serializeTree, snapBox, snapOffset, toggleCollapsed, reflowAuto, MIN_SHAPE, GRID, type Tree,
-} from "@vnote/core";
+import { addBendAt, addChild, addNode, connect, curvedThroughCmds, effectiveBase, emptyDiagram, findNode, moveBranch, newTree, parseDiagram, parseTree, removeBend, resolveTreeLayout, serializeDiagram, serializeTree, snapBox, snapOffset, toggleCollapsed, reflowAuto, MIN_SHAPE, GRID, type Tree } from "@vnote/modules/content";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 const sample = (): Tree => {

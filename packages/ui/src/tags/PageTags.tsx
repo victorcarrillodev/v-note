@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TAG_COLORS, type Tag } from "@vnote/core";
+import { TAG_COLORS, type Tag } from "@vnote/modules/tags";
 import type { WorkspaceController } from "../workspace/controller";
 import { Popover } from "../components/Popover";
 import { Icon } from "../design/Icon";

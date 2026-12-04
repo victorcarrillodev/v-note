@@ -1,4 +1,4 @@
-import { isColor } from "@vnote/core";
+import { isColor } from "@vnote/modules/content";
 
 /** Últimos colores personalizados: preferencia de este dispositivo (no es contenido, así que no entra al respaldo). */
 export const RECENT_KEY = "vnote.diagram.recentColors";

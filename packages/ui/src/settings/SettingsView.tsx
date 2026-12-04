@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ACTIONS, comboFromEvent, defaultBindings, setBinding, type Bindings } from "@vnote/core";
+import { ACTIONS, comboFromEvent, defaultBindings, setBinding, type Bindings } from "@vnote/modules/settings";
 import type { PreferenceStore } from "../theme/theme";
 import { ThemePicker } from "./ThemePicker";
 import { displayCombo, loadBindings, saveBindings } from "./bindingsStore";

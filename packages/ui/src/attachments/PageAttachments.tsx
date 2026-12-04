@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { fromYjs, systemClock, type AssetStore, type DocSession, type SqlStore } from "@vnote/core";
+import { systemClock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { fromYjs, type AssetStore, type DocSession } from "@vnote/modules/content";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { attachmentsIn, type PageAttachment } from "./attachments";
 import { indexPendingPdfs } from "./indexPdfs";

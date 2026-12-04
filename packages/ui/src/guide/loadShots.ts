@@ -1,4 +1,4 @@
-import { sha256Hex } from "@vnote/core";
+import { sha256Hex } from "@vnote/modules/content";
 import type { GuideShots } from "./guidePlan";
 
 /** Capturas de la app empaquetadas con ella (carpeta `shots/`). La clave es la ruta sin carpeta base ni extensión. */

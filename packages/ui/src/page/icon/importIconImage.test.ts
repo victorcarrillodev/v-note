@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { MemoryAssetStore, parseIcon, ok, err, appError } from "@vnote/core";
+import { ok, err, appError } from "@vnote/core";
+import { MemoryAssetStore, parseIcon } from "@vnote/modules/content";
 import { importIconImage } from "./importIconImage";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1, 2, 3, 4]);

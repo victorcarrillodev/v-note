@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { monthGrid } from "@vnote/core";
+import { monthGrid } from "@vnote/modules/content";
 import { Popover } from "../components/Popover";
 import { Icon } from "../design/Icon";
 import { parseDate, parseTime } from "./parse";

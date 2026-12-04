@@ -4,7 +4,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
-import { addNode, connect, curveHandle, connectorPath, styledPath, emptyDiagram, parseDiagram, pathToSvg, serializeDiagram, type DEdge, type Diagram, type Route } from "@vnote/core";
+import { addNode, connect, curveHandle, connectorPath, styledPath, emptyDiagram, parseDiagram, pathToSvg, serializeDiagram, type DEdge, type Diagram, type Route } from "@vnote/modules/content";
 import { choose, dropdownOptions } from "../../tests/dropdown";
 import userEvent from "@testing-library/user-event";
 

@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { FONT_IDS } from "@vnote/core";
+import { FONT_IDS } from "@vnote/modules/content";
 import { pageFonts } from "./tokens";
 
 const dir = __dirname;

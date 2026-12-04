@@ -1,0 +1,26 @@
+// API pública del módulo de respaldo. Los demás módulos y las apps solo importan desde aquí.
+export * from "./domain/paths";
+export * from "./domain/gitHash";
+export * from "./domain/serialize";
+export * from "./application/destinations/githubClient";
+export * from "./application/githubAuth";
+export * from "./application/destinations/googleDriveDestination";
+export * from "./application/runBackup";
+export * from "./application/backupWorker";
+export * from "./application/scheduler";
+export * from "./application/restore";
+export * from "./application/tokenStore";
+export * from "./application/backupService";
+export * from "./application/restoreFlows";
+export { MANIFEST_PATH, diffManifest, syncWithDestination } from "./domain/destination";
+export type { BackupDestination, DestinationKind, DestinationInfo, DestResult, FileChange, ManifestEntry, ManifestDiff, RemoteManifest, SyncOutcome, SyncReceipt } from "./domain/destination";
+export * from "./application/appBackupService";
+export * from "./application/idleScheduler";
+export * from "./application/destinations/localFolderDestination";
+export * from "./application/destinations/dropboxDestination";
+export * from "./application/destinations/githubDestination";
+export * from "./application/restoreAll";
+export * from "./application/oauthPkce";
+export * from "./application/destinationFactory";
+export * from "./application/constants";
+export * from "./application/unifiedBackupController";

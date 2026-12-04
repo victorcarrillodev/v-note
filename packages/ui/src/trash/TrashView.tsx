@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { EmptyState } from "../empty/EmptyState";
 import { useTranslation } from "react-i18next";
-import { TRASH_RETENTION_DAYS } from "@vnote/core";
+import { TRASH_RETENTION_DAYS } from "@vnote/modules/content";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Button } from "../components/Button";
 import { ViewLayout, ViewSection, VIEW_ROW } from "../components/ViewLayout";

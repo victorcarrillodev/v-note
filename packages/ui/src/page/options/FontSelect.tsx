@@ -1,7 +1,7 @@
 import { Icon } from "../../design/Icon";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { FONT_IDS, type FontId } from "@vnote/core";
+import { FONT_IDS, type FontId } from "@vnote/modules/content";
 import { cx } from "../../design/cx";
 import { pageFonts } from "../../design/tokens";
 

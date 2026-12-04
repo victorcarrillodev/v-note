@@ -1,4 +1,4 @@
-import type { Shape } from "@vnote/core";
+import type { Shape } from "@vnote/modules/content";
 import { cx } from "../design/cx";
 import { Icon } from "../design/Icon";
 

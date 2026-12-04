@@ -26,8 +26,9 @@
         "@tauri-apps/api": "^2",
         "@tauri-apps/plugin-dialog": "^2",
         "@tauri-apps/plugin-notification": "^2.8.0",
-        "@vnote/adapters-tauri": "workspace:*",
         "@vnote/core": "workspace:*",
+        "@vnote/modules": "workspace:*",
+        "@vnote/platform-tauri": "workspace:*",
         "@vnote/ui": "workspace:*",
         "i18next": "^25",
         "react": "^19",
@@ -47,8 +48,9 @@
       "name": "@vnote/web",
       "version": "0.0.1",
       "dependencies": {
-        "@vnote/adapters-web": "workspace:*",
         "@vnote/core": "workspace:*",
+        "@vnote/modules": "workspace:*",
+        "@vnote/platform-web": "workspace:*",
         "@vnote/ui": "workspace:*",
         "i18next": "^25",
         "react": "^19",
@@ -64,25 +66,11 @@
         "vite-plugin-pwa": "^2.0.0",
       },
     },
-    "packages/adapters-tauri": {
-      "name": "@vnote/adapters-tauri",
-      "version": "0.0.1",
-      "dependencies": {
-        "@vnote/core": "workspace:*",
-      },
-    },
-    "packages/adapters-web": {
-      "name": "@vnote/adapters-web",
-      "version": "0.0.1",
-      "dependencies": {
-        "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
-        "@vnote/core": "workspace:*",
-      },
-    },
     "packages/core": {
       "name": "@vnote/core",
       "version": "0.0.1",
       "dependencies": {
+        "@vnote/shared": "workspace:*",
         "d3-force": "^3.0.0",
         "d3-hierarchy": "^3.1.2",
         "date-fns": "^4.4.0",
@@ -102,6 +90,55 @@
         "@types/papaparse": "^5.5.2",
         "fast-check": "^4.10.2",
       },
+    },
+    "packages/modules": {
+      "name": "@vnote/modules",
+      "version": "0.0.1",
+      "dependencies": {
+        "@vnote/core": "workspace:*",
+        "@vnote/shared": "workspace:*",
+        "d3-force": "^3.0.0",
+        "d3-hierarchy": "^3.1.2",
+        "date-fns": "^4.4.0",
+        "fflate": "^0.8.3",
+        "fractional-indexing": "^4.0.0",
+        "katex": "^0.19.1",
+        "papaparse": "^5.7.0",
+        "remark-gfm": "^4.0.1",
+        "remark-parse": "^11.0.0",
+        "unified": "^11.0.5",
+        "yjs": "^13.6.33",
+      },
+      "devDependencies": {
+        "@types/d3-force": "^3.0.10",
+        "@types/d3-hierarchy": "^3.1.7",
+        "@types/mdast": "^4.0.4",
+        "@types/papaparse": "^5.5.2",
+        "fast-check": "^4.10.2",
+      },
+    },
+    "packages/platform-tauri": {
+      "name": "@vnote/platform-tauri",
+      "version": "0.0.1",
+      "dependencies": {
+        "@vnote/core": "workspace:*",
+        "@vnote/modules": "workspace:*",
+        "@vnote/shared": "workspace:*",
+      },
+    },
+    "packages/platform-web": {
+      "name": "@vnote/platform-web",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
+        "@vnote/core": "workspace:*",
+        "@vnote/modules": "workspace:*",
+        "@vnote/shared": "workspace:*",
+      },
+    },
+    "packages/shared": {
+      "name": "@vnote/shared",
+      "version": "0.0.1",
     },
     "packages/ui": {
       "name": "@vnote/ui",
@@ -140,6 +177,7 @@
         "@radix-ui/react-tooltip": "^1.4.1",
         "@tanstack/react-virtual": "^3",
         "@vnote/core": "workspace:*",
+        "@vnote/modules": "workspace:*",
         "@xyflow/react": "^12.12.0",
         "cmdk": "^1",
         "dompurify": "^3.4.17",
@@ -923,13 +961,17 @@
 
     "@vitest/utils": ["@vitest/utils@3.2.7", "", { "dependencies": { "@vitest/pretty-format": "3.2.7", "loupe": "^3.1.4", "tinyrainbow": "^2.0.0" } }, "sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw=="],
 
-    "@vnote/adapters-tauri": ["@vnote/adapters-tauri@workspace:packages/adapters-tauri"],
-
-    "@vnote/adapters-web": ["@vnote/adapters-web@workspace:packages/adapters-web"],
-
     "@vnote/core": ["@vnote/core@workspace:packages/core"],
 
     "@vnote/desktop": ["@vnote/desktop@workspace:apps/desktop"],
+
+    "@vnote/modules": ["@vnote/modules@workspace:packages/modules"],
+
+    "@vnote/platform-tauri": ["@vnote/platform-tauri@workspace:packages/platform-tauri"],
+
+    "@vnote/platform-web": ["@vnote/platform-web@workspace:packages/platform-web"],
+
+    "@vnote/shared": ["@vnote/shared@workspace:packages/shared"],
 
     "@vnote/ui": ["@vnote/ui@workspace:packages/ui"],
 
@@ -1958,6 +2000,10 @@
     "@testing-library/dom/dom-accessibility-api": ["dom-accessibility-api@0.5.16", "", {}, "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg=="],
 
     "@tiptap/react/@types/use-sync-external-store": ["@types/use-sync-external-store@0.0.6", "", {}, "sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg=="],
+
+    "@vnote/modules/d3-force": ["d3-force@3.0.1", "", { "dependencies": { "d3-dispatch": "1 - 3", "d3-quadtree": "1 - 3", "d3-timer": "1 - 3" } }, "sha512-kAaaHLFebBYwgi5cYBXAI8vKrQFMCD2MEswj2QuPKKbdU1wYLc8WXtS7O8F/b6POCIe3gJjY6hkDstHi1yMETQ=="],
+
+    "@vnote/modules/d3-hierarchy": ["d3-hierarchy@3.1.3", "", {}, "sha512-GRajN5ZcnEwYFWqqdzhG1qJ3+fDg6WWzk47TJg7ePY7yvYAgRfD2r1mUx+wviBOWuCwamCUzjwMSdato43jbGA=="],
 
     "@xyflow/react/zustand": ["zustand@4.5.7", "", { "dependencies": { "use-sync-external-store": "^1.2.2" }, "peerDependencies": { "@types/react": ">=16.8", "immer": ">=9.0.6", "react": ">=16.8" }, "optionalPeers": ["@types/react", "immer", "react"] }, "sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw=="],
 

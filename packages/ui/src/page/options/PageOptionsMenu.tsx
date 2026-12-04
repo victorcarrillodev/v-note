@@ -1,7 +1,7 @@
-import type { CustomAccent } from "@vnote/core";
+import type { CustomAccent } from "@vnote/modules/content";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CONTENT_WIDTHS, LEADINGS, LIMITS, TEXT_SIZES, TOC_LEVELS, type Page, type PageNode, type PageStats, type StylePatch } from "@vnote/core";
+import { CONTENT_WIDTHS, LEADINGS, LIMITS, TEXT_SIZES, TOC_LEVELS, type Page, type PageNode, type PageStats, type StylePatch } from "@vnote/modules/content";
 import type { WorkspaceController } from "../../workspace/controller";
 import { useWorkspace } from "../../workspace/useController";
 import { useUndoToast } from "../../feedback/useUndoToast";

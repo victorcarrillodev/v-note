@@ -1,4 +1,4 @@
-import type { Clip, StyleClip } from "@vnote/core";
+import type { Clip, StyleClip } from "@vnote/modules/content";
 
 /**
  * Portapapeles de los diagramas: memoria de esta ventana, solo dentro de la aplicación (DP-8). No usa el portapapeles del sistema ni escribe en disco,

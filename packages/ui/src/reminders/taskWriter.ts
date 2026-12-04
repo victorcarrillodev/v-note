@@ -1,4 +1,6 @@
-import { DatabaseService, PageService, type Clock, type SqlStore, type Task, type TaskSourceWriter } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { DatabaseService, PageService, type Task, type TaskSourceWriter } from "@vnote/modules/content";
 
 /** Escribe los cambios de una tarea (hecha, nueva fecha) en su origen: el bloque de la página o la fila de la base de datos. */
 export function createTaskWriter(store: SqlStore, clock: Clock): TaskSourceWriter {

@@ -1,4 +1,4 @@
-import type { DateValue, Property, QueryRow } from "@vnote/core";
+import type { DateValue, Property, QueryRow } from "@vnote/modules/content";
 import type { DatabaseSnapshot } from "./databaseController";
 
 /** Propiedad de fecha que usa la vista activa (la configurada o, si no, la primera de tipo fecha). */

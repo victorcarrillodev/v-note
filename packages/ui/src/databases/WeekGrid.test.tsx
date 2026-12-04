@@ -4,7 +4,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { WeekGrid } from "./WeekGrid";
-import type { PlanEvent } from "@vnote/core";
+import type { PlanEvent } from "@vnote/modules/content";
 
 afterEach(() => { vi.useRealTimers(); });
 const ev = (id: string, start: string, extra: Partial<PlanEvent> = {}): PlanEvent => ({ id, title: id, start, ...extra });

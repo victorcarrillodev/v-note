@@ -1,8 +1,10 @@
 // T-306…T-313 (prueba primero): centro de recordatorios — tic con notificaciones, permiso, resumen global, acciones sobre vencidos.
 import { describe, it, expect, beforeEach } from "vitest";
 import * as Y from "yjs";
-import { FakeClock, PageService, WorkspaceManager, toYjs, type Block } from "@vnote/core";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock } from "@vnote/core";
+import { PageService, toYjs, type Block } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { MemoryNotifier } from "./notifier";
 import { ReminderCenter } from "./reminderCenter";
 

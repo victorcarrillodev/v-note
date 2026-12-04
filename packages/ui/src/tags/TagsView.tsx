@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TAG_COLORS, type TagWithUses } from "@vnote/core";
+import { TAG_COLORS, type TagWithUses } from "@vnote/modules/tags";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { IconButton } from "../components/IconButton";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { UpdateInfo } from "@vnote/core";
+import type { UpdateInfo } from "@vnote/modules/settings";
 
 /** Aviso de versión nueva (RF-19, P-2): informa y ofrece abrir la página de descarga; nunca instala nada por su cuenta. */
 export function UpdateNotice({ check, onDownload }: { check: () => Promise<UpdateInfo>; onDownload: (url: string) => void }) {

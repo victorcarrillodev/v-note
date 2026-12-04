@@ -57,6 +57,7 @@ export const esMX = {
     previewBody: "Un párrafo de ejemplo para comprobar la tipografía y la densidad elegidas.",
   },
   guide: {
+    open: "Abrir la guía de bienvenida",
     workspaceName: "Guía de la app",
   },
   welcome: {
@@ -342,6 +343,18 @@ export const esMX = {
     saveFailed: "No se pudo guardar el cambio: {{message}}. Se reintentará automáticamente.",
   },
   backupAll: {
+    githubSavesIn: "Tus respaldos se guardan en el repositorio privado «{{repo}}» de tu GitHub.",
+    githubPreparing: "Preparando tu repositorio privado de respaldo…",
+    driveSavesIn: "Tus respaldos se guardan en la carpeta «{{folder}}» de tu Google Drive.",
+    localFolderShort: "Carpeta local",
+    connectWith: "Conectar con {{service}}",
+    connectIntro: "Guarda una copia de tus notas en tu cuenta de {{service}}. Solo se crean y actualizan los archivos de respaldo.",
+    step1: "Se abrirá tu navegador.",
+    step2: "Inicia sesión y pulsa «Permitir».",
+    step3: "Vuelve aquí: la conexión se completa sola.",
+    waitingTitle: "Se abrió tu navegador para conectar {{service}}",
+    waitingBody: "Autoriza el acceso en la pestaña nueva. Cuando termines, esta pantalla se actualizará sola.",
+    reopenPage: "Abrir la página de nuevo",
     cancelAuthorize: "Cancelar autorización",
     title: "Respaldo unificado",
     hint: "Todos tus espacios en un solo destino. Solo se actualiza lo que cambió, sin crear copias repetidas.",

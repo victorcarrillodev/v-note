@@ -3,9 +3,11 @@ import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { FakeClock, WorkspaceManager, type AssetStore } from "@vnote/core";
+import { FakeClock } from "@vnote/core";
+import { type AssetStore } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { seedGuideWorkspace } from "../guide/seedGuide";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "../theme/theme";
 import { App } from "./App";
@@ -54,6 +56,17 @@ describe("App", () => {
     await screen.findByText(/aún no hay páginas/i);
     const l = await workspaces.list();
     expect(l.ok && l.value.map((w) => w.name)).toEqual(["Personal"]);
+  });
+  it("quien ya tenía espacios puede abrir la guía desde la paleta: se crea una vez y después solo se abre", async () => {
+    const { user, workspaces } = await mount({ existing: ["Personal"] });
+    await screen.findByText(/aún no hay páginas/i);
+    for (let i = 0; i < 2; i++) {
+      await user.keyboard("{Control>}k{/Control}");
+      await user.click(await screen.findByRole("option", { name: "Abrir la guía de bienvenida" }));
+      await waitFor(async () => { const l = await workspaces.list(); expect(l.ok && l.value.some((w) => w.name === "Guía de la app")).toBe(true); });
+    }
+    const l = await workspaces.list();
+    expect(l.ok && l.value.filter((w) => w.name === "Guía de la app")).toHaveLength(1);
   });
   it("con un espacio existente lo abre directamente", async () => {
     await mount({ existing: ["Personal"] });

@@ -1,6 +1,6 @@
 import { useState, type PointerEventHandler } from "react";
 import { useTranslation } from "react-i18next";
-import { monthGrid } from "@vnote/core";
+import { monthGrid } from "@vnote/modules/content";
 import { Icon } from "../design/Icon";
 import { cx } from "../design/cx";
 import { ChoiceMenu } from "./ChoiceMenu";

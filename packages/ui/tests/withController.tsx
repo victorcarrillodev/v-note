@@ -1,6 +1,7 @@
 // Utilidad de PRUEBA: controlador real del núcleo sobre una base en memoria.
-import { FakeClock, migrate, migrations } from "@vnote/core";
-import { createNodeSqliteStore } from "../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { migrate, migrations } from "@vnote/modules/content";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { WorkspaceController } from "../src/workspace/controller";
 
 export async function makeController() {

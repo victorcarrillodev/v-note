@@ -26,10 +26,13 @@
       "path": "../../packages/core"
     },
     {
-      "path": "../../packages/adapters-web"
+      "path": "../../packages/platform-web"
     },
     {
       "path": "../../packages/ui"
+    },
+    {
+      "path": "../../packages/modules"
     }
   ]
 }

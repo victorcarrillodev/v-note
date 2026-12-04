@@ -12,7 +12,8 @@ import { AccentPicker } from "../page/options/AccentPicker";
 import { WorkspaceAvatar } from "../shared/WorkspaceAvatar";
 import { assignWorkspaceColors } from "../shared/workspaceColors";
 import { useTranslation } from "react-i18next";
-import { parseCustomAccent, type Workspace, type WorkspaceManager } from "@vnote/core";
+import { parseCustomAccent } from "@vnote/modules/content";
+import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
 
 type DeleteInfo = { lastBackupAt: number | null; hasNoBackup: boolean; backupUnknown: boolean } | null;
 

@@ -3,7 +3,7 @@ import { waitFor, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
-import { serializeGallery } from "@vnote/core";
+import { serializeGallery } from "@vnote/modules/content";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { schema } from "./schema";
 

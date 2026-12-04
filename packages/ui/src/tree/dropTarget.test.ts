@@ -1,6 +1,6 @@
 // T-113 (prueba primero): a partir de la fila sobre la que se suelta y la zona (antes, dentro, después) se calcula el nuevo padre y la posición.
 import { describe, it, expect } from "vitest";
-import type { Page, PageNode } from "@vnote/core";
+import type { Page, PageNode } from "@vnote/modules/content";
 import { flattenTree } from "./flatten";
 import { dropTarget, zoneAt } from "./dropTarget";
 

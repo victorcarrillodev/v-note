@@ -1,8 +1,10 @@
 // Spec 006 (T-085, RF-2.5, CL-9, RNF-5): el tema es del dispositivo; un respaldo no lo contiene y restaurarlo no cambia el del dispositivo.
 import { describe, it, expect, beforeEach } from "vitest";
-import { MemoryAssetStore, migrate, migrations, serializeWorkspace, restoreFromFiles, PageService, FakeClock } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
-import { para, updateFor } from "../../../core/tests/support/builders";
+import { FakeClock } from "@vnote/core";
+import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modules/content";
+import { serializeWorkspace, restoreFromFiles } from "@vnote/modules/backup";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
+import { para, updateFor } from "@vnote/modules/content/testing/builders";
 import { PALETTE_IDS } from "../design/themes";
 import { applyTheme } from "../theme/applyTheme";
 import { LocalStoragePreferences } from "../theme/theme";

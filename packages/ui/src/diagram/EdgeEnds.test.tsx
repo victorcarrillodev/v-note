@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { EdgeEnds } from "./EdgeEnds";
-import { addNode, connect, emptyDiagram } from "@vnote/core";
+import { addNode, connect, emptyDiagram } from "@vnote/modules/content";
 import { choose, dropdownOptions } from "../../tests/dropdown";
 import userEvent from "@testing-library/user-event";
 

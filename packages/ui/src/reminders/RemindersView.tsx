@@ -7,7 +7,7 @@ import { INPUT, MUTED } from "../components/formStyles";
 import { cx } from "../design/cx";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { SnoozeOption, Task } from "@vnote/core";
+import type { SnoozeOption, Task } from "@vnote/modules/content";
 import { useUndoToast } from "../feedback/useUndoToast";
 import type { ReminderCenter, Summary, SummaryItem } from "./reminderCenter";
 import { Dropdown } from "../components/ChoiceMenu";

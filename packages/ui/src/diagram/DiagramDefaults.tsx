@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { DiagramDefaults, EdgeStyle, NodeStyle, Route } from "@vnote/core";
+import type { DiagramDefaults, EdgeStyle, NodeStyle, Route } from "@vnote/modules/content";
 
 /** Estilos predeterminados de diagramas del espacio abierto (plan 003, §7.6). Los aporta la página; sin servicio, el editor usa los del sistema. */
 export type DiagramDefaultsApi = {

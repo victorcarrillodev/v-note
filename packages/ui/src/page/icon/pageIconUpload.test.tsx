@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryAssetStore, parseIcon } from "@vnote/core";
+import { MemoryAssetStore, parseIcon } from "@vnote/modules/content";
 import { renderWithI18n } from "../../../tests/renderWithI18n";
 import { makeController } from "../../../tests/withController";
 import { PageHeader } from "../PageHeader";

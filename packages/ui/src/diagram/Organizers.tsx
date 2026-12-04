@@ -3,11 +3,8 @@ import { SvgLayer } from "../design/SvgLayer";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "../components/DateInput";
-import {
-  NODE_H, NODE_W, addChild, addSibling, deleteTreeNode, findNode, layoutTree, moveTreeNode, newTree, parseTree, renameNode, serializeTree, toggleCollapsed, visibleNodes, type Tree,
-  EVENT_H, EVENT_W, addEvent, deleteEvent, moveEvent, parseTimeline, placeEvents, renameEvent, serializeTimeline, sortedEvents, DAY_W, type Timeline,
-  addCol, addItem, addRow, deleteCol, deleteItem, deleteRow, editItem, moveItem, parseMatrix, renameCol, renameRow, serializeMatrix, template2x2, type Matrix,
-} from "@vnote/core";
+import { EVENT_H, DAY_W } from "@vnote/modules/content";
+import { NODE_H, NODE_W, addChild, addSibling, deleteTreeNode, findNode, layoutTree, moveTreeNode, newTree, parseTree, renameNode, serializeTree, toggleCollapsed, visibleNodes, type Tree, EVENT_W, addEvent, deleteEvent, moveEvent, parseTimeline, placeEvents, renameEvent, serializeTimeline, sortedEvents, type Timeline, addCol, addItem, addRow, deleteCol, deleteItem, deleteRow, editItem, moveItem, parseMatrix, renameCol, renameRow, serializeMatrix, template2x2, type Matrix } from "@vnote/modules/content";
 
 /** Estado local de un organizador: se parte del texto guardado en el bloque, se guarda en cada cambio y se acepta un reemplazo externo. */
 function useModel<T>(value: string, parse: (text: string) => { ok: true; value: T } | { ok: false }, fallback: () => T, serialize: (m: T) => string, onChange: (data: string) => void) {

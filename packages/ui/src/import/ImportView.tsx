@@ -6,7 +6,10 @@ import { ViewLayout, ViewSection } from "../components/ViewLayout";
 import { FIELD, INPUT, MUTED } from "../components/formStyles";
 import { Icon } from "../design/Icon";
 import { useTranslation } from "react-i18next";
-import { readZip, type AssetStore, type Clock, type ImportKind, type ImportReport, type ReportItem, type SourceFile, type SqlStore } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { type AssetStore } from "@vnote/modules/content";
+import { readZip, type ImportKind, type ImportReport, type ReportItem, type SourceFile } from "@vnote/modules/import";
 import { runImport, type ImportProgress } from "./runImport";
 import { Dropdown } from "../components/ChoiceMenu";
 

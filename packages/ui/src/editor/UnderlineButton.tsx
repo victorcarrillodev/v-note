@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBlockNoteEditor, useComponentsContext, useEditorSelectionChange } from "@blocknote/react";
-import { UNDERLINE_COLORS, UNDERLINE_KINDS, type UnderlineColor, type UnderlineKind } from "@vnote/core";
+import { UNDERLINE_COLORS, UNDERLINE_KINDS, type UnderlineColor, type UnderlineKind } from "@vnote/modules/content";
 import { activeUnderline, applyUnderline, lastUnderline, removeUnderline, type UnderlineEditor } from "./underlineActions";
 import { Icon } from "../design/Icon";
 import { cx } from "../design/cx";

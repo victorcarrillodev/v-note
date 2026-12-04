@@ -5,11 +5,16 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { getVersion } from "@tauri-apps/api/app";
 import { emit, listen } from "@tauri-apps/api/event";
 import { I18nextProvider } from "react-i18next";
-import { BackupService, BackupWorkerClient, GitHubTokenStore, checkForUpdate, RestoreSource, WorkspaceManager, appError, brand, err, ok, systemClock, type FetchLike, type UnsplashFetch, type GlobalShortcutService, type SqlStore } from "@vnote/core";
+import { appError, brand, err, ok, systemClock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { checkForUpdate, type GlobalShortcutService } from "@vnote/modules/settings";
+import { type UnsplashFetch } from "@vnote/modules/unsplash";
+import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, BACKUP_DIR_NAME, setBackupPath, type FetchLike } from "@vnote/modules/backup";
 import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
 import { tauriExportRuntime } from "./tauriExportRuntime";
-import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriWorkspaceStorage } from "@vnote/adapters-tauri";
+import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriWorkspaceStorage } from "@vnote/platform-tauri";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/ui";
 import "./styles.css";
 
@@ -94,6 +99,7 @@ async function start() {
     const off = listen<string>("vnote://captured", (e) => cb(e.payload));
     return () => void off.then((fn) => fn());
   };
+  setBackupPath(await invoke<string>("default_backup_folder", { name: BACKUP_DIR_NAME }).catch(() => null));
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
       <App services={{ workspaces, clock: systemClock, codeRunner: new TauriCodeRunner(invoke, createBrowserRunner()), backup, unifiedBackup: { keychain, fetch: fetchLike, folderPort: (path: string) => new TauriFolderPort(invoke, path), pickFolder: () => invoke<string | null>("pick_backup_folder"), restoreFolder: (path: string) => invoke<boolean>("restore_backup_folder", { path }).catch(() => false), oauth: new TauriOAuthPort(invoke), openAuthUrl: (url: string) => void invoke("open_oauth_url", { url }).catch(() => {}) }, unsplash: { platform: "desktop", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: tauriExportRuntime(invoke) }, reminders: { notifier: new TauriNotifier(), onTick }, updates: { check: async () => { const r = await checkForUpdate({ fetch: fetchLike as never, repo: brand.updateRepo, current: await getVersion() }); return r.ok ? r.value : { available: false as const }; }, openDownload: (url) => void invoke("open_release_url", { url }).catch(() => {}) }, pickFolder: async () => { const r = await openDialog({ directory: true, multiple: false }); return typeof r === "string" ? r : null; }, openExternal: (url) => void invoke("open_unsplash_url", { url }).catch(() => {}), revealLocation: (location) => void invoke("reveal_path", { path: location }).catch(() => {}), globalShortcut, onCaptured, onOpenTask: (cb) => { const off = listen<{ workspaceId: string; pageId: string }>("vnote://open-task", (e) => cb(e.payload)); return () => void off.then((f) => f()); } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />

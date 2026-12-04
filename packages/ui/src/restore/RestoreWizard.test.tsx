@@ -2,9 +2,12 @@
 import { describe, it, expect } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock, GitHubClient, MemoryAssetStore, PageService, PagesRepo, RestoreSource, WorkspaceManager, runBackup, type AssetStore, type Workspace } from "@vnote/core";
-import { FakeGithub } from "../../../core/tests/support/fakeGithub";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock } from "@vnote/core";
+import { MemoryAssetStore, PageService, PagesRepo, type AssetStore } from "@vnote/modules/content";
+import { WorkspaceManager, type Workspace } from "@vnote/modules/workspaces";
+import { GitHubClient, RestoreSource, runBackup } from "@vnote/modules/backup";
+import { FakeGithub } from "@vnote/modules/backup/testing";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { RestoreWizard } from "./RestoreWizard";
 

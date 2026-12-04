@@ -1,6 +1,6 @@
 // Spec 006 (T-072, T-075, CL-11): la paleta de exportación sale del catálogo y el documento resultante se lee.
 import { describe, it, expect } from "vitest";
-import { buildExportCss, type ExportPalette } from "@vnote/core";
+import { buildExportCss, type ExportPalette } from "@vnote/modules/export";
 import { exportPaletteFor } from "./exportPalette";
 import { THEMES, colorsOf } from "./themes";
 import { colors, blockColors, chips } from "./tokens";

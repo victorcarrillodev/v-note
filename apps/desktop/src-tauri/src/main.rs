@@ -293,6 +293,23 @@ fn restore_backup_folder(app: tauri::AppHandle, state: State<BackupFolder>, path
     if saved.as_deref() == Some(path.as_str()) { *state.0.lock().unwrap() = Some(path); Ok(true) } else { Ok(false) }
 }
 
+/// Carpeta de respaldo por defecto: la que la persona eligió antes o, si no hay, `Documentos/<name>` (se crea y se autoriza).
+#[tauri::command]
+fn default_backup_folder(app: tauri::AppHandle, state: State<BackupFolder>, name: String) -> Result<String, String> {
+    let file = backup_folder_file(&app)?;
+    if let Some(saved) = vnote_db::fsutil::read_text(&file)? {
+        *state.0.lock().unwrap() = Some(saved.clone());
+        return Ok(saved);
+    }
+    if name.is_empty() || name.contains(['/', '\\']) || name.starts_with('.') { return Err("Nombre de carpeta no válido".into()); }
+    let dir = app.path().document_dir().map_err(|e| e.to_string())?.join(&name);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.to_string_lossy().to_string();
+    vnote_db::fsutil::atomic_write(&file, &path)?;
+    *state.0.lock().unwrap() = Some(path.clone());
+    Ok(path)
+}
+
 #[tauri::command]
 fn folder_read(state: State<BackupFolder>, root: String, rel: String) -> Result<Option<String>, String> {
     check_root(&state, &root)?;
@@ -334,7 +351,7 @@ fn open_oauth_url(url: String) -> Result<(), String> {
 
 /// Espera (máx. 3 minutos) la redirección, responde una página breve y devuelve la ruta con `code` y `state`.
 #[tauri::command]
-async fn oauth_wait(state: State<'_, OAuthListener>, expected_state: String) -> Result<String, String> {
+async fn oauth_wait(app: tauri::AppHandle, state: State<'_, OAuthListener>, expected_state: String) -> Result<String, String> {
     let listener = state.0.lock().unwrap().take().ok_or("No hay una conexión en curso")?;
     let cancelled = state.1.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -351,7 +368,7 @@ async fn oauth_wait(state: State<'_, OAuthListener>, expected_state: String) -> 
                     let n = s.read(&mut buf).unwrap_or(0);
                     let req = String::from_utf8_lossy(&buf[..n]).to_string();
                     let target = vnote_db::backup_fs::redirect_target(&req).filter(|t| vnote_db::backup_fs::has_state(t, &expected_state));
-                    let body = if target.is_some() { "<html><body style=\"font-family:sans-serif\"><p>Listo, ya puedes cerrar esta pestaña y volver a la aplicación.</p></body></html>" } else { "" };
+                    let body = if target.is_some() { "<html><head><meta charset=\"utf-8\"><title>Conexión lista</title></head><body style=\"font-family:sans-serif;text-align:center;margin-top:20vh\"><h2>✓ Conexión lista</h2><p>Ya puedes cerrar esta pestaña. Te llevamos de vuelta a la aplicación.</p></body></html>" } else { "" };
                     let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
                     if let Some(t) = target { return Ok(t); }
                 }
@@ -362,7 +379,11 @@ async fn oauth_wait(state: State<'_, OAuthListener>, expected_state: String) -> 
                 Err(e) => return Err(e.to_string()),
             }
         }
-    }).await.map_err(|e| e.to_string())?
+    }).await.map_err(|e| e.to_string())?.map(|target| {
+        // Al terminar la autorización, la ventana principal vuelve al frente para que se vea el resultado.
+        if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); }
+        target
+    })
 }
 
 /// Abandona la espera en curso (botón «Cancelar» o al salir de la pantalla).
@@ -548,7 +569,7 @@ fn main() {
             asset_put, asset_get, asset_has, asset_delete, asset_list,
             app_dirs, config_read, config_write, path_exists, reveal_path, open_release_url, open_unsplash_url, export_save, show_reminder, open_task, workspace_remove,
             keychain_set, keychain_get, keychain_delete,
-            pick_backup_folder, restore_backup_folder, folder_read, folder_write, folder_remove, folder_list, oauth_listen, oauth_wait, oauth_cancel, open_oauth_url,
+            pick_backup_folder, restore_backup_folder, default_backup_folder, folder_read, folder_write, folder_remove, folder_list, oauth_listen, oauth_wait, oauth_cancel, open_oauth_url,
             tick_count, window_visible, open_capture, capture_shortcut_set, exe_path, print_html
         ])
         .run(tauri::generate_context!())

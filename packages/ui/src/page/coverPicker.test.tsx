@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryAssetStore, MAX_COVER_INPUT_BYTES } from "@vnote/core";
+import { MemoryAssetStore, MAX_COVER_INPUT_BYTES } from "@vnote/modules/content";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageHeader } from "./PageHeader";

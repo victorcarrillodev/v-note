@@ -2,8 +2,9 @@
 import { describe, it, expect } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock, migrate, migrations, DatabaseService, ViewService } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { migrate, migrations, DatabaseService, ViewService } from "@vnote/modules/content";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";

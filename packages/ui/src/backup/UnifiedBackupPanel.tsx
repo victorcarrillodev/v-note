@@ -1,29 +1,8 @@
 import { coreText } from "../i18n/coreText";
-import { useCallback, useEffect, useState, type FormEvent, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  GITHUB_BACKUP_ACCOUNT,
-  OAuthTokenStore,
-  connectOAuth,
-  createGitHubRepo,
-  ensureDriveBackupFolder,
-  fetchGitHubUser,
-  fetchOAuthAccount,
-  listDriveFolders,
-  listGitHubRepos,
-  pollGitHubDeviceToken,
-  requestGitHubDeviceCode,
-  oauthSecretOf,
-  resolveOAuthClientId,
-  type DestinationConfig,
-  type DriveFolder,
-  type FetchLike,
-  type GitHubRepoSummary,
-  type Keychain,
-  type OAuthPort,
-  type OAuthProviderId,
-  type UnifiedBackupController,
-} from "@vnote/core";
+import { type Keychain } from "@vnote/core";
+import { GITHUB_BACKUP_ACCOUNT, OAuthTokenStore, connectOAuth, createGitHubRepo, ensureDriveBackupFolder, fetchGitHubUser, fetchOAuthAccount, listDriveFolders, listGitHubRepos, pollGitHubDeviceToken, requestGitHubDeviceCode, oauthSecretOf, resolveOAuthClientId, type DestinationConfig, type DriveFolder, type FetchLike, type GitHubRepoSummary, type OAuthPort, type OAuthProviderId, type UnifiedBackupController } from "@vnote/modules/backup";
 import { Button } from "../components/Button";
 import { Chip, type ChipTone } from "../components/Chip";
 import { Dropdown } from "../components/ChoiceMenu";
@@ -35,6 +14,7 @@ import { FIELD, INPUT, MUTED } from "../components/formStyles";
 import { Icon } from "../design/Icon";
 import type { IconName } from "../design/iconMap";
 import { cx } from "../design/cx";
+import { BrandLogo, type BrandName } from "../design/BrandLogo";
 import type { PreferenceStore } from "../theme/theme";
 import { loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
 
@@ -52,6 +32,8 @@ type Props = {
   oauth?: OAuthPort | undefined;
   /** Abre una URL externa permitida para completar autorización (p. ej. GitHub Device Flow). */
   openAuthUrl?: ((url: string) => void) | undefined;
+  /** Dropbox queda oculto por ahora; el código sigue listo para activarlo. */
+  showDropbox?: boolean | undefined;
   onRestoreAll: () => void;
 };
 
@@ -62,7 +44,7 @@ function destinationKey(c: UnifiedConfig): string {
 }
 
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
-export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, onRestoreAll }: Props) {
+export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, showDropbox = false, onRestoreAll }: Props) {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
   const [status, setStatus] = useState(controller.status());
@@ -87,7 +69,10 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const provider: OAuthProviderId | null = kind === "google-drive" || kind === "dropbox" ? kind : null;
   const d = cfg.destination;
 
+  /** Con el Client ID de la app incluido, la persona no ve ni necesita ajustes técnicos (solo «Conectar»). */
+  const builtInClientId = provider ? resolveOAuthClientId(provider) !== "" : false;
   const effectiveClientId = provider ? resolveOAuthClientId(provider, form.clientId || clientIdOf(d)) : "";
+  const builtInGhClientId = resolveOAuthClientId("github") !== "";
   const effectiveGhClientId = resolveOAuthClientId("github", form.ghClientId);
 
   const cfgRef = useRef(cfg);
@@ -115,12 +100,20 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       const store = makeTokenStore("google-drive", clientId);
       const tok = await store.getAccessToken();
       if (!tok) return;
-      const list = await listDriveFolders(fetch, tok);
-      if (list.ok) setDriveFolders(list.value);
+      if (!currentDest.folderId || currentDest.folderId === "root") {
+        // Sin carpeta elegida: se usa (o crea) «v-note-backup» para no ensuciar la raíz del Drive.
+        const ensured = await ensureDriveBackupFolder(fetch, tok);
+        const latest = cfgRef.current;
+        if (ensured.ok && latest.destination.kind === "google-drive" && (!latest.destination.folderId || latest.destination.folderId === "root")) {
+          commit({ ...latest, destination: { ...latest.destination, folderId: ensured.value.id, folderName: ensured.value.name } });
+        }
+      }
       if (!currentDest.accountLabel) {
         const acct = await fetchOAuthAccount(fetch, "google-drive", tok);
         const label = acct?.email ?? acct?.name;
-        if (label) commit({ ...currentCfg, destination: { ...currentDest, accountLabel: label } });
+        // Se relee la configuración vigente: la persona pudo cambiar de destino mientras esperábamos a la red.
+        const cur = cfgRef.current;
+        if (label && cur.destination.kind === "google-drive") commit({ ...cur, destination: { ...cur.destination, accountLabel: label } });
       }
     } catch { /* sin red o token caducado */ } finally {
       setLoadingFolders(false);
@@ -151,14 +144,27 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     try {
       const [u, repos] = await Promise.all([fetchGitHubUser(fetch, tok), listGitHubRepos(fetch, tok)]);
       if (repos.ok) setGhRepos(repos.value);
-      if (u.ok && currentCfg.destination.kind === "github") {
+      const latest = cfgRef.current;
+      if (u.ok && builtInGhClientId && repos.ok && latest.destination.kind === "github" && !latest.destination.repo) {
+        // Sin repositorio elegido: se usa (o crea, privado) «v-note-backup» para que no haya que configurar nada.
+        const name = "v-note-backup";
+        const existing = repos.value.find((r) => r.name === name && r.owner === u.value.login);
+        const target = existing ? { ok: true as const, value: existing } : await createGitHubRepo(fetch, tok, name, true);
+        const now = cfgRef.current;
+        if (target.ok && now.destination.kind === "github" && !now.destination.repo) {
+          setGhRepos((prev) => (prev.some((r) => r.fullName === target.value.fullName) ? prev : [target.value, ...prev]));
+          commit({ ...now, destination: { ...now.destination, owner: target.value.owner, repo: target.value.name } });
+        }
+      }
+      const cur = cfgRef.current;
+      if (u.ok && cur.destination.kind === "github") {
         const label = u.value.name ? `${u.value.name} (@${u.value.login})` : `@${u.value.login}`;
-        if (!currentCfg.destination.owner || currentCfg.destination.accountLabel !== label) {
+        if (!cur.destination.owner || cur.destination.accountLabel !== label) {
           commit({
-            ...currentCfg,
+            ...cur,
             destination: {
-              ...currentCfg.destination,
-              owner: currentCfg.destination.owner || u.value.login,
+              ...cur.destination,
+              owner: cur.destination.owner || u.value.login,
               accountLabel: label,
             },
           });
@@ -174,13 +180,13 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     void loadGitHubState(cfg);
   }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const options: { value: DestinationConfig["kind"]; label: string; icon: IconName }[] = [
-    ...(pickFolder ? [{ value: "local-folder" as const, label: t("backupAll.localFolder"), icon: "folder" as const }] : []),
+  const options: { value: DestinationConfig["kind"]; label: string; icon: IconName; brand?: BrandName }[] = [
+    ...(pickFolder ? [{ value: "local-folder" as const, label: t("backupAll.localFolderShort"), icon: "folder" as const }] : []),
     ...(oauth ? [
-      { value: "google-drive" as const, label: t("backupAll.googleDrive"), icon: "backup" as const },
-      { value: "dropbox" as const, label: t("backupAll.dropbox"), icon: "backup" as const },
+      { value: "google-drive" as const, label: t("backupAll.googleDrive"), icon: "backup" as const, brand: "google-drive" as const },
+      ...(showDropbox ? [{ value: "dropbox" as const, label: t("backupAll.dropbox"), icon: "backup" as const, brand: "dropbox" as const }] : []),
     ] : []),
-    { value: "github", label: t("backupAll.github"), icon: "code" as const },
+    { value: "github", label: t("backupAll.github"), icon: "code" as const, brand: "github" as const },
   ];
 
   const chooseKind = (k: DestinationConfig["kind"]) => {
@@ -241,6 +247,17 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
 
   const [connecting, setConnecting] = useState(false);
   const cancelled = useRef(false);
+  /** Última URL de autorización: permite reabrir la página si la pestaña se cerró o quedó oculta. */
+  const lastAuthUrl = useRef<string | null>(null);
+  const trackedPort = useMemo<OAuthPort | undefined>(
+    () => oauth && {
+      get redirectUri() { return oauth.redirectUri; },
+      authorize: (url, redirectUri) => { lastAuthUrl.current = url; return oauth.authorize(url, redirectUri); },
+      ...(oauth.prepare ? { prepare: () => oauth.prepare!() } : {}),
+      ...(oauth.cancel ? { cancel: () => oauth.cancel!() } : {}),
+    },
+    [oauth],
+  );
   useEffect(() => () => { void oauth?.cancel?.(); ghAbort.current?.abort(); }, [oauth]);
 
   const connect = async () => {
@@ -252,7 +269,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     cancelled.current = false;
     let r: Awaited<ReturnType<typeof connectOAuth>>;
     try {
-      r = await connectOAuth({ port: oauth, fetch, provider, clientId: effectiveClientId, ...oauthSecretOf(provider, effectiveClientId), keychain });
+      r = await connectOAuth({ port: trackedPort ?? oauth, fetch, provider, clientId: effectiveClientId, ...oauthSecretOf(provider, effectiveClientId), keychain });
       if (r.ok) controller.destinationChanged();
     } catch (err) {
       r = { ok: false, message: err instanceof Error ? err.message : String(err) };
@@ -263,6 +280,8 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     if (!r.ok && cancelled.current) { setMsg(null); return; }
     if (r.ok) {
       setConnected(true);
+      // Si cambió de destino mientras autorizaba, la conexión queda en el llavero pero no se toca el destino elegido ahora.
+      if (cfgRef.current.destination.kind !== provider) { setMsg({ tone: "success", text: t("backupAll.connected") }); return; }
       const label = r.account?.email ?? r.account?.name;
       if (provider === "google-drive") {
         let folderId = d.kind === "google-drive" ? d.folderId : "root";
@@ -323,22 +342,6 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       }
     } catch (err) {
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
-    }
-  };
-
-  const createDriveFolder = async () => {
-    if (d.kind !== "google-drive" || !effectiveClientId) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const tok = await makeTokenStore("google-drive", effectiveClientId).getAccessToken();
-      if (!tok) { setMsg({ tone: "error", text: t("backupAll.needClientId") }); return; }
-      const res = await ensureDriveBackupFolder(fetch, tok);
-      if (!res.ok) { setMsg({ tone: "error", text: coreText(res.error.message) }); return; }
-      setDriveFolders((prev) => (prev.some((f) => f.id === res.value.id) ? prev : [res.value, ...prev]));
-      commit({ ...cfg, destination: { ...d, folderId: res.value.id, folderName: res.value.name } });
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -435,6 +438,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const ACCOUNT_BAR = "flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2.5";
 
   const activeOption = options.find((o) => o.value === kind);
+  const serviceName = provider === "google-drive" ? t("backupAll.googleDrive") : t("backupAll.dropbox");
   const destinationSummary = (() => {
     if (d.kind === "local-folder") return cfg.folderPath ?? t("backupAll.noFolder");
     if (d.kind === "google-drive") {
@@ -454,12 +458,48 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
 
   return (
     <ViewLayout title={t("backupAll.title")} description={t("backupAll.hint")}>
+      <div className="flex flex-col gap-2">
+          <h2 className="text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)]">{t("backupAll.destination")}</h2>
+          <div role="radiogroup" aria-label={t("backupAll.destination")} className="flex flex-wrap gap-3">
+            {options.map((o) => {
+              const selected = kind === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => chooseKind(o.value)}
+                  className={cx(
+                    "relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border p-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--c-accent)]",
+                    selected
+                      ? "border-[var(--c-accent)] bg-[var(--c-accent)]/10 text-[var(--c-text)]"
+                      : "border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]",
+                  )}
+                >
+                  <span className="flex h-12 w-12 items-center justify-center text-[var(--c-text)]">
+                    {o.brand ? <BrandLogo brand={o.brand} size={44} /> : <Icon name={o.icon} size={40} />}
+                  </span>
+                  <span className="text-[length:var(--text-ui-small-size)] font-medium leading-tight">{o.label}</span>
+                  {selected && (
+                    <span className="absolute right-1.5 top-1.5 text-[var(--c-accent)]">
+                      <Icon name="check" size={14} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+      </div>
+
       <ViewSection>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-raised)] text-[var(--c-text-muted)]">
-                <Icon name={status.state === "syncing" ? "loading" : (activeOption?.icon ?? "backup")} size={20} className={status.state === "syncing" ? "animate-spin" : ""} />
+                {status.state !== "syncing" && activeOption?.brand
+                  ? <span className="text-[var(--c-text)]"><BrandLogo brand={activeOption.brand} size={22} /></span>
+                  : <Icon name={status.state === "syncing" ? "loading" : (activeOption?.icon ?? "backup")} size={20} className={status.state === "syncing" ? "animate-spin" : ""} />}
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -491,39 +531,8 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         </div>
       </ViewSection>
 
-      <ViewSection title={t("backupAll.destination")}>
+      <ViewSection>
         <div className="flex flex-col gap-4">
-          <div role="radiogroup" aria-label={t("backupAll.destination")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {options.map((o) => {
-              const selected = kind === o.value;
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => chooseKind(o.value)}
-                  className={cx(
-                    "flex items-center gap-2.5 rounded-[var(--radius-md)] border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--c-accent)]",
-                    selected
-                      ? "border-[var(--c-accent)] bg-[var(--c-accent)]/10 text-[var(--c-text)]"
-                      : "border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]",
-                  )}
-                >
-                  <span className={cx("shrink-0", selected ? "text-[var(--c-accent)]" : "text-[var(--c-text-muted)]")}>
-                    <Icon name={o.icon} size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[length:var(--text-ui-size)] font-medium">{o.label}</span>
-                  {selected && (
-                    <span className="shrink-0 text-[var(--c-accent)]">
-                      <Icon name="check" size={14} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
           {kind === "local-folder" && (
             <div className={ACCOUNT_BAR}>
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -549,47 +558,49 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                   <Button size="sm" onClick={() => setConfirmDisconnect(true)}>{t("backup.disconnect")}</Button>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="primary" disabled={busy} onClick={() => void connect()}>{t("backupAll.authorize")}</Button>
-                  {connecting && oauth?.cancel && <Button size="sm" onClick={cancelConnect}>{t("backupAll.cancelAuthorize")}</Button>}
+                <div className={cx(ACCOUNT_BAR, "flex-col !items-stretch")}>
+                  <div className="flex items-center gap-3">
+                    {provider && <BrandLogo brand={provider} size={28} />}
+                    <div className="min-w-0">
+                      <p className="text-[length:var(--text-ui-size)] font-medium text-[var(--c-text)]">{t("backupAll.connectWith", { service: serviceName })}</p>
+                      <p className={MUTED}>{t("backupAll.connectIntro", { service: serviceName })}</p>
+                    </div>
+                  </div>
+                  {connecting ? (
+                    <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--c-accent)] bg-[var(--c-accent)]/10 p-3">
+                      <p className="flex items-center gap-2 text-[length:var(--text-ui-size)] font-medium text-[var(--c-text)]">
+                        <Icon name="loading" size={16} className="animate-spin" />
+                        {t("backupAll.waitingTitle", { service: serviceName })}
+                      </p>
+                      <p className={MUTED}>{t("backupAll.waitingBody")}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {openAuthUrl && <Button size="sm" onClick={() => { if (lastAuthUrl.current) openAuthUrl(lastAuthUrl.current); }}>{t("backupAll.reopenPage")}</Button>}
+                        {oauth?.cancel && <Button size="sm" onClick={cancelConnect}>{t("backupAll.cancelAuthorize")}</Button>}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <ol className={cx(MUTED, "list-decimal pl-5")}>
+                        <li>{t("backupAll.step1")}</li>
+                        <li>{t("backupAll.step2")}</li>
+                        <li>{t("backupAll.step3")}</li>
+                      </ol>
+                      <div>
+                        <Button size="sm" variant="primary" disabled={busy} onClick={() => void connect()}>{t("backupAll.connectWith", { service: serviceName })}</Button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
               {kind === "google-drive" && connected && d.kind === "google-drive" && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-end gap-2">
-                    <label className={`min-w-0 flex-1 ${FIELD}`}>{t("backupAll.driveFolderSelect")}
-                      <Dropdown
-                        value={d.folderId}
-                        disabled={loadingFolders}
-                        onChange={(e) => {
-                          const f = driveFolders.find((x) => x.id === e.target.value);
-                          commit({ ...cfg, destination: { ...d, folderId: e.target.value, ...(f ? { folderName: f.name } : {}) } });
-                        }}
-                        className={INPUT}
-                      >
-                        <option value="root">{t("backupAll.driveRoot")}</option>
-                        {d.folderId !== "root" && !driveFolders.some((f) => f.id === d.folderId) && (
-                          <option value={d.folderId}>{d.folderName ?? d.folderId}</option>
-                        )}
-                        {driveFolders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                      </Dropdown>
-                    </label>
-                    <Button
-                      size="sm"
-                      disabled={loadingFolders}
-                      aria-label={t("backupAll.refreshList")}
-                      onClick={() => void loadDriveState(effectiveClientId, d, cfg)}
-                    >
-                      <Icon name={loadingFolders ? "loading" : "restore"} size={14} className={loadingFolders ? "animate-spin" : ""} />
-                    </Button>
-                  </div>
-                  <div>
-                    <Button size="sm" disabled={busy} onClick={() => void createDriveFolder()}>{t("backupAll.driveCreateFolder")}</Button>
-                  </div>
-                </div>
+                <p className={cx(MUTED, "flex items-center gap-1.5")}>
+                  <Icon name="folder" size={14} />
+                  {t("backupAll.driveSavesIn", { folder: d.folderName ?? "v-note-backup" })}
+                </p>
               )}
 
+              {!builtInClientId && (
               <details open={!effectiveClientId} className={DETAILS}>
                 <summary className={SUMMARY}>{t("backupAll.advanced")}</summary>
                 <form onSubmit={(e) => void saveDestination(e)} className="mt-3 flex flex-col gap-3">
@@ -606,6 +617,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                   </div>
                 </form>
               </details>
+              )}
             </div>
           )}
 
@@ -639,7 +651,14 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                 </div>
               )}
 
-              {ghConnected && d.kind === "github" && (
+              {ghConnected && d.kind === "github" && builtInGhClientId && (
+                <p className={cx(MUTED, "flex items-center gap-1.5")}>
+                  <Icon name="folder" size={14} />
+                  {d.owner && d.repo ? t("backupAll.githubSavesIn", { repo: `${d.owner}/${d.repo}` }) : t("backupAll.githubPreparing")}
+                </p>
+              )}
+
+              {ghConnected && d.kind === "github" && !builtInGhClientId && (
                 <div className="flex flex-col gap-2">
                   {ghRepos.length > 0 && (
                     <div className="flex items-end gap-2">
@@ -679,6 +698,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                 </div>
               )}
 
+              {!builtInGhClientId && (
               <details open={!ghConnected && !effectiveGhClientId} className={DETAILS}>
                 <summary className={SUMMARY}>{t("backupAll.githubManualToken")}</summary>
                 <form onSubmit={(e) => void saveDestination(e)} className="mt-3 flex flex-col gap-3">
@@ -700,6 +720,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                   </div>
                 </form>
               </details>
+              )}
             </div>
           )}
         </div>

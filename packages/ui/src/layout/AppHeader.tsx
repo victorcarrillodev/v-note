@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Page, PageNode } from "@vnote/core";
+import type { Page, PageNode } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { useWorkspace } from "../workspace/useController";
 import { HeaderBar } from "./HeaderBar";

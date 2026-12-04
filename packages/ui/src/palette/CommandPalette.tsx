@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../empty/EmptyState";
 import { Command } from "cmdk";
 import { useTranslation } from "react-i18next";
-import type { PageKind, RecentPage, SearchHit } from "@vnote/core";
+import type { PageKind, RecentPage, SearchHit } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { Icon } from "../design/Icon";
 import { IconButton } from "../components/IconButton";

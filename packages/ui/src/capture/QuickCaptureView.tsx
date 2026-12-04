@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../components/Button";
 import { ClipperHelp } from "./ClipperHelp";
 import { useTranslation } from "react-i18next";
-import { QuickCapture, resolveCaptureTarget, type Clock, type Workspace, type WorkspaceManager } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
+import { QuickCapture, resolveCaptureTarget } from "@vnote/modules/capture";
 
 const SAVE_DELAY_MS = 250;
 type State =

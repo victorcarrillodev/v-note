@@ -8,7 +8,7 @@ import { FIELD, INPUT, MUTED } from "../components/formStyles";
 import { Icon } from "../design/Icon";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
-import type { BackupService, BackupSettings, BackupStatus } from "@vnote/core";
+import type { BackupService, BackupSettings, BackupStatus } from "@vnote/modules/backup";
 import { Dropdown } from "../components/ChoiceMenu";
 
 export function BackupPanel({ service, platform = "desktop" }: { service: BackupService; platform?: "desktop" | "web" }) {

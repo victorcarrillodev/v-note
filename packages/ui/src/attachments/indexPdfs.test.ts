@@ -1,8 +1,10 @@
 // backlog-b7-b11 T-4 y T-6: leer PDF para la búsqueda, notas por zona, respaldo y limpieza.
 import { describe, it, expect } from "vitest";
-import { assetUrl, AssetNotesService, FakeClock, gcAssets, MemoryAssetStore, migrate, migrations, PageService, restoreFromFiles, SearchIndex, serializeWorkspace, toYjs, type Block } from "@vnote/core";
+import { FakeClock } from "@vnote/core";
+import { assetUrl, AssetNotesService, gcAssets, MemoryAssetStore, migrate, migrations, PageService, SearchIndex, toYjs, type Block } from "@vnote/modules/content";
+import { restoreFromFiles, serializeWorkspace } from "@vnote/modules/backup";
 import * as Y from "yjs";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { indexPendingPdfs } from "./indexPdfs";
 
 const fresh = async () => { const s = await createNodeSqliteStore(":memory:"); await migrate(s, migrations); return s; };

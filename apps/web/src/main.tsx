@@ -1,7 +1,11 @@
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
-import { BackupService, BackupWorkerClient, GitHubTokenStore, MemoryKeychain, RestoreSource, WorkspaceManager, brand, systemClock, type FetchLike, type UnsplashFetch, type SqlStore } from "@vnote/core";
-import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebWorkspaceStorage } from "@vnote/adapters-web";
+import { MemoryKeychain, brand, systemClock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { type UnsplashFetch } from "@vnote/modules/unsplash";
+import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
+import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebWorkspaceStorage } from "@vnote/platform-web";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/ui";
 import "./styles.css";
 
@@ -29,7 +33,7 @@ const tickMs = (() => { const v = Number(new URLSearchParams(location.search).ge
 
 async function start() {
   document.title = brand.name;
-  const storage = new WebWorkspaceStorage(() => new Worker(new URL("../../../packages/adapters-web/src/opfsWorker.ts", import.meta.url), { type: "module" }));
+  const storage = new WebWorkspaceStorage(() => new Worker(new URL("../../../packages/platform-web/src/assets/opfsWorker.ts", import.meta.url), { type: "module" }));
   const workspaces = new WorkspaceManager(new LocalStorageConfigStore(), storage, systemClock);
   // En la web el token vive solo en memoria (no hay llavero): hay que reconectar al reabrir la app.
   const keychain = new MemoryKeychain();

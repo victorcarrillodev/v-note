@@ -1,6 +1,7 @@
 // Importar una imagen como portada (plan 005, §5.1): validar, decodificar y optimizar, guardar y escribir las propiedades.
 // Cualquier fallo en cualquier paso deja la portada anterior intacta (RF-2.3).
-import { isLowResolution, validateCoverInput, MAX_COVER_INPUT_BYTES, type AssetStore, type CoverCredit, type Result } from "@vnote/core";
+import { type Result } from "@vnote/core";
+import { isLowResolution, validateCoverInput, MAX_COVER_INPUT_BYTES, type AssetStore, type CoverCredit } from "@vnote/modules/content";
 import { blobBytes, type EncodedCover } from "./encode";
 import { optimizeCover } from "./optimize";
 

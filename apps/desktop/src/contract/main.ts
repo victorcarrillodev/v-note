@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { TauriAssetStore, TauriSqlStore } from "@vnote/adapters-tauri";
-import { runSqlStoreContract } from "@vnote/core/src/ports/sqlStore.contract";
-import { runAssetStoreContract } from "@vnote/core/src/assets/assetStore.contract";
+import { TauriAssetStore, TauriSqlStore } from "@vnote/platform-tauri";
+import { runSqlStoreContract } from "@vnote/modules/content/contract/sqlStore";
+import { runAssetStoreContract } from "@vnote/modules/content/contract/assetStore";
 import { runAll } from "./vitestShim";
 
 runSqlStoreContract("SQLite nativo (Tauri)", () => TauriSqlStore.open(invoke, ":memory:"));

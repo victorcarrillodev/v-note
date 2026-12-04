@@ -8,7 +8,7 @@ import { Illustration } from "../design/Illustration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/theme";
-import type { GraphData, PageKind, Positions } from "@vnote/core";
+import type { GraphData, PageKind, Positions } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { computeLayout } from "./layoutRunner";
 import { connections, fitTransform, hitNode, nodeRadius, panBy, toScreen, toWorld, zoomAt, type Pt, type Transform } from "./graphGeometry";

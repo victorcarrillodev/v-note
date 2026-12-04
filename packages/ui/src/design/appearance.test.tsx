@@ -30,9 +30,10 @@ describe("preferencias de apariencia (RF-10.1, RF-10.2)", () => {
     expect(document.documentElement.getAttribute("data-density")).toBe("compact");
   });
   it("no forman parte del respaldo (son del dispositivo): el respaldo no contiene sus claves", async () => {
-    const { createNodeSqliteStore } = await import("../../../core/tests/support/nodeSqliteStore");
-    const { migrate, migrations, serializeWorkspace } = await import("@vnote/core");
-    const { MemoryAssetStore } = await import("@vnote/core");
+    const { createNodeSqliteStore } = await import("@vnote/modules/content/testing/nodeSqliteStore");
+    const { migrate, migrations } = await import("@vnote/modules/content");
+    const { serializeWorkspace } = await import("@vnote/modules/backup");
+    const { MemoryAssetStore } = await import("@vnote/modules/content");
     const db = await createNodeSqliteStore(":memory:");
     await migrate(db, migrations);
     const out = await serializeWorkspace({ store: db, assets: new MemoryAssetStore() }, { id: "w", name: "P" });

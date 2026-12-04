@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { ViewType } from "@vnote/core";
+import type { ViewType } from "@vnote/modules/content";
 import type { IconName } from "../design/iconMap";
 import { Icon } from "../design/Icon";
 import { Button } from "../components/Button";

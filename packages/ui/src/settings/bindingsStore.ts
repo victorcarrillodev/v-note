@@ -1,4 +1,4 @@
-import { effectiveBindings, defaultBindings, type Bindings } from "@vnote/core";
+import { effectiveBindings, defaultBindings, type Bindings } from "@vnote/modules/settings";
 import type { PreferenceStore } from "../theme/theme";
 
 const KEY = "shortcuts";

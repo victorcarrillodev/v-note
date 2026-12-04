@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { LinkTarget } from "@vnote/core";
+import type { LinkTarget } from "@vnote/modules/content";
 
 /** Lo que una mención necesita de la aplicación: ver a qué apunta ahora, abrirla y, si está en la papelera, restaurarla. */
 export type LinkApi = {

@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as Y from "yjs";
-import { UNDERLINE_COLORS, UNDERLINE_EFFECTS_CSS, UNDERLINE_KINDS, toYjs, fromYjs, type Block } from "@vnote/core";
+import { UNDERLINE_COLORS, UNDERLINE_EFFECTS_CSS, UNDERLINE_KINDS, toYjs, fromYjs, type Block } from "@vnote/modules/content";
 import { schema } from "./schema";
 import { underlineColors } from "../design/tokens";
 

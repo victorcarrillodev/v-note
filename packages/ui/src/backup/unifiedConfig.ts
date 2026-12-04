@@ -1,4 +1,5 @@
-import type { DestinationConfig } from "@vnote/core";
+import { getBackupPath } from "@vnote/modules/backup";
+import type { DestinationConfig } from "@vnote/modules/backup";
 import type { PreferenceStore } from "../theme/theme";
 
 const KEY = "backup_unified";
@@ -6,20 +7,21 @@ const KEY = "backup_unified";
 /** Configuración del respaldo unificado. Solo datos no sensibles: los tokens viven en el llavero del sistema. */
 export type UnifiedConfig = { destination: DestinationConfig; folderPath: string | null; continuous: boolean };
 
-const DEFAULT: UnifiedConfig = { destination: { kind: "local-folder" }, folderPath: null, continuous: false };
+/** Se evalúa en cada lectura: la ruta por defecto la fija el adaptador de la plataforma al arrancar. */
+const defaults = (): UnifiedConfig => ({ destination: { kind: "local-folder" }, folderPath: getBackupPath(), continuous: false });
 
 export function loadUnifiedConfig(prefs: PreferenceStore): UnifiedConfig {
   try {
     const raw = prefs.get(KEY);
-    if (!raw) return DEFAULT;
+    if (!raw) return defaults();
     const p = JSON.parse(raw) as Partial<UnifiedConfig>;
     return {
-      destination: p.destination && typeof p.destination === "object" && "kind" in p.destination ? p.destination : DEFAULT.destination,
-      folderPath: typeof p.folderPath === "string" ? p.folderPath : null,
+      destination: p.destination && typeof p.destination === "object" && "kind" in p.destination ? p.destination : defaults().destination,
+      folderPath: typeof p.folderPath === "string" ? p.folderPath : getBackupPath(),
       continuous: p.continuous === true,
     };
   } catch {
-    return DEFAULT;
+    return defaults();
   }
 }
 

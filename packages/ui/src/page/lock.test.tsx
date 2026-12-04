@@ -11,8 +11,9 @@ import { PageEditor } from "../editor/PageEditor";
 import { TableView } from "../databases/TableView";
 import { ThemeProvider, MemoryPreferences } from "../theme/theme";
 import { DatabaseController } from "../databases/databaseController";
-import { BoardService, DatabaseService, ViewService, FakeClock, PagesRepo, migrate, migrations } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { BoardService, DatabaseService, ViewService, PagesRepo, migrate, migrations } from "@vnote/modules/content";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 
 window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
 

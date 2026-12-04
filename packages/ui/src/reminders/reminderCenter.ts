@@ -1,4 +1,7 @@
-import { TaskService, completeTaskWithUndo, type Clock, type DueReminder, type SnoozeOption, type Task, type Workspace, type WorkspaceManager } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { TaskService, type DueReminder, type SnoozeOption, type Task } from "@vnote/modules/content";
+import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
+import { completeTaskWithUndo } from "@vnote/modules/undo";
 import type { Notifier } from "./notifier";
 import { createTaskWriter } from "./taskWriter";
 

@@ -10,11 +10,11 @@ export const brand = {
   updateRepo: config.updateRepo,
 } as const;
 
-/** Client IDs OAuth públicos (sin secretos); el de Google viene en brand.config.json y VITE_GOOGLE_CLIENT_ID lo sustituye. */
+/** Client IDs OAuth públicos (sin secretos); los de Google, Dropbox y GitHub vienen en brand.config.json y las variables VITE_*_CLIENT_ID los sustituyen. */
 export const oauthDefaults = {
   "google-drive": env.VITE_GOOGLE_CLIENT_ID || config.googleClientId,
-  dropbox: env.VITE_DROPBOX_CLIENT_ID ?? "",
-  github: env.VITE_GITHUB_CLIENT_ID ?? "",
+  dropbox: env.VITE_DROPBOX_CLIENT_ID || config.dropboxClientId,
+  github: env.VITE_GITHUB_CLIENT_ID || config.githubClientId,
 } as const;
 
 /**

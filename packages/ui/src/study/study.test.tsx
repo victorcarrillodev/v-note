@@ -3,7 +3,7 @@ import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
-import { toYjs } from "@vnote/core";
+import { toYjs } from "@vnote/modules/content";
 import { EquationView } from "./EquationBlock";
 import { MermaidView } from "./MermaidBlock";
 import { ReviewView, localDay } from "./ReviewView";
@@ -72,7 +72,7 @@ describe("repaso", () => {
     const page = await controller.createPage(null, "Estudio");
     if (!page.ok) throw new Error("x");
     const Y = await import("yjs");
-    const { DocStore } = await import("@vnote/core");
+    const { DocStore } = await import("@vnote/modules/content");
     const doc = new Y.Doc();
     toYjs([{ id: "c1", type: "flashcard", props: { front: "¿FIFO?", back: "Cola", due: "", interval: 0, ease: 2.5, reps: 0 }, content: undefined as never, children: [] }], doc.getXmlFragment("doc"));
     await new DocStore(controller.store, { now }).appendUpdate(page.value.id, Y.encodeStateAsUpdate(doc));

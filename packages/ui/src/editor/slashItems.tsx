@@ -1,6 +1,6 @@
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu, type BlockNoteEditor } from "@blocknote/core";
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from "@blocknote/react";
-import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2 } from "@vnote/core";
+import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2 } from "@vnote/modules/content";
 import type { ReactElement } from "react";
 import { Icon } from "../design/Icon";
 import type { IconName } from "../design/iconMap";

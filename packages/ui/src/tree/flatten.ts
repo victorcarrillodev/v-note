@@ -1,4 +1,4 @@
-import type { PageNode } from "@vnote/core";
+import type { PageNode } from "@vnote/modules/content";
 
 export type TreeRow = { node: PageNode; depth: number; hasChildren: boolean; expanded: boolean; parentId: string | null };
 

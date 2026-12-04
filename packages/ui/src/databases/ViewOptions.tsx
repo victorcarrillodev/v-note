@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ViewConfig } from "@vnote/core";
+import type { ViewConfig } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 import { Checkbox, Segmented, Switch } from "../components/controls";

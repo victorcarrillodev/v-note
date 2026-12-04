@@ -1,0 +1,13 @@
+{
+  "name": "@vnote/platform-web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
+    "@vnote/core": "workspace:*",
+    "@vnote/modules": "workspace:*",
+    "@vnote/shared": "workspace:*"
+  }
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { advanceSchedule, validateRecurrence, type Frequency, type Recurrence } from "@vnote/core";
+import { advanceSchedule, validateRecurrence, type Frequency, type Recurrence } from "@vnote/modules/content";
 import { Checkbox } from "../components/controls";
 import { Dropdown } from "../components/ChoiceMenu";
 import { DateInput } from "../components/DateInput";

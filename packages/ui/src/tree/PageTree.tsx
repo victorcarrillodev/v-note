@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent } from "@dnd-kit/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
-import { isUntitled, type PageNode } from "@vnote/core";
+import { isUntitled, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
 import { Icon } from "../design/Icon";

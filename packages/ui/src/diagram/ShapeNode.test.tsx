@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { DecisionOutline, shapeStyle } from "./ShapeNode";
-import { defaultNodeStyle, type NodeStyle } from "@vnote/core";
+import { defaultNodeStyle, type NodeStyle } from "@vnote/modules/content";
 
 const st = (over: Partial<NodeStyle> = {}): NodeStyle => ({ ...defaultNodeStyle("process"), ...over });
 

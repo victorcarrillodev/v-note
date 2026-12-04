@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { isAttached, type DNode, type Diagram, type Endpoint } from "@vnote/core";
+import { isAttached, type DNode, type Diagram, type Endpoint } from "@vnote/modules/content";
 
 /** Nombre de una forma para personas: su texto o, si no tiene, su tipo con «(sin texto)». */
 export const nodeLabel = (t: TFunction, n: DNode): string => n.text.trim() || `${t(`diagram.shape.${n.shape}`)} ${t("diagram.noText")}`;

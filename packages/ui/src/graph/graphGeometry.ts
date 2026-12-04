@@ -1,4 +1,4 @@
-import { graphNodeRadius, type GraphData } from "@vnote/core";
+import { graphNodeRadius, type GraphData } from "@vnote/modules/content";
 
 export type Transform = { x: number; y: number; k: number };
 export type Pt = { x: number; y: number };

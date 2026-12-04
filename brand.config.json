@@ -2,5 +2,7 @@
   "name": "v-note",
   "appId": "dev.vnote.app",
   "updateRepo": "",
-  "googleClientId": "281238101722-nflictfk3vjddbl72p6u8gd3f3h0edtq.apps.googleusercontent.com"
+  "googleClientId": "281238101722-nflictfk3vjddbl72p6u8gd3f3h0edtq.apps.googleusercontent.com",
+  "dropboxClientId": "",
+  "githubClientId": ""
 }

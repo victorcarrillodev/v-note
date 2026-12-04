@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TagWithUses } from "@vnote/core";
+import type { TagWithUses } from "@vnote/modules/tags";
 import type { WorkspaceController } from "../workspace/controller";
 import { TagChip } from "./TagChip";
 

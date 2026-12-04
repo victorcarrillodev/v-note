@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { EmptyState } from "../empty/EmptyState";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
-import type { Property } from "@vnote/core";
+import type { Property } from "@vnote/modules/content";
 import { Icon } from "../design/Icon";
 import { CellEditor } from "./cells";
 import type { DatabaseController } from "./databaseController";

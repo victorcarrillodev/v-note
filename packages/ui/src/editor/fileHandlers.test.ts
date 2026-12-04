@@ -1,6 +1,6 @@
 // T-127, T-128: subir adjuntos al AssetStore desde el editor, resolver sus URLs internas y avisar de archivos grandes.
 import { describe, it, expect, vi } from "vitest";
-import { MemoryAssetStore, MAX_BACKUP_FILE_BYTES, parseAssetUrl } from "@vnote/core";
+import { MemoryAssetStore, MAX_BACKUP_FILE_BYTES, parseAssetUrl } from "@vnote/modules/content";
 import { createFileHandlers } from "./fileHandlers";
 
 const file = (name: string, data: number[] | Uint8Array) => new File([(data instanceof Uint8Array ? data : new Uint8Array(data)) as BlobPart], name);

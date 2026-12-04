@@ -38,6 +38,7 @@
     "@radix-ui/react-tooltip": "^1.4.1",
     "@tanstack/react-virtual": "^3",
     "@vnote/core": "workspace:*",
+    "@vnote/modules": "workspace:*",
     "@xyflow/react": "^12.12.0",
     "cmdk": "^1",
     "dompurify": "^3.4.17",

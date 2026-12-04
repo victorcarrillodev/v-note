@@ -5,7 +5,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { clearDiagramClipboard } from "./diagramClipboard";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
-import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, type Diagram } from "@vnote/core";
+import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, type Diagram } from "@vnote/modules/content";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 const base = (extra: Partial<Diagram> = {}): Diagram => {

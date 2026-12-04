@@ -4,7 +4,12 @@ import type { RunnerApi } from "../runner/RunnerContext";
 import type { Notifier } from "../reminders/notifier";
 import type { ExportRuntime } from "../page/ExportDialog";
 import type { UnsplashRuntime } from "../unsplash/UnsplashContext";
-import type { FetchLike, FolderSyncPort, Keychain, OAuthPort, UpdateInfo, AssetStore, GlobalShortcutService, InstanceLock, BackupService, Clock, RestoreSource, SqlStore, Workspace, WorkspaceManager } from "@vnote/core";
+import type { Keychain, Clock } from "@vnote/core";
+import type { InstanceLock, SqlStore } from "@vnote/modules/content";
+import type { AssetStore } from "@vnote/modules/content";
+import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
+import type { UpdateInfo, GlobalShortcutService } from "@vnote/modules/settings";
+import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource } from "@vnote/modules/backup";
 
 /** Servicios del núcleo y de la plataforma que la interfaz necesita; se inyectan desde cada cascarón (web o escritorio). */
 /** Lo que cada cascarón aporta para el respaldo y la restauración (llavero, red, adjuntos y el tic periódico). */

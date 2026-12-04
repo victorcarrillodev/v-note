@@ -1,5 +1,8 @@
 import { coreText } from "../i18n/coreText";
-import { commitImport, planImport, type AssetStore, type Clock, type ImportKind, type ImportPlan, type ImportReport, type SourceFile, type SqlStore } from "@vnote/core";
+import { type Clock } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { type AssetStore } from "@vnote/modules/content";
+import { commitImport, planImport, type ImportKind, type ImportPlan, type ImportReport, type SourceFile } from "@vnote/modules/import";
 
 export type ImportProgress = { phase: "analyze" | "save"; done: number; total: number };
 export type ImportOutcome =

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ACCENT_COLUMNS, GRADIENT_ACCENTS, PASTEL_ACCENTS, VIVID_ACCENTS, accentSwatch, parseCustomAccent, type CustomAccent, type PageStyle } from "@vnote/core";
+import { ACCENT_COLUMNS, GRADIENT_ACCENTS, PASTEL_ACCENTS, VIVID_ACCENTS, accentSwatch, parseCustomAccent, type CustomAccent, type PageStyle } from "@vnote/modules/content";
 import { Button } from "../../components/Button";
 import { Checkbox, ColorInput } from "../../components/controls";
 import { cx } from "../../design/cx";

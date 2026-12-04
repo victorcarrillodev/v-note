@@ -2,8 +2,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryAssetStore, PageService, assetUrl, type Block } from "@vnote/core";
-import { updateFor } from "../../../core/tests/support/builders";
+import { MemoryAssetStore, PageService, assetUrl, type Block } from "@vnote/modules/content";
+import { updateFor } from "@vnote/modules/content/testing/builders";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { ExportDialog, type ExportRuntime } from "./ExportDialog";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isDue, reviewCard, studyStats, studyStreak, type Grade } from "@vnote/core";
+import { isDue, reviewCard, studyStats, studyStreak, type Grade } from "@vnote/modules/flashcards";
 import type { WorkspaceController, StudyCard } from "../workspace/controller";
 import { Button } from "../components/Button";
 import { EmptyState } from "../empty/EmptyState";

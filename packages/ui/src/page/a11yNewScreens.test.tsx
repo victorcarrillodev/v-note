@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import axe from "axe-core";
-import { MemoryAssetStore } from "@vnote/core";
+import { MemoryAssetStore } from "@vnote/modules/content";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { ExportDialog } from "./ExportDialog";

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Property, QueryRow } from "@vnote/core";
+import type { Property, QueryRow } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { addDaysIso, dayOf, daysBetween, resizeRange, shiftRange } from "./dateUtils";
 import { dateOf, dateProperty, titleOf } from "./viewHelpers";

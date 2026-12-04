@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TAG_COLORS, parseIcon, type Property, type QueryRow } from "@vnote/core";
+import { parseIcon, type Property, type QueryRow } from "@vnote/modules/content";
+import { TAG_COLORS } from "@vnote/modules/tags";
 import { PageIcon } from "../page/icon/PageIcon";
 import { EmptyState } from "../empty/EmptyState";
 import { IconButton } from "../components/IconButton";

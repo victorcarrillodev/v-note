@@ -8,8 +8,10 @@ import { QuickCaptureView } from "../capture/QuickCaptureView";
 import { GraphView } from "../graph/GraphView";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { PageNode } from "@vnote/core";
-import { AppBackupService, UnifiedBackupController, createDestination, restoreAllFromBackup, type BackupService, type InstanceLockHandle, type RestoreSource, type Workspace } from "@vnote/core";
+import type { PageNode } from "@vnote/modules/content";
+import { type InstanceLockHandle } from "@vnote/modules/content";
+import { type Workspace } from "@vnote/modules/workspaces";
+import { AppBackupService, UnifiedBackupController, createDestination, restoreAllFromBackup, type BackupService, type RestoreSource } from "@vnote/modules/backup";
 import { AppServicesProvider, useServices, type AppServices } from "./services";
 import { UnsplashProvider } from "../unsplash/UnsplashContext";
 import { ReviewView } from "../study/ReviewView";
@@ -37,7 +39,8 @@ import { ReminderCenter } from "../reminders/reminderCenter";
 import { RemindersView } from "../reminders/RemindersView";
 import { SettingsPanel } from "../settings/SettingsView";
 import { loadBindings } from "../settings/bindingsStore";
-import { comboFromEvent, gcAssets } from "@vnote/core";
+import { gcAssets } from "@vnote/modules/content";
+import { comboFromEvent } from "@vnote/modules/settings";
 import { Sidebar } from "../sidebar/Sidebar";
 import { WorkspaceAssetsContext } from "../shared/workspaceAssets";
 import { PageHeader } from "../page/PageHeader";
@@ -213,7 +216,20 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
     { id: "theme.toggle", label: t("shortcuts.themeToggle"), run: () => actions.current["theme.toggle"]?.(), shortcut: shortcutOf("theme.toggle"), ariaShortcut: ariaOf("theme.toggle") },
     { id: "capture.open", label: t("shortcuts.captureOpen"), run: () => setCaptureOpen(true), shortcut: shortcutOf("capture.open"), ariaShortcut: ariaOf("capture.open") },
     { id: "settings.open", label: t("settings.title"), run: () => setSettingsOpen(true) },
+    { id: "guide.open", label: t("guide.open"), run: () => void openGuide() },
   ].map((a) => (a.shortcut ? a : { id: a.id, label: a.label, run: a.run }));
+
+  /** Abre la guía de bienvenida; si no existe (p. ej. instalación anterior o la borraron), la crea una sola vez. */
+  const openGuide = async () => {
+    const name = tRef.current("guide.workspaceName");
+    const list = await workspaces.list();
+    const found = list.ok ? list.value.find((w) => w.name === name) : undefined;
+    if (found) { await openWorkspace(found.id); return; }
+    const r = await seedGuideWorkspace({ workspaces, clock, lang: i18n.language.startsWith("en") ? "en" : "es", name, ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}) });
+    if (!r.ok) { setError(coreText(r.error.message)); return; }
+    setWorkspacesVersion((v) => v + 1);
+    await openWorkspace(r.value.id);
+  };
 
   // `t` cambia al cambiar de idioma; si openWorkspace dependiera de él, el arranque se repetiría y sacaría de la pantalla actual.
   const tRef = useRef(t);

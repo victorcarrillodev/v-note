@@ -4,8 +4,9 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as Y from "yjs";
 import axe from "axe-core";
-import { assetUrl, AssetNotesService, MemoryAssetStore, migrate, migrations, systemClock, toYjs, type DocSession } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { systemClock } from "@vnote/core";
+import { assetUrl, AssetNotesService, MemoryAssetStore, migrate, migrations, toYjs, type DocSession } from "@vnote/modules/content";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { PageAttachments } from "./PageAttachments";
 

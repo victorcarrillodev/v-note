@@ -7,7 +7,8 @@ import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
 import { DiagramDefaultsProvider, type DiagramDefaultsApi } from "./DiagramDefaults";
 import { clearDiagramClipboard } from "./diagramClipboard";
 import { DIAGRAM_SHORTCUTS } from "./shortcuts";
-import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, setNodeStyle, ACTIONS, normalizeCombo, type Diagram, type DiagramDefaults, type EdgeStyle, type NodeStyle, type Route } from "@vnote/core";
+import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, setNodeStyle, type Diagram, type DiagramDefaults, type EdgeStyle, type NodeStyle, type Route } from "@vnote/modules/content";
+import { ACTIONS, normalizeCombo } from "@vnote/modules/settings";
 import { choose } from "../../tests/dropdown";
 import userEvent from "@testing-library/user-event";
 

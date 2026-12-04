@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { fromMinutes, toMinutes, validateSchedule, type Recurrence } from "@vnote/core";
+import { fromMinutes, toMinutes, validateSchedule, type Recurrence } from "@vnote/modules/content";
 import { Dialog } from "../components/Dialog";
 import { Button } from "../components/Button";
 import { InlineAlert } from "../components/InlineAlert";

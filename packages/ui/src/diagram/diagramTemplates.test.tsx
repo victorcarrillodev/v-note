@@ -1,7 +1,7 @@
 // study-features-2 T-6 (prueba primero): las plantillas de diagrama están traducidas y se ofrecen en el menú «/».
 import { describe, it, expect } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
-import { DIAGRAM_TEMPLATES, diagramTemplate, parseDiagram, serializeDiagram, templateKeys } from "@vnote/core";
+import { DIAGRAM_TEMPLATES, diagramTemplate, parseDiagram, serializeDiagram, templateKeys } from "@vnote/modules/content";
 import { createI18n } from "../i18n";
 import { schema } from "../editor/schema";
 import { buildSlashItems } from "../editor/slashItems";

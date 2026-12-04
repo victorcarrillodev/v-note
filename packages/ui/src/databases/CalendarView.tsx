@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
-import { layoutMonth, type PlanEvent, type Property, type QueryRow } from "@vnote/core";
+import { layoutMonth, type PlanEvent, type Property, type QueryRow } from "@vnote/modules/content";
 import { TaskScheduleDialog } from "../schedule/TaskScheduleDialog";
 import { WeekGrid } from "./WeekGrid";
 import { Popover } from "../components/Popover";

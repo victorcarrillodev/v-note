@@ -1,7 +1,7 @@
 import * as D from "@radix-ui/react-dropdown-menu";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Workspace, WorkspaceManager } from "@vnote/core";
+import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
 import { Icon } from "../design/Icon";
 import { WorkspaceAvatar } from "../shared/WorkspaceAvatar";
 import { assignWorkspaceColors } from "../shared/workspaceColors";

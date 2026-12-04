@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { PageStyle } from "@vnote/core";
+import type { PageStyle } from "@vnote/modules/content";
 import { PageStyleScope } from "./PageStyleScope";
 
 /**

@@ -10,10 +10,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "../components/ChoiceMenu";
 import { Radio } from "../components/controls";
-import {
-  describeReplacement, replaceWorkspace, restoreAsNewWorkspace,
-  type AssetStore, type CommitSummary, type ReplacementInfo, type RestoreSource, type Workspace, type WorkspaceManager,
-} from "@vnote/core";
+import { type AssetStore } from "@vnote/modules/content";
+import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
+import { describeReplacement, replaceWorkspace, restoreAsNewWorkspace, type CommitSummary, type ReplacementInfo, type RestoreSource } from "@vnote/modules/backup";
 
 type Step = "connect" | "pick" | "destination" | "done";
 type Err = { code: string; message: string };

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LinkTarget } from "@vnote/core";
+import type { LinkTarget } from "@vnote/modules/content";
 import { PANEL_BUTTON } from "./panelStyles";
 
 type Props = {

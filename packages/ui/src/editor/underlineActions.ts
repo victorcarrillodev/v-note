@@ -1,5 +1,5 @@
 // Aplicar, leer y quitar el subrayado con estilo en la selección del editor. Compartido por el botón de la barra y por el atajo.
-import { formatUnderline, parseUnderline, UNDERLINE_STYLE_KEY, type Underline } from "@vnote/core";
+import { formatUnderline, parseUnderline, UNDERLINE_STYLE_KEY, type Underline } from "@vnote/modules/content";
 
 /** Lo mínimo del editor que se usa: así vale para el editor con el esquema propio sin repetir sus tipos. */
 export type UnderlineEditor = {

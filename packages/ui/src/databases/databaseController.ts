@@ -1,7 +1,7 @@
-import {
-  BoardService, moveCardWithUndo, DatabaseService, PageService, TaskService, ViewService, appError, err,
-  type Clock, type DatabaseInfo, type Property, type PropertyType, type Result, type SqlStore, type View, type ViewConfig, type ViewResult, type ViewType,
-} from "@vnote/core";
+import { appError, err, type Clock, type Result } from "@vnote/core";
+import { type SqlStore } from "@vnote/modules/content";
+import { BoardService, DatabaseService, PageService, TaskService, ViewService, type DatabaseInfo, type Property, type PropertyType, type View, type ViewConfig, type ViewResult, type ViewType } from "@vnote/modules/content";
+import { moveCardWithUndo } from "@vnote/modules/undo";
 
 const withKeyword = (r: ViewResult, keyword: string): ViewResult =>
   keyword.trim() === "" ? r : { ...r, rows: r.rows.filter((x) => matchesKeyword(x, keyword)), groups: r.groups ? r.groups.map((g) => ({ ...g, rows: g.rows.filter((x) => matchesKeyword(x, keyword)) })) : null };

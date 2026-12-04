@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/core";
+import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";
 import { Button } from "../components/Button";
 import { INPUT, MUTED } from "../components/formStyles";
 import { useUnsplash } from "./UnsplashContext";

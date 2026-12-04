@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { accentOnColor, accentStops, accentSwatch, type CustomAccent, type TagColor } from "@vnote/core";
+import { accentOnColor, accentStops, accentSwatch, type CustomAccent } from "@vnote/modules/content";
+import { type TagColor } from "@vnote/modules/tags";
 import { cx } from "../design/cx";
 import { Icon } from "../design/Icon";
 

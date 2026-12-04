@@ -1,7 +1,7 @@
 import { coreText } from "../i18n/coreText";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { PROPERTY_TYPES, VIEW_TYPES, type PropertyType, type ViewType } from "@vnote/core";
+import { PROPERTY_TYPES, VIEW_TYPES, type PropertyType, type ViewType } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { BoardView } from "./BoardView";
 import { CalendarView } from "./CalendarView";

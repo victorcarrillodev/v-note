@@ -1,6 +1,6 @@
 // U-205, U-206 (RF-6.4, CL-9, RF-14.9): etiquetas con «+N» y fecha vencida en la tarjeta.
 import { describe, it, expect } from "vitest";
-import type { Property, QueryRow } from "@vnote/core";
+import type { Property, QueryRow } from "@vnote/modules/content";
 import { cardTags, dueState, MAX_TAGS } from "./boardCard";
 
 const multi: Property = { id: "tags", databaseId: "d", name: "Etiquetas", type: "multi_select", position: "a", config: { options: ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, name: id.toUpperCase() })) } };

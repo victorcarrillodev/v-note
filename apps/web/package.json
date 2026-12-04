@@ -9,8 +9,9 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@vnote/adapters-web": "workspace:*",
     "@vnote/core": "workspace:*",
+    "@vnote/modules": "workspace:*",
+    "@vnote/platform-web": "workspace:*",
     "@vnote/ui": "workspace:*",
     "i18next": "^25",
     "react": "^19",

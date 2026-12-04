@@ -1,4 +1,4 @@
-import type { Tag } from "@vnote/core";
+import type { Tag } from "@vnote/modules/tags";
 
 /** Chips visibles antes de resumir el resto como «+N» (CL-9). */
 export const MAX_VISIBLE_TAGS = 4;

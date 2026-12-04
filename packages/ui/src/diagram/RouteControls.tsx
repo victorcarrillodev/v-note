@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { FIELD_CONTROL, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
-import { CURVATURE_MAX, CURVATURE_MIN, DEFAULT_CURVATURE, ROUTES, type DEdge, type Point, type Route } from "@vnote/core";
+import { CURVATURE_MAX, CURVATURE_MIN, DEFAULT_CURVATURE, ROUTES, type DEdge, type Point, type Route } from "@vnote/modules/content";
 import { Checkbox } from "../components/controls";
 import { Dropdown } from "../components/ChoiceMenu";
 

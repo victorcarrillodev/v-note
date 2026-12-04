@@ -1,8 +1,11 @@
 // B-13: tiempos con miles de páginas en lo que se usa a diario. Los topes son holgados: detectan saltos de orden de magnitud.
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
-import { AssetTextService, FakeClock, MemoryAssetStore, migrate, migrations, serializeWorkspace, TagService, toYjs, gcAssets } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
+import { FakeClock } from "@vnote/core";
+import { AssetTextService, MemoryAssetStore, migrate, migrations, toYjs, gcAssets } from "@vnote/modules/content";
+import { TagService } from "@vnote/modules/tags";
+import { serializeWorkspace } from "@vnote/modules/backup";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { WorkspaceController } from "../workspace/controller";
 
 const N = 5_000;

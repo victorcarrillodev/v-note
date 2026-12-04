@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { activeHeading, type Heading } from "@vnote/core";
+import { activeHeading, type Heading } from "@vnote/modules/content";
 
 /** Línea de lectura (px desde el borde superior de la ventana): el encabezado «visible» es el último que ya la cruzó. */
 export const READING_LINE = 96;

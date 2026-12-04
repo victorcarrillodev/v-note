@@ -1,6 +1,6 @@
 // Codificación de la portada (plan 005, §5.1 y DP-4): decodificar respetando EXIF, reducir a 2560 px, aplanar sobre blanco y
 // guardar JPEG 0,85. Es lo mismo en el worker y en el hilo principal; solo cambia quién aporta el lienzo.
-import { coverOutputSize } from "@vnote/core";
+import { coverOutputSize } from "@vnote/modules/content";
 
 export const COVER_JPEG_QUALITY = 0.85;
 

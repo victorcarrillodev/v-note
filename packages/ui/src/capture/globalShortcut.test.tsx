@@ -1,7 +1,8 @@
 // T-380, T-381, T-384 (prueba primero): registro del atajo global, aviso si no está disponible e instrucciones para un atajo del sistema.
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor, act, screen } from "@testing-library/react";
-import { ok, err, appError, type GlobalShortcutService } from "@vnote/core";
+import { ok, err, appError } from "@vnote/core";
+import { type GlobalShortcutService } from "@vnote/modules/settings";
 import { MemoryPreferences, ThemeProvider } from "../theme/theme";
 import { loadBindings, saveBindings } from "../settings/bindingsStore";
 import { SettingsView } from "../settings/SettingsView";

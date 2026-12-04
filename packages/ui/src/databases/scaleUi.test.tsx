@@ -1,7 +1,7 @@
 // U-241 (RNF-2, RNF-11): tras el rediseño, la tabla con 50 000 filas y la palabra clave siguen dentro de los presupuestos de la spec 001.
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
-import type { Property, QueryRow } from "@vnote/core";
+import type { Property, QueryRow } from "@vnote/modules/content";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { TableView } from "./TableView";
 import type { DatabaseController } from "./databaseController";

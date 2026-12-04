@@ -1,4 +1,6 @@
-import { assetUrl, brand, defaultProps, newId, type Block, type ImportPlan, type Inline, type PlanPage } from "@vnote/core";
+import { brand, newId } from "@vnote/core";
+import { assetUrl, defaultProps, type Block, type Inline } from "@vnote/modules/content";
+import { type ImportPlan, type PlanPage } from "@vnote/modules/import";
 
 export type GuideLang = "es" | "en";
 /** Captura ya hasheada (SHA-256 del contenido) y sus bytes, lista para guardarse como adjunto. */
@@ -15,7 +17,7 @@ export const GUIDE_COVERAGE: Record<number, string> = {
 };
 
 /** Clave de cada página de la guía, en el mismo orden que las hijas de la raíz (la prueba de cobertura las contrasta). */
-export const GUIDE_PAGE_KEYS = ["start", "workspaces", "pages", "editor", "components", "study", "search", "links", "databases", "tasks", "diagrams", "capture", "media", "style", "importexport", "backup", "settings", "desktop", "faq"] as const;
+export const GUIDE_PAGE_KEYS = ["start", "workspaces", "pages", "editor", "components", "study", "search", "links", "databases", "tasks", "diagrams", "capture", "media", "style", "importexport", "backup", "settings", "settingsmap", "recipes", "customize", "desktop", "faq"] as const;
 
 type L = { es: string; en: string };
 const text = (t: string, styles: Record<string, true | string> = {}): Inline => ({ type: "text", text: t, styles });
@@ -479,7 +481,145 @@ export function buildGuidePlan(lang: GuideLang, shots: GuideShots = {}): ImportP
     ...index(componentPages),
   ], componentPages);
 
-  const rootChildren = [start, workspaces, pages, editor, components, study, search, links, databases, tasks, diagrams, capture, media, style, importexport, backup, settings, desktop, faq];
+  // ── Respaldo: una subpágina por destino y por tarea ──
+  const bk = (title: L, lead: L, ...blocks: Block[]) => mc(title, lead, ...blocks);
+  const backupPages: PlanPage[] = [
+    bk(t("Respaldo en una carpeta local", "Backup to a local folder"), t("El destino más simple: una carpeta de tu equipo, o de un servicio que sincronices (Dropbox, Drive de escritorio, Syncthing).", "The simplest destination: a folder on your computer, or in a service you sync (Dropbox, Drive desktop, Syncthing)."),
+      ...sec(t("Qué hace", "What it does"), p(t("Escribe todos tus espacios dentro de la carpeta elegida, con un archivo por página y un manifiesto que recuerda lo que ya copió. En la versión de escritorio, la primera vez ya viene lista una carpeta llamada «v-note-backup» dentro de Documentos, así que no tienes que configurar nada para empezar.", "It writes all your workspaces inside the chosen folder, one file per page plus a manifest that remembers what was already copied. On the desktop version, the first time a folder called “v-note-backup” inside Documents is already prepared, so you do not have to configure anything to start."))),
+      ...sec(t("Paso a paso", "Step by step"),
+        ol(t("Abre el panel de respaldo y, arriba, elige el botón «Carpeta local».", "Open the backup panel and, at the top, choose the “Local folder” button.")),
+        ol(t("Revisa la ruta que aparece. Si quieres otra, pulsa «Elegir carpeta» y selecciónala en el diálogo del sistema.", "Check the path shown. If you want another, press “Choose folder” and select it in the system dialog.")),
+        ol(t("Pulsa «Respaldar ahora». La primera vez copia todo; las siguientes solo lo que cambió.", "Press “Back up now”. The first time it copies everything; later ones only what changed.")),
+        ol(t("Opcional: activa el respaldo continuo para que se actualice solo unos segundos después de que dejes de escribir.", "Optional: turn on continuous backup so it updates by itself a few seconds after you stop typing."))),
+      ...sec(t("Consejos", "Tips"),
+        ul(t("Elige una carpeta en otro disco o en una carpeta sincronizada: un respaldo en el mismo disco no te protege si el disco falla.", "Pick a folder on another disk or in a synced folder: a backup on the same disk does not protect you if the disk fails.")),
+        ul(t("No edites a mano los archivos de la carpeta: la app los reescribe y los compara con su manifiesto.", "Do not edit the folder's files by hand: the app rewrites them and compares them with its manifest.")),
+        ul(t("Si mueves la carpeta, vuelve a elegirla con «Elegir carpeta»; la app solo escribe en la carpeta que tú autorizas.", "If you move the folder, choose it again with “Choose folder”; the app only writes to the folder you authorize.")))),
+    bk(t("Respaldo en Google Drive", "Backup to Google Drive"), t("Conecta tu cuenta con un solo botón; no necesitas IDs, claves ni configuración técnica.", "Connect your account with a single button; you need no IDs, keys or technical setup."),
+      ...sec(t("Qué hace", "What it does"), p(t("Guarda tus respaldos en una carpeta llamada «v-note-backup» de tu Google Drive, que la app crea sola. Solo puede ver y modificar los archivos que ella misma crea; el resto de tu Drive le es invisible. Los archivos se actualizan en el mismo sitio, sin copias repetidas.", "It saves your backups in a folder called “v-note-backup” in your Google Drive, which the app creates by itself. It can only see and modify the files it creates itself; the rest of your Drive is invisible to it. Files are updated in place, with no repeated copies."))),
+      ...sec(t("Paso a paso", "Step by step"),
+        ol(t("En el panel de respaldo, pulsa el botón grande «Google Drive».", "In the backup panel, press the large “Google Drive” button.")),
+        ol(t("Pulsa «Conectar con Google Drive». Se abre una pestaña de tu navegador y la app te avisa que está esperando.", "Press “Connect with Google Drive”. A tab opens in your browser and the app tells you it is waiting.")),
+        ol(t("Inicia sesión en Google y pulsa «Permitir». Si cierras la pestaña por error, usa «Abrir la página de nuevo».", "Sign in to Google and press “Allow”. If you close the tab by mistake, use “Open the page again”.")),
+        ol(t("Al terminar, la ventana de la app vuelve al frente y muestra «Conectado como» tu correo y la carpeta donde se guardará.", "When done, the app window comes back to the front and shows “Connected as” your email and the folder where it will be saved.")),
+        ol(t("Pulsa «Respaldar ahora» para hacer la primera copia.", "Press “Back up now” to make the first copy."))),
+      ...sec(t("Desconectar", "Disconnecting"), p(t("«Desconectar» borra el acceso guardado en este equipo (vive solo en el llavero del sistema). Tus respaldos en Drive no se borran; puedes volver a conectar cuando quieras.", "“Disconnect” deletes the access stored on this computer (it lives only in the system keychain). Your backups in Drive are not deleted; you can reconnect whenever you want."))),
+      callout("info", t("Si ves el aviso «Google no ha verificado esta aplicación», pulsa «Avanzado» y continúa: solo significa que la app aún no pasó la verificación de marca de Google.", "If you see the “Google hasn't verified this app” notice, press “Advanced” and continue: it only means the app has not yet passed Google's brand verification."))),
+    bk(t("Respaldo en Dropbox", "Backup to Dropbox"), t("El mismo proceso de un botón, guardando en la carpeta propia de la aplicación dentro de tu Dropbox.", "The same one-button process, saving to the app's own folder inside your Dropbox."),
+      ...sec(t("Qué hace", "What it does"), p(t(`Dropbox le da a la app una carpeta privada (Aplicaciones › ${N}) y no le deja ver nada más. Cada archivo se sobrescribe en su sitio, sin avisos de cambios masivos ni copias con nombres raros.`, `Dropbox gives the app a private folder (Apps › ${N}) and lets it see nothing else. Each file is overwritten in place, without mass-change notices or oddly named copies.`))),
+      ...sec(t("Paso a paso", "Step by step"),
+        ol(t("Elige el botón «Dropbox» en la parte superior del panel de respaldo.", "Choose the “Dropbox” button at the top of the backup panel.")),
+        ol(t("Pulsa «Conectar con Dropbox», inicia sesión en la pestaña que se abre y acepta los permisos.", "Press “Connect with Dropbox”, sign in on the tab that opens and accept the permissions.")),
+        ol(t("Vuelve a la app (se trae sola al frente) y comprueba que dice «Conectado».", "Return to the app (it brings itself to the front) and check that it says “Connected”.")),
+        ol(t("Pulsa «Respaldar ahora».", "Press “Back up now”."))),
+      ...sec(t("Consejos", "Tips"),
+        ul(t("Tu cuota de Dropbox cuenta: los respaldos ocupan espacio en tu cuenta como cualquier archivo.", "Your Dropbox quota counts: backups take space in your account like any file.")),
+        ul(t("Si Dropbox ya sincroniza una carpeta de tu equipo, también puedes usar el respaldo en carpeta local apuntando a ella.", "If Dropbox already syncs a folder on your computer, you can also use local-folder backup pointing at it.")),
+        ul(t("Desconectar solo borra el acceso de este equipo, no tus respaldos.", "Disconnecting only deletes the access from this computer, not your backups."))),
+      ...sec(t("Si algo falla", "If something fails"), p(t("Si la pestaña se cierra o tardas más de tres minutos, pulsa «Cancelar autorización» y vuelve a empezar; no se guarda nada a medias. Si Dropbox responde que el acceso caducó, desconecta y conecta de nuevo.", "If the tab closes or you take more than three minutes, press “Cancel authorization” and start over; nothing is saved halfway. If Dropbox says the access expired, disconnect and connect again.")))),
+    bk(t("Respaldo en GitHub", "Backup to GitHub"), t("Guarda tus notas en un repositorio privado de tu cuenta, con historial de cambios incluido.", "Saves your notes in a private repository of your account, with change history included."),
+      ...sec(t("Qué hace", "What it does"), p(t("Crea (o reutiliza) un repositorio privado llamado «v-note-backup» y sube tus espacios como archivos. Como GitHub guarda el historial, puedes ver cuándo cambió cada página. El repositorio es privado: solo tú lo ves.", "It creates (or reuses) a private repository called “v-note-backup” and uploads your workspaces as files. Since GitHub keeps history, you can see when each page changed. The repository is private: only you see it."))),
+      ...sec(t("Paso a paso", "Step by step"),
+        ol(t("Elige el botón «GitHub» arriba y pulsa «Conectar con GitHub».", "Choose the “GitHub” button above and press “Connect with GitHub”.")),
+        ol(t("La app muestra un código corto. Pulsa «Copiar código y abrir GitHub».", "The app shows a short code. Press “Copy code and open GitHub”.")),
+        ol(t("En la página de GitHub pega el código y autoriza. La app espera y avanza sola cuando terminas.", "On the GitHub page paste the code and authorize. The app waits and moves on by itself when you finish.")),
+        ol(t("Al conectar, el repositorio privado se prepara solo y verás «Tus respaldos se guardan en el repositorio privado».", "When connected, the private repository is prepared by itself and you will see “Your backups are saved in your private repository”.")),
+        ol(t("Pulsa «Respaldar ahora».", "Press “Back up now”."))),
+      ...sec(t("Cuándo conviene", "When it fits"), p(t("Es ideal si ya usas GitHub y quieres historial. Evita subir adjuntos muy pesados: GitHub limita el tamaño de cada archivo. Para muchos videos o PDF grandes, mejor Drive, Dropbox o una carpeta local.", "It is ideal if you already use GitHub and want history. Avoid uploading very heavy attachments: GitHub limits the size of each file. For many videos or big PDFs, Drive, Dropbox or a local folder are better."))),
+      callout("warning", t("No conviertas el repositorio en público: contiene todas tus notas.", "Do not make the repository public: it contains all your notes."))),
+    bk(t("Restaurar paso a paso", "Restoring step by step"), t("Cómo recuperar tus espacios en este equipo o en uno nuevo, sin perder lo que ya tienes.", "How to recover your workspaces on this computer or a new one, without losing what you already have."),
+      ...sec(t("Antes de empezar", "Before you start"), p(t("Restaurar nunca borra lo que ya tienes: los espacios del respaldo se crean como espacios nuevos junto a los actuales. Así puedes comparar y quedarte con el que prefieras.", "Restoring never deletes what you already have: the backup's workspaces are created as new workspaces next to the current ones. That way you can compare and keep the one you prefer."))),
+      ...sec(t("En un equipo nuevo", "On a new computer"),
+        ol(t("Instala la app y ábrela: verás la bienvenida.", "Install the app and open it: you will see the welcome screen.")),
+        ol(t("Pulsa «Restaurar desde un respaldo» o abre el panel de respaldo.", "Press “Restore from a backup” or open the backup panel.")),
+        ol(t("Conecta el mismo destino que usabas (Drive, Dropbox, GitHub o la carpeta).", "Connect the same destination you used (Drive, Dropbox, GitHub or the folder).")),
+        ol(t("Pulsa «Restaurar todo» y espera: verás cuántos espacios se restauraron.", "Press “Restore all” and wait: you will see how many workspaces were restored."))),
+      ...sec(t("Solo un espacio", "Just one workspace"), p(t("Si solo necesitas uno, restáuralo como espacio nuevo o reemplaza el actual. Al reemplazar, la app te muestra qué cambiará y pide confirmación antes de tocar nada.", "If you only need one, restore it as a new workspace or replace the current one. When replacing, the app shows what will change and asks for confirmation before touching anything."))),
+      ...sec(t("Después de restaurar", "After restoring"), p(t("Abre cada espacio restaurado y revisa que las páginas, las imágenes adjuntas y las bases de datos estén completas. Cuando todo esté bien, puedes borrar el espacio duplicado desde «Gestionar espacios».", "Open each restored workspace and check that pages, attached images and databases are complete. When all is well, you can delete the duplicate workspace from “Manage workspaces”."))),
+      callout("info", t("Prueba la restauración una vez con un respaldo real: es la única forma de estar seguro de que tu respaldo sirve.", "Test restoring once with a real backup: it is the only way to be sure your backup works."))),
+    bk(t("Problemas frecuentes del respaldo", "Common backup problems"), t("Qué significa cada aviso y qué hacer, en orden de lo más común a lo menos.", "What each notice means and what to do, from most to least common."),
+      ...sec(t("Se cerró la pestaña de autorización", "The authorization tab was closed"), p(t("Mientras la app espera, usa «Abrir la página de nuevo» o «Cancelar autorización» y vuelve a intentarlo. La espera termina sola a los tres minutos.", "While the app waits, use “Open the page again” or “Cancel authorization” and try again. The wait ends by itself after three minutes."))),
+      ...sec(t("«Sesión expirada o sin permisos»", "“Session expired or no permissions”"), p(t("El acceso caducó o lo revocaste desde tu cuenta. Pulsa «Desconectar» y vuelve a conectar; tus respaldos remotos no se pierden.", "The access expired or you revoked it from your account. Press “Disconnect” and connect again; your remote backups are not lost."))),
+      ...sec(t("Sin conexión o límite de peticiones", "Offline or rate limit"), p(t("La app reintenta sola con esperas crecientes y lo muestra como «Reintentando». No hace falta hacer nada: cuando vuelva la red, termina el respaldo.", "The app retries by itself with growing waits and shows it as “Retrying”. You need not do anything: when the network returns, the backup finishes."))),
+      ...sec(t("La carpeta no está autorizada", "The folder is not authorized"), p(t("Si moviste o renombraste la carpeta local, vuelve a elegirla con «Elegir carpeta». La app solo escribe donde tú lo permites.", "If you moved or renamed the local folder, choose it again with “Choose folder”. The app only writes where you allow it."))),
+      ...sec(t("Cambié de destino y «volvió» el anterior", "I changed destination and the old one came back"), p(t("Si pasa, avísalo: la selección se guarda al instante y se muestra con una palomita en el botón elegido.", "If that happens, report it: the selection is saved instantly and shown with a check mark on the chosen button."))),
+      ul(t("Tus credenciales nunca se guardan en archivos ni registros: solo en el llavero del sistema.", "Your credentials are never stored in files or logs: only in the system keychain."))),
+  ];
+  backup.blocks.push(...sec(t("Guías por destino y por tarea", "Guides by destination and task"), p(t("Cada destino y cada tarea de respaldo tiene su propia página, con pasos exactos:", "Each destination and each backup task has its own page, with exact steps:")), ...index(backupPages)));
+  backup.children.push(...backupPages);
+
+  // ── Mapa de ajustes, recetas y personalización ──
+  const settingsmap = page(t("Dónde configurar cada cosa", "Where to configure everything"), [
+    ...intro(t("Dónde configurar cada cosa", "Where to configure everything"), t("Un mapa para encontrar cada ajuste sin buscar: dices qué quieres cambiar y la tabla te dice dónde está.", "A map to find every setting without hunting: say what you want to change and the table tells you where it is.")),
+    ...sec(t("Tabla rápida", "Quick table"), table([
+      [t("Quiero…", "I want to…"), t("Dónde", "Where")],
+      [t("Cambiar tema claro/oscuro", "Switch light/dark theme"), t("Ajustes › Apariencia, o Ctrl+Alt+T", "Settings › Appearance, or Ctrl+Alt+T")],
+      [t("Cambiar el idioma", "Change the language"), t("Ajustes › Idioma (cambia al instante)", "Settings › Language (changes instantly)")],
+      [t("Reasignar un atajo", "Reassign a shortcut"), t("Ajustes › Atajos", "Settings › Shortcuts")],
+      [t("Elegir dónde respaldar", "Choose where to back up"), t("Panel de respaldo › botones de destino, arriba", "Backup panel › destination buttons, at the top")],
+      [t("Activar respaldo automático", "Turn on automatic backup"), t("Panel de respaldo › Respaldo continuo", "Backup panel › Continuous backup")],
+      [t("Restaurar un respaldo", "Restore a backup"), t("Panel de respaldo › Restaurar todo", "Backup panel › Restore all")],
+      [t("Crear, renombrar o borrar espacios", "Create, rename or delete workspaces"), t("Selector de espacios › Gestionar espacios", "Workspace switcher › Manage workspaces")],
+      [t("Cambiar ícono, portada o ancho de una página", "Change a page's icon, cover or width"), t("La cabecera de la propia página", "The page's own header")],
+      [t("Tamaño del texto de una página", "A page's text size"), t("Opciones de la página (estilo de página)", "Page options (page style)")],
+      [t("Activar fotos de Unsplash", "Turn on Unsplash photos"), t("Ajustes › Unsplash (apagado por defecto)", "Settings › Unsplash (off by default)")],
+      [t("Avisos de recordatorios", "Reminder notices"), t("Cada tarea (fecha y hora) y los permisos de notificación del sistema", "Each task (date and time) and the system's notification permissions")],
+    ])),
+    ...sec(t("Reglas generales", "General rules"),
+      ul(t("Todo se guarda al instante y en tu equipo: no hay botón de guardar ni cuenta.", "Everything is saved instantly and on your computer: no save button, no account.")),
+      ul(t("Lo que es de una página se cambia en esa página; lo que es de toda la app, en Ajustes; lo que sale de tu equipo, solo en el panel de respaldo.", "What belongs to a page is changed on that page; what belongs to the whole app, in Settings; what leaves your computer, only in the backup panel.")),
+      ul(t("Si no recuerdas dónde está algo, pulsa Ctrl+K y escribe su nombre: la paleta encuentra páginas y comandos.", "If you cannot remember where something is, press Ctrl+K and type its name: the palette finds pages and commands."))),
+    ...sec(t("Ejemplos de uso del mapa", "Examples of using the map"),
+      ol(t("«Quiero que la app se vea más oscura»: abre Ajustes, entra en Apariencia y elige un tema oscuro; el cambio es inmediato.", "“I want the app to look darker”: open Settings, go to Appearance and pick a dark theme; the change is immediate.")),
+      ol(t("«Quiero respaldar en mi Drive»: abre el panel de respaldo, pulsa el botón de Google Drive y luego «Conectar».", "“I want to back up to my Drive”: open the backup panel, press the Google Drive button and then “Connect”.")),
+      ol(t("«Quiero otro atajo para capturar»: Ajustes, Atajos, pulsa el atajo y teclea el nuevo.", "“I want another capture shortcut”: Settings, Shortcuts, press the shortcut and type the new one."))),
+    ...sec(t("Qué no se configura", "What is not configurable"), p(t("No hay ajustes de cuenta, de servidor ni de sincronización propia: la app funciona completa sin internet. Lo único que usa la red es el respaldo que tú conectes y, si lo activas, Unsplash.", "There are no account, server or own-sync settings: the app works fully offline. The only things that use the network are the backup you connect and, if you turn it on, Unsplash."))),
+  ]);
+
+  const recipes = page(t("Cómo se usa: recetas", "How to use it: recipes"), [
+    ...intro(t("Cómo se usa: recetas", "How to use it: recipes"), t("Flujos de trabajo completos, de principio a fin, para las situaciones más comunes. Cada receta usa varias funciones juntas.", "Complete workflows, start to finish, for the most common situations. Each recipe uses several features together.")),
+    ...sec(t("Receta 1: apuntes de una materia", "Recipe 1: notes for a subject"),
+      ol(t("Crea un espacio por periodo o materia desde «Gestionar espacios».", "Create a workspace per term or subject from “Manage workspaces”.")),
+      ol(t("Una página por tema; las clases, como hijas de esa página.", "One page per topic; the classes, as children of that page.")),
+      ol(t("Dentro, usa encabezados, listas y tablas; las fórmulas con «/ecuación».", "Inside, use headings, lists and tables; formulas with “/equation”.")),
+      ol(t("Convierte lo importante en tarjetas de repaso y estúdialas antes del examen.", "Turn the important parts into flashcards and study them before the exam."))),
+    ...sec(t("Receta 2: documentar un proyecto técnico", "Recipe 2: documenting a technical project"),
+      ol(t("Una página «Arquitectura» con un diagrama y otra «Decisiones» con una lista fechada.", "An “Architecture” page with a diagram and a “Decisions” one with a dated list.")),
+      ol(t("Bloques de código con ejemplos que puedes ejecutar.", "Code blocks with examples you can run.")),
+      ol(t("Enlaza páginas con «@» para que los retroenlaces y el grafo muestren cómo se relacionan.", "Link pages with “@” so backlinks and the graph show how they relate.")),
+      ol(t("Una base de datos de tareas con vista de tablero para el avance.", "A task database with a board view for progress."))),
+    ...sec(t("Receta 3: captura al vuelo", "Recipe 3: capture on the fly"),
+      ol(t("Pulsa el atajo de captura rápida desde cualquier programa.", "Press the quick-capture shortcut from any program.")),
+      ol(t("Escribe la idea y cierra: llega a tu bandeja de entrada.", "Type the idea and close: it lands in your inbox.")),
+      ol(t("Al final del día, mueve cada captura a su página.", "At the end of the day, move each capture to its page."))),
+    ...sec(t("Receta 5: preparar un examen", "Recipe 5: preparing an exam"),
+      ol(t("Reúne en una página el temario con una lista de casillas, una por tema.", "Gather the syllabus on one page as a checklist, one box per topic.")),
+      ol(t("Por cada tema, escribe un resumen corto y crea tarjetas de repaso con las definiciones clave.", "For each topic, write a short summary and create flashcards with the key definitions.")),
+      ol(t("Crea una tarea con fecha para cada sesión de estudio y deja que te avise.", "Create a dated task for each study session and let it remind you.")),
+      ol(t("Repasa las tarjetas a diario: las que fallas vuelven antes.", "Review the flashcards daily: the ones you miss come back sooner."))),
+    ...sec(t("Cómo elegir una receta", "Choosing a recipe"), p(t("No necesitas seguir una receta al pie de la letra: son puntos de partida. Mezcla lo que te sirva, por ejemplo una libreta de materia con una base de datos de tareas para las entregas, y ajusta hasta que el orden te resulte natural.", "You need not follow a recipe to the letter: they are starting points. Mix what helps you, for example a subject notebook with a task database for deadlines, and adjust until the order feels natural."))),
+    ...sec(t("Receta 4: tu rutina de respaldo", "Recipe 4: your backup routine"),
+      ol(t("Conecta un destino distinto a tu disco (Drive, Dropbox o GitHub).", "Connect a destination different from your disk (Drive, Dropbox or GitHub).")),
+      ol(t("Activa el respaldo continuo y haz un «Respaldar ahora» inicial.", "Turn on continuous backup and make an initial “Back up now”.")),
+      ol(t("Una vez al mes, prueba «Restaurar todo» en un espacio de prueba.", "Once a month, test “Restore all” on a test workspace."))),
+  ]);
+
+  const customize = page(t("Personalizar la app", "Customize the app"), [
+    ...intro(t("Personalizar la app", "Customize the app"), t("Todo lo que puedes modificar para que la app se vea y se comporte como prefieres, de lo más general a lo más fino.", "Everything you can modify so the app looks and behaves as you prefer, from the most general to the finest.")),
+    ...sec(t("Nivel app: tema e idioma", "App level: theme and language"), p(t("En Ajustes eliges tema claro, oscuro o el del sistema, y entre diez temas de color. El idioma cambia entre español e inglés al instante. Estos cambios afectan a todos tus espacios.", "In Settings you choose a light theme, a dark one or the system's, and between ten color themes. The language switches between Spanish and English instantly. These changes affect all your workspaces."))),
+    ...sec(t("Nivel app: atajos", "App level: shortcuts"), p(t("Cada atajo se reasigna en Ajustes: pulsa el atajo, teclea la nueva combinación y listo. Si choca con otro, la app te avisa.", "Each shortcut is reassigned in Settings: press the shortcut, type the new combination and done. If it clashes with another, the app warns you."))),
+    ...sec(t("Nivel espacio", "Workspace level"), p(t("Cada espacio puede tener su nombre, su color de avatar y su propia carpeta. Desde «Gestionar espacios» los renombras, cambias su aspecto o eliges cuál es el predeterminado para la captura rápida.", "Each workspace can have its name, its avatar color and its own folder. From “Manage workspaces” you rename them, change their look or choose which one is the default for quick capture."))),
+    ...sec(t("Nivel página", "Page level"), p(t("Cada página tiene ícono, portada, ancho y tamaño de texto propios, y puede usar un estilo. Cambiarlos no toca las demás páginas.", "Each page has its own icon, cover, width and text size, and can use a style. Changing them does not touch other pages."))),
+    ...sec(t("Nivel bloque", "Block level"), p(t("Cada bloque admite color de texto, fondo y alineación; los bloques especiales (tabla, galería, diagrama) tienen opciones propias en su menú.", "Each block supports text color, background and alignment; special blocks (table, gallery, diagram) have their own options in their menu."))),
+    ...sec(t("Ejemplo: preparar una página para compartir", "Example: preparing a page to share"),
+      ol(t("Ponle un ícono y una portada desde la cabecera de la página.", "Give it an icon and a cover from the page header.")),
+      ol(t("Ajusta el ancho y el tamaño del texto para que se lea cómodo.", "Adjust the width and text size so it reads comfortably.")),
+      ol(t("Exporta a HTML o PDF desde «Exportar» con el aspecto «Tema actual» si quieres conservar tus colores.", "Export to HTML or PDF from “Export” with the “Current theme” look if you want to keep your colors."))),
+    ...sec(t("Cuándo conviene cada nivel", "When each level fits"), p(t("Empieza por el nivel app (tema e idioma) porque se nota en todo. Deja el nivel página y bloque para cuando un documento concreto lo pida, por ejemplo una portada para una página que compartirás o un color para resaltar un aviso importante.", "Start with the app level (theme and language) because it shows everywhere. Leave the page and block levels for when a specific document needs it, for example a cover for a page you will share or a color to highlight an important notice."))),
+    callout("info", t("Todo cambio es reversible: vuelve a elegir el valor anterior o usa Ctrl+Z dentro de una página.", "Every change is reversible: choose the previous value again or use Ctrl+Z inside a page.")),
+  ]);
+
+  const rootChildren = [start, workspaces, pages, editor, components, study, search, links, databases, tasks, diagrams, capture, media, style, importexport, backup, settings, settingsmap, recipes, customize, desktop, faq];
   const root: PlanPage = page({ es: "Guía", en: "Guide" }, [
     ...intro({ es: `Guía de ${N}`, en: `${N} guide` }, { es: `${N} es tu cuaderno digital para estudiar y documentar temas técnicos: reúne en un solo lugar notas con bloques, fórmulas, diagramas, código que se ejecuta, tablas, bases de datos, tareas con recordatorios y tarjetas de repaso. Todo se guarda en tu propio equipo y funciona sin conexión; nada sale de él salvo los respaldos que tú configures.`, en: `${N} is your digital notebook for studying and documenting technical topics: it brings together block-based notes, formulas, diagrams, runnable code, tables, databases, tasks with reminders and review cards in one place. Everything is stored on your own computer and works offline; nothing leaves it except the backups you set up.` }),
     p(t("Esta guía es un espacio de trabajo de bienvenida que se crea la primera vez que abres la aplicación. Cada tema tiene su propia página, con una explicación de qué es, para qué sirve y cómo se usa, además de ejemplos funcionando que puedes tocar: escribe encima, marca casillas, ejecuta el código. Nada de lo que hagas aquí afecta a tus demás espacios.", "This guide is a welcome workspace created the first time you open the app. Each topic has its own page, explaining what it is, what it is for and how to use it, plus working examples you can touch: type over them, tick boxes, run the code. Nothing you do here affects your other workspaces.")),

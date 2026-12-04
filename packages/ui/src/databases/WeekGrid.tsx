@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { groupCrowded, nowPosition, placeWeek, type PlanEvent } from "@vnote/core";
+import { groupCrowded, nowPosition, placeWeek, type PlanEvent } from "@vnote/modules/content";
 import { Popover } from "../components/Popover";
 
 /** Altura de una hora en la rejilla; el contenedor mide 24 × este valor. */

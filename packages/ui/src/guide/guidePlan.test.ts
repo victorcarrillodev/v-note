@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { brand, type Block, type PlanPage } from "@vnote/core";
+import { brand } from "@vnote/core";
+import { type Block } from "@vnote/modules/content";
+import { type PlanPage } from "@vnote/modules/import";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildGuidePlan, GUIDE_BLOCK_TYPES, GUIDE_COVERAGE, GUIDE_PAGE_KEYS, type GuideShots } from "./guidePlan";
@@ -110,6 +112,27 @@ describe("documentación de bienvenida extensa y descriptiva", () => {
       if (!comp) throw new Error("falta la página «components»");
       expect(comp.children.length, "subpáginas de componentes").toBeGreaterThan(0);
       for (const c of comp.children) expect(words(plain(c)), `«${c.title}»`).toBeGreaterThanOrEqual(90);
+    });
+  }
+});
+
+describe("guía específica: respaldo por destino, mapa de ajustes, recetas y personalización", () => {
+  for (const lang of ["es", "en"] as const) {
+    const root = buildGuidePlan(lang).root;
+    const byKey = (k: (typeof GUIDE_PAGE_KEYS)[number]) => root.children[GUIDE_PAGE_KEYS.indexOf(k)]!;
+    it(`${lang}: el respaldo tiene una subpágina por destino, para restaurar y para problemas`, () => {
+      const backup = byKey("backup");
+      expect(backup.children.length).toBeGreaterThanOrEqual(6);
+      for (const c of backup.children) expect(words(plain(c)), `«${c.title}»`).toBeGreaterThanOrEqual(150);
+      const mentions = backup.blocks.flatMap((b) => (Array.isArray(b.content) ? b.content : [])).filter((i) => i.type === "mention");
+      for (const c of backup.children) expect(mentions.some((m) => m.type === "mention" && m.pageId === c.id), `sin enlace a «${c.title}»`).toBe(true);
+    });
+    it(`${lang}: hay mapa de ajustes, recetas de uso y personalización, cada uno extenso`, () => {
+      for (const k of ["settingsmap", "recipes", "customize"] as const) {
+        const pg = byKey(k);
+        expect(words([pg, ...pg.children].map(plain).join(" ")), k).toBeGreaterThanOrEqual(260);
+        expect(h2s(pg) + pg.children.length, k).toBeGreaterThanOrEqual(4);
+      }
     });
   }
 });

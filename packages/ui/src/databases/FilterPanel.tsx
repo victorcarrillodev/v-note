@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Condition, Filter, Property, Sort } from "@vnote/core";
+import type { Condition, Filter, Property, Sort } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 import { Dropdown } from "../components/ChoiceMenu";

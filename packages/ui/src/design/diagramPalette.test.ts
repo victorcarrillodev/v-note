@@ -1,7 +1,7 @@
 // U-257 (RF-1, RF-2.5): los diagramas se dibujan con tokens del tema sin cambiar el color guardado.
 import { describe, it, expect } from "vitest";
 import { DIAGRAM_COLORS, fillFor, strokeFor, PALETTE_IDS, paletteFor } from "./diagramPalette";
-import { PALETTE_IDS as CORE_IDS, strongHexLight } from "@vnote/core";
+import { PALETTE_IDS as CORE_IDS, strongHexLight } from "@vnote/modules/content";
 import { blockColors } from "./tokens";
 
 describe("paleta de diagramas", () => {

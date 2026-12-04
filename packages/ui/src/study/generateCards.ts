@@ -1,4 +1,5 @@
-import { draftsFromBlocks, withoutExisting, type Block, type Inline } from "@vnote/core";
+import { type Block, type Inline } from "@vnote/modules/content";
+import { draftsFromBlocks, withoutExisting } from "@vnote/modules/flashcards";
 
 /** Bloque del editor (BlockNote) en la forma mínima que entiende el núcleo. Las propiedades de contenido en línea viajan en `props`. */
 export type EditorBlock = { id: string; type: string; props?: Record<string, unknown>; content?: unknown; children?: EditorBlock[] };

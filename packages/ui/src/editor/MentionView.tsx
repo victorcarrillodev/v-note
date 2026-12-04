@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LinkTarget } from "@vnote/core";
+import type { LinkTarget } from "@vnote/modules/content";
 import { useLinks } from "./LinkContext";
 
 /** Mención de una página dentro del texto (RF-6). Muestra el título vigente; si el destino está en la papelera o ya no existe, lo indica. */

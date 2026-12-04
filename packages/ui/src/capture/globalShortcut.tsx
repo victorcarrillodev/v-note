@@ -1,6 +1,6 @@
 import { coreText } from "../i18n/coreText";
 import { createContext, useContext, useEffect, useState } from "react";
-import { toNativeCombo, type GlobalShortcutService } from "@vnote/core";
+import { toNativeCombo, type GlobalShortcutService } from "@vnote/modules/settings";
 import { BINDINGS_CHANGED, loadBindings } from "../settings/bindingsStore";
 import type { PreferenceStore } from "../theme/theme";
 

@@ -8,8 +8,7 @@ const { security } = JSON.parse(readFileSync(join(root, "apps/desktop/src-tauri/
 /** Todo host HTTPS al que el núcleo hace peticiones (carpetas de respaldo y Unsplash). */
 function requestedHosts(): string[] {
   const hosts = new Set<string>();
-  for (const dir of ["backup", "unsplash"]) {
-    const base = join(root, "packages/core/src", dir);
+  for (const base of [join(root, "packages/modules/src/backup/application/destinations"), join(root, "packages/modules/src/backup/application"), join(root, "packages/modules/src/unsplash/application")]) {
     for (const f of readdirSync(base).filter((n) => n.endsWith(".ts") && !n.endsWith(".test.ts"))) {
       for (const m of readFileSync(join(base, f), "utf8").matchAll(/["'`](?:https:\/\/)?((?:[a-z0-9]+\.)?(?:github|dropboxapi|googleapis|unsplash)\.com)\b/g)) {
         // github.com y unsplash.com a secas son enlaces que se abren en el navegador, no peticiones.

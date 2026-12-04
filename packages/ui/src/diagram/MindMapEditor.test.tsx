@@ -4,7 +4,7 @@ import { fireEvent, screen, within, cleanup, waitFor } from "@testing-library/re
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { MindMapEditor } from "./MindMapEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
-import { addChild, findNode, parseTree, serializeTree, newTree, type Tree } from "@vnote/core";
+import { addChild, findNode, parseTree, serializeTree, newTree, type Tree } from "@vnote/modules/content";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 const sample = (extra: Partial<Tree> = {}): Tree => {
@@ -49,7 +49,7 @@ describe("lienzo (R-126, R-128, R-133, R-141)", () => {
   });
   it("las líneas toman el color `line` del hijo (R-127)", async () => {
     let t = sample();
-    t = must((await import("@vnote/core")).setTreeNodeStyle(t, "a", "line", "#336699"));
+    t = must((await import("@vnote/modules/content")).setTreeNodeStyle(t, "a", "line", "#336699"));
     await mount(t);
     expect(document.querySelector('[data-edge="root>a"]')!.getAttribute("stroke")).toBe("#336699");
     expect(document.querySelector('[data-edge="root>b"]')).not.toBeNull();

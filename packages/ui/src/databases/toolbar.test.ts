@@ -1,6 +1,6 @@
 // U-197 y U-198 (RF-6.2): palabra clave y chips de filtro, orden y agrupación activos.
 import { describe, it, expect } from "vitest";
-import type { Property, QueryRow, ViewConfig } from "@vnote/core";
+import type { Property, QueryRow, ViewConfig } from "@vnote/modules/content";
 import { activeChips, matchesKeyword, removeChip } from "./toolbar";
 
 const prop = (id: string, name: string, type: Property["type"] = "text"): Property => ({ id, databaseId: "d", name, type, position: id, config: {} });

@@ -2,8 +2,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QuickCapture, WorkspaceManager, FakeClock, type Workspace } from "@vnote/core";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock } from "@vnote/core";
+import { WorkspaceManager, type Workspace } from "@vnote/modules/workspaces";
+import { QuickCapture } from "@vnote/modules/capture";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { QuickCaptureView } from "./QuickCaptureView";
 

@@ -4,7 +4,7 @@ import { fireEvent, screen, within, act } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
-import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, connectorPath, pathToSvg, styledPath, isAttached, type Diagram, type Endpoint } from "@vnote/core";
+import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, connectorPath, pathToSvg, styledPath, isAttached, type Diagram, type Endpoint } from "@vnote/modules/content";
 
 // Estas pruebas comprueban gestos con coordenadas exactas: el acomodo a la cuadrícula (spec 004) se prueba aparte, en DiagramEditor.frame.test.tsx.
 beforeEach(() => { try { localStorage.setItem(GRID_PREFS_KEY, JSON.stringify({ show: true, snap: false })); } catch { /* sin almacenamiento */ } });

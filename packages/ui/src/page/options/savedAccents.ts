@@ -1,4 +1,4 @@
-import { MAX_SAVED_ACCENTS, parseCustomAccent, type CustomAccent } from "@vnote/core";
+import { MAX_SAVED_ACCENTS, parseCustomAccent, type CustomAccent } from "@vnote/modules/content";
 
 /** Colores de acento propios: preferencia de este dispositivo (no es contenido, así que no entra al respaldo). */
 export const SAVED_ACCENTS_KEY = "vnote.page.savedAccents";

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { UnsplashClient, UnsplashKeyStore, type Keychain, type UnsplashFetch } from "@vnote/core";
+import { type Keychain } from "@vnote/core";
+import { UnsplashClient, UnsplashKeyStore, type UnsplashFetch } from "@vnote/modules/unsplash";
 import type { PreferenceStore } from "../theme/theme";
 
 /** Lo que cada cascarón aporta para usar Unsplash: el llavero, su `fetch` y la plataforma (la web no guarda la clave). */

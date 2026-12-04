@@ -1,11 +1,29 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/ui" },
-    { "path": "packages/adapters-web" },
-    { "path": "packages/adapters-tauri" },
-    { "path": "apps/web" },
-    { "path": "apps/desktop" }
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/ui"
+    },
+    {
+      "path": "packages/platform-tauri"
+    },
+    {
+      "path": "packages/platform-web"
+    },
+    {
+      "path": "packages/modules"
+    },
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "apps/desktop"
+    }
   ]
 }

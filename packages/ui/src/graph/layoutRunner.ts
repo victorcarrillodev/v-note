@@ -1,4 +1,4 @@
-import { GraphLayoutClient, createLayout, type GraphData, type Positions } from "@vnote/core";
+import { GraphLayoutClient, createLayout, type GraphData, type Positions } from "@vnote/modules/content";
 
 /** Plazo para que el worker conteste; pasado, se calcula sin él. */
 const WORKER_DEADLINE_MS = 1500;

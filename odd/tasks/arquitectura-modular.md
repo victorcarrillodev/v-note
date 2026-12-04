@@ -1,0 +1,49 @@
+---
+feature: arquitectura-modular
+status: in-progress
+created: 2026-12-04
+updated: 2026-12-04
+authorized-by: usuario / 2026-12-04 / reformular la arquitectura: scream architecture, modular, expansible a mobile, desktop, web y varios SO; reglas de creación de archivos en los agents
+delivery: ask-on-risk
+test-runner: bun run typecheck && bun run test
+---
+## Specs
+- S1: "reformule la arquitectura para ser lo más modular y expansible posible, estilo scream architecture, expandible a mobile, desktop, web y diferentes sistemas operativos; nueva spec y reglas de creación de archivos en los agents".
+- S2 (decisiones de la entrevista): módulos verticales por funcionalidad; puertos en el módulo e implementaciones en paquetes `platform-*` organizados por módulo; mobile con Tauri 2; cumplimiento con reglas en AGENTS.md + test de arquitectura en Vitest; migración incremental por módulo; un solo paquete `packages/modules` + `shared` + `platform-*`; UI responsiva única por módulo.
+- Spec técnica completa: `docs/architecture.md`.
+
+## Tareas
+- [x] T-0 (S1) route=inline commit=- Spec `docs/architecture.md`, reglas en `AGENTS.md` y artículo en la constitución. Risk: none
+- [x] T-1 (S2) Andamiaje: workspaces, tsconfig, alias y `tests/architecture.test.ts` con `tests/architecture.legacy.json` (solo encoge). Prueba primero. (Carpetas y README «próximamente» ya creados en `apps/mobile`, `packages/{modules,shared,platform-web,platform-tauri}` y `platform-tauri/src/os/{linux,windows,macos,android,ios}`.)
+- [x] T-2 (S2) `shared`: kernel (Result, ids, clock) movido a `packages/shared/src/kernel`; `core` lo reexporta (transitorio).
+- [ ] T-2b (S2) `shared`: design system e i18n base. Bloqueado por dominio: `design/` importa `@vnote/core` (paletas, temas) y `../theme`, `../layout`, `../settings`; `i18n/es-MX|en` son un solo diccionario con textos de todos los módulos. Se parte cuando migren `settings` (tema/paletas) y cada módulo aporte su `i18n/`; lo realmente genérico (Icon, cx, SvgLayer, tokens.css) se mueve en ese momento.
+- [x] T-3 (S2) Plataformas: `adapters-tauri`→`platform-tauri` y `adapters-web`→`platform-web`, organizados por módulo (`databases`, `assets`, `workspaces`, `backup`); `src/os/*` intactos.
+- [x] T-4 (S2) Módulo `backup` (piloto): dominio, aplicación y puertos en `packages/modules/src/backup` (API pública en `index.ts`, consumidores importan `@vnote/modules/backup`). Extraído a `shared`: `stableJson` y `Keychain`; `markdown` quedó en `core/export`.
+- [ ] T-4b (S2) UI de `backup` (`BackupPanel`, `UnifiedBackupPanel`, `RestoreAllPanel`, `RestoreWizard`, `unifiedConfig`) a `modules/backup/ui`. Bloqueada por T-2b (importan design system, i18n y shared de `ui`).
+- [x] T-5 (S2) Hojas de `core` → módulos (dominio/aplicación): `flashcards`, `unsplash`, `tags`, `undo`, `capture`, `export`, `import`, `settings`(shortcuts+updates) y `workspaces`.
+- [x] T-6 (S2) Clúster → `content/{pages,blocks,links,docs,search,diagrams,tasks,planning,assets,databases,formulas,db}` (dominio/aplicación/puertos). `core` queda solo con `brand`.
+- [ ] T-7 (S2) = T-2b: design system e i18n base a `shared`.
+- [ ] T-8 (S2) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
+- [ ] T-9 (S2) Retirar `packages/core` y `packages/ui` (lista de excepciones vacía) y limpiar alias.
+- [ ] T-10 (S2) `apps/mobile` con Tauri 2 mobile (Android/iOS) y adaptadores `os/android|ios`.
+
+## Hallazgo (T-5): orden de migración
+`core` es un grafo con un clúster cíclico: `pages` ↔ `links`/`docs`/`search`/`diagrams`/`tasks`/`assets`/`databases`, y `blocks`/`ports` debajo de casi todo (`pages` lo usan 11 carpetas; `blocks` 10; `ports` 14). Mover `pages` ahora haría que `core` importe `modules` (ciclo de paquetes). Regla de orden: se migra primero lo que **nadie en core usa** (hojas) y el clúster al final, como grupo.
+- Hojas (sin dependientes): `flashcards`, `shortcuts`, `updates`, `unsplash`, `tags`, `undo`, `capture`, `export`, `import`.
+- Intermedios: `workspaces` (**migrado**, puertos `AppConfigStore`/`WorkspaceStorage` ahora en `modules/workspaces/ports`). `db`, `planning` y `formulas` pasan al clúster (`db` aloja el esquema de todos; `planning`↔`tasks` y `formulas`→`databases`/`links` son cíclicos).
+- Clúster (al final; **decisión del usuario: opción 1**, un módulo `content` con submódulos, migrado junto en una tarea): `pages`, `blocks`, `links`, `docs`, `search`, `diagrams`, `tasks`, `assets`, `databases`, `ports`.
+
+## Evidencia
+| Tarea | Comando / comprobación | Resultado observado | Fecha |
+|---|---|---|---|
+| T-0 | documentos creados | — | 2026-12-04 |
+| T-2 | RED→GREEN: 6 archivos movidos con `git mv`, 147 imports en `core` reescritos a `@vnote/shared`, lista legacy −6 | typecheck limpio; ver test abajo | 2026-12-04 |
+| T-3 | `git mv` de 10 fuentes + 6 tests a `platform-*/src/<módulo>/`; consumidores (`apps`, tsconfig, tests) renombrados; legacy −`adapters-*` | typecheck limpio; ver test | 2026-12-04 |
+| T-4 | 61 archivos de `core/backup` movidos a `modules/backup/{domain,application,ports}` por script; 19 archivos consumidores reescritos; goldens junto al módulo; builds `vite build` de web y desktop | typecheck limpio; `bun run test` 3960 pasan; ambos builds OK | 2026-12-04 |
+| T-5.. | Hojas migradas con script genérico: `flashcards`, `unsplash`, `tags`, `undo`, `capture`, `export`, `import`, `settings`(shortcuts+updates); 3 tests de `core` que importaban módulos movidos pasaron al módulo; fixtures/golden junto a su módulo | typecheck limpio; 3960 tests pasan (392 archivos); `vite build` web y desktop OK | 2026-12-04 |
+| T-5.. | `workspaces` migrado (7 archivos, 43 consumidores); `memoryPorts` pasó a `@vnote/modules/workspaces/testing` | typecheck limpio; 3960 tests; `vite build` ambos OK | 2026-12-04 |
+| Clúster `content` | 174 archivos de 13 carpetas de `core` movidos a `modules/content/<sub>/{domain,application,ports}` por script; 257 consumidores reescritos; contratos y fixtures junto al módulo; test de arquitectura con módulos agrupados | typecheck limpio; 3961 tests (393 archivos); `vite build` web y desktop OK; legacy 495 archivos (`core` queda con `brand` + reexport de `shared`) | 2026-12-04 |
+| T-1 | RED→GREEN `tests/architecture.modules.test.ts` (paquetes, capas, imports entre módulos, ciclos, plataformas, lista legacy de 816 archivos); mutación: módulo con `react` en domain, import profundo y archivo nuevo en ui → fallan | RED «no such file architecture.legacy.json» → GREEN; `bun run typecheck` limpio; `bun run test` 3962 pasan | 2026-12-04 |
+
+## Log
+- L1: entrevista de 7 preguntas (ver S2).

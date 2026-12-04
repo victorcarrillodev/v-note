@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ANCHORS, anchorPosition, isAttached, type DEdge, type Diagram, type Endpoint } from "@vnote/core";
+import { ANCHORS, anchorPosition, isAttached, type DEdge, type Diagram, type Endpoint } from "@vnote/modules/content";
 import { nodeLabel } from "./labels";
 import { FIELD_CONTROL, FIELD_LABEL } from "./panelStyles";
 import { Dropdown } from "../components/ChoiceMenu";

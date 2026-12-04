@@ -2,10 +2,10 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { cssVarsFor, DocStore, FONT_IDS, PageService } from "@vnote/core";
+import { cssVarsFor, DocStore, FONT_IDS, PageService } from "@vnote/modules/content";
 import { renderWithI18n } from "../../../tests/renderWithI18n";
 import { makeController } from "../../../tests/withController";
-import { appendTextUpdate, para, updateFor } from "../../../../core/tests/support/builders";
+import { appendTextUpdate, para, updateFor } from "@vnote/modules/content/testing/builders";
 import { AppHeader } from "../../layout/AppHeader";
 import { ToastProvider } from "../../feedback/ToastContext";
 import { choose, dropdownOptions } from "../../../tests/dropdown";

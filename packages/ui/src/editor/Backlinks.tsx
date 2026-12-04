@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Backlink } from "@vnote/core";
+import type { Backlink } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 
 /** Páginas que enlazan a esta (RF-6). */

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type 
 import { usePageZoom } from "./zoom/zoomContext";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
-import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageNode, type StylePatch } from "@vnote/core";
+import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageNode, type StylePatch } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { useUndoToast } from "../feedback/useUndoToast";
 import { PageTags } from "../tags/PageTags";

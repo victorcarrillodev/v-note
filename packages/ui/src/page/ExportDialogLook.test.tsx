@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryAssetStore, buildExportCss } from "@vnote/core";
+import { MemoryAssetStore } from "@vnote/modules/content";
+import { buildExportCss } from "@vnote/modules/export";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { ThemeProvider, MemoryPreferences } from "../theme/theme";

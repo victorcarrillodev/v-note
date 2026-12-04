@@ -1,7 +1,8 @@
 import { coreText } from "../i18n/coreText";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { COMPUTED_TYPES, type CellValue, type DateValue, type ErrorValue, type Property, type Result } from "@vnote/core";
+import { type Result } from "@vnote/core";
+import { COMPUTED_TYPES, type CellValue, type DateValue, type ErrorValue, type Property } from "@vnote/modules/content";
 import { Checkbox } from "../components/controls";
 import { Dropdown } from "../components/ChoiceMenu";
 import { DateInput } from "../components/DateInput";

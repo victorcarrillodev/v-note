@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragMoveEvent } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
-import type { DateValue, Group, Property, QueryRow } from "@vnote/core";
+import type { DateValue, Group, Property, QueryRow } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 import { cardTags, dueState } from "./boardCard";

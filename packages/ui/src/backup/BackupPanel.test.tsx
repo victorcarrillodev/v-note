@@ -2,9 +2,11 @@
 import { describe, it, expect } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BackupService, FakeClock, GitHubTokenStore, MemoryKeychain, MemoryAssetStore, migrate, migrations, PageService } from "@vnote/core";
-import { createNodeSqliteStore } from "../../../core/tests/support/nodeSqliteStore";
-import { FakeGithub } from "../../../core/tests/support/fakeGithub";
+import { FakeClock, MemoryKeychain } from "@vnote/core";
+import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modules/content";
+import { BackupService, GitHubTokenStore } from "@vnote/modules/backup";
+import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
+import { FakeGithub } from "@vnote/modules/backup/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { BackupPanel } from "./BackupPanel";
 import { choose, dropdownOptions } from "../../tests/dropdown";

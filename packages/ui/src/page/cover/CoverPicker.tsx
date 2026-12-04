@@ -7,7 +7,7 @@ import { ColorInput, Segmented } from "../../components/controls";
 import { blockColors, coverEditor } from "../../design/tokens";
 import { COVER_NAMES } from "../cover";
 import type { CoverImportError } from "./importCoverImage";
-import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/core";
+import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";
 import { useUnsplash } from "../../unsplash/UnsplashContext";
 import { UnsplashPane } from "../../unsplash/UnsplashPane";
 

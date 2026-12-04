@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { parseCover, type AssetStore, type CornerRadius, type PageStyle } from "@vnote/core";
+import { parseCover, type AssetStore, type CornerRadius, type PageStyle } from "@vnote/modules/content";
 import { backgroundOf } from "../cover";
 import { useCoverImage } from "./useCoverImage";
 

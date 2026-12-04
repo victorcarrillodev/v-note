@@ -5,7 +5,7 @@ import { ProgressIndicator } from "../components/ProgressIndicator";
 import { InlineAlert } from "../components/InlineAlert";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
-import type { AssetStore } from "@vnote/core";
+import type { AssetStore } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { useOptionalTheme } from "../theme/theme";
 import { exportPaletteFor } from "../design/exportPalette";

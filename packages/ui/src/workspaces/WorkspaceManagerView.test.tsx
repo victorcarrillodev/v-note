@@ -2,8 +2,9 @@
 import { describe, it, expect } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { WorkspaceManager, FakeClock } from "@vnote/core";
-import { MemoryConfigStore, MemoryWorkspaceStorage } from "../../../core/tests/support/memoryPorts";
+import { FakeClock } from "@vnote/core";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { WorkspaceManagerView } from "./WorkspaceManagerView";
 
@@ -120,8 +121,9 @@ describe("WorkspaceManagerView", () => {
 
 describe("ubicación de los datos (T-156, RF-25)", () => {
   it("con acceso al sistema de archivos muestra la ruta de cada espacio y un botón para abrirla", async () => {
-    const { FakeClock, WorkspaceManager } = await import("@vnote/core");
-    const { MemoryConfigStore, MemoryWorkspaceStorage } = await import("../../../core/tests/support/memoryPorts");
+    const { FakeClock } = await import("@vnote/core");
+    const { WorkspaceManager } = await import("@vnote/modules/workspaces");
+    const { MemoryConfigStore, MemoryWorkspaceStorage } = await import("@vnote/modules/workspaces/testing");
     const manager = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), new FakeClock(1));
     const w = await manager.create({ name: "Personal", location: "/home/yo/datos/personal" });
     if (!w.ok) throw new Error("x");

@@ -1,4 +1,4 @@
-import { parseAssetUrl, type Block } from "@vnote/core";
+import { parseAssetUrl, type Block } from "@vnote/modules/content";
 
 export type PageAttachment = { hash: string; name: string; kind: "pdf" | "image" };
 

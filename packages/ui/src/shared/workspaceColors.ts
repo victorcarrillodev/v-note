@@ -1,4 +1,4 @@
-import { accentOnColor, accentSwatch, parseCustomAccent, type CustomAccent } from "@vnote/core";
+import { accentOnColor, accentSwatch, parseCustomAccent, type CustomAccent } from "@vnote/modules/content";
 
 /** Color generado algorítmicamente o elegido manualmente para el avatar de un espacio de trabajo. */
 export interface WorkspaceAvatarColor {

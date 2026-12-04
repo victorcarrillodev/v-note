@@ -1,4 +1,7 @@
-import { commitImport, type AssetStore, type Clock, type Result, type Workspace, type WorkspaceManager } from "@vnote/core";
+import { type Clock, type Result } from "@vnote/core";
+import { type AssetStore } from "@vnote/modules/content";
+import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
+import { commitImport } from "@vnote/modules/import";
 import { buildGuidePlan, type GuideLang, type GuideShots } from "./guidePlan";
 
 /** Sin almacén de adjuntos (p. ej. en pruebas): la guía se crea sin capturas. */
