@@ -34,6 +34,14 @@ describe("espacio de bienvenida (guía de la app)", () => {
     });
   }
 
+  it("la página principal es un índice: una mención a cada subpágina de la guía", () => {
+    for (const lang of ["es", "en"] as const) {
+      const root = buildGuidePlan(lang).root;
+      const mentions = root.blocks.flatMap((b) => (Array.isArray(b.content) ? b.content : [])).filter((i) => i.type === "mention");
+      for (const c of root.children) expect(mentions.some((m) => m.type === "mention" && m.pageId === c.id && m.title === c.title), `${lang}: sin enlace a «${c.title}»`).toBe(true);
+    }
+  });
+
   it("los idiomas dan títulos distintos", () => {
     expect(buildGuidePlan("es").root.title).not.toBe(buildGuidePlan("en").root.title);
   });
@@ -67,4 +75,41 @@ describe("espacio de bienvenida (guía de la app)", () => {
     expect(blocksOf(plan.root).some((b) => b.type === "image")).toBe(false);
     expect(plan.assets.size).toBe(0);
   });
+});
+
+/** Texto plano de los bloques de una página (sin sus subpáginas): párrafos, listas, avisos, celdas de tabla. */
+const plain = (p: PlanPage): string => p.blocks.flatMap(function flat(b: Block): string[] {
+  const c = b.content;
+  const own = Array.isArray(c) ? c.map((i) => (i.type === "text" ? i.text : i.type === "mention" ? i.title : "")) : c && "rows" in c ? c.rows.flat().flatMap((cell) => cell.map((i) => (i.type === "text" ? i.text : ""))) : [];
+  return [...own, ...b.children.flatMap(flat)];
+}).join(" ");
+const words = (t: string): number => t.split(/\s+/).filter(Boolean).length;
+const h2s = (p: PlanPage): number => p.blocks.filter((b) => b.type === "heading" && b.props.level === 2).length;
+
+describe("documentación de bienvenida extensa y descriptiva", () => {
+  for (const lang of ["es", "en"] as const) {
+    const root = buildGuidePlan(lang).root;
+    it(`${lang}: la página principal describe la app y la guía antes del índice (los enlaces los cubre la prueba del índice)`, () => {
+      const intro = root.blocks.filter((b) => b.type === "paragraph");
+      expect(intro.length, "párrafos de descripción").toBeGreaterThanOrEqual(3);
+      const descWords = words(intro.map((b) => (Array.isArray(b.content) ? b.content.map((i) => (i.type === "text" ? i.text : "")).join("") : "")).join(" "));
+      expect(descWords, "palabras de descripción").toBeGreaterThanOrEqual(90);
+    });
+    it(`${lang}: cada subpágina es un tema extenso, con varias secciones`, () => {
+      const short: string[] = [];
+      for (const c of root.children) {
+        const total = words([c, ...c.children].map(plain).join(" "));
+        const min = c.title === "FAQ" || c.title === "Preguntas frecuentes" ? 150 : 220;
+        if (total < min) short.push(`«${c.title}»: ${total} palabras (mín. ${min})`);
+        if (h2s(c) + c.children.length < 3) short.push(`«${c.title}»: ${h2s(c) + c.children.length} secciones (mín. 3)`);
+      }
+      expect(short).toEqual([]);
+    });
+    it(`${lang}: cada subpágina de un componente explica qué es, cómo se inserta y cómo se usa`, () => {
+      const comp = root.children[GUIDE_PAGE_KEYS.indexOf("components")];
+      if (!comp) throw new Error("falta la página «components»");
+      expect(comp.children.length, "subpáginas de componentes").toBeGreaterThan(0);
+      for (const c of comp.children) expect(words(plain(c)), `«${c.title}»`).toBeGreaterThanOrEqual(90);
+    });
+  }
 });

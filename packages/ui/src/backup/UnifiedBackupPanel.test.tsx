@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryKeychain } from "@vnote/core";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { MemoryPreferences } from "../theme/theme";
 import { UnifiedBackupPanel } from "./UnifiedBackupPanel";
-import { loadUnifiedConfig } from "./unifiedConfig";
+import { loadUnifiedConfig, saveUnifiedConfig } from "./unifiedConfig";
 
 function fakeController() {
   let status = { state: "idle" as const, lastSyncAt: null as number | null };
@@ -164,5 +164,43 @@ describe("UnifiedBackupPanel", () => {
     expect(await keychain.get("github:backup")).toBe("ghp_tok");
     await user.click(screen.getAllByRole("button", { name: "Desconectar" }).at(-1)!);
     await waitFor(async () => expect(await keychain.get("github:backup")).toBeNull());
+  });
+  it("llavero: con Drive conectado lee el llavero solo al montar y no lo relee al cambiar otros ajustes", async () => {
+    class CountingKeychain extends MemoryKeychain {
+      gets = 0;
+      override async get(a: string) { this.gets++; return super.get(a); }
+    }
+    const keychain = new CountingKeychain();
+    await keychain.set("oauth:google-drive", "refresh");
+    const prefs = new MemoryPreferences();
+    saveUnifiedConfig(prefs, { destination: { kind: "google-drive", clientId: "cid", folderId: "f", accountLabel: "yo@x.com" }, folderPath: null, continuous: false });
+    const okFetch = (async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ access_token: "a", expires_in: 3600, files: [] }), text: async () => "" })) as never;
+    const { user } = await setup({ keychain, preferences: prefs, fetch: okFetch });
+    await screen.findAllByText(/yo@x\.com/);
+    await waitFor(() => expect(keychain.gets).toBeGreaterThan(0));
+    const afterMount = keychain.gets;
+    await user.click(screen.getByRole("switch", { name: "Respaldo continuo" }));
+    await user.click(screen.getByRole("switch", { name: "Respaldo continuo" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Respaldo continuo" })).not.toBeChecked());
+    for (let i = 0; i < 5; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(keychain.gets).toBe(afterMount);
+    expect(loadUnifiedConfig(prefs).continuous).toBe(false);
+  });
+  it("destinationChanged solo se avisa al cambiar el destino real, no al activar el modo continuo ni al fijar la etiqueta de cuenta", async () => {
+    const prefs = new MemoryPreferences();
+    saveUnifiedConfig(prefs, { destination: { kind: "google-drive", clientId: "cid", folderId: "f" }, folderPath: null, continuous: false });
+    const { user, controller } = await setup({ preferences: prefs });
+    await user.click(screen.getByRole("switch", { name: "Respaldo continuo" }));
+    expect(controller.destinationChanged).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "GitHub" }));
+    expect(controller.destinationChanged).toHaveBeenCalledTimes(1);
+  });
+  it("cambiar el token de GitHub con el mismo repositorio sí invalida el destino en caché", async () => {
+    const prefs = new MemoryPreferences();
+    saveUnifiedConfig(prefs, { destination: { kind: "github", owner: "yo", repo: "notas" }, folderPath: null, continuous: false });
+    const { user, controller } = await setup({ preferences: prefs });
+    await user.type(await screen.findByLabelText("Token de GitHub"), "ghp_nuevo");
+    await user.click(screen.getByRole("button", { name: "Guardar destino" }));
+    await waitFor(() => expect(controller.destinationChanged).toHaveBeenCalled());
   });
 });

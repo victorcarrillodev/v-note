@@ -31,7 +31,12 @@ jobs:
         working-directory: .
       - name: Empaquetar
         shell: bash
-        run: bun run tauri build --bundles ${{ matrix.bundles }} --config "$(node ../../scripts/brand-overrides.mjs)"
+        env:
+          # Sin este secreto la conexión con Google Drive falla en los instaladores (Google lo exige en el intercambio de tokens).
+          VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$VITE_GOOGLE_CLIENT_SECRET" ]; then echo "::error::Falta el secreto GOOGLE_CLIENT_SECRET del repositorio (Settings > Secrets > Actions)"; exit 1; fi
+          bun run tauri build --bundles ${{ matrix.bundles }} --config "$(node ../../scripts/brand-overrides.mjs)"
       - uses: actions/upload-artifact@v4
         with:
           name: instaladores-${{ matrix.os }}

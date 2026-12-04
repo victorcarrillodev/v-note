@@ -13,6 +13,7 @@ import {
   listGitHubRepos,
   pollGitHubDeviceToken,
   requestGitHubDeviceCode,
+  oauthSecretOf,
   resolveOAuthClientId,
   type DestinationConfig,
   type DriveFolder,
@@ -54,6 +55,12 @@ type Props = {
   onRestoreAll: () => void;
 };
 
+/** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
+function destinationKey(c: UnifiedConfig): string {
+  const { accountLabel: _a, folderName: _f, ...dest } = c.destination as Record<string, unknown>;
+  return JSON.stringify([dest, c.folderPath]);
+}
+
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
 export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, onRestoreAll }: Props) {
   const { t, i18n } = useTranslation();
@@ -83,17 +90,29 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const effectiveClientId = provider ? resolveOAuthClientId(provider, form.clientId || clientIdOf(d)) : "";
   const effectiveGhClientId = resolveOAuthClientId("github", form.ghClientId);
 
+  const cfgRef = useRef(cfg);
+  cfgRef.current = cfg;
+
+  /** Almacén de tokens OAuth del proveedor, con el secreto de la app solo si el Client ID es el de la app. */
+  const makeTokenStore = useCallback(
+    (p: OAuthProviderId, clientId: string) => new OAuthTokenStore({ keychain, fetch, provider: p, clientId, ...oauthSecretOf(p, clientId) }),
+    [keychain, fetch],
+  );
+
   const commit = useCallback((next: UnifiedConfig) => {
+    const prev = cfgRef.current;
     setCfg(next);
+    cfgRef.current = next;
     saveUnifiedConfig(preferences, next);
-    controller.destinationChanged();
+    // Solo un destino o credenciales distintos invalidan el destino en caché (y con él la lectura del llavero).
+    if (destinationKey(prev) !== destinationKey(next)) controller.destinationChanged();
   }, [preferences, controller]);
 
   const loadDriveState = useCallback(async (clientId: string, currentDest: Extract<DestinationConfig, { kind: "google-drive" }>, currentCfg: UnifiedConfig) => {
     if (!clientId) return;
     setLoadingFolders(true);
     try {
-      const store = new OAuthTokenStore({ keychain, fetch, provider: "google-drive", clientId });
+      const store = makeTokenStore("google-drive", clientId);
       const tok = await store.getAccessToken();
       if (!tok) return;
       const list = await listDriveFolders(fetch, tok);
@@ -106,21 +125,23 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     } catch { /* sin red o token caducado */ } finally {
       setLoadingFolders(false);
     }
-  }, [keychain, fetch, commit]);
+  }, [makeTokenStore, fetch, commit]);
 
+  // El llavero se consulta solo al cambiar de proveedor o de Client ID, no con cada cambio de la configuración.
+  const providerClientId = provider ? resolveOAuthClientId(provider, clientIdOf(d)) : "";
   useEffect(() => {
     if (!provider) { setConnected(false); return; }
     let live = true;
-    const cid = resolveOAuthClientId(provider, clientIdOf(cfg.destination));
-    void new OAuthTokenStore({ keychain, fetch, provider, clientId: cid }).isConnected().then((c) => {
+    void makeTokenStore(provider, providerClientId).isConnected().then((c) => {
       if (!live) return;
       setConnected(c);
-      if (c && cfg.destination.kind === "google-drive" && cid) {
-        void loadDriveState(cid, cfg.destination, cfg);
+      const cur = cfgRef.current;
+      if (c && cur.destination.kind === "google-drive" && providerClientId) {
+        void loadDriveState(providerClientId, cur.destination, cur);
       }
-    });
+    }).catch(() => { if (live) setConnected(false); });
     return () => { live = false; };
-  }, [provider, cfg, keychain, fetch, loadDriveState]);
+  }, [provider, providerClientId, makeTokenStore, loadDriveState]);
 
   const loadGitHubState = useCallback(async (currentCfg: UnifiedConfig) => {
     const tok = await keychain.get(GITHUB_BACKUP_ACCOUNT).catch(() => null);
@@ -176,12 +197,16 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     if (path) commit({ ...cfg, folderPath: path });
   };
 
+  /** Cambiar el token de GitHub y avisar siempre al controlador: así no se puede olvidar invalidar el destino en caché. */
+  const setGitHubToken = async (token: string) => { await keychain.set(GITHUB_BACKUP_ACCOUNT, token); controller.destinationChanged(); };
+  const clearGitHubToken = async () => { await keychain.delete(GITHUB_BACKUP_ACCOUNT); controller.destinationChanged(); };
+
   const saveDestination = async (e: FormEvent) => {
     e.preventDefault();
     setMsg(null);
     try {
       if (kind === "github") {
-        if (form.token.trim()) await keychain.set(GITHUB_BACKUP_ACCOUNT, form.token.trim());
+        if (form.token.trim()) await setGitHubToken(form.token.trim());
         const owner = form.owner.trim() || ("owner" in d ? d.owner : "");
         const repo = form.repo.trim() || ("repo" in d ? d.repo : "");
         const next: UnifiedConfig = { ...cfg, destination: { kind: "github", owner, repo, ...(accountLabelOf(d) ? { accountLabel: accountLabelOf(d) } : {}) } };
@@ -227,7 +252,8 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     cancelled.current = false;
     let r: Awaited<ReturnType<typeof connectOAuth>>;
     try {
-      r = await connectOAuth({ port: oauth, fetch, provider, clientId: effectiveClientId, keychain });
+      r = await connectOAuth({ port: oauth, fetch, provider, clientId: effectiveClientId, ...oauthSecretOf(provider, effectiveClientId), keychain });
+      if (r.ok) controller.destinationChanged();
     } catch (err) {
       r = { ok: false, message: err instanceof Error ? err.message : String(err) };
     } finally {
@@ -242,7 +268,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         let folderId = d.kind === "google-drive" ? d.folderId : "root";
         let folderName = d.kind === "google-drive" ? d.folderName : undefined;
         try {
-          const tok = await new OAuthTokenStore({ keychain, fetch, provider: "google-drive", clientId: effectiveClientId }).getAccessToken();
+          const tok = await makeTokenStore("google-drive", effectiveClientId).getAccessToken();
           if (tok) {
             if (!folderId || folderId === "root") {
               const ensured = await ensureDriveBackupFolder(fetch, tok);
@@ -283,13 +309,14 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const disconnect = async () => {
     try {
       if (provider) {
-        await new OAuthTokenStore({ keychain, fetch, provider, clientId: effectiveClientId }).clear();
+        await makeTokenStore(provider, effectiveClientId).clear();
+        controller.destinationChanged();
         setConnected(false);
         setDriveFolders([]);
         if (d.kind === "google-drive") commit({ ...cfg, destination: { kind: "google-drive", clientId: clientIdOf(d), folderId: d.folderId } });
         else if (d.kind === "dropbox") commit({ ...cfg, destination: { kind: "dropbox", clientId: clientIdOf(d) } });
       } else if (kind === "github") {
-        await keychain.delete(GITHUB_BACKUP_ACCOUNT);
+        await clearGitHubToken();
         setGhConnected(false);
         setGhRepos([]);
         if (d.kind === "github") commit({ ...cfg, destination: { kind: "github", owner: d.owner, repo: d.repo } });
@@ -304,7 +331,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     setBusy(true);
     setMsg(null);
     try {
-      const tok = await new OAuthTokenStore({ keychain, fetch, provider: "google-drive", clientId: effectiveClientId }).getAccessToken();
+      const tok = await makeTokenStore("google-drive", effectiveClientId).getAccessToken();
       if (!tok) { setMsg({ tone: "error", text: t("backupAll.needClientId") }); return; }
       const res = await ensureDriveBackupFolder(fetch, tok);
       if (!res.ok) { setMsg({ tone: "error", text: coreText(res.error.message) }); return; }
@@ -338,7 +365,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         if (!ac.signal.aborted) setMsg({ tone: "error", text: polled.message });
         return;
       }
-      await keychain.set(GITHUB_BACKUP_ACCOUNT, polled.accessToken);
+      await setGitHubToken(polled.accessToken);
       setGhConnected(true);
       await loadGitHubState(cfg);
       setMsg({ tone: "success", text: t("backupAll.connected") });

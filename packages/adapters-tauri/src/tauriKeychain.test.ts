@@ -104,4 +104,28 @@ describe("TauriKeychain", () => {
     expect(await k.get("a")).toBe("v");
     expect(calls.filter((c) => c.cmd === "keychain_get")).toHaveLength(2);
   });
+  it("un get lento en vuelo no pisa en caché el valor que un set posterior dejó", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const { invoke } = fake(async (cmd) => { if (cmd === "keychain_get") { await gate; return "viejo"; } return null; });
+    const k = new TauriKeychain(invoke, "svc");
+    const slow = k.get("a");
+    await k.set("a", "nuevo");
+    release();
+    await slow;
+    expect(await k.get("a")).toBe("nuevo");
+  });
+  it("clearCache invalida también un get en vuelo de una cuenta aún no cacheada", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let n = 0;
+    const { calls, invoke } = fake(async (cmd) => { if (cmd === "keychain_get") { n++; if (n === 1) { await gate; return "viejo"; } return "nuevo"; } return null; });
+    const k = new TauriKeychain(invoke, "svc");
+    const slow = k.get("a");
+    k.clearCache();
+    release();
+    expect(await slow).toBe("viejo");
+    expect(await k.get("a")).toBe("nuevo");
+    expect(calls.filter((c) => c.cmd === "keychain_get")).toHaveLength(2);
+  });
 });

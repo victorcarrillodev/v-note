@@ -20,6 +20,8 @@ const noDomEntities = (): Plugin => ({
 export default defineConfig({
   plugins: [themeBootPlugin(), brandPlugin(), pyodideAssets(), tailwindcss()],
   clearScreen: false,
+  // Los VITE_* (p. ej. VITE_GOOGLE_CLIENT_SECRET en .env.local) viven en la raíz del monorepo, no en apps/desktop.
+  envDir: resolve(__dirname, "../.."),
   worker: { format: "es", plugins: () => [noDomEntities()] },
   server: { port: 1430, strictPort: true },
   resolve: {
