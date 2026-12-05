@@ -25,7 +25,7 @@ test-runner: bun run typecheck && bun run test
 - [ ] T-7 (S2) = T-2b: design system e i18n base a `shared`.
 - [ ] T-8 (S2) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
 - [~] T-9 (S2) Retirar `packages/core` y `packages/ui`. **`core` retirado**: `brand` a `shared/src/brand`, 45 imports `@vnote/core`→`@vnote/shared`, tests de estructura retargeteados, rutas de e2e corregidas. `ui` pendiente (ver T-8).
-- [ ] T-10 (S2) `apps/mobile` con Tauri 2 mobile (Android/iOS) y adaptadores `os/android|ios`.
+- [~] T-10 (S2) `apps/mobile`: **frontend ensamblado** (UI responsiva + módulos + `platform-web`, vite en :1450, build OK). Pendiente: `tauri android|ios init` + `src-tauri` (requiere SDK/NDK/Xcode) y adaptadores `os/android|ios`.
 
 ## Hallazgo (T-5): orden de migración
 `core` es un grafo con un clúster cíclico: `pages` ↔ `links`/`docs`/`search`/`diagrams`/`tasks`/`assets`/`databases`, y `blocks`/`ports` debajo de casi todo (`pages` lo usan 11 carpetas; `blocks` 10; `ports` 14). Mover `pages` ahora haría que `core` importe `modules` (ciclo de paquetes). Regla de orden: se migra primero lo que **nadie en core usa** (hojas) y el clúster al final, como grupo.
@@ -52,6 +52,7 @@ test-runner: bun run typecheck && bun run test
 | T-8 (attachments, schedule, reminders) | `attachments`→`content/assets/ui`, `schedule`→`content/planning/ui`, `reminders`→módulo propio `modules/reminders` (cruza content+workspaces+undo; en `content` creaba ciclos); `assetUrl.d.ts` de `*?url` en `ui/tests` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-8 guide | `guide` (plan, seed, capturas) a `modules/guide/ui` (su texto en inglés contiene «window», que la regla de capas pura prohíbe en `application`; es contenido de interfaz) | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-9 core | `packages/core` eliminado | typecheck limpio; 3958 tests; vite build web y desktop | 2026-12-04 |
+| T-10 parcial | `apps/mobile` (package, tsconfig, vite, main.tsx, README) | typecheck limpio; 3958 tests; `vite build` mobile OK. Sin probar en dispositivo | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).

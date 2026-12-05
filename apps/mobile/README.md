@@ -1,7 +1,12 @@
 # apps/mobile
 
-Estado: **próximamente** (no implementado).
+Estado: **frontend ensamblado; falta el contenedor nativo** (Android/iOS).
 
-Ensamblado de la app móvil (Tauri 2 mobile: Android e iOS). Cableará los adaptadores de `platform-tauri/src/os/android|ios`, montará el shell responsivo (navegación, gestos) y no tendrá lógica de negocio. Se crea en la tarea final de la migración.
+Ensamblado de la app móvil: monta la misma UI responsiva (`@vnote/ui`) con los módulos y los adaptadores de `platform-web` (SQLite/OPFS en el webview), sin lógica de negocio. `bun run --cwd apps/mobile dev` la sirve en el puerto 1450 y `build` genera `dist/`.
+
+Pendiente (requiere Android SDK/NDK o Xcode, no verificable en CI de escritorio):
+- `bunx tauri android init` / `ios init` y `src-tauri/` con `tauri::mobile_entry_point`.
+- Adaptadores nativos en `packages/platform-tauri/src/os/android|ios` (Keystore/Keychain, SAF, notificaciones) para sustituir al llavero en memoria.
+- Shell con navegación y gestos móviles sobre la UI responsiva.
 
 Ver `docs/architecture.md` y `odd/tasks/arquitectura-modular.md`.

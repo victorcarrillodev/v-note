@@ -44,6 +44,29 @@
         "vite": "^7",
       },
     },
+    "apps/mobile": {
+      "name": "@vnote/mobile",
+      "version": "0.0.1",
+      "dependencies": {
+        "@vnote/modules": "workspace:*",
+        "@vnote/platform-tauri": "workspace:*",
+        "@vnote/platform-web": "workspace:*",
+        "@vnote/shared": "workspace:*",
+        "@vnote/ui": "workspace:*",
+        "i18next": "^25",
+        "react": "^19",
+        "react-dom": "^19",
+        "react-i18next": "^16",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4",
+        "@tauri-apps/cli": "^2",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "tailwindcss": "^4",
+        "vite": "^7",
+      },
+    },
     "apps/web": {
       "name": "@vnote/web",
       "version": "0.0.1",
@@ -111,7 +134,6 @@
       "dependencies": {
         "@vnote/modules": "workspace:*",
         "@vnote/shared": "workspace:*",
-        "@vnote/shared": "workspace:*",
       },
     },
     "packages/platform-web": {
@@ -120,7 +142,6 @@
       "dependencies": {
         "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
         "@vnote/modules": "workspace:*",
-        "@vnote/shared": "workspace:*",
         "@vnote/shared": "workspace:*",
       },
     },
@@ -974,6 +995,8 @@
     "@vitest/utils": ["@vitest/utils@3.2.7", "", { "dependencies": { "@vitest/pretty-format": "3.2.7", "loupe": "^3.1.4", "tinyrainbow": "^2.0.0" } }, "sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw=="],
 
     "@vnote/desktop": ["@vnote/desktop@workspace:apps/desktop"],
+
+    "@vnote/mobile": ["@vnote/mobile@workspace:apps/mobile"],
 
     "@vnote/modules": ["@vnote/modules@workspace:packages/modules"],
 
