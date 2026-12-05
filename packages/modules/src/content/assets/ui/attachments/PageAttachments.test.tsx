@@ -7,7 +7,7 @@ import axe from "axe-core";
 import { systemClock } from "@vnote/core";
 import { assetUrl, AssetNotesService, MemoryAssetStore, migrate, migrations, toYjs, type DocSession } from "@vnote/modules/content";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { PageAttachments } from "./PageAttachments";
 
 const serious = async (root: Element) => {

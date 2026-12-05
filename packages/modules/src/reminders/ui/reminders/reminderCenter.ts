@@ -1,5 +1,5 @@
 import { type Clock } from "@vnote/core";
-import { TaskService, type DueReminder, type SnoozeOption, type Task } from "@vnote/modules/content";
+import { TaskService, type SnoozeOption, type Task, type DueReminder } from "@vnote/modules/content";
 import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
 import { completeTaskWithUndo } from "@vnote/modules/undo";
 import type { Notifier } from "./notifier";
@@ -95,4 +95,3 @@ export class ReminderCenter {
   async snooze(workspaceId: string, taskId: string, option: SnoozeOption) { await this.one(workspaceId, (t) => t.snooze(taskId, option)); this.emit(); }
   async dismiss(workspaceId: string, taskId: string) { await this.one(workspaceId, (t) => t.dismiss(taskId)); this.emit(); }
 }
-export type { DueReminder };

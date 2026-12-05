@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { TaskScheduleDialog, type ScheduleValues } from "./TaskScheduleDialog";
 import { choose } from "@vnote/shared/testing";
 

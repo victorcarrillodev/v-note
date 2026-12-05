@@ -7,7 +7,7 @@ import { FakeClock } from "@vnote/core";
 import { PageService, toYjs, type Block } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { MemoryNotifier } from "./notifier";
 import { ReminderCenter } from "./reminderCenter";
 import { RemindersView } from "./RemindersView";

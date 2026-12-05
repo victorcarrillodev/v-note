@@ -15,14 +15,12 @@ export * from "./app/App";
 export * from "./editor/PageEditor";
 export * from "@vnote/modules/backup";
 export * from "@vnote/modules/backup/ui";
-export * from "./reminders/notifier";
-export * from "./reminders/reminderCenter";
-export * from "./reminders/taskWriter";
+export * from "@vnote/modules/content/ui";
+export * from "@vnote/modules/reminders/ui";
 export * from "./capture/QuickCaptureView";
 export * from "./page/webExportRuntime";
 export * from "./page/ExportDialog";
-export * from "./reminders/ReminderPopup";
-export { ReminderCenter } from "./reminders/reminderCenter";
+export { ReminderCenter } from "@vnote/modules/reminders/ui";
 export { SyncedAppearance } from "./design/SyncedAppearance";
 export * from "@vnote/shared/design";
 

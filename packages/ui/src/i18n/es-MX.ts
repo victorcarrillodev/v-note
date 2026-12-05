@@ -1,3 +1,6 @@
+import { remindersEsMX } from "@vnote/modules/reminders";
+import { planningEsMX } from "@vnote/modules/content";
+import { assetsEsMX } from "@vnote/modules/content";
 import { appEsMX } from "@vnote/shared/i18n";
 import { importEsMX } from "@vnote/modules/import";
 import { feedbackEsMX } from "@vnote/shared/feedback";
@@ -133,17 +136,8 @@ export const esMX = {
   ...feedbackEsMX,
   toc: { leftSide: "izquierda", title: "En esta página", block: "Índice de la página", empty: "Agrega encabezados para ver el índice", slash: "Índice", slashHint: "Lista de enlaces a los encabezados de la página" },
   calendar: { mode: "Vista del calendario", month: "Mes", week: "Semana", grid: "Calendario semanal", allDay: "Todo el día", hour: "Hora", moreSimultaneous: "+{{count}} más", simultaneous: "Eventos simultáneos" },
-  schedule: {
-    title: "Nueva tarea con horario", titleLabel: "Título", date: "Fecha", start: "Hora de inicio", end: "Hora de fin", duration: "Duración", remind: "Recordatorio", repeat: "Repetir",
-    pickTime: "Elegir hora", minutes: "Minutos", pickDate: "Elegir fecha", pickStart: "Elegir hora de inicio", pickEnd: "Elegir hora de fin", hours: "Horas",
-    minutes_one: "{{count}} minuto", minutes_other: "{{count}} minutos",
-    remindOption: { none: "Sin recordatorio", at_start: "Al empezar", "10m": "10 minutos antes", "1h": "1 hora antes", "1d": "1 día antes" },
-    invalidTime: "Escribe una hora válida, por ejemplo 09:30.", invalidDate: "Escribe una fecha válida, por ejemplo 2026-03-05.",
-    endBeforeStart: "La hora de fin no puede ser anterior al inicio.", zeroDuration: "El evento no puede durar cero minutos.",
-    needTitle: "Escribe un título para guardar.", cannotSave: "No se puede guardar:",
-    pastReminder: "El recordatorio ya pasó. Puedes guardarla como vencida o cambiar la hora.", saveOverdue: "Guardar como vencida", changeTime: "Cambiar la hora",
-    save: "Guardar", cancel: "Cancelar", pastGroup: "Recordatorio en el pasado",
-  },
+  ...planningEsMX,
+  ...remindersEsMX,
   tags: { color: "Color", title: "Etiquetas", hint: "Todas las etiquetas del espacio. Úsalas en la búsqueda para encontrar páginas.", empty: "Aún no hay etiquetas. Crea una con «Añadir etiqueta» o desde la cabecera de cualquier página.", uses_one: "{{count}} página", uses_other: "{{count}} páginas", showPages: "Ver páginas", noPages: "Ninguna página usa esta etiqueta.", pagesOf: "Páginas con la etiqueta {{name}}", rename: "Nuevo nombre de la etiqueta", renameTag: "Renombrar la etiqueta {{name}}", deleteTag: "Eliminar la etiqueta {{name}}", colorOf: "Color de la etiqueta {{name}}", save: "Guardar", cancel: "Cancelar", delete: "Eliminar", deleteTitle: "¿Eliminar la etiqueta «{{name}}»?", deleteBody_one: "Se quitará de {{count}} página. Las páginas no se borran.", deleteBody_other: "Se quitará de {{count}} páginas. Las páginas no se borran.", duplicate: "Ya existe una etiqueta con ese nombre.", nameRequired: "La etiqueta necesita un nombre.", filterLabel: "Filtrar por etiquetas", listLabel: "Etiquetas de la página", add: "Añadir etiqueta", search: "Buscar o crear etiqueta", options: "Etiquetas del espacio", remove: "Quitar la etiqueta {{name}}", more: "{{count}} etiquetas más", create: "Crear «{{name}}»", newName: "Nombre de la etiqueta", createFailed: "No se pudo crear la etiqueta." },
   ...workspacesEsMX,
   dialog: { discardTitle: "¿Descartar los cambios?", discardBody: "Hay cambios sin guardar que se perderán.", discard: "Descartar cambios", keepEditing: "Seguir editando" },
@@ -351,14 +345,6 @@ export const esMX = {
     pastReminder: "La hora del recordatorio ya pasó: se guardará como vencido. Cambia la fecha si prefieres un aviso futuro.",
     slash: "Tarea con fecha", slashHint: "Casilla con fecha límite, recordatorio y repetición",
   },
-  reminders: {
-    popupFailed: "No se pudo completar la acción. Inténtalo de nuevo.",
-    title: "Recordatorios", overdue: "Vencidos", today: "Hoy", agenda: "Agenda", nothing: "No tienes recordatorios vencidos ni tareas para hoy.",
-    open: "Abrir {{title}}", openShort: "Abrir", markDone: "Marcar como hecho {{title}}", done: "Hecho", snooze: "Posponer {{title}}", snoozeLabel: "Posponer…",
-    snooze10: "10 minutos", snooze1h: "1 hora", snoozeTomorrow: "Hasta mañana", dismiss: "Descartar {{title}}", dismissShort: "Descartar", missed: "{{count}} repeticiones anteriores sin atender",
-    permissionDenied: "Las notificaciones del sistema están bloqueadas. Actívalas en los ajustes del sistema para recibir avisos; mientras tanto, los recordatorios aparecerán aquí como vencidos.",
-    dismissWarning: "Entendido",
-  },
   embed: {
     pick: "Base de datos", insert: "Insertar base de datos", none: "Aún no hay bases de datos en este espacio.", gone: "La base de datos ya no existe.",
     slash: "Vista de base de datos", slashHint: "Muestra una base de datos o un tablero dentro de la nota",
@@ -409,12 +395,7 @@ export const esMX = {
     noMatches: "Ninguna página coincide con estos filtros.", canvas: "Grafo de páginas: {{nodes}} páginas y {{edges}} enlaces", nodeList: "Páginas del grafo",
     selection: "Página seleccionada", connections: "{{count}} conexión(es)", open: "Abrir página", inTrash: "(en la papelera)",
   },
-  attachments: {
-    surface: "Hoja: Intro marca una zona, las flechas la mueven, Mayús y flechas cambian su tamaño, Supr la quita", area: "Zona en {{x}} % y {{y}} %, de {{w}} % por {{h}} %",
-    title: "Adjuntos", preview: "Previsualizar {{name}}", untitled: "Archivo sin nombre", hint: "Arrastra sobre la hoja para marcar una zona. El archivo original no se modifica.",
-    failed: "No se pudo abrir el archivo.", previous: "Anterior", next: "Siguiente", page: "Página {{page}} de {{total}}",
-    noteForArea: "Nota para la zona marcada", noteForPage: "Nota para toda la página", add: "Agregar nota", notes: "Notas", remove: "Quitar",
-  },
+  ...assetsEsMX,
   clipper: {
     title: "Recortar desde el navegador", help: "Crea un marcador en tu navegador y pega este código como su dirección. Al usarlo sobre una página copia el título, el enlace y lo seleccionado; luego pégalo aquí.",
     copy: "Copiar código del marcador", copied: "Código copiado.", done: "Recorte copiado: pégalo en la captura rápida de {{app}}.", codeLabel: "Código del marcador",

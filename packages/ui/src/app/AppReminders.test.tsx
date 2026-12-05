@@ -9,7 +9,7 @@ import { PageService, toYjs, type Block } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
-import { MemoryNotifier } from "../reminders/notifier";
+import { MemoryNotifier } from "@vnote/modules/reminders/ui";
 import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { App } from "./App";
 

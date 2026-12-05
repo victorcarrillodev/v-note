@@ -23,7 +23,7 @@ import { LargePageNotice } from "./LargePageNotice";
 import { LinkProvider, type LinkApi } from "./LinkContext";
 import { DiagramDefaultsProvider, type DiagramDefaultsApi } from "../diagram/DiagramDefaults";
 import { Backlinks } from "./Backlinks";
-import { PageAttachments } from "../attachments/PageAttachments";
+import { PageAttachments } from "@vnote/modules/content/ui";
 import { InboxTriage } from "./InboxTriage";
 import type { AssetStore, Page, PageNode } from "@vnote/modules/content";
 import { createFileHandlers } from "./fileHandlers";

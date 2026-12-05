@@ -10,7 +10,7 @@ import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqlite
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
-import { TaskScheduleDialog } from "../schedule/TaskScheduleDialog";
+import { TaskScheduleDialog } from "@vnote/modules/content/ui";
 import { PageTags } from "../tags/PageTags";
 import { makeController } from "../../tests/withController";
 

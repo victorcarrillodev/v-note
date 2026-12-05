@@ -81,3 +81,7 @@ export * from "./assets/domain/assetText";
 export * from "./assets/domain/assetNotes";
 export * from "./pages/i18n/es-MX";
 export * from "./pages/i18n/en";
+export * from "./assets/i18n/es-MX";
+export * from "./assets/i18n/en";
+export * from "./planning/i18n/es-MX";
+export * from "./planning/i18n/en";

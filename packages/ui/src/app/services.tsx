@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { create } from "zustand";
 import type { RunnerApi } from "../runner/RunnerContext";
-import type { Notifier } from "../reminders/notifier";
+import type { Notifier } from "@vnote/modules/reminders/ui";
 import type { ExportRuntime } from "../page/ExportDialog";
 import type { UnsplashRuntime } from "../unsplash/UnsplashContext";
 import type { Keychain, Clock } from "@vnote/core";

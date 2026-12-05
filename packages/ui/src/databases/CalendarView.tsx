@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { layoutMonth, type PlanEvent, type Property, type QueryRow } from "@vnote/modules/content";
-import { TaskScheduleDialog } from "../schedule/TaskScheduleDialog";
+import { TaskScheduleDialog } from "@vnote/modules/content/ui";
 import { WeekGrid } from "./WeekGrid";
 import { Popover } from "@vnote/shared/design";
 import type { DatabaseController } from "./databaseController";

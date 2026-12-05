@@ -6,6 +6,9 @@ import { settingsEn } from "@vnote/modules/settings";
 import { feedbackEn } from "@vnote/shared/feedback";
 import { importEn } from "@vnote/modules/import";
 import { appEn } from "@vnote/shared/i18n";
+import { assetsEn } from "@vnote/modules/content";
+import { planningEn } from "@vnote/modules/content";
+import { remindersEn } from "@vnote/modules/reminders";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -137,17 +140,8 @@ export const en: Widen<typeof esMX> = {
   ...feedbackEn,
   toc: { leftSide: "left", title: "On this page", block: "Page table of contents", empty: "Add headings to see the table of contents", slash: "Table of contents", slashHint: "A list of links to the page headings" },
   calendar: { mode: "Calendar view", month: "Month", week: "Week", grid: "Weekly calendar", allDay: "All day", hour: "Hour", moreSimultaneous: "+{{count}} more", simultaneous: "Simultaneous events" },
-  schedule: {
-    title: "New scheduled task", titleLabel: "Title", date: "Date", start: "Start time", end: "End time", duration: "Duration", remind: "Reminder", repeat: "Repeat",
-    pickTime: "Pick a time", minutes: "Minutes", pickDate: "Pick a date", pickStart: "Pick start time", pickEnd: "Pick end time", hours: "Hours",
-    minutes_one: "{{count}} minute", minutes_other: "{{count}} minutes",
-    remindOption: { none: "No reminder", at_start: "At start", "10m": "10 minutes before", "1h": "1 hour before", "1d": "1 day before" },
-    invalidTime: "Enter a valid time, for example 09:30.", invalidDate: "Enter a valid date, for example 2026-03-05.",
-    endBeforeStart: "The end time cannot be before the start.", zeroDuration: "The event cannot last zero minutes.",
-    needTitle: "Enter a title to save.", cannotSave: "Cannot save:",
-    pastReminder: "The reminder time has already passed. You can save it as overdue or change the time.", saveOverdue: "Save as overdue", changeTime: "Change the time",
-    save: "Save", cancel: "Cancel", pastGroup: "Reminder in the past",
-  },
+  ...planningEn,
+  ...remindersEn,
   tags: { color: "Color", title: "Tags", hint: "All the tags in this workspace. Use them in search to find pages.", empty: "No tags yet. Create one from any page header.", uses_one: "{{count}} page", uses_other: "{{count}} pages", showPages: "Show pages", noPages: "No page uses this tag.", pagesOf: "Pages with the tag {{name}}", rename: "New tag name", renameTag: "Rename the tag {{name}}", deleteTag: "Delete the tag {{name}}", colorOf: "Color of the tag {{name}}", save: "Save", cancel: "Cancel", delete: "Delete", deleteTitle: "Delete the tag “{{name}}”?", deleteBody_one: "It will be removed from {{count}} page. Pages are not deleted.", deleteBody_other: "It will be removed from {{count}} pages. Pages are not deleted.", duplicate: "A tag with that name already exists.", nameRequired: "The tag needs a name.", filterLabel: "Filter by tags", listLabel: "Page tags", add: "Add tag", search: "Search or create tag", options: "Workspace tags", remove: "Remove tag {{name}}", more: "{{count}} more tags", create: "Create “{{name}}”", newName: "Tag name", createFailed: "The tag could not be created." },
   ...workspacesEn,
   dialog: { discardTitle: "Discard changes?", discardBody: "There are unsaved changes that will be lost.", discard: "Discard changes", keepEditing: "Keep editing" },
@@ -355,14 +349,6 @@ export const en: Widen<typeof esMX> = {
     pastReminder: "The reminder time has already passed: it will be saved as overdue. Change the date if you prefer a future alert.",
     slash: "Task with date", slashHint: "Checkbox with due date, reminder and repeat",
   },
-  reminders: {
-    popupFailed: "The action could not be completed. Try again.",
-    title: "Reminders", overdue: "Overdue", today: "Today", agenda: "Agenda", nothing: "You have no overdue reminders or tasks for today.",
-    open: "Open {{title}}", openShort: "Open", markDone: "Mark {{title}} as done", done: "Done", snooze: "Snooze {{title}}", snoozeLabel: "Snooze…",
-    snooze10: "10 minutes", snooze1h: "1 hour", snoozeTomorrow: "Until tomorrow", dismiss: "Dismiss {{title}}", dismissShort: "Dismiss", missed: "{{count}} earlier repetitions unattended",
-    permissionDenied: "System notifications are blocked. Enable them in your system settings to get alerts; meanwhile, reminders will show up here as overdue.",
-    dismissWarning: "Got it",
-  },
   embed: {
     pick: "Database", insert: "Insert database", none: "There are no databases in this workspace yet.", gone: "The database no longer exists.",
     slash: "Database view", slashHint: "Shows a database or board inside the note",
@@ -413,12 +399,7 @@ export const en: Widen<typeof esMX> = {
     noMatches: "No page matches these filters.", canvas: "Page graph: {{nodes}} pages and {{edges}} links", nodeList: "Graph pages",
     selection: "Selected page", connections: "{{count}} connection(s)", open: "Open page", inTrash: "(in the trash)",
   },
-  attachments: {
-    surface: "Sheet: Enter marks an area, arrows move it, Shift and arrows resize it, Delete removes it", area: "Area at {{x}}% and {{y}}%, {{w}}% by {{h}}%",
-    title: "Attachments", preview: "Preview {{name}}", untitled: "Unnamed file", hint: "Drag over the sheet to mark an area. The original file is not modified.",
-    failed: "The file could not be opened.", previous: "Previous", next: "Next", page: "Page {{page}} of {{total}}",
-    noteForArea: "Note for the marked area", noteForPage: "Note for the whole page", add: "Add note", notes: "Notes", remove: "Remove",
-  },
+  ...assetsEn,
   clipper: {
     title: "Clip from the browser", help: "Create a bookmark in your browser and paste this code as its address. Using it on a page copies the title, link and selection; then paste it here.",
     copy: "Copy bookmark code", copied: "Code copied.", done: "Clip copied: paste it into {{app}} quick capture.", codeLabel: "Bookmark code",
