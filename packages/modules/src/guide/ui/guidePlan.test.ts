@@ -49,7 +49,7 @@ describe("espacio de bienvenida (guía de la app)", () => {
   });
 
   it("cubre las 19 secciones del manual: cada una apunta a una página de la guía que existe", () => {
-    const manual = readFileSync(resolve(__dirname, "../../../../docs/manual/README.md"), "utf8");
+    const manual = readFileSync(resolve(__dirname, "../../../../../docs/manual/README.md"), "utf8");
     const numbers = [...manual.matchAll(/^## (\d+)\. /gm)].map((m) => Number(m[1]));
     expect(numbers.length).toBeGreaterThanOrEqual(19);
     for (const n of numbers) expect(GUIDE_COVERAGE[n], `sección ${n} del manual sin página en la guía`).toBeDefined();

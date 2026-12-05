@@ -6,7 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { FakeClock } from "@vnote/core";
 import { type AssetStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
-import { seedGuideWorkspace } from "../guide/seedGuide";
+import { seedGuideWorkspace } from "@vnote/modules/guide/ui";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "@vnote/modules/settings/ui";

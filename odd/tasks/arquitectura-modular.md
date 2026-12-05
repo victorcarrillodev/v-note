@@ -50,6 +50,7 @@ test-runner: bun run typecheck && bun run test
 | T-8 settings (parte 1) | `layout` (sin AppHeader), `identity` (Logo, WelcomeScreen), `AppearancePanel`, `ThemePicker`, `bindingsStore`, `appearance` a `modules/settings/ui`; i18n `appearance/header/shell/theme/welcome/settings` a `settings/i18n` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-8 (feedback, import, tree, ui entry) | `feedback`/`empty`/`Illustration`→`shared`; `import`→`modules/import/ui`; `tree`→`content/pages/ui/tree`; textos `app`→`shared/i18n/app`; la UI de cada módulo se publica en `@vnote/modules/<m>/ui` (aprobado por el usuario; excepción `ui` en `architecture.modules.test.ts`) para no arrastrar React al `index.ts` de dominio | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-8 (attachments, schedule, reminders) | `attachments`→`content/assets/ui`, `schedule`→`content/planning/ui`, `reminders`→módulo propio `modules/reminders` (cruza content+workspaces+undo; en `content` creaba ciclos); `assetUrl.d.ts` de `*?url` en `ui/tests` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
+| T-8 guide | `guide` (plan, seed, capturas) a `modules/guide/ui` (su texto en inglés contiene «window», que la regla de capas pura prohíbe en `application`; es contenido de interfaz) | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).
