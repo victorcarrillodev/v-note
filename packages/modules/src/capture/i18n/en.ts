@@ -12,4 +12,8 @@ export const captureEn = {
     globalFallback: "Meanwhile, capture remains available from the system tray and from inside the app.",
     triage: "Inbox note", moveTo: "Move to…", moveSearch: "Search destination page", moveRoot: "Move to top level", moveInto: "Move to {{title}}", toCard: "Convert to card", pickBoard: "Destination board", doToCard: "Create card", moved: "The note left the inbox.",
   },
+  clipper: {
+    title: "Clip from the browser", help: "Create a bookmark in your browser and paste this code as its address. Using it on a page copies the title, link and selection; then paste it here.",
+    copy: "Copy bookmark code", copied: "Code copied.", done: "Clip copied: paste it into {{app}} quick capture.", codeLabel: "Bookmark code",
+  },
 } as const;

@@ -17,7 +17,7 @@ export * from "@vnote/modules/backup";
 export * from "@vnote/modules/backup/ui";
 export * from "@vnote/modules/content/ui";
 export * from "@vnote/modules/reminders/ui";
-export * from "./capture/QuickCaptureView";
+export * from "@vnote/modules/capture/ui";
 export * from "./page/webExportRuntime";
 export * from "./page/ExportDialog";
 export { ReminderCenter } from "@vnote/modules/reminders/ui";

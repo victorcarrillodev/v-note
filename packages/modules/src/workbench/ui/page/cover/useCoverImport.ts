@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { type AssetStore } from "@vnote/modules/content";
 import { unsplashCredit, type UnsplashErrorKind, type UnsplashPhoto } from "@vnote/modules/unsplash";
-import { useUnsplash } from "../../unsplash/UnsplashContext";
+import { useUnsplash } from "@vnote/modules/unsplash/ui";
 import type { WorkspaceController } from "../../workspace/controller";
 import { importCoverBytes, importCoverImage, type CoverImportError, type CoverImportDeps } from "./importCoverImage";
 

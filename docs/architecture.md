@@ -47,7 +47,7 @@ Puntos de entrada de apoyo a pruebas (solo desde tests): `@vnote/modules/<modulo
 ## Entrada de interfaz y módulo `workbench`
 
 - La UI de cada módulo se publica aparte, en `@vnote/modules/<modulo>/ui` (`<modulo>/ui/index.ts`), para que importar el `index.ts` de dominio no arrastre React ni librerías de DOM (workers, tests de Node).
-- `workbench` es el módulo de composición de la superficie de trabajo: editor, páginas, bases de datos, panel lateral, paleta, estudio, grafo, el controlador del espacio y el shell `App`. Importa a los demás módulos y nadie lo importa salvo `apps/*`. Su `i18n/` compone los diccionarios de todos los módulos (`createI18n`).
+- `workbench` es un módulo **transitorio** (no es diseño final: se reparte en módulos por funcionalidad y su shell pasa a `apps/*`, ver T-8). Hoy aloja el resto de la interfaz de la superficie de trabajo: editor, páginas, bases de datos, panel lateral, paleta, estudio, grafo, el controlador del espacio y el shell `App`. Importa a los demás módulos y nadie lo importa salvo `apps/*`. Su `i18n/` compone los diccionarios de todos los módulos (`createI18n`).
 - Nota: `packages/modules` compila con `exactOptionalPropertyTypes: false` (heredado de la UI migrada; BlockNote no lo soporta). Código nuevo de `domain/application` debería seguir sin depender de ello.
 
 ## Plataformas y mobile

@@ -1,7 +1,8 @@
 // U-032 (RF-1, RNF-4): ningún color, tamaño o radio suelto fuera del sistema de diseño. La lista de excepciones solo puede encogerse.
 import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { resolve, join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve, relative } from "node:path";
+import { repoRoot, uiSourceFiles } from "@vnote/shared/testing";
 import { scanSource } from "./looseValues";
 
 describe("escáner de valores sueltos", () => {
@@ -17,11 +18,9 @@ describe("escáner de valores sueltos", () => {
 });
 
 describe("la interfaz no tiene valores sueltos nuevos", () => {
-  const root = resolve(__dirname, "..");
+  const root = repoRoot;
   const baseline: Record<string, number> = JSON.parse(readFileSync(resolve(__dirname, "looseValues.baseline.json"), "utf8"));
-  const files: string[] = [];
-  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (f !== "node_modules" && f !== "design") walk(p); } else if (/\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f)) files.push(p); } };
-  walk(root);
+  const files = uiSourceFiles(/\.tsx?$/, { skipDesign: true });
   const counts = Object.fromEntries(files.map((f) => [relative(root, f), scanSource(readFileSync(f, "utf8"))]).filter(([, n]) => (n as number) > 0));
 
   it("ningún archivo supera su excepción registrada; los archivos nuevos no tienen ninguna", () => {

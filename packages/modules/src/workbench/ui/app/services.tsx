@@ -3,7 +3,7 @@ import { create } from "zustand";
 import type { RunnerApi } from "../runner/RunnerContext";
 import type { Notifier } from "@vnote/modules/reminders/ui";
 import type { ExportRuntime } from "../page/ExportDialog";
-import type { UnsplashRuntime } from "../unsplash/UnsplashContext";
+import type { UnsplashRuntime } from "@vnote/modules/unsplash/ui";
 import type { Keychain, Clock } from "@vnote/shared";
 import type { InstanceLock, SqlStore } from "@vnote/modules/content";
 import type { AssetStore } from "@vnote/modules/content";

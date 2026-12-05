@@ -7,7 +7,7 @@ import { UnsplashClient, type UnsplashFetch } from "@vnote/modules/unsplash";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings/ui";
 import { SettingsView } from "./SettingsView";
-import { UNSPLASH_PREFERENCE, UnsplashProvider, useUnsplash, type UnsplashRuntime } from "../unsplash/UnsplashContext";
+import { UNSPLASH_PREFERENCE, UnsplashProvider, useUnsplash, type UnsplashRuntime } from "@vnote/modules/unsplash/ui";
 import type { ReactNode } from "react";
 
 const noFetch: UnsplashFetch = async () => { throw new Error("no debería salir ninguna petición"); };

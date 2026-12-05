@@ -4,7 +4,7 @@ import { ACTIONS, comboFromEvent, defaultBindings, setBinding, type Bindings } f
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
 import { ThemePicker } from "@vnote/modules/settings/ui";
 import { displayCombo, loadBindings, saveBindings } from "@vnote/modules/settings/ui";
-import { useGlobalShortcutState } from "../capture/globalShortcut";
+import { useGlobalShortcutState } from "@vnote/modules/capture/ui";
 import { AppearancePanel } from "@vnote/modules/settings/ui";
 import { UnsplashPanel } from "./UnsplashPanel";
 import { Button } from "@vnote/shared/design";

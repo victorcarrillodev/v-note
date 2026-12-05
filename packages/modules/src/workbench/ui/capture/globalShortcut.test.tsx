@@ -7,7 +7,7 @@ import { MemoryPreferences, ThemeProvider } from "@vnote/modules/settings/ui";
 import { loadBindings, saveBindings } from "@vnote/modules/settings/ui";
 import { SettingsView } from "../settings/SettingsView";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
-import { GlobalShortcutProvider, useGlobalShortcut } from "./globalShortcut";
+import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
 
 const okService = () => { const set = vi.fn(async () => ok(undefined)); return { set } satisfies GlobalShortcutService; };
 

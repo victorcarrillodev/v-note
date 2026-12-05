@@ -5,7 +5,7 @@ import { Switch } from "@vnote/shared/design";
 import { ViewSection } from "@vnote/shared/design";
 import { INPUT, MUTED } from "@vnote/shared/design";
 import { ExternalLink } from "../components/ExternalLink";
-import { useUnsplash } from "../unsplash/UnsplashContext";
+import { useUnsplash } from "@vnote/modules/unsplash/ui";
 
 /** Dirección de la página de desarrolladores donde se obtiene una clave (RF-9.1). */
 export const UNSPLASH_DEVELOPERS_URL = "https://unsplash.com/developers";

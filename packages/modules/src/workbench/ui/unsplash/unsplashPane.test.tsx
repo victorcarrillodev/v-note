@@ -8,7 +8,7 @@ import { UnsplashClient, type UnsplashFetch } from "@vnote/modules/unsplash";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { makeController } from "../testSupport/withController";
 import { PageHeader } from "../page/PageHeader";
-import { UNSPLASH_PREFERENCE, UnsplashProvider, type UnsplashRuntime } from "./UnsplashContext";
+import { UNSPLASH_PREFERENCE, UnsplashProvider, type UnsplashRuntime } from "@vnote/modules/unsplash/ui";
 import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { resources } from "../../i18n";
 import { findMissingKeys } from "../../i18n/keys";

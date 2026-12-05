@@ -8,8 +8,8 @@ import { blockColors, coverEditor } from "@vnote/shared/design";
 import { COVER_NAMES } from "../cover";
 import type { CoverImportError } from "./importCoverImage";
 import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";
-import { useUnsplash } from "../../unsplash/UnsplashContext";
-import { UnsplashPane } from "../../unsplash/UnsplashPane";
+import { useUnsplash } from "@vnote/modules/unsplash/ui";
+import { UnsplashPane } from "@vnote/modules/unsplash/ui";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ANGLES = [0, 45, 90, 135, 180];

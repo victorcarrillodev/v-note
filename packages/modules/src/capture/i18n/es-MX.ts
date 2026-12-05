@@ -12,4 +12,8 @@ export const captureEsMX = {
     globalFallback: "Mientras tanto, la captura sigue disponible desde la bandeja del sistema y desde dentro de la aplicación.",
     triage: "Nota de la bandeja", moveTo: "Mover a…", moveSearch: "Buscar página de destino", moveRoot: "Mover al nivel principal", moveInto: "Mover a {{title}}", toCard: "Convertir en tarjeta", pickBoard: "Tablero de destino", doToCard: "Crear tarjeta", moved: "La nota salió de la bandeja.",
   },
+  clipper: {
+    title: "Recortar desde el navegador", help: "Crea un marcador en tu navegador y pega este código como su dirección. Al usarlo sobre una página copia el título, el enlace y lo seleccionado; luego pégalo aquí.",
+    copy: "Copiar código del marcador", copied: "Código copiado.", done: "Recorte copiado: pégalo en la captura rápida de {{app}}.", codeLabel: "Código del marcador",
+  },
 } as const;

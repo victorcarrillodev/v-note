@@ -6,7 +6,7 @@ import { FakeClock } from "@vnote/shared";
 import { WorkspaceManager, type Workspace } from "@vnote/modules/workspaces";
 import { QuickCapture } from "@vnote/modules/capture";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
-import { renderWithI18n } from "../testSupport/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { QuickCaptureView } from "./QuickCaptureView";
 
 async function setup(names = ["Personal"], draft?: string, mount = true) {

@@ -4,7 +4,7 @@ import { screen } from "@testing-library/react";
 import axe from "axe-core";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { makeController } from "../testSupport/withController";
-import { ClipperHelp } from "../capture/ClipperHelp";
+import { ClipperHelp } from "@vnote/modules/capture/ui";
 import { Backlinks } from "../editor/Backlinks";
 import { RestoreAllPanel } from "@vnote/modules/backup/ui";
 
