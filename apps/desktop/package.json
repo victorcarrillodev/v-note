@@ -16,7 +16,6 @@
     "@vnote/modules": "workspace:*",
     "@vnote/platform-tauri": "workspace:*",
     "@vnote/shared": "workspace:*",
-    "@vnote/ui": "workspace:*",
     "i18next": "^25",
     "react": "^19",
     "react-dom": "^19",

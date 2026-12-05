@@ -14,7 +14,8 @@
     "types": [
       "node",
       "@testing-library/jest-dom"
-    ]
+    ],
+    "exactOptionalPropertyTypes": false
   },
   "include": [
     "src",

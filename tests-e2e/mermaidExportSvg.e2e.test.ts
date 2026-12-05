@@ -8,7 +8,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { isSafeSvg, svgProblems } from "../packages/modules/src/export/domain/html";
 import { Page, launchChrome } from "./cdp";
 
-const dist = join(dirname(createRequire(resolve(__dirname, "../packages/ui/package.json")).resolve("mermaid/package.json")), "dist");
+const dist = join(dirname(createRequire(resolve(__dirname, "../packages/modules/package.json")).resolve("mermaid/package.json")), "dist");
 const MIME: Record<string, string> = { ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
 
 const EXAMPLES: Record<string, string> = {

@@ -1,6 +1,6 @@
-import { brandPlugin } from "../../packages/ui/src/identity/brandPlugin";
-import { themeBootPlugin } from "../../packages/ui/src/theme/bootPlugin";
-import { pyodideAssets } from "../../packages/ui/src/runner/pyodidePlugin";
+import { brandPlugin } from "../../packages/modules/src/workbench/ui/identity/brandPlugin";
+import { themeBootPlugin } from "../../packages/modules/src/workbench/ui/theme/bootPlugin";
+import { pyodideAssets } from "../../packages/modules/src/workbench/ui/runner/pyodidePlugin";
 import { defineConfig, type Plugin } from "vite";
 import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";

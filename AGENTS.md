@@ -47,7 +47,7 @@ Spec completa: `docs/architecture.md`. Scream architecture con módulos vertical
 - Lo que depende de plataforma/SO: un puerto en `ports/` del módulo y su implementación en `platform-tauri/src/<modulo>/` y `platform-web/src/<modulo>/`. Nunca `if (os)` ni imports de Tauri dentro de un módulo.
 - Páginas, bloques, búsqueda, bases de datos y afines viven en el módulo agrupado `content/<submodulo>/`; solo se importa su `index.ts` desde fuera.
 - Algo va a `packages/shared` solo si lo usan 2+ módulos. Sin carpetas técnicas sueltas (`utils`, `helpers`, `components`, `hooks`) en la raíz de un módulo.
-- `packages/core` ya no existe (la marca `brand` vive en `packages/shared`). No agregues archivos a `packages/ui` (en retirada): código nuevo va al módulo dueño. Mover código existente a su módulo es parte de la migración por tareas ODD (`odd/tasks/arquitectura-modular.md`).
+- `packages/core` y `packages/ui` ya no existen (la marca `brand` vive en `packages/shared`; la interfaz restante en `modules/workbench`). La UI de un módulo se importa por `@vnote/modules/<modulo>/ui`. Código nuevo va al módulo dueño.
 - `tests/architecture.test.ts` hace cumplir estas reglas; no lo debilites ni agregues excepciones a `tests/architecture.legacy.json` (solo puede encogerse).
 
 ## Reglas

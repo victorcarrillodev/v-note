@@ -32,3 +32,4 @@ export * from "./themes";
 export * from "./tokens";
 export * from "./BrandLogo";
 export * from "./Illustration";
+export * from "./platform";

@@ -6,7 +6,7 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
 import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebWorkspaceStorage } from "@vnote/platform-web";
-import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/ui";
+import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/workbench/ui";
 import "./styles.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);

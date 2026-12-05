@@ -44,6 +44,12 @@ Submódulos de `content`: `pages`, `blocks`, `links`, `docs`, `search`, `diagram
 
 Puntos de entrada de apoyo a pruebas (solo desde tests): `@vnote/modules/<modulo>/testing[/*]` y `@vnote/modules/content/contract/*` (suites de contrato de puertos).
 
+## Entrada de interfaz y módulo `workbench`
+
+- La UI de cada módulo se publica aparte, en `@vnote/modules/<modulo>/ui` (`<modulo>/ui/index.ts`), para que importar el `index.ts` de dominio no arrastre React ni librerías de DOM (workers, tests de Node).
+- `workbench` es el módulo de composición de la superficie de trabajo: editor, páginas, bases de datos, panel lateral, paleta, estudio, grafo, el controlador del espacio y el shell `App`. Importa a los demás módulos y nadie lo importa salvo `apps/*`. Su `i18n/` compone los diccionarios de todos los módulos (`createI18n`).
+- Nota: `packages/modules` compila con `exactOptionalPropertyTypes: false` (heredado de la UI migrada; BlockNote no lo soporta). Código nuevo de `domain/application` debería seguir sin depender de ello.
+
 ## Plataformas y mobile
 
 - Un puerto = una capacidad (`Keychain`, `WorkspaceStorage`, `OAuthPort`, `FolderPicker`, `Scheduler`…). Cada plataforma implementa los que soporta; la app declara capacidades y el módulo degrada si falta una (por ejemplo, sin `FolderPicker` no ofrece carpeta local).
@@ -56,7 +62,7 @@ Puntos de entrada de apoyo a pruebas (solo desde tests): `@vnote/modules/<modulo
 - Lógica nueva → `domain/` o `application/` del módulo dueño. Pantalla nueva → `ui/` del mismo módulo. Dependencia de plataforma nueva → un puerto en `ports/` y su implementación en cada `platform-*`.
 - Código usado por 2+ módulos → `shared/`. Nunca copiar entre módulos.
 - Prueba junto al archivo (`x.test.ts`). Toda regla pública se exporta desde `index.ts`.
-- Archivos de dominio nuevos nunca van a `packages/core` ni `packages/ui` (paquetes en retirada).
+- `packages/core` y `packages/ui` fueron retirados: el test de arquitectura falla si vuelve a aparecer un archivo en ellos.
 
 ## Cumplimiento
 
@@ -65,7 +71,7 @@ Puntos de entrada de apoyo a pruebas (solo desde tests): `@vnote/modules/<modulo
 - un módulo importa internos de otro módulo;
 - hay ciclos entre módulos;
 - se crea un archivo fuera de `modules/<m>/{domain,application,ports,ui,i18n}`, `shared`, `platform-*` o `apps`;
-- `packages/core` o `packages/ui` reciben archivos nuevos, salvo los de la lista de excepciones.
+- `packages/core` o `packages/ui` reciben archivos (ya no existen; la lista de excepciones está vacía).
 
 La **lista de excepciones** (`tests/architecture.legacy.json`) enumera lo aún no migrado. Solo puede **encogerse**: el test falla si crece.
 

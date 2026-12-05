@@ -58,10 +58,10 @@ describe("TauriCodeRunner (T-8)", () => {
 
 describe("cobertura de lenguajes (T-11)", () => {
   it("en escritorio TODOS los lenguajes del selector se pueden ejecutar, salvo «Texto»", async () => {
-    // Solo los dos módulos necesarios: importar todo `@vnote/ui` tarda demasiado para una prueba unitaria.
-    const { ComposedRunner } = await import("../../../packages/ui/src/runner/composedRunner");
-    const { CODE_LANGUAGES } = await import("../../../packages/ui/src/editor/code/languages");
-    const { CodeRunner } = await import("../../../packages/ui/src/runner/codeRunner");
+    // Solo los dos módulos necesarios: importar todo `@vnote/modules/workbench/ui` tarda demasiado para una prueba unitaria.
+    const { ComposedRunner } = await import("../../../packages/modules/src/workbench/ui/runner/composedRunner");
+    const { CODE_LANGUAGES } = await import("../../../packages/modules/src/workbench/ui/editor/code/languages");
+    const { CodeRunner } = await import("../../../packages/modules/src/workbench/ui/runner/codeRunner");
     // El anfitrión REAL del Worker (sin crear ningún Worker): si su soporte cambia, esta prueba lo nota.
     const worker = new CodeRunner(() => { throw new Error("no se usa"); });
     const runner = new TauriCodeRunner(vi.fn(), new ComposedRunner(worker));

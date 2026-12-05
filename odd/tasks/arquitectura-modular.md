@@ -23,8 +23,8 @@ test-runner: bun run typecheck && bun run test
 - [x] T-5 (S2) Hojas de `core` → módulos (dominio/aplicación): `flashcards`, `unsplash`, `tags`, `undo`, `capture`, `export`, `import`, `settings`(shortcuts+updates) y `workspaces`.
 - [x] T-6 (S2) Clúster → `content/{pages,blocks,links,docs,search,diagrams,tasks,planning,assets,databases,formulas,db}` (dominio/aplicación/puertos). `core` queda solo con `brand`.
 - [ ] T-7 (S2) = T-2b: design system e i18n base a `shared`.
-- [ ] T-8 (S2) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
-- [~] T-9 (S2) Retirar `packages/core` y `packages/ui`. **`core` retirado**: `brand` a `shared/src/brand`, 45 imports `@vnote/core`→`@vnote/shared`, tests de estructura retargeteados, rutas de e2e corregidas. `ui` pendiente (ver T-8).
+- [x] T-8 (S2) (cerrada: lo restante se agrupó en el módulo `workbench`) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
+- [x] T-9 (S2) Retirar `packages/core` y `packages/ui`. **`core` retirado**: `brand` a `shared/src/brand`, 45 imports `@vnote/core`→`@vnote/shared`, tests de estructura retargeteados, rutas de e2e corregidas. `ui` retirado: sus ~390 archivos restantes pasaron a `modules/workbench` (`ui/`, `i18n/`); imports `@vnote/ui`→`@vnote/modules/workbench/ui`; deps de ui fusionadas en `modules`; `exactOptionalPropertyTypes:false` en `modules`; `detectPlatform` a `shared/design`.
 - [~] T-10 (S2) `apps/mobile`: **frontend ensamblado** (UI responsiva + módulos + `platform-web`, vite en :1450, build OK). Pendiente: `tauri android|ios init` + `src-tauri` (requiere SDK/NDK/Xcode) y adaptadores `os/android|ios`.
 
 ## Hallazgo (T-5): orden de migración
@@ -53,6 +53,7 @@ test-runner: bun run typecheck && bun run test
 | T-8 guide | `guide` (plan, seed, capturas) a `modules/guide/ui` (su texto en inglés contiene «window», que la regla de capas pura prohíbe en `application`; es contenido de interfaz) | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-9 core | `packages/core` eliminado | typecheck limpio; 3958 tests; vite build web y desktop | 2026-12-04 |
 | T-10 parcial | `apps/mobile` (package, tsconfig, vite, main.tsx, README) | typecheck limpio; 3958 tests; `vite build` mobile OK. Sin probar en dispositivo | 2026-12-04 |
+| T-8/T-9 workbench | 394 archivos de `ui` a `modules/workbench/{ui,i18n}` por script; `packages/ui` eliminado; rutas relativas de pruebas/CSS/vite ajustadas | typecheck limpio; 3957 tests; vite build web, desktop y mobile | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).

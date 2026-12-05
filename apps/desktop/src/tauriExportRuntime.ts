@@ -1,4 +1,4 @@
-import type { ExportRuntime } from "@vnote/ui";
+import type { ExportRuntime } from "@vnote/modules/workbench/ui";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 

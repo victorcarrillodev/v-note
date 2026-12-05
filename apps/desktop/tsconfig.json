@@ -25,9 +25,6 @@
       "path": "../../packages/platform-tauri"
     },
     {
-      "path": "../../packages/ui"
-    },
-    {
       "path": "../../packages/modules"
     }
   ]

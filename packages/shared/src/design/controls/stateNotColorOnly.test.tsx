@@ -18,7 +18,7 @@ describe("el estado no depende solo del color", () => {
     expect(screen.getByText("Etiqueta")).toBeInTheDocument();
   });
   it("las llamadas del editor asocian un icono a cada variante", () => {
-    const src = readFileSync(resolve(__dirname, "../../../../ui/src/editor/schema.tsx"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../../../../modules/src/workbench/ui/editor/schema.tsx"), "utf8");
     expect(src).toMatch(/ICON: Record<Variant, IconName> = \{ info: "info", success: "success", warning: "warning", danger: "error" \}/);
   });
 });

@@ -1,5 +1,9 @@
 // Mensajes del núcleo (español, tal como están en el código) → inglés. Los `${…}` se vuelven {0}, {1}…
 export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
+  ["No hay una vista activa", "There is no active view"],
+  ["Color inválido: ${hex}", "Invalid color: {0}"],
+  ["Salida demasiado larga", "Output too long"],
+  ["No se pudo cargar SQLite (${r.status})", "Could not load SQLite ({0})"],
   ["la página no tiene texto que editar", "the page has no text to edit"],
   ["Sin almacén de adjuntos", "No attachment store"],
   ["${path} apunta a una página que no existe", "{0} points to a page that does not exist"],

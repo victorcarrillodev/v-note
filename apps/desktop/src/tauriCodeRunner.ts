@@ -1,4 +1,4 @@
-import type { RunnerApi, RunnableLanguage, RunResult, RunCallOptions } from "@vnote/ui";
+import type { RunnerApi, RunnableLanguage, RunResult, RunCallOptions } from "@vnote/modules/workbench/ui";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 /** Respuesta de `run_native` (struct `Outcome` de apps/desktop/src-tauri/crates/vnote-runner/src/lib.rs). */

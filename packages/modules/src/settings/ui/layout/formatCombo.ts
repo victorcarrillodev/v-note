@@ -1,4 +1,5 @@
-export type Platform = "mac" | "other";
+import type { Platform } from "@vnote/shared/design";
+export type { Platform };
 
 const MAC: Record<string, string> = { Mod: "⌘", Alt: "⌥", Shift: "⇧", Space: "Espacio" };
 const OTHER: Record<string, string> = { Mod: "Ctrl", Alt: "Alt", Shift: "Mayús", Space: "Espacio" };

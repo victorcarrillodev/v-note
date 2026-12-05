@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(__dirname, "..");
-const expected = ["packages/ui", "packages/platform-web", "packages/platform-tauri", "packages/modules", "packages/shared", "apps/web", "apps/desktop"];
+const expected = ["packages/platform-web", "packages/platform-tauri", "packages/modules", "packages/shared", "apps/web", "apps/desktop"];
 
 describe("estructura del monorepo", () => {
   it("la raíz usa workspaces de Bun", () => {
