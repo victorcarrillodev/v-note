@@ -1,6 +1,6 @@
 // Comprobación pura de contraste de un tema (spec 006, RF-5). La usan las pruebas de `themes.test.ts`; no depende de React ni del DOM.
 import { ACCENT_IDS } from "@vnote/modules/content";
-import { contrastRatio } from "./contrast";
+import { contrastRatio } from "@vnote/shared/design";
 import { blockColors, chips } from "@vnote/shared/design";
 import type { ThemeDef } from "@vnote/shared/design";
 

@@ -6,7 +6,7 @@ import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { ThemeProvider, useTheme, MemoryPreferences } from "@vnote/modules/settings/ui";
 
 const readTokens = vi.fn((_el: Element, names: Record<string, string>) => Object.fromEntries(Object.keys(names).map((k) => [k, "#123456"])));
-vi.mock("../design/canvasColors", async (orig) => ({ ...(await orig<typeof import("../design/canvasColors")>()), readTokens: (el: Element, n: Record<string, string>) => readTokens(el, n) }));
+vi.mock("@vnote/shared/design", async (orig) => ({ ...(await orig<typeof import("@vnote/shared/design")>()), readTokens: (el: Element, n: Record<string, string>) => readTokens(el, n) }));
 vi.mock("./layoutRunner", () => ({ computeLayout: async () => new Map([["a", { x: 0, y: 0 }]]) }));
 
 import { GraphView } from "./GraphView";

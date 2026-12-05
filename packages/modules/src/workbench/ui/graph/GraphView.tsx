@@ -1,4 +1,4 @@
-import { readTokens, shade, GRAPH_NODE_COLORS, GRAPH_TOKENS } from "../design/canvasColors";
+import { readTokens, shade, GRAPH_NODE_COLORS, GRAPH_TOKENS } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { ViewLayout } from "@vnote/shared/design";

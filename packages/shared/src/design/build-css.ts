@@ -1,4 +1,4 @@
-// Genera `tokens.css` a partir de `tokens.ts` (uso: `bun packages/modules/src/workbench/ui/design/build-css.ts`). La prueba `cssTokens.test.ts` comprueba que no divergen.
+// Genera `tokens.css` a partir de `tokens.ts` (uso: `bun packages/shared/src/design/build-css.ts`). La prueba `cssTokens.test.ts` comprueba que no divergen.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { THEMES } from "@vnote/shared/design";

@@ -4,7 +4,7 @@ import { buildExportCss, type ExportPalette } from "@vnote/modules/export";
 import { exportPaletteFor } from "./exportPalette";
 import { THEMES, colorsOf } from "@vnote/shared/design";
 import { colors, blockColors, chips } from "@vnote/shared/design";
-import { contrastRatio } from "./contrast";
+import { contrastRatio } from "@vnote/shared/design";
 
 describe("exportPaletteFor", () => {
   it("Claro y Oscuro usan los colores base de la variante", () => {

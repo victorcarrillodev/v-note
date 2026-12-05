@@ -9,7 +9,7 @@ import { CanvasFrame } from "../canvas/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../canvas/FloatingMenu";
 import { useGridPrefs } from "../canvas/gridPrefs";
 import { useAltHeld } from "../canvas/useAltHeld";
-import { fillFor, strokeFor } from "../design/diagramPalette";
+import { fillFor, strokeFor } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { SvgLayer } from "@vnote/shared/design";

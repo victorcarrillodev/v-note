@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ACCENT_IDS, cssVarsFor } from "@vnote/modules/content";
 import { blockColors, colors, themes } from "@vnote/shared/design";
-import { contrastRatio } from "./contrast";
+import { contrastRatio } from "@vnote/shared/design";
 
 describe("colores de acento", () => {
   for (const theme of themes) {
@@ -33,7 +33,7 @@ describe("el acento se aplica al contenido de la página (E-124)", () => {
     expect(css).toMatch(/checkListItem[^{]*checkbox[^{]*\{[^}]*accent-color:\s*var\(--c-accent\)/);
   });
   it("el resaltado de selección y el borde de foco ya usan --c-accent, que el contenedor redeclara", () => {
-    const tokens = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
+    const tokens = readFileSync(resolve(resolve(__dirname, "../../../../../shared/src/design"), "tokens.css"), "utf8");
     expect(tokens).toMatch(/::selection\s*\{[^}]*var\(--c-accent\)/);
   });
 });

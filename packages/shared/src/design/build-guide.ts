@@ -1,10 +1,10 @@
 // Genera `docs/design/guia-de-estilo.md`: prosa de la guía + tablas tomadas de `tokens.ts` (así la guía no diverge del código).
-// Uso: `bun packages/modules/src/workbench/ui/design/build-guide.ts`. La prueba del catálogo comprueba que cada token está mencionado.
+// Uso: `bun packages/shared/src/design/build-guide.ts`. La prueba del catálogo comprueba que cada token está mencionado.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors, chips, blockColors, typography, spacing, radii, motion, layers, sizes, elevation } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
-import brandConfig from "../../../../../../brand.config.json";
+import brandConfig from "../../../../brand.config.json";
 
 const r = (a: string, b: string) => contrastRatio(a, b).toFixed(1).replace(".", ",");
 const colorRows = Object.entries(colors).map(([k, v]) => `| \`${k}\` | ${v.light} | ${v.dark} |`).join("\n");
@@ -18,7 +18,7 @@ const blockRows = Object.entries(blockColors).map(([k, v]) => `| ${k} | ${v.ligh
 
 const md = `# Guía de estilo de ${brandConfig.name}
 
-> Generada por \`packages/modules/src/workbench/ui/design/build-guide.ts\` a partir del catálogo de valores (\`tokens.ts\`) y comprobada por pruebas. Implementa la spec 002 (\`docs/specs/002-v-note-ui\`). **No edites las tablas a mano**: cambia \`tokens.ts\` y regenera.
+> Generada por \`packages/shared/src/design/build-guide.ts\` a partir del catálogo de valores (\`tokens.ts\`) y comprobada por pruebas. Implementa la spec 002 (\`docs/specs/002-v-note-ui\`). **No edites las tablas a mano**: cambia \`tokens.ts\` y regenera.
 
 ## Principios
 

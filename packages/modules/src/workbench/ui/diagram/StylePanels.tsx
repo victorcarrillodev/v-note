@@ -5,7 +5,7 @@ import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { loadRecentColors, pushRecentColor } from "./recentColors";
 import { FIELD_CONTROL, FIELD_LABEL, MENU_CHIP, PANEL_BUTTON } from "./panelStyles";
-import { fillFor, strokeFor } from "../design/diagramPalette";
+import { fillFor, strokeFor } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { Dropdown } from "@vnote/shared/design";
 

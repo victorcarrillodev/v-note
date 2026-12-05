@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { FONT_IDS } from "@vnote/modules/content";
 import { pageFonts } from "@vnote/shared/design";
 
-const dir = __dirname;
+const dir = resolve(__dirname, "../../../../../shared/src/design");
 const fonts = readFileSync(resolve(dir, "fonts.css"), "utf8");
 const tokens = readFileSync(resolve(dir, "tokens.css"), "utf8");
 const families = [["Inter Variable", "inter-latin-wght-normal.woff2"], ["JetBrains Mono Variable", "jetbrains-mono-latin-wght-normal.woff2"], ["Source Serif 4 Variable", "source-serif-4-latin-wght-normal.woff2"]];

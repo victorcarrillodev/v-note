@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { fillFor, paletteFor, strokeFor } from "../design/diagramPalette";
+import { fillFor, paletteFor, strokeFor } from "@vnote/shared/design";
 import { FIELD_CONTROL } from "./panelStyles";
 import { ColorInput } from "@vnote/shared/design";
 

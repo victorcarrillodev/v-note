@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { UNDERLINE_COLORS, UNDERLINE_DARK_STRENGTH } from "@vnote/modules/content";
 import { underlineColors, underlineStrength } from "@vnote/shared/design";
 
-const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
+const css = readFileSync(join(resolve(__dirname, "../../../../../shared/src/design"), "tokens.css"), "utf8");
 describe("colores del subrayado", () => {
   it("hay un color por cada nombre del núcleo, y solo esos", () => {
     expect(Object.keys(underlineColors).sort()).toEqual([...UNDERLINE_COLORS].sort());

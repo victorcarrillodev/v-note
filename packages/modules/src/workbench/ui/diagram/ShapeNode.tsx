@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { NodeResizer, type Node, type NodeProps } from "@xyflow/react";
 import type { NodeStyle, Shape } from "@vnote/modules/content";
-import { fillFor, strokeFor } from "../design/diagramPalette";
+import { fillFor, strokeFor } from "@vnote/shared/design";
 import { StretchSvg } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@vnote/shared/design";

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { THEMES, PALETTE_IDS, variantOf, isPaletteId, type ThemeDef } from "@vnote/shared/design";
 import { paletteColors, colors } from "@vnote/shared/design";
-import { contrastRatio } from "./contrast";
+import { contrastRatio } from "@vnote/shared/design";
 import { checkTheme } from "./themeContrast";
 
 const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");

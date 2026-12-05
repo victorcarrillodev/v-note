@@ -20,7 +20,7 @@ export const fillFor = (stored: string): string => {
 };
 
 /** Ids de la paleta de diagramas (los mismos que valida el núcleo): los ocho rellenos de siempre, marrón, rosa y la tinta. */
-export const PALETTE_IDS: readonly string[] = [...DIAGRAM_COLORS.map((c) => c.id), "brown", "pink", "ink"];
+export const DIAGRAM_PALETTE_IDS: readonly string[] = [...DIAGRAM_COLORS.map((c) => c.id), "brown", "pink", "ink"];
 
 /** Color de contorno, línea o texto a dibujar: id de paleta → token de texto del color de bloque; hexadecimal → tal cual. */
 export const strokeFor = (stored: string): string => {

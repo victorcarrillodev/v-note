@@ -13,7 +13,7 @@ describe("saltos de línea en Windows (CRLF)", () => {
   });
 
   it("git resuelve eol=lf para los archivos que leen las pruebas", () => {
-    const out = execFileSync("git", ["check-attr", "eol", "--", "packages/modules/src/workbench/ui/editor/editor.css", "packages/modules/src/workbench/ui/design/tokens.css"], { cwd: root, encoding: "utf8" });
+    const out = execFileSync("git", ["check-attr", "eol", "--", "packages/modules/src/workbench/ui/editor/editor.css", "packages/shared/src/design/tokens.css"], { cwd: root, encoding: "utf8" });
     const lines = out.trim().split(/\r?\n/);
     expect(lines).toHaveLength(2);
     for (const l of lines) expect(l).toMatch(/: eol: lf$/);

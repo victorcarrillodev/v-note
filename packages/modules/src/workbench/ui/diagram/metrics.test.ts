@@ -1,9 +1,9 @@
 // G-054, G-055, G-056, G-057 (prueba primero): tamaños y contraste de los símbolos del lienzo del diagrama (RF-15, RF-16, CL-10).
 import { describe, it, expect } from "vitest";
 import { ANCHOR_DOT, symbolScale, visiblePx, hitPx, hitRadiusFlow } from "./metrics";
-import { contrastRatio } from "../design/contrast";
+import { contrastRatio } from "@vnote/shared/design";
 import { blockColors, colors, themes } from "@vnote/shared/design";
-import { PALETTE_IDS } from "../design/diagramPalette";
+import { DIAGRAM_PALETTE_IDS } from "@vnote/shared/design";
 
 describe("tamaño de los símbolos al hacer zoom", () => {
   it("a zoom 1 miden lo que su tamaño base", () => {
@@ -35,7 +35,7 @@ describe("área activa", () => {
 describe("anillo doble de los símbolos: relleno de tarjeta + trazo de acento", () => {
   const bgs = (th: "light" | "dark") => {
     const out: Record<string, string> = { canvas: colors.canvas[th], white: colors.card[th] };
-    for (const id of PALETTE_IDS) if (id !== "ink" && id !== "white") out[id] = blockColors[id]![th].bg;
+    for (const id of DIAGRAM_PALETTE_IDS) if (id !== "ink" && id !== "white") out[id] = blockColors[id]![th].bg;
     return out;
   };
   for (const th of themes) {
