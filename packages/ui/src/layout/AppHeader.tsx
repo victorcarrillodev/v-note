@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import type { Page, PageNode } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { useWorkspace } from "../workspace/useController";
-import { HeaderBar } from "./HeaderBar";
-import { saveStatusStore } from "./saveStatusStore";
+import { HeaderBar } from "@vnote/modules/settings";
+import { saveStatusStore } from "@vnote/modules/settings";
 import { PageOptionsMenu } from "../page/options/PageOptionsMenu";
 
 function find(tree: readonly PageNode[], id: string): Page | null {

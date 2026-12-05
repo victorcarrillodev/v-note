@@ -3,7 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { brand } from "@vnote/core";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n as renderBase } from "../testSupport/renderWithI18n";
+import { workspacesEn, workspacesEsMX } from "@vnote/modules/workspaces";
+const extra = { "es-MX": { ...workspacesEsMX, app: { restore: "Restaurar desde GitHub" } }, en: { ...workspacesEn, app: { restore: "Restore from GitHub" } } };
+const renderWithI18n = (ui: Parameters<typeof renderBase>[0], lng?: string) => renderBase(ui, lng, extra);
 import { WelcomeScreen } from "./WelcomeScreen";
 
 describe("WelcomeScreen", () => {

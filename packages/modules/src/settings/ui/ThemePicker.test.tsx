@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { ThemeProvider, MemoryPreferences, type PreferenceStore } from "@vnote/modules/settings";
 import { ThemePicker, ThemeSwatch } from "./ThemePicker";
 import { THEMES, colorsOf } from "@vnote/shared/design";

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
 import { SettingsView } from "./SettingsView";
-import { loadBindings } from "./bindingsStore";
+import { loadBindings } from "@vnote/modules/settings";
 import { choose } from "@vnote/shared/testing";
 
 beforeEach(() => document.documentElement.removeAttribute("data-theme"));

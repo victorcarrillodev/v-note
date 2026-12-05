@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Segmented } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { ViewSection } from "@vnote/shared/design";
-import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from "../design/appearance";
+import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from "./appearance";
 import type { PreferenceStore } from "@vnote/modules/settings";
 
 /** Ajustes › Apariencia: densidad del contenido. Se aplican al instante; si no se pueden conservar, se avisa con «Reintentar». */

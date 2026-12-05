@@ -2,7 +2,7 @@ export * from "./app/services";
 export * from "./i18n";
 export * from "./i18n/keys";
 export * from "@vnote/modules/settings";
-export * from "./layout/AppShell";
+export * from "@vnote/modules/settings";
 export * from "./tree/flatten";
 export * from "./tree/PageTree";
 export * from "./workspace/controller";

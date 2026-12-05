@@ -6,7 +6,7 @@ import { useWorkspace } from "../workspace/useController";
 import { Icon } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
-import { useShell } from "../layout/AppShell";
+import { useShell } from "@vnote/modules/settings";
 import { useUndoToast } from "../feedback/useUndoToast";
 
 export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searchCombo, height = 480, rowHeight }: {

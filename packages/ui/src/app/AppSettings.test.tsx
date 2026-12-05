@@ -8,7 +8,7 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "@vnote/modules/settings";
-import { saveBindings, loadBindings } from "../settings/bindingsStore";
+import { saveBindings, loadBindings } from "@vnote/modules/settings";
 import { App } from "./App";
 import { choose } from "@vnote/shared/testing";
 

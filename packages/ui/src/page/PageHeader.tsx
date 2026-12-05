@@ -24,7 +24,7 @@ import { PageIcon } from "./icon/PageIcon";
 import { importIconImage, type IconImportDeps, type IconImportError } from "./icon/importIconImage";
 import { usePageUiStore } from "./pageUiStore";
 import { usePagePropsUndo } from "./usePagePropsUndo";
-import { relativeParts } from "../layout/relativeTime";
+import { relativeParts } from "@vnote/modules/settings";
 import { useWorkspace } from "../workspace/useController";
 import { Icon } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";

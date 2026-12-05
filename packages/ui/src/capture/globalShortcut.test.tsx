@@ -4,7 +4,7 @@ import { renderHook, waitFor, act, screen } from "@testing-library/react";
 import { ok, err, appError } from "@vnote/core";
 import { type GlobalShortcutService } from "@vnote/modules/settings";
 import { MemoryPreferences, ThemeProvider } from "@vnote/modules/settings";
-import { loadBindings, saveBindings } from "../settings/bindingsStore";
+import { loadBindings, saveBindings } from "@vnote/modules/settings";
 import { SettingsView } from "../settings/SettingsView";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { GlobalShortcutProvider, useGlobalShortcut } from "./globalShortcut";

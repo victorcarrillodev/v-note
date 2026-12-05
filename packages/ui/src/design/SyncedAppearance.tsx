@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { applyAppearance, loadAppearance, useStorageSync } from "./appearance";
+import { applyAppearance, loadAppearance, useStorageSync } from "@vnote/modules/settings";
 import { applyTheme } from "@vnote/modules/settings";
 import type { PreferenceStore } from "@vnote/modules/settings";
 

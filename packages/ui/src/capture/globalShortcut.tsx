@@ -1,7 +1,7 @@
 import { coreText } from "@vnote/shared/i18n";
 import { createContext, useContext, useEffect, useState } from "react";
 import { toNativeCombo, type GlobalShortcutService } from "@vnote/modules/settings";
-import { BINDINGS_CHANGED, loadBindings } from "../settings/bindingsStore";
+import { BINDINGS_CHANGED, loadBindings } from "@vnote/modules/settings";
 import type { PreferenceStore } from "@vnote/modules/settings";
 
 export type GlobalShortcutState = { status: "active" | "unavailable" | "off"; message?: string; /** Orden que un atajo del sistema debe ejecutar para abrir la captura. */ command: string };

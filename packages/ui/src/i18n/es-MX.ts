@@ -2,6 +2,7 @@ import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
 import { pageOptionsEsMX } from "@vnote/modules/content";
+import { settingsEsMX } from "@vnote/modules/settings";
 export const esMX = {
   app: {
     trash: "Papelera",
@@ -38,36 +39,10 @@ export const esMX = {
     savedTo: "Guardado en: {{path}}",
     action: "Exportar",
   },
-  header: {
-    route: "Ruta de la página",
-    hiddenCrumbs: "Mostrar migas ocultas",
-    saved: "Guardado",
-    saving: "Guardando…",
-    saveFailed: "No se guardó",
-    retry: "Reintentar",
-    edited: { now: "Editado ahora", minutes: "Editado hace {{count}} min", hours: "Editado hace {{count}} h", days: "Editado hace {{count}} d" },
-  },
-  appearance: {
-    title: "Apariencia",
-    font: "Tipografía del contenido",
-    sans: "Sans",
-    serif: "Serif",
-    mono: "Mono",
-    density: "Densidad",
-    comfortable: "Cómoda",
-    compact: "Compacta",
-    notSaved: "No se pudo conservar el ajuste. Se aplicó en esta sesión, pero se perderá al cerrar.",
-    previewTitle: "Así se ve tu contenido",
-    previewBody: "Un párrafo de ejemplo para comprobar la tipografía y la densidad elegidas.",
-  },
+  ...settingsEsMX,
   guide: {
     open: "Abrir la guía de bienvenida",
     workspaceName: "Guía de la app",
-  },
-  welcome: {
-    title: "Tu cuaderno de notas, solo tuyo",
-    tagline: "Escribe, organiza y planea en un cuaderno local. Tus notas viven en tu equipo y funcionan sin internet.",
-    nameRequired: "Escribe un nombre para el espacio.",
   },
   sidebar: {
     newPage: "Nueva página",
@@ -238,13 +213,6 @@ export const esMX = {
       decision: "Decisión", chosen: "Elijo", because: "Porque",
     },
   },
-  shell: {
-    close: "Cerrar",
-    sidebar: "Barra lateral",
-    hideSidebar: "Ocultar barra lateral",
-    showSidebar: "Mostrar barra lateral",
-    skipToContent: "Saltar al contenido",
-  },
   gallery: {
     imageOptions: "Opciones de {{name}}", size: "Tamaño", wider: "Ensanchar", narrower: "Estrechar", taller: "Alargar", shorter: "Acortar", removeImage: "Quitar imagen",
     fitLabel: "Ajuste", imageFit: "Ajuste de {{name}}", fitInherit: "Como la galería ({{fit}})", height: "Altura", small: "Baja", medium: "Media", large: "Alta",
@@ -290,13 +258,6 @@ export const esMX = {
     saveFailed: "No se pudo guardar el cambio: {{message}}. Se reintentará automáticamente.",
   },
   ...backupEsMX,
-  settings: { languageHint: "Idioma de la interfaz",
-    title: "Ajustes",
-    theme: "Tema",
-    language: "Idioma",
-    spanish: "Español (México)",
-    english: "English",
-  },
   shortcuts: {
     title: "Atajos de teclado",
     action: "Acción",
@@ -507,17 +468,6 @@ export const esMX = {
       item: "Elemento: {{text}}", move: "Mover «{{text}}»", deleteItem: "Eliminar «{{text}}»", newItem: "Nuevo elemento en {{row}} / {{col}}", newItemPlaceholder: "Nuevo elemento",
       removedItems: "Se eliminaron {{count}} elemento(s) junto con la fila o columna.",
     },
-  },
-  theme: {
-    light: "Claro",
-    dark: "Oscuro",
-    system: "Seguir al sistema",
-    oceano: "Océano", bosque: "Bosque", atardecer: "Atardecer", lavanda: "Lavanda", "blanco-y-negro": "Blanco y negro",
-    medianoche: "Medianoche", esmeralda: "Esmeralda", "rosa-nocturna": "Rosa nocturna", ambar: "Ámbar", grafito: "Grafito",
-    groupSystem: "Sistema", groupLight: "Temas claros", groupDark: "Temas oscuros",
-    variantLight: "claro", variantDark: "oscuro",
-    option: "{{name}}, {{variant}}",
-    notSaved: "El tema no se conservará al cerrar la aplicación: el almacenamiento del dispositivo está bloqueado.",
   },
   mmap: { quickAdd: "Nuevo globo hijo", addChildHint: "Agregar hijo (Tab)", child: "Hijo", sibling: "Hermano", reflowShort: "Reordenar", colors: "Colores del globo", canvas: "Mapa mental", placeholder: "Escribe una idea", reflow: "Reordenar automáticamente", addChild: "Agregar hijo", addSibling: "Agregar hermano", collapse: "Colapsar", expand: "Expandir", delete: "Eliminar", applyBranch: "Aplicar a la rama",
       fill: "Relleno", stroke: "Borde", text: "Texto", line: "Línea", removedBranch: "Se eliminaron {{count}} globos.", undo: "Deshacer", selected: "Seleccionado: {{text}}", node: "Globo: {{text}}", root: "idea central", editText: "Texto del globo", doesNotFit: "El mapa no cabe completo ni con el zoom mínimo.", moved: "Movido: {{text}}" },

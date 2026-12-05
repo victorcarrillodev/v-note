@@ -2,6 +2,7 @@ import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
 import { pageOptionsEn } from "@vnote/modules/content";
+import { settingsEn } from "@vnote/modules/settings";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -42,36 +43,10 @@ export const en: Widen<typeof esMX> = {
     savedTo: "Saved to: {{path}}",
     action: "Export",
   },
-  header: {
-    route: "Page path",
-    hiddenCrumbs: "Show hidden breadcrumbs",
-    saved: "Saved",
-    saving: "Saving…",
-    saveFailed: "Not saved",
-    retry: "Retry",
-    edited: { now: "Edited just now", minutes: "Edited {{count}} min ago", hours: "Edited {{count}} h ago", days: "Edited {{count}} d ago" },
-  },
-  appearance: {
-    title: "Appearance",
-    font: "Content typeface",
-    sans: "Sans",
-    serif: "Serif",
-    mono: "Mono",
-    density: "Density",
-    comfortable: "Comfortable",
-    compact: "Compact",
-    notSaved: "The setting could not be saved. It was applied for this session but will be lost when you close.",
-    previewTitle: "This is how your content looks",
-    previewBody: "A sample paragraph to check the chosen typeface and density.",
-  },
+  ...settingsEn,
   guide: {
     open: "Open the welcome guide",
     workspaceName: "App guide",
-  },
-  welcome: {
-    title: "Your notebook, only yours",
-    tagline: "Write, organize and plan in a local notebook. Your notes live on your device and work offline.",
-    nameRequired: "Enter a name for the workspace.",
   },
   sidebar: {
     newPage: "New page",
@@ -242,13 +217,6 @@ export const en: Widen<typeof esMX> = {
       decision: "Decision", chosen: "I choose", because: "Because",
     },
   },
-  shell: {
-    close: "Close",
-    sidebar: "Sidebar",
-    hideSidebar: "Hide sidebar",
-    showSidebar: "Show sidebar",
-    skipToContent: "Skip to content",
-  },
   gallery: {
     imageOptions: "Options for {{name}}", size: "Size", wider: "Widen", narrower: "Narrow", taller: "Make taller", shorter: "Shorten", removeImage: "Remove image",
     fitLabel: "Fit", imageFit: "Fit of {{name}}", fitInherit: "Like gallery ({{fit}})", height: "Height", small: "Short", medium: "Medium", large: "Tall",
@@ -294,13 +262,6 @@ export const en: Widen<typeof esMX> = {
     saveFailed: "The change could not be saved: {{message}}. It will be retried automatically.",
   },
   ...backupEn,
-  settings: { languageHint: "Interface language",
-    title: "Settings",
-    theme: "Theme",
-    language: "Language",
-    spanish: "Español (México)",
-    english: "English",
-  },
   shortcuts: {
     title: "Keyboard shortcuts",
     action: "Action",
@@ -511,17 +472,6 @@ export const en: Widen<typeof esMX> = {
       item: "Item: {{text}}", move: "Move “{{text}}”", deleteItem: "Delete “{{text}}”", newItem: "New item in {{row}} / {{col}}", newItemPlaceholder: "New item",
       removedItems: "{{count}} item(s) were deleted along with the row or column.",
     },
-  },
-  theme: {
-    light: "Light",
-    dark: "Dark",
-    system: "Follow system",
-    oceano: "Ocean", bosque: "Forest", atardecer: "Sunset", lavanda: "Lavender", "blanco-y-negro": "Black & White",
-    medianoche: "Midnight", esmeralda: "Emerald", "rosa-nocturna": "Night rose", ambar: "Amber", grafito: "Graphite",
-    groupSystem: "System", groupLight: "Light themes", groupDark: "Dark themes",
-    variantLight: "light", variantDark: "dark",
-    option: "{{name}}, {{variant}}",
-    notSaved: "The theme will not be kept when you close the app: device storage is blocked.",
   },
   mmap: { quickAdd: "New child bubble", addChildHint: "Add child (Tab)", child: "Child", sibling: "Sibling", reflowShort: "Rearrange", colors: "Bubble colors", canvas: "Mind map", placeholder: "Write an idea", reflow: "Rearrange automatically", addChild: "Add child", addSibling: "Add sibling", collapse: "Collapse", expand: "Expand", delete: "Delete", applyBranch: "Apply to branch",
       fill: "Fill", stroke: "Border", text: "Text", line: "Line", removedBranch: "{{count}} bubbles were deleted.", undo: "Undo", selected: "Selected: {{text}}", node: "Bubble: {{text}}", root: "central idea", editText: "Bubble text", doesNotFit: "The map does not fit even at the minimum zoom.", moved: "Moved: {{text}}" },

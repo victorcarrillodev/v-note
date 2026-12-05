@@ -29,7 +29,7 @@ import type { AssetStore, Page, PageNode } from "@vnote/modules/content";
 import { createFileHandlers } from "./fileHandlers";
 import type { WorkspaceController } from "../workspace/controller";
 import { useTheme } from "@vnote/modules/settings";
-import { saveStatusStore } from "../layout/saveStatusStore";
+import { saveStatusStore } from "@vnote/modules/settings";
 import { handlePaste } from "./pasteHandler";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";

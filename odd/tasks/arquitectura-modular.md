@@ -47,6 +47,7 @@ test-runner: bun run typecheck && bun run test
 | T-2b parcial | 41 archivos a `shared/design` por script, 149 consumidores reescritos | typecheck limpio; 3961 tests pasan | 2026-12-04 |
 | T-4b | UI de backup (8 archivos + RestoreWizard) a `modules/backup/ui`; theme a `settings/ui/theme`; `modules` gana lib DOM/jsdom; helpers de prueba a `shared/testing` | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
 | T-8 workspaces | UI (`WorkspaceManagerView`, avatar, colores, assets) a `modules/workspaces/ui`; `AccentPicker`+`savedAccents` a `content/pages/ui/options`; i18n partido: `workspace`→workspaces, `capture`→capture, `pageOptions`→content/pages | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
+| T-8 settings (parte 1) | `layout` (sin AppHeader), `identity` (Logo, WelcomeScreen), `AppearancePanel`, `ThemePicker`, `bindingsStore`, `appearance` a `modules/settings/ui`; i18n `appearance/header/shell/theme/welcome/settings` a `settings/i18n` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).

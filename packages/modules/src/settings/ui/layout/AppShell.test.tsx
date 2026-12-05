@@ -1,7 +1,7 @@
 // T-110 (prueba primero): diseño con barra lateral y área de página.
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "../testSupport/renderWithI18n";
 import userEvent from "@testing-library/user-event";
 import { AppShell } from "./AppShell";
 
@@ -55,10 +55,10 @@ describe("estructura del marco (RF-3.1, RF-3.2)", () => {
   });
   it("la cabecera vive en el marco, no en cada pantalla: al cambiar el contenido es el mismo elemento", async () => {
     setWidth(1400);
-    const { createI18n } = await import("../i18n");
     const { I18nextProvider } = await import("react-i18next");
     const { render } = await import("@testing-library/react");
-    const i18n = await createI18n();
+    const { i18n, unmount } = await renderWithI18n(<></>);
+    unmount();
     const ui = (c: string) => <I18nextProvider i18n={i18n}><AppShell sidebar={<p>s</p>} header={<span>h</span>}><p>{c}</p></AppShell></I18nextProvider>;
     const { rerender } = render(ui("uno"));
     const a = screen.getByRole("banner");
