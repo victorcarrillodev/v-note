@@ -11,8 +11,8 @@ const walk = (dir: string): string[] =>
   });
 
 describe("arquitectura", () => {
-  it("packages/core no importa React, DOM, Tauri ni BlockNote", () => {
-    const bad = walk(resolve(root, "packages/core/src")).filter((f) => !/\.test\.ts$/.test(f) && !/\.contract\.ts$/.test(f)).flatMap((f) => {
+  it("el kernel de shared (resultado, ids, reloj) no importa React, DOM, Tauri ni BlockNote", () => {
+    const bad = walk(resolve(root, "packages/shared/src/kernel")).filter((f) => !/\.test\.ts$/.test(f) && !/\.contract\.ts$/.test(f)).flatMap((f) => {
       const text = readFileSync(f, "utf8");
       const hits = [
         /from\s+["'](react|react-dom|@tauri-apps\/[^"']+|@blocknote\/[^"']+|@vnote\/ui|@vnote\/adapters-[a-z]+)["']/,
@@ -23,7 +23,7 @@ describe("arquitectura", () => {
     expect(bad).toEqual([]);
   });
   it("las suites de contrato son el único código de producción del núcleo que importa vitest", () => {
-    const withVitest = walk(resolve(root, "packages/core/src")).filter((f) => /from\s+["']vitest["']/.test(readFileSync(f, "utf8")));
-    for (const f of withVitest) expect(/\.(test|contract)\.ts$/.test(f)).toBe(true);
+    const withVitest = walk(resolve(root, "packages/modules/src")).filter((f) => /from\s+["']vitest["']/.test(readFileSync(f, "utf8")));
+    for (const f of withVitest) expect(/\.(test|contract)\.tsx?$/.test(f)).toBe(true);
   });
 });

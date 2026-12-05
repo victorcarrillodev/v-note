@@ -5,7 +5,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { getVersion } from "@tauri-apps/api/app";
 import { emit, listen } from "@tauri-apps/api/event";
 import { I18nextProvider } from "react-i18next";
-import { appError, brand, err, ok, systemClock } from "@vnote/core";
+import { appError, brand, err, ok, systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { checkForUpdate, type GlobalShortcutService } from "@vnote/modules/settings";

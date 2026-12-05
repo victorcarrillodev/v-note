@@ -1,4 +1,4 @@
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 
 /** Nombre de la carpeta de respaldo local por defecto; deriva del nombre del producto (único punto de configuración). */
 export const BACKUP_DIR_NAME = `${brand.name}-backup`;

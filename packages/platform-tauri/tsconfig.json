@@ -16,9 +16,6 @@
   ],
   "references": [
     {
-      "path": "../core"
-    },
-    {
       "path": "../shared"
     },
     {

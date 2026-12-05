@@ -5,7 +5,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
-import { isSafeSvg, svgProblems } from "../packages/core/src/export/html";
+import { isSafeSvg, svgProblems } from "../packages/modules/src/export/domain/html";
 import { Page, launchChrome } from "./cdp";
 
 const dist = join(dirname(createRequire(resolve(__dirname, "../packages/ui/package.json")).resolve("mermaid/package.json")), "dist");

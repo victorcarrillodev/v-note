@@ -1,7 +1,7 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { type Keychain } from "@vnote/core";
+import { type Keychain } from "@vnote/shared";
 import { GITHUB_BACKUP_ACCOUNT, OAuthTokenStore, connectOAuth, createGitHubRepo, ensureDriveBackupFolder, fetchGitHubUser, fetchOAuthAccount, listDriveFolders, listGitHubRepos, pollGitHubDeviceToken, requestGitHubDeviceCode, oauthSecretOf, resolveOAuthClientId, type DestinationConfig, type DriveFolder, type FetchLike, type GitHubRepoSummary, type OAuthPort, type OAuthProviderId, type UnifiedBackupController } from "@vnote/modules/backup";
 import { Button } from "@vnote/shared/design";
 import { Chip, type ChipTone } from "@vnote/shared/design";

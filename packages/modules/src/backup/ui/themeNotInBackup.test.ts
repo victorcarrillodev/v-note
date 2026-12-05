@@ -1,6 +1,6 @@
 // Spec 006 (T-085, RF-2.5, CL-9, RNF-5): el tema es del dispositivo; un respaldo no lo contiene y restaurarlo no cambia el del dispositivo.
 import { describe, it, expect, beforeEach } from "vitest";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modules/content";
 import { serializeWorkspace, restoreFromFiles } from "@vnote/modules/backup";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";

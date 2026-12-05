@@ -1,4 +1,4 @@
-import { type Clock } from "@vnote/core";
+import { type Clock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { AssetTextService, type AssetStore } from "@vnote/modules/content";
 

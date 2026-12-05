@@ -23,9 +23,6 @@
   "references": [
     {
       "path": "../shared"
-    },
-    {
-      "path": "../core"
     }
   ]
 }

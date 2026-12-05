@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { MemoryAssetStore, migrate, migrations, PagesRepo } from "@vnote/modules/content";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { notionExport, obsidianVault, zipOf } from "@vnote/modules/import/testing";

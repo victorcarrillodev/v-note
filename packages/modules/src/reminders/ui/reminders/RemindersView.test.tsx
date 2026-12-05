@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import * as Y from "yjs";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { PageService, toYjs, type Block } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Page } from "./cdp";
 import { clickButton, clickTab, ensureSpace, newPage, openFromTree, startWeb, type Web } from "./webHarness";
-import { FakeGithub } from "../packages/core/tests/support/fakeGithub";
+import { FakeGithub } from "../packages/modules/src/backup/application/testSupport/fakeGithub";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -129,7 +129,7 @@ describe("respaldo y restauración de punta a punta (E-176, RNF-5)", () => {
 
 describe("restaurar un respaldo v1 de muestra (E-177, CL-14)", () => {
   it("las páginas vuelven completas y el ancho completo de la v1 pasa al estilo", async () => {
-    const golden = JSON.parse(readFileSync(resolve(__dirname, "../packages/core/tests/golden/backup-v1.json"), "utf8")) as Record<string, string>;
+    const golden = JSON.parse(readFileSync(resolve(__dirname, "../packages/modules/src/backup/domain/golden/backup-v1.json"), "utf8")) as Record<string, string>;
     const files: Record<string, string> = {};
     for (const [path, content] of Object.entries(golden)) files[path] = path.startsWith("assets/") ? Buffer.from(content.slice("base64:".length), "base64").toString("utf8") : content;
     // la v1 guardaba el ancho completo aparte (`fullWidth`): se le pone a la página de inicio

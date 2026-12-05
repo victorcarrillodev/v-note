@@ -1,4 +1,4 @@
-import config from "../../../brand.config.json";
+import config from "../../../../brand.config.json";
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 

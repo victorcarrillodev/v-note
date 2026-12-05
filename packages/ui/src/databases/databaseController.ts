@@ -1,4 +1,4 @@
-import { appError, err, type Clock, type Result } from "@vnote/core";
+import { appError, err, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { BoardService, DatabaseService, PageService, TaskService, ViewService, type DatabaseInfo, type Property, type PropertyType, type View, type ViewConfig, type ViewResult, type ViewType } from "@vnote/modules/content";
 import { moveCardWithUndo } from "@vnote/modules/undo";

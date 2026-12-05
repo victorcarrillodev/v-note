@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { ok, err, appError } from "@vnote/core";
+import { ok, err, appError } from "@vnote/shared";
 import { MemoryAssetStore, parseIcon } from "@vnote/modules/content";
 import { importIconImage } from "./importIconImage";
 

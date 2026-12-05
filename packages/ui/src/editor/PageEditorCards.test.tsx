@@ -1,7 +1,7 @@
 // study-features-2 T-4 (prueba primero): el atajo «generar tarjetas» crea tarjetas desde las notas de la página.
 import { describe, it, expect } from "vitest";
 import { screen, waitFor, act } from "@testing-library/react";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { PageService } from "@vnote/modules/content";
 import { para, updateFor } from "@vnote/modules/content/testing/builders";
 import { renderWithI18n } from "../../tests/renderWithI18n";

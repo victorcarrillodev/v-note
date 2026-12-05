@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { Button } from "@vnote/shared/design";
 import { bookmarkletCode } from "./clipper";
 

@@ -1,5 +1,7 @@
 // Mensajes del núcleo (español, tal como están en el código) → inglés. Los `${…}` se vuelven {0}, {1}…
 export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
+  ["la página no tiene texto que editar", "the page has no text to edit"],
+  ["Sin almacén de adjuntos", "No attachment store"],
   ["${path} apunta a una página que no existe", "{0} points to a page that does not exist"],
   ["${path} está incompleto", "{0} is incomplete"],
   ["${path} repite una fila", "{0} repeats a row"],

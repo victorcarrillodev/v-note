@@ -1,6 +1,6 @@
 // E-078 (RF-2.2, RF-2.3) y E-080 (CL-1): importar una imagen como portada.
 import { describe, it, expect, vi } from "vitest";
-import { ok, err, appError } from "@vnote/core";
+import { ok, err, appError } from "@vnote/shared";
 import { MemoryAssetStore, MAX_COVER_INPUT_BYTES } from "@vnote/modules/content";
 import { importCoverImage } from "./importCoverImage";
 

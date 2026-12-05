@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "rootDir": "src",
+    "rootDir": "../..",
     "outDir": "dist",
     "lib": [
       "ES2023",
@@ -13,9 +13,11 @@
     "types": [
       "node",
       "@testing-library/jest-dom"
-    ]
+    ],
+    "resolveJsonModule": true
   },
   "include": [
-    "src"
+    "src",
+    "../../brand.config.json"
   ]
 }

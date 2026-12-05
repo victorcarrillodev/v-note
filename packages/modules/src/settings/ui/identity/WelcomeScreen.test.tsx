@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { renderWithI18n as renderBase } from "../testSupport/renderWithI18n";
 import { workspacesEn, workspacesEsMX } from "@vnote/modules/workspaces";
 const extra = { "es-MX": { ...workspacesEsMX, app: { restore: "Restaurar desde GitHub" } }, en: { ...workspacesEn, app: { restore: "Restore from GitHub" } } };

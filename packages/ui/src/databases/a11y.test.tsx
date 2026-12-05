@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { migrate, migrations, DatabaseService, ViewService } from "@vnote/modules/content";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { renderWithI18n } from "../../tests/renderWithI18n";

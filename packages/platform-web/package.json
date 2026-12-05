@@ -6,8 +6,7 @@
   "main": "src/index.ts",
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
-    "@vnote/core": "workspace:*",
-    "@vnote/modules": "workspace:*",
-    "@vnote/shared": "workspace:*"
+    "@vnote/shared": "workspace:*",
+    "@vnote/modules": "workspace:*"
   }
 }

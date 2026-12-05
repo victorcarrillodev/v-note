@@ -1,10 +1,6 @@
 {
  "_nota": "Solo puede encogerse: al migrar un archivo a packages/modules, quítalo de aquí. Prohibido agregar entradas.",
  "files": [
-  "packages/core/src/brand.test.ts",
-  "packages/core/src/brand.ts",
-  "packages/core/src/index.test.ts",
-  "packages/core/src/index.ts",
   "packages/ui/src/app/App.test.tsx",
   "packages/ui/src/app/App.tsx",
   "packages/ui/src/app/AppBackup.test.tsx",

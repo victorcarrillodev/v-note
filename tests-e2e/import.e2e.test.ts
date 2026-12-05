@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Page } from "./cdp";
 import { clickButton, ensureSpace, setValue, startWeb, type Web } from "./webHarness";
-import { notionExport, zipOf } from "../packages/core/tests/fixtures/importFixtures";
+import { notionExport, zipOf } from "../packages/modules/src/import/application/testSupport/importFixtures";
 
 let web: Web, dir: string;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

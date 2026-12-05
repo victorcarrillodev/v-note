@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardE
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useReactFlow, useStore, type Node, type NodeProps } from "@xyflow/react";
 import { useFlowPageZoom } from "../page/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
-import { newId } from "@vnote/core";
+import { newId } from "@vnote/shared";
 import { GRID, NODE_H, NODE_W, Snapshots, addChild, addSibling, applyStyleToBranch, branchClip, defaultMapHeight, deleteTreeNode, effectiveBase, findNode, newTree, parseTree, pasteBranch, placeNewNode, reflowAuto, renameNode, resolveTreeLayout, serializeTree, setTreeNodeStyle, snapOffset, toggleCollapsed, moveBranch, visibleNodes, type TNode, type TStyle, type Tree } from "@vnote/modules/content";
 import { CanvasFrame } from "../canvas/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../canvas/FloatingMenu";

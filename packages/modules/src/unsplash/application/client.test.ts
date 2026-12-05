@@ -1,6 +1,6 @@
 // E-152 a E-157 y E-159 (RF-2.4 a RF-2.6, RF-9.2, D-14, DP-10, DP-11): cliente de Unsplash con `fetch` inyectado.
 import { describe, it, expect } from "vitest";
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { UnsplashClient, unsplashCredit, type UnsplashFetch, type UnsplashPhoto } from "./client";
 
 const KEY = "clave-secreta-abc123";

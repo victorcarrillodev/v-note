@@ -9,7 +9,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@vnote/core": "workspace:*",
     "@vnote/modules": "workspace:*",
     "@vnote/platform-web": "workspace:*",
     "@vnote/shared": "workspace:*",

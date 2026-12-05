@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { type Keychain } from "@vnote/core";
+import { type Keychain } from "@vnote/shared";
 import { UnsplashClient, UnsplashKeyStore, type UnsplashFetch } from "@vnote/modules/unsplash";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
 

@@ -1,4 +1,4 @@
-import type { Keychain } from "@vnote/core";
+import type { Keychain } from "@vnote/shared";
 import type { Invoke } from "../databases/tauriSqlStore";
 
 type CacheEntry = { value: string | null; persisted: boolean };

@@ -1,4 +1,4 @@
-import { type Clock } from "@vnote/core";
+import { type Clock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { DatabaseService, PageService, type Task, type TaskSourceWriter } from "@vnote/modules/content";
 

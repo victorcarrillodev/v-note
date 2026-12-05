@@ -13,7 +13,6 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-notification": "^2.8.0",
-    "@vnote/core": "workspace:*",
     "@vnote/modules": "workspace:*",
     "@vnote/platform-tauri": "workspace:*",
     "@vnote/shared": "workspace:*",

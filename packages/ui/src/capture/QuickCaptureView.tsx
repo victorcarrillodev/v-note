@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@vnote/shared/design";
 import { ClipperHelp } from "./ClipperHelp";
 import { useTranslation } from "react-i18next";
-import { type Clock } from "@vnote/core";
+import { type Clock } from "@vnote/shared";
 import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
 import { QuickCapture, resolveCaptureTarget } from "@vnote/modules/capture";
 

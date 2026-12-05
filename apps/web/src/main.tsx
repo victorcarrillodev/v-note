@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
-import { MemoryKeychain, brand, systemClock } from "@vnote/core";
+import { MemoryKeychain, brand, systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";

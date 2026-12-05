@@ -5,8 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
-    "@vnote/core": "workspace:*",
-    "@vnote/modules": "workspace:*",
-    "@vnote/shared": "workspace:*"
+    "@vnote/shared": "workspace:*",
+    "@vnote/modules": "workspace:*"
   }
 }

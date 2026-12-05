@@ -1,6 +1,6 @@
 // Cliente de Unsplash (plan 005, §9.1, DP-10, DP-11): `fetch` inyectado, errores con tipo y la clave siempre fuera de mensajes y registros.
 // Solo habla con `api.unsplash.com` (búsqueda y aviso de descarga, con la clave) e `images.unsplash.com` (la imagen, sin la clave).
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import type { CoverCredit } from "@vnote/modules/content";
 
 export type UnsplashErrorKind = "offline" | "unauthorized" | "rateLimited" | "server";

@@ -25,7 +25,7 @@ export default defineConfig({
   worker: { format: "es", plugins: () => [noDomEntities()] },
   server: { port: 1430, strictPort: true },
   resolve: {
-    // La suite de contrato de @vnote/core usa la API de Vitest; en la app se sustituye por un mini-ejecutor.
+    // La suite de contrato de @vnote/shared usa la API de Vitest; en la app se sustituye por un mini-ejecutor.
     alias: { vitest: resolve(__dirname, "src/contract/vitestShim.ts") },
   },
   build: {

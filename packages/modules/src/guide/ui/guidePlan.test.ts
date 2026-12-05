@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { type Block } from "@vnote/modules/content";
 import { type PlanPage } from "@vnote/modules/import";
 import { readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-import { appError, err, ok, type Clock, type Result } from "@vnote/core";
+import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, PagesRepo, PageService, SearchIndex, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry } from "@vnote/modules/content";
 import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcome, type ExportPalette } from "@vnote/modules/export";

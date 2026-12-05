@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { type Clock } from "@vnote/core";
+import { type Clock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { AssetNotesService, type AssetNote, type AssetStore, type NoteRect } from "@vnote/modules/content";
 import { Button } from "@vnote/shared/design";

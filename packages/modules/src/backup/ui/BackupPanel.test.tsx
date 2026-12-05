@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock, MemoryKeychain } from "@vnote/core";
+import { FakeClock, MemoryKeychain } from "@vnote/shared";
 import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modules/content";
 import { BackupService, GitHubTokenStore } from "@vnote/modules/backup";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";

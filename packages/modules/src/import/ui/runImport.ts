@@ -1,5 +1,5 @@
 import { coreText } from "@vnote/shared/i18n";
-import { type Clock } from "@vnote/core";
+import { type Clock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { type AssetStore } from "@vnote/modules/content";
 import { commitImport, planImport, type ImportKind, type ImportPlan, type ImportReport, type SourceFile } from "@vnote/modules/import";

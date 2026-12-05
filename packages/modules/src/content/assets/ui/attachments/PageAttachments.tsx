@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { systemClock } from "@vnote/core";
+import { systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { fromYjs, type AssetStore, type DocSession } from "@vnote/modules/content";
 import { AttachmentViewer } from "./AttachmentViewer";

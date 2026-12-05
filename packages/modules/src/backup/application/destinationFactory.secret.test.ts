@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 
 // El secreto de la app llega por variables de entorno al compilar; aquí se simula con un brand fijo.
-vi.mock("@vnote/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@vnote/core")>()),
+vi.mock("@vnote/shared", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vnote/shared")>()),
   brand: { name: "x", appId: "x", updateRepo: "" },
   oauthDefaults: { "google-drive": "ID-APP", dropbox: "DBX-APP", github: "" },
   oauthSecrets: { "google-drive": "SECRETO-APP", dropbox: "", github: "" },

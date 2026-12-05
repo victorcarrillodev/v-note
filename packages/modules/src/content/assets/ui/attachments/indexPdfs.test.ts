@@ -1,6 +1,6 @@
 // backlog-b7-b11 T-4 y T-6: leer PDF para la búsqueda, notas por zona, respaldo y limpieza.
 import { describe, it, expect } from "vitest";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { assetUrl, AssetNotesService, gcAssets, MemoryAssetStore, migrate, migrations, PageService, SearchIndex, toYjs, type Block } from "@vnote/modules/content";
 import { restoreFromFiles, serializeWorkspace } from "@vnote/modules/backup";
 import * as Y from "yjs";

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryKeychain, type Keychain } from "@vnote/core";
+import { MemoryKeychain, type Keychain } from "@vnote/shared";
 import { UnsplashClient, type UnsplashFetch } from "@vnote/modules/unsplash";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings/ui";

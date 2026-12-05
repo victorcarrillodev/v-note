@@ -1,7 +1,7 @@
 // U-088, U-091 (RF-13.1, RF-13.2, RF-13.4, CL-26): logotipo derivado del nombre del producto.
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { Logo, Wordmark } from "./Logo";
 import { monogram } from "@vnote/shared/design";
 

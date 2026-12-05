@@ -1,6 +1,6 @@
 // T-112, T-113, T-114, T-116, T-117 (prueba primero): controlador de un espacio de trabajo (lógica de interfaz, sin componentes).
 import { describe, it, expect, beforeEach } from "vitest";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { type SqlParam, type SqlStore } from "@vnote/modules/content";
 import { migrate, migrations } from "@vnote/modules/content";
 import { QuickCapture } from "@vnote/modules/capture";

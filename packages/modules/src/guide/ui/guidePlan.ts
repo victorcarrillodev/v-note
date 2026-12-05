@@ -1,4 +1,4 @@
-import { brand, newId } from "@vnote/core";
+import { brand, newId } from "@vnote/shared";
 import { assetUrl, defaultProps, type Block, type Inline } from "@vnote/modules/content";
 import { type ImportPlan, type PlanPage } from "@vnote/modules/import";
 

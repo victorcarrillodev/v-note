@@ -1,6 +1,6 @@
 // Subir una imagen como ícono de página: validar, recortar y reducir, guardar en el almacén y escribir el campo `icon`.
 // Cualquier fallo deja el ícono anterior intacto.
-import { type Result } from "@vnote/core";
+import { type Result } from "@vnote/shared";
 import { formatIconImage, validateCoverInput, MAX_COVER_INPUT_BYTES, type AssetStore } from "@vnote/modules/content";
 import { blobBytes } from "../cover/encode";
 import { encodeIconPng } from "./encodeIcon";

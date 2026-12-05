@@ -1,5 +1,5 @@
 import { err, ok } from "@vnote/shared";
-import { oauthDefaults, oauthSecrets } from "@vnote/core";
+import { oauthDefaults, oauthSecrets } from "@vnote/shared";
 import type { BackupDestination, DestResult } from "../domain/destination";
 import { DropboxDestination } from "./destinations/dropboxDestination";
 import { GitHubDestination } from "./destinations/githubDestination";

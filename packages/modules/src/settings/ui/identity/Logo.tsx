@@ -1,4 +1,4 @@
-import { brand } from "@vnote/core";
+import { brand } from "@vnote/shared";
 import { LOGO_DATA_URI } from "./logoData";
 
 /** Símbolo del producto: el logo de la app (imagen redondeada). */

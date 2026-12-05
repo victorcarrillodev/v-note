@@ -1,4 +1,4 @@
-import { type Clock, type Result } from "@vnote/core";
+import { type Clock, type Result } from "@vnote/shared";
 import { type AssetStore } from "@vnote/modules/content";
 import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces";
 import { commitImport } from "@vnote/modules/import";

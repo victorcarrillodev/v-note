@@ -1,6 +1,6 @@
 // backlog-b7-b11 T-2: la búsqueda combina etiquetas y fecha, con y sin texto.
 import { describe, it, expect } from "vitest";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { migrate, migrations, PageService } from "@vnote/modules/content";
 import { TagService } from "@vnote/modules/tags";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";

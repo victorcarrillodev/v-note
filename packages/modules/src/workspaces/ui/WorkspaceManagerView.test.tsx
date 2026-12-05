@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FakeClock } from "@vnote/core";
+import { FakeClock } from "@vnote/shared";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n as renderBase } from "./testSupport/renderWithI18n";
@@ -125,7 +125,7 @@ describe("WorkspaceManagerView", () => {
 
 describe("ubicación de los datos (T-156, RF-25)", () => {
   it("con acceso al sistema de archivos muestra la ruta de cada espacio y un botón para abrirla", async () => {
-    const { FakeClock } = await import("@vnote/core");
+    const { FakeClock } = await import("@vnote/shared");
     const { WorkspaceManager } = await import("@vnote/modules/workspaces");
     const { MemoryConfigStore, MemoryWorkspaceStorage } = await import("@vnote/modules/workspaces/testing");
     const manager = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), new FakeClock(1));

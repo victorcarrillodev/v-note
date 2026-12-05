@@ -24,7 +24,7 @@ test-runner: bun run typecheck && bun run test
 - [x] T-6 (S2) Clúster → `content/{pages,blocks,links,docs,search,diagrams,tasks,planning,assets,databases,formulas,db}` (dominio/aplicación/puertos). `core` queda solo con `brand`.
 - [ ] T-7 (S2) = T-2b: design system e i18n base a `shared`.
 - [ ] T-8 (S2) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
-- [ ] T-9 (S2) Retirar `packages/core` y `packages/ui` (lista de excepciones vacía) y limpiar alias.
+- [~] T-9 (S2) Retirar `packages/core` y `packages/ui`. **`core` retirado**: `brand` a `shared/src/brand`, 45 imports `@vnote/core`→`@vnote/shared`, tests de estructura retargeteados, rutas de e2e corregidas. `ui` pendiente (ver T-8).
 - [ ] T-10 (S2) `apps/mobile` con Tauri 2 mobile (Android/iOS) y adaptadores `os/android|ios`.
 
 ## Hallazgo (T-5): orden de migración
@@ -51,6 +51,7 @@ test-runner: bun run typecheck && bun run test
 | T-8 (feedback, import, tree, ui entry) | `feedback`/`empty`/`Illustration`→`shared`; `import`→`modules/import/ui`; `tree`→`content/pages/ui/tree`; textos `app`→`shared/i18n/app`; la UI de cada módulo se publica en `@vnote/modules/<m>/ui` (aprobado por el usuario; excepción `ui` en `architecture.modules.test.ts`) para no arrastrar React al `index.ts` de dominio | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-8 (attachments, schedule, reminders) | `attachments`→`content/assets/ui`, `schedule`→`content/planning/ui`, `reminders`→módulo propio `modules/reminders` (cruza content+workspaces+undo; en `content` creaba ciclos); `assetUrl.d.ts` de `*?url` en `ui/tests` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 | T-8 guide | `guide` (plan, seed, capturas) a `modules/guide/ui` (su texto en inglés contiene «window», que la regla de capas pura prohíbe en `application`; es contenido de interfaz) | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
+| T-9 core | `packages/core` eliminado | typecheck limpio; 3958 tests; vite build web y desktop | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).
