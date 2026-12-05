@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 import { Dropdown } from "./ChoiceMenu";
 
 const CONTROL = "w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 outline-none hover:bg-[var(--c-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] text-[length:var(--text-ui-size)] text-[var(--c-text)] placeholder:text-[var(--c-text-placeholder)] disabled:cursor-not-allowed disabled:opacity-60";

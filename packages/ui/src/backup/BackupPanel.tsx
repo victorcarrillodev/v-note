@@ -1,15 +1,15 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { InlineAlert } from "../components/InlineAlert";
-import { Button } from "../components/Button";
-import { Chip } from "../components/Chip";
-import { ViewLayout, ViewSection, VIEW_ROW } from "../components/ViewLayout";
-import { FIELD, INPUT, MUTED } from "../components/formStyles";
-import { Icon } from "../design/Icon";
+import { InlineAlert } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { Chip } from "@vnote/shared/design";
+import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
+import { FIELD, INPUT, MUTED } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import type { BackupService, BackupSettings, BackupStatus } from "@vnote/modules/backup";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 export function BackupPanel({ service, platform = "desktop" }: { service: BackupService; platform?: "desktop" | "web" }) {
   const { t, i18n } = useTranslation();

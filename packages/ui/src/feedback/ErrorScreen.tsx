@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { InlineAlert } from "../components/InlineAlert";
+import { Button } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
 
 /** Pantalla de error global: explica qué pasó y ofrece salidas; nunca deja la ventana en blanco (RF-11.8). */
 export function ErrorScreen({ cause, onRetry, onBack }: { cause?: string; onRetry: () => void; onBack?: () => void }) {

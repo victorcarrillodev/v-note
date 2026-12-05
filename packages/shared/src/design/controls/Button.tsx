@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const VARIANT: Record<ButtonVariant, string> = {

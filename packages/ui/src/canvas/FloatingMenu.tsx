@@ -1,7 +1,7 @@
 import * as P from "@radix-ui/react-popover";
 import { useMemo, type KeyboardEvent, type ReactNode } from "react";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
 import { anchorVisible, maxMenuHeight, menuSide, MENU_OFFSET, type Rect, type ScreenPoint } from "./menuGeometry";
 
 /** `hideLabel`: el grupo conserva su nombre accesible pero no muestra encabezado (filas de botones tipo barra). */

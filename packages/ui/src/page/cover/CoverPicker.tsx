@@ -1,10 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Popover } from "../../components/Popover";
-import { Tabs } from "../../components/Tabs";
-import { Button } from "../../components/Button";
-import { ColorInput, Segmented } from "../../components/controls";
-import { blockColors, coverEditor } from "../../design/tokens";
+import { Popover } from "@vnote/shared/design";
+import { Tabs } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { ColorInput, Segmented } from "@vnote/shared/design";
+import { blockColors, coverEditor } from "@vnote/shared/design";
 import { COVER_NAMES } from "../cover";
 import type { CoverImportError } from "./importCoverImage";
 import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";

@@ -1,4 +1,4 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
@@ -18,7 +18,7 @@ import { useDiagramDefaults } from "./DiagramDefaults";
 import { diagramClipboard } from "./diagramClipboard";
 import { ShapeNode, type NodeData } from "./ShapeNode";
 import { ShapeGlyph } from "./ShapeGlyph";
-import { Icon } from "../design/Icon";
+import { Icon } from "@vnote/shared/design";
 import { FIELD_CONTROL, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
 import { endLabel, nodeLabel } from "./labels";
 import { NodePageLink } from "./NodePageLink";

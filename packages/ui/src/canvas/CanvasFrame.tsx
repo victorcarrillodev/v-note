@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GRID, MAX_HEIGHT, MIN_HEIGHT, clampHeight } from "@vnote/modules/content";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
-import { cx } from "../design/cx";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 import { CanvasControls } from "../diagram/CanvasControls";
 import { useGridPrefs, type GridPrefs } from "./gridPrefs";
 

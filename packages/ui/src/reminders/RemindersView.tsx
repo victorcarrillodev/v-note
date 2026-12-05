@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { EmptyState } from "../empty/EmptyState";
-import { InlineAlert } from "../components/InlineAlert";
-import { Button } from "../components/Button";
-import { ViewLayout, ViewSection, VIEW_ROW } from "../components/ViewLayout";
-import { INPUT, MUTED } from "../components/formStyles";
-import { cx } from "../design/cx";
+import { InlineAlert } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
+import { INPUT, MUTED } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { SnoozeOption, Task } from "@vnote/modules/content";
 import { useUndoToast } from "../feedback/useUndoToast";
 import type { ReminderCenter, Summary, SummaryItem } from "./reminderCenter";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 /** Recordatorios: vencidos de todos los espacios, tareas de hoy y agenda del espacio activo (RF-11, RF-12). */
 export function RemindersView({ center, activeWorkspaceId, onOpen }: { center: ReminderCenter; activeWorkspaceId: string | null; onOpen: (workspaceId: string, pageId: string) => void }) {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx("rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-2)]", className)}>{children}</div>;

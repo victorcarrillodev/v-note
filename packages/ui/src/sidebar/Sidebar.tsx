@@ -3,9 +3,9 @@ import { EmptyState } from "../empty/EmptyState";
 import { PageTree } from "../tree/PageTree";
 import type { WorkspaceController } from "../workspace/controller";
 import { useWorkspace } from "../workspace/useController";
-import { Icon } from "../design/Icon";
-import { Button } from "../components/Button";
-import { InlineAlert } from "../components/InlineAlert";
+import { Icon } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
 import { useShell } from "../layout/AppShell";
 import { useUndoToast } from "../feedback/useUndoToast";
 

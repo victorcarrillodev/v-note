@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { InlineAlert } from "../components/InlineAlert";
+import { InlineAlert } from "@vnote/shared/design";
 import { isLargePage } from "@vnote/modules/content";
 
 export function LargePageNotice({ blocks }: { blocks: number }) {

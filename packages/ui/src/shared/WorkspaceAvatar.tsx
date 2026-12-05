@@ -1,4 +1,4 @@
-import { monogram } from "../layout/monogram";
+import { monogram } from "@vnote/shared/design";
 import { workspaceColorForName, type WorkspaceAvatarColor } from "./workspaceColors";
 
 /** Inicial del título del espacio con color vibrante generado algorítmicamente. */

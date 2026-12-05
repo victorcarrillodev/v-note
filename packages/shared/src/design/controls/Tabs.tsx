@@ -1,8 +1,8 @@
 import * as T from "@radix-ui/react-tabs";
 import { useEffect, useRef, useState } from "react";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
+import type { IconName } from "../iconMap";
 
 /** Pestañas (vistas de una base): flechas para moverse; subrayado de acento y peso mayor en la activa; desvanecimiento si no caben. */
 export function Tabs({ label, value, onChange, tabs }: { label: string; value: string; onChange: (v: string) => void; tabs: { value: string; label: string; icon?: IconName }[] }) {

@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { ThemeProvider, MemoryPreferences, type PreferenceStore } from "../theme/theme";
 import { ThemePicker, ThemeSwatch } from "./ThemePicker";
-import { THEMES, colorsOf } from "../design/themes";
+import { THEMES, colorsOf } from "@vnote/shared/design";
 
 const root = document.documentElement;
 beforeEach(() => {

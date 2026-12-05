@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
-import { Button } from "../components/Button";
-import { Menu } from "../components/Menu";
+import { Icon } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { Menu } from "@vnote/shared/design";
 import { truncateBreadcrumbs, type Crumb } from "./breadcrumbs";
 import { relativeParts } from "./relativeTime";
 import type { SaveStatus } from "./saveStatus";

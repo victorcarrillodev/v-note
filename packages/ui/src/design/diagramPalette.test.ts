@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { DIAGRAM_COLORS, fillFor, strokeFor, PALETTE_IDS, paletteFor } from "./diagramPalette";
 import { PALETTE_IDS as CORE_IDS, strongHexLight } from "@vnote/modules/content";
-import { blockColors } from "./tokens";
+import { blockColors } from "@vnote/shared/design";
 
 describe("paleta de diagramas", () => {
   it("cada color de la paleta se traduce a un token existente", () => {

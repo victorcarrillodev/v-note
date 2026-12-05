@@ -1,7 +1,7 @@
 // Spec 006 (T-031): applyTheme pone data-theme y data-palette, y quita este último cuando no aplica.
 import { describe, it, expect, beforeEach } from "vitest";
 import { applyTheme } from "./applyTheme";
-import { THEMES } from "../design/themes";
+import { THEMES } from "@vnote/shared/design";
 
 const root = document.documentElement;
 beforeEach(() => { root.removeAttribute("data-theme"); root.removeAttribute("data-palette"); });

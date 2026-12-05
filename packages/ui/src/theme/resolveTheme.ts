@@ -1,4 +1,4 @@
-import { isPaletteId, variantOf, type PaletteId, type ThemeId } from "../design/themes";
+import { isPaletteId, variantOf, type PaletteId, type ThemeId } from "@vnote/shared/design";
 
 /** Valor de la preferencia `theme`: «sistema», Claro, Oscuro o uno de los diez temas de color. */
 export type ThemeMode = "system" | ThemeId;

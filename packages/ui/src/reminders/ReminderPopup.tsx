@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SnoozeOption } from "@vnote/modules/content";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 /** Ventana pequeña de recordatorio (RF-11): aparece sin quitar el foco y ofrece Abrir, Hecho y Posponer. */
 export function ReminderPopup({ title, when, onOpen, onDone, onSnooze, onClose }: {

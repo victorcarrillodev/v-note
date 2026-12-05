@@ -1,4 +1,4 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useReactFlow, useStore, type Node, type NodeProps } from "@xyflow/react";
 import { useFlowPageZoom } from "../page/zoom/useFlowPageZoom";
@@ -10,9 +10,9 @@ import { FloatingMenu, type MenuGroup } from "../canvas/FloatingMenu";
 import { useGridPrefs } from "../canvas/gridPrefs";
 import { useAltHeld } from "../canvas/useAltHeld";
 import { fillFor, strokeFor } from "../design/diagramPalette";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
-import { SvgLayer } from "../design/SvgLayer";
+import { cx } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
+import { SvgLayer } from "@vnote/shared/design";
 import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { useRecents } from "./StylePanels";

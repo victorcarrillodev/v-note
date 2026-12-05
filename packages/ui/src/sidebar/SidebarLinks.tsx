@@ -1,5 +1,5 @@
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
 
 export type SidebarLink = { id: string; label: string; icon: IconName; onClick: () => void };
 

@@ -2,8 +2,8 @@ import { BlockNoteSchema, defaultBlockSpecs, defaultInlineContentSpecs, defaultS
 import { createReactBlockSpec, createReactInlineContentSpec } from "@blocknote/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
 import { TaskBlockView, type TaskProps } from "./TaskBlock";
 import { codeBlock } from "./CodeBlock";
 import { DatabasePicker, EmbeddedDatabaseView } from "../databases/EmbeddedDatabase";
@@ -17,7 +17,7 @@ import { MatrixEditor, TimelineEditor, TreeEditor } from "../diagram/Organizers"
 import { MindMapEditor } from "../diagram/MindMapEditor";
 import { useToc } from "./TocContext";
 import { GalleryView } from "./GalleryBlock";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 import { underlineStyle } from "./underlineStyle";
 
 export const CALLOUT_VARIANTS = ["info", "success", "warning", "danger"] as const;

@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { typography, sizes } from "./tokens";
+import { typography, sizes } from "@vnote/shared/design";
 
 const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
 const compactBlock = css.slice(css.indexOf('[data-density="compact"]'));

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isUntitled, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
-import { Icon } from "../design/Icon";
+import { Icon } from "@vnote/shared/design";
 import { treeIndent } from "../layout/treeIndent";
 
 export type PageTreeProps = {

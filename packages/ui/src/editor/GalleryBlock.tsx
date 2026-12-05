@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as D from "@radix-ui/react-dropdown-menu";
 import { useTranslation } from "react-i18next";
 import { clampSpan, GALLERY_FITS, galleryCarouselRem, galleryFitOf, galleryLayoutOf, galleryMosaicStyleOf, galleryRowHeightOf, galleryRowRem, MAX_GALLERY_IMAGES, MAX_GALLERY_SPAN, parseGallery, serializeGallery, type GalleryFit, type GalleryImage, type GalleryLayout, type GalleryMosaicStyle, type GalleryRowHeight } from "@vnote/modules/content";
-import { Button } from "../components/Button";
-import { ChoiceMenu } from "../components/ChoiceMenu";
-import { Segmented } from "../components/controls";
-import { Icon } from "../design/Icon";
+import { Button } from "@vnote/shared/design";
+import { ChoiceMenu } from "@vnote/shared/design";
+import { Segmented } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 
 type Resolve = (url: string) => Promise<string>;
 

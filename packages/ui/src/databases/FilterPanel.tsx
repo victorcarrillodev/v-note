@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { Condition, Filter, Property, Sort } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
-import { Dropdown } from "../components/ChoiceMenu";
-import { Button } from "../components/Button";
-import { INPUT_INLINE } from "../components/formStyles";
+import { Dropdown } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { INPUT_INLINE } from "@vnote/shared/design";
 import { DateInput } from "../components/DateInput";
 
 const TEXT_OPS = ["is", "is_not", "contains", "not_contains", "starts_with", "ends_with", "is_empty", "is_not_empty"];

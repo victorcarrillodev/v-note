@@ -6,8 +6,8 @@ import { resolve } from "node:path";
 import axe from "axe-core";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { Catalog } from "./Catalog";
-import { colors, typography, radii, motion, layers, sizes } from "../design/tokens";
-import { iconMap } from "../design/iconMap";
+import { colors, typography, radii, motion, layers, sizes } from "@vnote/shared/design";
+import { iconMap } from "@vnote/shared/design";
 
 const root = resolve(__dirname, "../../../..");
 

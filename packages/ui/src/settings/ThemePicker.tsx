@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/theme";
 import type { ThemeMode } from "../theme/resolveTheme";
-import { THEMES, colorsOf, variantOf, type ThemeColors, type ThemeId } from "../design/themes";
-import { Icon } from "../design/Icon";
+import { THEMES, colorsOf, variantOf, type ThemeColors, type ThemeId } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 
 type SwatchColors = Pick<ThemeColors, "canvas" | "sidebar" | "card" | "accent" | "onAccent" | "text">;
 const pick = (c: ThemeColors): SwatchColors => ({ canvas: c.canvas, sidebar: c.sidebar, card: c.card, accent: c.accent, onAccent: c.onAccent, text: c.text });

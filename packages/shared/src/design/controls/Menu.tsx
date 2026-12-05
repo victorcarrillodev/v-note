@@ -1,8 +1,8 @@
 import * as D from "@radix-ui/react-dropdown-menu";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 import { IconButton } from "./IconButton";
-import type { IconName } from "../design/iconMap";
-import { Icon } from "../design/Icon";
+import type { IconName } from "../iconMap";
+import { Icon } from "../Icon";
 
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; icon?: IconName };
 

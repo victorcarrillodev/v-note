@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Popover } from "../components/Popover";
-import { Icon } from "../design/Icon";
+import { Popover } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import { TOC_MIN_VIEWPORT, TOC_WIDTH } from "./tocLayout";
 import { shouldShowToc, type Heading } from "@vnote/modules/content";
 

@@ -2,7 +2,7 @@
 // Uso: `bun packages/ui/src/design/build-guide.ts`. La prueba del catálogo comprueba que cada token está mencionado.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { colors, chips, blockColors, typography, spacing, radii, motion, layers, sizes, elevation } from "./tokens";
+import { colors, chips, blockColors, typography, spacing, radii, motion, layers, sizes, elevation } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
 import brandConfig from "../../../../brand.config.json";
 

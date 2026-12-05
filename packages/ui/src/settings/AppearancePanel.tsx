@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Segmented } from "../components/controls";
-import { InlineAlert } from "../components/InlineAlert";
-import { ViewSection } from "../components/ViewLayout";
+import { Segmented } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
+import { ViewSection } from "@vnote/shared/design";
 import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from "../design/appearance";
 import type { PreferenceStore } from "../theme/theme";
 

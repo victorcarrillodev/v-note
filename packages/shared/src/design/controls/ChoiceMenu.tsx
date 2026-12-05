@@ -1,7 +1,7 @@
 import { Children, Fragment, isValidElement, type PointerEventHandler, type ReactElement, type ReactNode } from "react";
 import * as D from "@radix-ui/react-dropdown-menu";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
 
 export interface ChoiceOption { value: string; label: string; disabled?: boolean }
 

@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";
-import { Button } from "../components/Button";
-import { INPUT, MUTED } from "../components/formStyles";
+import { Button } from "@vnote/shared/design";
+import { INPUT, MUTED } from "@vnote/shared/design";
 import { useUnsplash } from "./UnsplashContext";
 
 /** Temas para la selección inicial: al abrir la pestaña se carga uno al azar, para no mostrarla vacía. */

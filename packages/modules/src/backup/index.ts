@@ -24,3 +24,5 @@ export * from "./application/oauthPkce";
 export * from "./application/destinationFactory";
 export * from "./application/constants";
 export * from "./application/unifiedBackupController";
+export * from "./i18n/es-MX";
+export * from "./i18n/en";

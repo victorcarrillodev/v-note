@@ -1,5 +1,5 @@
 import { parseCover, type Cover } from "@vnote/modules/content";
-import { coverGradients } from "../design/tokens";
+import { coverGradients } from "@vnote/shared/design";
 
 export const COVER_NAMES = Object.keys(coverGradients);
 

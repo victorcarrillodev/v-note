@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { colors, typography, spacing, radii, motion, layers, elevation, themes, sizes } from "./tokens";
+import { colors, typography, spacing, radii, motion, layers, elevation, themes, sizes } from "@vnote/shared/design";
 
 const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
 const block = (selector: string) => {

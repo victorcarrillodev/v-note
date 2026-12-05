@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { WorkspaceController } from "../workspace/controller";
 import type { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
-import { Skeleton } from "../components/Skeleton";
+import { Skeleton } from "@vnote/shared/design";
 import type { AssetStore } from "@vnote/modules/content";
 import { DatabaseAssetsContext } from "./AssetsContext";
 

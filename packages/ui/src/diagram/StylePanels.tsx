@@ -6,8 +6,8 @@ import { hasLowContrast } from "./diagramContrast";
 import { loadRecentColors, pushRecentColor } from "./recentColors";
 import { FIELD_CONTROL, FIELD_LABEL, MENU_CHIP, PANEL_BUTTON } from "./panelStyles";
 import { fillFor, strokeFor } from "../design/diagramPalette";
-import { Icon } from "../design/Icon";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Icon } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 
 const currentTheme = (): "light" | "dark" => (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 

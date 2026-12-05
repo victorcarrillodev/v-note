@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { layoutMonth, type PlanEvent, type Property, type QueryRow } from "@vnote/modules/content";
 import { TaskScheduleDialog } from "../schedule/TaskScheduleDialog";
 import { WeekGrid } from "./WeekGrid";
-import { Popover } from "../components/Popover";
+import { Popover } from "@vnote/shared/design";
 import type { DatabaseController } from "./databaseController";
 import { addDaysIso, dayOf, daysBetween, monthMatrix, shiftRange } from "./dateUtils";
 import { dateOf, dateProperty, titleOf } from "./viewHelpers";

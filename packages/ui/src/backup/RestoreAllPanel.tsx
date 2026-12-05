@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { InlineAlert } from "../components/InlineAlert";
-import { ViewLayout, ViewSection } from "../components/ViewLayout";
+import { Button } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
+import { ViewLayout, ViewSection } from "@vnote/shared/design";
 
 export type RestoreAllResult = { restored: number; failed: { name: string; message: string }[] } | { error: string };
 

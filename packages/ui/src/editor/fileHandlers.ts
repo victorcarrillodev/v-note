@@ -1,4 +1,4 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { attachFile, parseAssetUrl, type AssetStore } from "@vnote/modules/content";
 
 const readBytes = (f: Blob): Promise<Uint8Array> =>

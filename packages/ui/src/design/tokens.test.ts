@@ -1,7 +1,7 @@
 // U-007 a U-011, U-013 a U-018, U-021 (spec 002, plan 4): catálogo de tokens y sus contrastes, en ambos temas.
 import { describe, it, expect } from "vitest";
 import { contrastRatio } from "./contrast";
-import { colors, chips, blockColors, typography, spacing, radii, elevation, motion, layers, themes, type Theme } from "./tokens";
+import { colors, chips, blockColors, typography, spacing, radii, elevation, motion, layers, themes, type Theme } from "@vnote/shared/design";
 
 const c = (t: Theme, k: keyof typeof colors) => colors[k][t];
 const SURFACES = ["canvas", "sidebar", "card", "raised"] as const;

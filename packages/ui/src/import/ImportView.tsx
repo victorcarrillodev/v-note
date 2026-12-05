@@ -1,17 +1,17 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useRef, useState } from "react";
-import { InlineAlert } from "../components/InlineAlert";
-import { Button } from "../components/Button";
-import { ViewLayout, ViewSection } from "../components/ViewLayout";
-import { FIELD, INPUT, MUTED } from "../components/formStyles";
-import { Icon } from "../design/Icon";
+import { InlineAlert } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { ViewLayout, ViewSection } from "@vnote/shared/design";
+import { FIELD, INPUT, MUTED } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/core";
 import { type SqlStore } from "@vnote/modules/content";
 import { type AssetStore } from "@vnote/modules/content";
 import { readZip, type ImportKind, type ImportReport, type ReportItem, type SourceFile } from "@vnote/modules/import";
 import { runImport, type ImportProgress } from "./runImport";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 type Source = "folder" | "obsidian" | "notion";
 type State =

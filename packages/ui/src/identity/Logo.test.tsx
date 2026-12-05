@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { brand } from "@vnote/core";
 import { Logo, Wordmark } from "./Logo";
-import { monogram } from "../layout/monogram";
+import { monogram } from "@vnote/shared/design";
 
 describe("Logo", () => {
   it("el símbolo es la imagen del logo de la app", () => {

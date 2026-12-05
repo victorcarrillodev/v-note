@@ -1,7 +1,7 @@
 import type { BlockNoteEditor } from "@blocknote/core";
 import { blockTypeSelectItems, type BlockTypeSelectItem } from "@blocknote/react";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
 
 /** Opciones de «Convertir en»: las de BlockNote más los bloques propios que conservan el texto. */
 export function buildBlockTypeItems(editor: BlockNoteEditor<any, any, any>, t: (key: string) => string): BlockTypeSelectItem[] {

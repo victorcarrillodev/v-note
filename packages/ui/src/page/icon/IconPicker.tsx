@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Popover } from "../../components/Popover";
-import { Tabs } from "../../components/Tabs";
-import { Button } from "../../components/Button";
+import { Popover } from "@vnote/shared/design";
+import { Tabs } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
 import { EMOJIS, randomEmoji, searchEmojis, type EmojiEntry } from "./emojiData";
 import { loadRecentEmojis, rememberEmoji } from "./recentEmojis";
 import type { IconImportError } from "./importIconImage";

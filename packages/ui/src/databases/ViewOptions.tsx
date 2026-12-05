@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { ViewConfig } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
-import { Checkbox, Segmented, Switch } from "../components/controls";
+import { Checkbox, Segmented, Switch } from "@vnote/shared/design";
 
 /** Disposición de la vista activa (como el panel de ajustes de Notion): tamaño y portada de las tarjetas (galería) y propiedades visibles. */
 export function ViewOptions({ controller }: { controller: DatabaseController }) {

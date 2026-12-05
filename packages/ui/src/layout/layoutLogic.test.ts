@@ -4,7 +4,7 @@ import { truncateBreadcrumbs } from "./breadcrumbs";
 import { saveStatusReducer, type SaveStatus } from "./saveStatus";
 import { layoutMode, sidebarMode } from "./layoutMode";
 import { treeIndent } from "./treeIndent";
-import { monogram } from "./monogram";
+import { monogram } from "@vnote/shared/design";
 import { formatCombo, toAriaShortcut } from "./formatCombo";
 
 describe("migas de pan con truncado desde el medio (CL-1)", () => {

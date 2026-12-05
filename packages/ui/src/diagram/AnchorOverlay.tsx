@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { ANCHORS, anchorOutline, anchorPosition, inflate, type Anchor, type Diagram } from "@vnote/modules/content";
-import { OverlaySvg } from "../design/OverlaySvg";
+import { OverlaySvg } from "@vnote/shared/design";
 import { ANCHOR_DOT, Z_ABOVE, hitRadiusFlow, symbolScale } from "./metrics";
 
 export type ActiveAnchor = { node: string; anchor: Anchor } | null;

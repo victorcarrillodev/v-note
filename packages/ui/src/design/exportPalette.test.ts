@@ -2,8 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { buildExportCss, type ExportPalette } from "@vnote/modules/export";
 import { exportPaletteFor } from "./exportPalette";
-import { THEMES, colorsOf } from "./themes";
-import { colors, blockColors, chips } from "./tokens";
+import { THEMES, colorsOf } from "@vnote/shared/design";
+import { colors, blockColors, chips } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
 
 describe("exportPaletteFor", () => {

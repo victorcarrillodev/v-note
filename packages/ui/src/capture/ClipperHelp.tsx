@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { brand } from "@vnote/core";
-import { Button } from "../components/Button";
+import { Button } from "@vnote/shared/design";
 import { bookmarkletCode } from "./clipper";
 
 /** Explica el recortador y entrega el código del marcador (se copia: un enlace `javascript:` no se puede arrastrar desde la app). */

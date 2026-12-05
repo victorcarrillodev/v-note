@@ -1,7 +1,7 @@
 import * as D from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { IconButton } from "./IconButton";
 import { registerModal } from "./modalStack";

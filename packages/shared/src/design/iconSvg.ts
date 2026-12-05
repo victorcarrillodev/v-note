@@ -1,5 +1,5 @@
 import { colors } from "./tokens";
-import { monogram } from "../layout/monogram";
+import { monogram } from "./monogram";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

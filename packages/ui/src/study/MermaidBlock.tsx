@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Dropdown } from "../components/ChoiceMenu";
-import { Button } from "../components/Button";
-import { Icon } from "../design/Icon";
+import { Dropdown } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import "./study.css";
 
 /** Puntos de partida para cada tipo de diagrama. */

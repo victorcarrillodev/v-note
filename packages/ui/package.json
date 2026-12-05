@@ -39,6 +39,7 @@
     "@tanstack/react-virtual": "^3",
     "@vnote/core": "workspace:*",
     "@vnote/modules": "workspace:*",
+    "@vnote/shared": "workspace:*",
     "@xyflow/react": "^12.12.0",
     "cmdk": "^1",
     "dompurify": "^3.4.17",

@@ -1,16 +1,16 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { drawMermaidForExport } from "../study/MermaidBlock";
-import { ProgressIndicator } from "../components/ProgressIndicator";
-import { InlineAlert } from "../components/InlineAlert";
+import { ProgressIndicator } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import type { AssetStore } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { useOptionalTheme } from "../theme/theme";
 import { exportPaletteFor } from "../design/exportPalette";
-import { Checkbox, Radio } from "../components/controls";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Checkbox, Radio } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 
 /** Lo que cada plataforma aporta para entregar la exportación: guardar el HTML o abrir el diálogo de impresión (para guardar como PDF). */
 export type ExportRuntime = {

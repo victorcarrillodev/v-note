@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
 import { Popover } from "./Popover";
 
 export type ChipTone = "neutral" | "info" | "success" | "warning" | "error";

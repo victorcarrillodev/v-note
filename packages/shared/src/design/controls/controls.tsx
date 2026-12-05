@@ -3,9 +3,9 @@ import * as TG from "@radix-ui/react-toggle-group";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover } from "./Popover";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
-import { colorPresets } from "../design/tokens";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
+import { colorPresets } from "../tokens";
 
 /** Casilla estándar de la aplicación: ≥ 18 px, foco visible y estado marcado con ícono (forma), no solo con color. Sin `label` visible, pasa `ariaLabel`. */
 export function Checkbox({ label, ariaLabel, checked, onChange, disabled = false, className }: { label?: ReactNode; ariaLabel?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; className?: string }) {

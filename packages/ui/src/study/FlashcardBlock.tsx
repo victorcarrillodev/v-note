@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
+import { Icon } from "@vnote/shared/design";
 import { localDay, shortDay } from "./day";
 import "./study.css";
 

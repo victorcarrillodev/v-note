@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import brandConfig from "../../../../brand.config.json";
-import { iconSvg } from "../design/iconSvg";
+import { iconSvg } from "@vnote/shared/design";
 
 const root = resolve(__dirname, "../../../..");
 const chrome = process.env.CHROME_BIN ?? "/usr/bin/google-chrome-stable";

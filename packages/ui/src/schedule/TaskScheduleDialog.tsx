@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fromMinutes, toMinutes, validateSchedule, type Recurrence } from "@vnote/modules/content";
-import { Dialog } from "../components/Dialog";
-import { Button } from "../components/Button";
-import { InlineAlert } from "../components/InlineAlert";
-import { Select, TextField } from "../components/fields";
+import { Dialog } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { InlineAlert } from "@vnote/shared/design";
+import { Select, TextField } from "@vnote/shared/design";
 import { DateField, TimeField } from "./PickerFields";
 import { addMinutes } from "./parse";
 

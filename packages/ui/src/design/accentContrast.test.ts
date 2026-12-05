@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ACCENT_IDS, cssVarsFor } from "@vnote/modules/content";
-import { blockColors, colors, themes } from "./tokens";
+import { blockColors, colors, themes } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
 
 describe("colores de acento", () => {

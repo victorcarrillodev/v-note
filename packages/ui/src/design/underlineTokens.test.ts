@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { UNDERLINE_COLORS, UNDERLINE_DARK_STRENGTH } from "@vnote/modules/content";
-import { underlineColors, underlineStrength } from "./tokens";
+import { underlineColors, underlineStrength } from "@vnote/shared/design";
 
 const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
 describe("colores del subrayado", () => {

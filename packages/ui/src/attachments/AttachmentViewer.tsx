@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/core";
 import { type SqlStore } from "@vnote/modules/content";
 import { AssetNotesService, type AssetNote, type AssetStore, type NoteRect } from "@vnote/modules/content";
-import { Button } from "../components/Button";
-import { Dialog } from "../components/Dialog";
+import { Button } from "@vnote/shared/design";
+import { Dialog } from "@vnote/shared/design";
 import type { PageAttachment } from "./attachments";
 import type { PdfDocument } from "./pdf";
 

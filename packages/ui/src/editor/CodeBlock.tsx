@@ -5,7 +5,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { CODE_LANGUAGES, findLanguage } from "./code/languages";
 import { CODE_THEMES, useCodeTheme, type CodeThemeId } from "./code/codeTheme";
 import "./code/code.css";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 import { RunOutput } from "../runner/RunOutput";
 import { runnableLanguage, useRunner } from "../runner/RunnerContext";
 import type { RunPhase, RunResult } from "../runner/types";

@@ -1,6 +1,6 @@
 // Aviso de contraste del texto de una forma (RF-13, CL-7): compara el texto con el relleno VISIBLE (con su opacidad sobre el lienzo del tema).
 import { contrastRatio } from "../design/contrast";
-import { blockColors, colors, type Theme } from "../design/tokens";
+import { blockColors, colors, type Theme } from "@vnote/shared/design";
 
 export const LOW_CONTRAST = 4.5;
 type Role = "fill" | "stroke" | "text";

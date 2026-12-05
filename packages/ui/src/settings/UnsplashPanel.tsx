@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { Switch } from "../components/controls";
-import { ViewSection } from "../components/ViewLayout";
-import { INPUT, MUTED } from "../components/formStyles";
+import { Button } from "@vnote/shared/design";
+import { Switch } from "@vnote/shared/design";
+import { ViewSection } from "@vnote/shared/design";
+import { INPUT, MUTED } from "@vnote/shared/design";
 import { ExternalLink } from "../components/ExternalLink";
 import { useUnsplash } from "../unsplash/UnsplashContext";
 

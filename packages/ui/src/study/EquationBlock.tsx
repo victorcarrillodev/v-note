@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { Button } from "../components/Button";
-import { Icon } from "../design/Icon";
+import { Button } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import "./study.css";
 
 /** Atajos para escribir lo más común sin recordar LaTeX: [lo que se ve, lo que se inserta]. */

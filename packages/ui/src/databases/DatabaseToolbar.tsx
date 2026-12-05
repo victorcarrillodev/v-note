@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 import { activeChips, removeChip, type Chip } from "./toolbar";
-import { Icon } from "../design/Icon";
-import { IconButton } from "../components/IconButton";
-import { cx } from "../design/cx";
+import { Icon } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 
 /** Búsqueda como en Notion: un icono que se despliega en un campo; queda abierto mientras haya texto. Filtra por título y texto sin tocar la vista guardada. */
 export function DatabaseSearch({ controller }: { controller: DatabaseController }) {

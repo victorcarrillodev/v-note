@@ -24,7 +24,7 @@ export * from "./page/ExportDialog";
 export * from "./reminders/ReminderPopup";
 export { ReminderCenter } from "./reminders/reminderCenter";
 export { SyncedAppearance } from "./design/SyncedAppearance";
-export * from "./design/themes";
+export * from "@vnote/shared/design";
 
 export { hideSplash } from "./app/splash";
 export * from "./backup/UnifiedBackupPanel";

@@ -9,7 +9,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
 import { VIEW_ICON } from "./DatabaseHeader";
-import { Tabs } from "../components/Tabs";
+import { Tabs } from "@vnote/shared/design";
 
 const must = <T,>(r: { ok: boolean; value?: T }): T => { if (!r.ok) throw new Error("x"); return r.value as T; };
 async function setup() {

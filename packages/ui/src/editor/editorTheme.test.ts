@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { blockColors } from "../design/tokens";
+import { blockColors } from "@vnote/shared/design";
 
 const css = readFileSync(join(__dirname, "editor.css"), "utf8");
 const decl = (name: string) => new RegExp(`${name.replace(/[-]/g, "\\-")}:\\s*([^;]+);`).exec(css)?.[1]?.trim();

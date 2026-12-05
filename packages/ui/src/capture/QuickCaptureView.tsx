@@ -1,6 +1,6 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "../components/Button";
+import { Button } from "@vnote/shared/design";
 import { ClipperHelp } from "./ClipperHelp";
 import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/core";

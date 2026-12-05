@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { monthGrid } from "@vnote/modules/content";
-import { Popover } from "../components/Popover";
-import { Icon } from "../design/Icon";
+import { Popover } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 import { parseDate, parseTime } from "./parse";
 
 const CONTROL = "h-8 min-w-0 flex-1 rounded-l border bg-[var(--c-card)] px-2 text-[length:var(--text-ui-size)] text-[var(--c-text)]";

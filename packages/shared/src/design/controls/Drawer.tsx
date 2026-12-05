@@ -1,7 +1,7 @@
 import * as D from "@radix-ui/react-dialog";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 import { IconButton } from "./IconButton";
 
 const WIDTH = { m: "w-[var(--size-panel-width)]", l: "w-[var(--size-drawer-width)]" } as const;

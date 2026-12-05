@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pageStyle } from "./tokens";
+import { pageStyle } from "@vnote/shared/design";
 
 const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
 const root = css.slice(css.indexOf(':root, [data-theme="light"] {'), css.indexOf("\n}"));

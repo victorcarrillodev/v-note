@@ -4,8 +4,8 @@ import type { Property, QueryRow } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { addDaysIso, dayOf, daysBetween, resizeRange, shiftRange } from "./dateUtils";
 import { dateOf, dateProperty, titleOf } from "./viewHelpers";
-import { SidePanel } from "../components/SidePanel";
-import { Button } from "../components/Button";
+import { SidePanel } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
 import { useDatabase } from "./useDatabase";
 import { DateInput } from "../components/DateInput";
 

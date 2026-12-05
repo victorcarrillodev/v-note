@@ -3,8 +3,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { brandPlugin } from "./brandPlugin";
-import { iconSvg } from "../design/iconSvg";
-import { colors } from "../design/tokens";
+import { iconSvg } from "@vnote/shared/design";
+import { colors } from "@vnote/shared/design";
 import brandConfig from "../../../../brand.config.json";
 
 const root = resolve(__dirname, "../../../..");

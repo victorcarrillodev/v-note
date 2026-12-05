@@ -1,8 +1,8 @@
 // Genera `tokens.css` a partir de `tokens.ts` (uso: `bun packages/ui/src/design/build-css.ts`). La prueba `cssTokens.test.ts` comprueba que no divergen.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { THEMES } from "./themes";
-import { colors, chips, blockColors, underlineColors, underlineStrength, typography, spacing, radii, elevation, motion, layers, coverGradients, sizes, pageStyle, pageFonts } from "./tokens";
+import { THEMES } from "@vnote/shared/design";
+import { colors, chips, blockColors, underlineColors, underlineStrength, typography, spacing, radii, elevation, motion, layers, coverGradients, sizes, pageStyle, pageFonts } from "@vnote/shared/design";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 const lines = (...l: string[]) => l.map((x) => "  " + x).join("\n");

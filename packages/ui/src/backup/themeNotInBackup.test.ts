@@ -5,7 +5,7 @@ import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modul
 import { serializeWorkspace, restoreFromFiles } from "@vnote/modules/backup";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { para, updateFor } from "@vnote/modules/content/testing/builders";
-import { PALETTE_IDS } from "../design/themes";
+import { PALETTE_IDS } from "@vnote/shared/design";
 import { applyTheme } from "../theme/applyTheme";
 import { LocalStoragePreferences } from "../theme/theme";
 

@@ -1,7 +1,7 @@
 // U-152 (RF-5.1, RF-2.5): seis degradados por tema y compatibilidad con portadas de color plano ya guardadas.
 import { describe, it, expect } from "vitest";
 import { COVER_NAMES, coverBackground, coverImageHash, hasCover, randomCover } from "./cover";
-import { coverGradients } from "../design/tokens";
+import { coverGradients } from "@vnote/shared/design";
 
 describe("portadas", () => {
   it("hay exactamente seis degradados y coinciden con los del catálogo de tokens", () => {

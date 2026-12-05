@@ -1,8 +1,8 @@
 import * as T from "@radix-ui/react-toast";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
-import { Button } from "../components/Button";
+import { Icon } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
 import type { createToastStore } from "./toastStore";
 
 type Store = ReturnType<typeof createToastStore>;

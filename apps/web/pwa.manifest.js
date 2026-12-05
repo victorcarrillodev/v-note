@@ -1,4 +1,4 @@
-import { colors } from "../../packages/ui/src/design/tokens";
+import { colors } from "../../packages/shared/src/design/tokens";
 /** Manifiesto de la PWA. El nombre viene de la configuración de marca (único lugar donde vive). */
 export function buildManifest(brand) {
     return {

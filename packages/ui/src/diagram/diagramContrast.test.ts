@@ -1,7 +1,7 @@
 // G-133 (prueba primero): el aviso de contraste compara el color del texto con el relleno VISIBLE (mezclado con su opacidad sobre el lienzo).
 import { describe, it, expect } from "vitest";
 import { resolveDiagramHex, visibleFill, textContrast, hasLowContrast, LOW_CONTRAST } from "./diagramContrast";
-import { blockColors, colors } from "../design/tokens";
+import { blockColors, colors } from "@vnote/shared/design";
 
 describe("color final de cada valor guardado", () => {
   it("un hexadecimal se respeta igual en ambos temas", () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { TextField } from "../components/fields";
+import { Button } from "@vnote/shared/design";
+import { TextField } from "@vnote/shared/design";
 import { Wordmark } from "./Logo";
 
 /** Primera apertura (sin espacios de trabajo): logotipo, frase y las dos rutas de arranque (crear o restaurar). */

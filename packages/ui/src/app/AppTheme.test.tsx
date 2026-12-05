@@ -8,7 +8,7 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryPreferences } from "../theme/theme";
-import { THEMES, variantOf } from "../design/themes";
+import { THEMES, variantOf } from "@vnote/shared/design";
 import { App } from "./App";
 
 async function mount(theme: string | null) {

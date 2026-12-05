@@ -1,6 +1,6 @@
 import { memo, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { curveHandle, connectorPath, dashArray, isAttached, pathToSvg, styledPath, EDGE_WIDTH_PX, type CapShape, type DEdge, type Diagram, type Cap } from "@vnote/modules/content";
-import { OverlaySvg } from "../design/OverlaySvg";
+import { OverlaySvg } from "@vnote/shared/design";
 import { strokeFor } from "../design/diagramPalette";
 import { ANCHOR_DOT, Z_ABOVE, Z_BELOW, hitRadiusFlow, hitPx, symbolScale } from "./metrics";
 

@@ -1,9 +1,9 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useState } from "react";
-import { InlineAlert } from "../components/InlineAlert";
+import { InlineAlert } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../workspace/controller";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 /** Acciones sobre una nota de la Bandeja de entrada: moverla a otra página o convertirla en tarjeta (RF-13). */
 export function InboxTriage({ controller, pageId }: { controller: WorkspaceController; pageId: string }) {

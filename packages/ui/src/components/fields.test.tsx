@@ -2,8 +2,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { TextField, TextArea, Select } from "./fields";
-import { Checkbox, Switch, Segmented } from "./controls";
+import { TextField, TextArea, Select } from "@vnote/shared/design";
+import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
 import { choose } from "../../tests/dropdown";
 
 describe("TextField", () => {

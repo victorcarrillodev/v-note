@@ -1,9 +1,9 @@
-import { Icon } from "../../design/Icon";
+import { Icon } from "@vnote/shared/design";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { FONT_IDS, type FontId } from "@vnote/modules/content";
-import { cx } from "../../design/cx";
-import { pageFonts } from "../../design/tokens";
+import { cx } from "@vnote/shared/design";
+import { pageFonts } from "@vnote/shared/design";
 
 export const DEFAULT_FONT = "";
 type Value = FontId | typeof DEFAULT_FONT;

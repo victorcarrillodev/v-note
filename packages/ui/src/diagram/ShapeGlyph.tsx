@@ -1,6 +1,6 @@
 import type { Shape } from "@vnote/modules/content";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
+import { cx } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 
 const OUTLINE: Record<Exclude<Shape, "note">, string> = {
   terminator: "h-3 w-5 rounded-[var(--radius-full)]",

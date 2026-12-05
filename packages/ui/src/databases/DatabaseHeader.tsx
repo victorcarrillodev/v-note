@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ViewType } from "@vnote/modules/content";
-import type { IconName } from "../design/iconMap";
-import { Icon } from "../design/Icon";
-import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
-import { Menu } from "../components/Menu";
+import type { IconName } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { Menu } from "@vnote/shared/design";
 
 /** Un ícono por tipo de vista (un significado = un ícono). */
 export const VIEW_ICON: Record<ViewType, IconName> = { table: "database", list: "note", board: "board", gallery: "image", calendar: "calendar", timeline: "time" };

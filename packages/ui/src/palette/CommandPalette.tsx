@@ -4,8 +4,8 @@ import { Command } from "cmdk";
 import { useTranslation } from "react-i18next";
 import type { PageKind, RecentPage, SearchHit } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
-import { Icon } from "../design/Icon";
-import { IconButton } from "../components/IconButton";
+import { Icon } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
 import { TagFilter } from "../tags/TagFilter";
 
 export type PaletteAction = { id: string; label: string; run: () => void; /** Atajo ya formateado para la plataforma. */ shortcut?: string; /** Valor para `aria-keyshortcuts`. */ ariaShortcut?: string };

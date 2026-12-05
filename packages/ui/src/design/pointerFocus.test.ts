@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { colors } from "./tokens";
+import { colors } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
 
 const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");

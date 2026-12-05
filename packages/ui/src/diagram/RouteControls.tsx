@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { FIELD_CONTROL, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
 import { CURVATURE_MAX, CURVATURE_MIN, DEFAULT_CURVATURE, ROUTES, type DEdge, type Point, type Route } from "@vnote/modules/content";
-import { Checkbox } from "../components/controls";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Checkbox } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 
 /** Controles del trazado del conector seleccionado: son la vía de teclado equivalente a arrastrar tramos, asas y puntos (RF-18, DP-10). */
 export function RouteControls({ edge, onRoute, onReset, onCurvature, onSmooth, onPointChange, onAddPoint, onRemovePoint }: {

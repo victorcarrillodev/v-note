@@ -7,12 +7,12 @@ import { displayCombo, loadBindings, saveBindings } from "./bindingsStore";
 import { useGlobalShortcutState } from "../capture/globalShortcut";
 import { AppearancePanel } from "./AppearancePanel";
 import { UnsplashPanel } from "./UnsplashPanel";
-import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
-import { ViewLayout, ViewSection } from "../components/ViewLayout";
-import { Drawer } from "../components/Drawer";
-import { INPUT, MUTED } from "../components/formStyles";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Button } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { ViewLayout, ViewSection } from "@vnote/shared/design";
+import { Drawer } from "@vnote/shared/design";
+import { INPUT, MUTED } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 
 type Pending = { actionId: string; combo: string; others: string[] };
 

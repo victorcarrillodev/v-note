@@ -7,11 +7,11 @@ import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageN
 import type { WorkspaceController } from "../workspace/controller";
 import { useUndoToast } from "../feedback/useUndoToast";
 import { PageTags } from "../tags/PageTags";
-import { Button } from "../components/Button";
-import { Chip } from "../components/Chip";
+import { Button } from "@vnote/shared/design";
+import { Chip } from "@vnote/shared/design";
 import { useBleedBox } from "./cover/useBleedBox";
-import { InlineAlert } from "../components/InlineAlert";
-import { Tooltip } from "../components/Tooltip";
+import { InlineAlert } from "@vnote/shared/design";
+import { Tooltip } from "@vnote/shared/design";
 import { hasCover } from "./cover";
 import { CoverArt } from "./cover/CoverArt";
 import { CoverPicker, type CoverApply } from "./cover/CoverPicker";
@@ -26,8 +26,8 @@ import { usePageUiStore } from "./pageUiStore";
 import { usePagePropsUndo } from "./usePagePropsUndo";
 import { relativeParts } from "../layout/relativeTime";
 import { useWorkspace } from "../workspace/useController";
-import { Icon } from "../design/Icon";
-import { cx } from "../design/cx";
+import { Icon } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 
 /** Acciones de la página: discretas (texto atenuado) hasta pasar el puntero, como en un editor de notas. */
 const ACTION = "inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] transition-colors duration-100 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] [@media(pointer:coarse)]:h-11";

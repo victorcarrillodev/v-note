@@ -2,8 +2,8 @@
 import { UNDERLINE_COLORS } from "@vnote/modules/content";
 import { EXPORT_BLOCK_COLORS, EXPORT_CHIPS, type ExportPalette } from "@vnote/modules/export";
 import { resolveTheme } from "../theme/resolveTheme";
-import { blockColors, chips, underlineColors } from "./tokens";
-import { colorsOf, isPaletteId } from "./themes";
+import { blockColors, chips, underlineColors } from "@vnote/shared/design";
+import { colorsOf, isPaletteId } from "@vnote/shared/design";
 
 /**
  * «Sistema» usa lo que muestre el sistema ahora; Claro y Oscuro, los colores base; los diez temas de color, los de su catálogo.

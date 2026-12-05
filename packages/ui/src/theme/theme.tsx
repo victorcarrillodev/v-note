@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { resolveTheme, resolvePalette, parseThemeMode, type ThemeMode, type ResolvedTheme } from "./resolveTheme";
 import { applyTheme } from "./applyTheme";
-import type { PaletteId } from "../design/themes";
+import type { PaletteId } from "@vnote/shared/design";
 export type { ThemeMode, ResolvedTheme };
 
 /** Preferencias de la persona usuaria (solo de interfaz: tema, idioma...). En web usa localStorage; en pruebas, memoria. */

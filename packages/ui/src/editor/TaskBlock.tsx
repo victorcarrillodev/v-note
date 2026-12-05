@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { advanceSchedule, validateRecurrence, type Frequency, type Recurrence } from "@vnote/modules/content";
-import { Checkbox } from "../components/controls";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Checkbox } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 import { DateInput } from "../components/DateInput";
 
 export type TaskProps = { checked: boolean; due: string; remindAt: string; recurrence: string; durationMin?: string };

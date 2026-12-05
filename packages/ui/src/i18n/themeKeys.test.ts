@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { resources } from "./index";
 import { findMissingKeys } from "./keys";
-import { PALETTE_IDS } from "../design/themes";
+import { PALETTE_IDS } from "@vnote/shared/design";
 
 const es = (resources["es-MX"].translation as { theme: Record<string, string> }).theme;
 const en = (resources.en.translation as { theme: Record<string, string> }).theme;

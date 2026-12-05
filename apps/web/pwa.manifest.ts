@@ -1,4 +1,4 @@
-import { colors } from "../../packages/ui/src/design/tokens";
+import { colors } from "@vnote/shared/design";
 export type Brand = { name: string; appId: string };
 
 type Icon = { src: string; sizes: string; type: string; purpose?: string };

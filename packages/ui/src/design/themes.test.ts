@@ -2,8 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { THEMES, PALETTE_IDS, variantOf, isPaletteId, type ThemeDef } from "./themes";
-import { paletteColors, colors } from "./tokens";
+import { THEMES, PALETTE_IDS, variantOf, isPaletteId, type ThemeDef } from "@vnote/shared/design";
+import { paletteColors, colors } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
 import { checkTheme } from "./themeContrast";
 

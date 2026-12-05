@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
+import type { IconName } from "../iconMap";
 import { Tooltip } from "./Tooltip";
 
 /** Botón solo de ícono: el nombre accesible es OBLIGATORIO (también se muestra como tooltip). */

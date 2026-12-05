@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 import { IconButton } from "./IconButton";
 
 /** Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió. */

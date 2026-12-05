@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PreferenceStore } from "../../theme/theme";
-import { IconButton } from "../../components/IconButton";
+import { IconButton } from "@vnote/shared/design";
 import { ZoomContext } from "./zoomContext";
 import "./pageZoom.css";
 

@@ -9,7 +9,11 @@
       "DOM",
       "DOM.Iterable"
     ],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "types": [
+      "node",
+      "@testing-library/jest-dom"
+    ]
   },
   "include": [
     "src"

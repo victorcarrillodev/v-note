@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { ANCHOR_DOT, symbolScale, visiblePx, hitPx, hitRadiusFlow } from "./metrics";
 import { contrastRatio } from "../design/contrast";
-import { blockColors, colors, themes } from "../design/tokens";
+import { blockColors, colors, themes } from "@vnote/shared/design";
 import { PALETTE_IDS } from "../design/diagramPalette";
 
 describe("tamaño de los símbolos al hacer zoom", () => {

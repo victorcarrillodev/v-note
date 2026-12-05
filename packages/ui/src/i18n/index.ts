@@ -2,7 +2,7 @@ import i18next, { type i18n } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { esMX } from "./es-MX";
 import { en } from "./en";
-import { setCoreLanguage } from "./coreText";
+import { setCoreLanguage } from "@vnote/shared/i18n";
 
 export const DEFAULT_LANGUAGE = "es-MX";
 export const resources = { "es-MX": { translation: esMX }, en: { translation: en } } as const;

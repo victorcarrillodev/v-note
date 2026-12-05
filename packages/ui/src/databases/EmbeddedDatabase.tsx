@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useTranslation } from "react-i18next";
 import type { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Dropdown } from "@vnote/shared/design";
 
 export type DatabaseEmbedServices = {
   list(): Promise<{ id: string; name: string }[]>;

@@ -6,7 +6,7 @@ import { TocProvider } from "./TocContext";
 import { buildSlashItems } from "./slashItems";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { BlockSideMenu } from "./BlockDragMenu";
-import { InlineAlert } from "../components/InlineAlert";
+import { InlineAlert } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../workspace/useController";
 import { FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";

@@ -4,9 +4,9 @@ import { parseIcon, type Property, type QueryRow } from "@vnote/modules/content"
 import { TAG_COLORS } from "@vnote/modules/tags";
 import { PageIcon } from "../page/icon/PageIcon";
 import { EmptyState } from "../empty/EmptyState";
-import { IconButton } from "../components/IconButton";
-import { Icon } from "../design/Icon";
-import { cx } from "../design/cx";
+import { IconButton } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 import { coverBackground, coverImageHash } from "../page/cover";
 import { useCoverImage } from "../page/cover/useCoverImage";
 import { useDatabaseAssets } from "./AssetsContext";

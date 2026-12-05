@@ -1,7 +1,7 @@
 // U-033 (RF-2.1): resolución del tema a partir de la preferencia y del sistema.
 import { describe, it, expect } from "vitest";
 import { resolveTheme, resolvePalette, parseThemeMode } from "./resolveTheme";
-import { THEMES, PALETTE_IDS } from "../design/themes";
+import { THEMES, PALETTE_IDS } from "@vnote/shared/design";
 
 describe("resolveTheme", () => {
   it.each([

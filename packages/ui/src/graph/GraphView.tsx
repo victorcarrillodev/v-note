@@ -1,9 +1,9 @@
 import { readTokens, shade, GRAPH_NODE_COLORS, GRAPH_TOKENS } from "../design/canvasColors";
-import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
-import { ViewLayout } from "../components/ViewLayout";
-import { INPUT } from "../components/formStyles";
-import { cx } from "../design/cx";
+import { Button } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { ViewLayout } from "@vnote/shared/design";
+import { INPUT } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 import { Illustration } from "../design/Illustration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,8 +12,8 @@ import type { GraphData, PageKind, Positions } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { computeLayout } from "./layoutRunner";
 import { connections, fitTransform, hitNode, nodeRadius, panBy, toScreen, toWorld, zoomAt, type Pt, type Transform } from "./graphGeometry";
-import { Checkbox } from "../components/controls";
-import { Dropdown } from "../components/ChoiceMenu";
+import { Checkbox } from "@vnote/shared/design";
+import { Dropdown } from "@vnote/shared/design";
 
 type Category = "page" | "subpage" | "board" | "database" | "trashed";
 const CATEGORIES: Category[] = ["page", "subpage", "board", "database", "trashed"];

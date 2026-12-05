@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TAG_COLORS, type TagWithUses } from "@vnote/modules/tags";
-import { Button } from "../components/Button";
-import { ConfirmDialog } from "../components/ConfirmDialog";
-import { IconButton } from "../components/IconButton";
-import { ViewLayout, ViewSection } from "../components/ViewLayout";
-import { INPUT } from "../components/formStyles";
+import { Button } from "@vnote/shared/design";
+import { ConfirmDialog } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { ViewLayout, ViewSection } from "@vnote/shared/design";
+import { INPUT } from "@vnote/shared/design";
 import { EmptyState } from "../empty/EmptyState";
 import type { WorkspaceController } from "../workspace/controller";
-import { Popover } from "../components/Popover";
+import { Popover } from "@vnote/shared/design";
 import { AccentPicker } from "../page/options/AccentPicker";
 import { TagChip, tagSwatch } from "./TagChip";
 

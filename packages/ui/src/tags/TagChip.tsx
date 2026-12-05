@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { accentOnColor, accentStops, accentSwatch, type CustomAccent } from "@vnote/modules/content";
 import { type TagColor } from "@vnote/modules/tags";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
+import { cx } from "@vnote/shared/design";
+import { Icon } from "@vnote/shared/design";
 
 /** Estilo de un chip según el NOMBRE de color; el tema decide el valor (RF-2.6). */
 export const tagChipStyle = (c: TagColor) =>

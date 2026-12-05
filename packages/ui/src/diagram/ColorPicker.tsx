@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fillFor, paletteFor, strokeFor } from "../design/diagramPalette";
 import { FIELD_CONTROL } from "./panelStyles";
-import { ColorInput } from "../components/controls";
+import { ColorInput } from "@vnote/shared/design";
 
 const HEX = /^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 // Color que muestra la entrada nativa cuando el valor es de paleta (no es un color elegido).

@@ -1,10 +1,10 @@
 import { useState, type PointerEventHandler } from "react";
 import { useTranslation } from "react-i18next";
 import { monthGrid } from "@vnote/modules/content";
-import { Icon } from "../design/Icon";
-import { cx } from "../design/cx";
-import { ChoiceMenu } from "./ChoiceMenu";
-import { Popover } from "./Popover";
+import { Icon } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
+import { ChoiceMenu } from "@vnote/shared/design";
+import { Popover } from "@vnote/shared/design";
 import "./dateInput.css";
 
 type Kind = "date" | "datetime-local" | "time";

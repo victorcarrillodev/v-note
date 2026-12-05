@@ -2,8 +2,8 @@ import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu, type BlockNoteE
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from "@blocknote/react";
 import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2 } from "@vnote/modules/content";
 import type { ReactElement } from "react";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
 
 import { GENERATE_CARDS_EVENT } from "../study/generateCards";
 import { TEMPLATE_IDS, templateBlocks, type TemplateId } from "../study/templates";

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { themeBootScript, themeBootPlugin } from "./bootPlugin";
 import { applyTheme } from "./applyTheme";
-import { THEMES } from "../design/themes";
+import { THEMES } from "@vnote/shared/design";
 
 const run = (store: Record<string, string>, systemDark: boolean) => {
   document.documentElement.removeAttribute("data-theme");

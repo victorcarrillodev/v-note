@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
-import { cx } from "../design/cx";
+import { Icon } from "@vnote/shared/design";
+import type { IconName } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 
 // Botones: 32 px (44 px con puntero grueso), ícono y texto con el texto principal para cumplir contraste, y los cinco estados.
 const BTN = cx(

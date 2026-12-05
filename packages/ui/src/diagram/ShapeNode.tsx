@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import { NodeResizer, type Node, type NodeProps } from "@xyflow/react";
 import type { NodeStyle, Shape } from "@vnote/modules/content";
 import { fillFor, strokeFor } from "../design/diagramPalette";
-import { StretchSvg } from "../design/StretchSvg";
+import { StretchSvg } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../design/Icon";
+import { Icon } from "@vnote/shared/design";
 
 export type NodeData = { shape: Shape; text: string; style: NodeStyle; label: string; onResize: (id: string, x: number, y: number, w: number, h: number) => void; page?: string | undefined; onOpenPage?: ((pageId: string) => void) | undefined };
 

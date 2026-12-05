@@ -1,4 +1,4 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { PROPERTY_TYPES, VIEW_TYPES, type PropertyType, type ViewType } from "@vnote/modules/content";
@@ -6,13 +6,13 @@ import type { DatabaseController } from "./databaseController";
 import { BoardView } from "./BoardView";
 import { CalendarView } from "./CalendarView";
 import { DatabaseHeader, VIEW_ICON } from "./DatabaseHeader";
-import { Tabs } from "../components/Tabs";
-import { Button } from "../components/Button";
-import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Tabs } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
+import { ConfirmDialog } from "@vnote/shared/design";
 import { DatabaseSearch, DatabaseToolbar } from "./DatabaseToolbar";
 import { ViewOptions } from "./ViewOptions";
-import { Popover } from "../components/Popover";
-import { IconButton } from "../components/IconButton";
+import { Popover } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
 import { FilterPanel } from "./FilterPanel";
 import { GalleryView, ListView } from "./ListGalleryViews";
 import { TimelineView } from "./TimelineView";
@@ -20,8 +20,8 @@ import { dateProperty } from "./viewHelpers";
 import { TableView } from "./TableView";
 import { useDatabase } from "./useDatabase";
 import { useFormatValue } from "./cells";
-import { Dropdown } from "../components/ChoiceMenu";
-import { INPUT } from "../components/formStyles";
+import { Dropdown } from "@vnote/shared/design";
+import { INPUT } from "@vnote/shared/design";
 
 const CREATABLE: PropertyType[] = PROPERTY_TYPES.filter((t) => t !== "relation" && t !== "rollup");
 

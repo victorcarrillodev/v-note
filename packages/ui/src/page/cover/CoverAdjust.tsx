@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { COVER_HEIGHTS, LIMITS, type CornerRadius, type PageStyle, type StylePatch } from "@vnote/modules/content";
-import { Popover } from "../../components/Popover";
-import { Segmented } from "../../components/controls";
-import { Button } from "../../components/Button";
+import { Popover } from "@vnote/shared/design";
+import { Segmented } from "@vnote/shared/design";
+import { Button } from "@vnote/shared/design";
 import { shouldWarnOverlay } from "./contrast";
 
 export type CoverPreview = { overlay?: number; radius?: CornerRadius };

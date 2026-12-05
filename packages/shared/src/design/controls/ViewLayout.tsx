@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import { cx } from "../design/cx";
+import { cx } from "../cx";
 
 const WIDTH = { reading: "max-w-[var(--size-reading-width)]", wide: "max-w-6xl", full: "" } as const;
 

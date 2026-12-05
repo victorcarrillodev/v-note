@@ -1,5 +1,5 @@
-import { coreText } from "../i18n/coreText";
-import { SvgLayer } from "../design/SvgLayer";
+import { coreText } from "@vnote/shared/i18n";
+import { SvgLayer } from "@vnote/shared/design";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "../components/DateInput";

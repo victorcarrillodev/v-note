@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { cx } from "../design/cx";
-import { Icon } from "../design/Icon";
-import type { IconName } from "../design/iconMap";
+import { cx } from "../cx";
+import { Icon } from "../Icon";
+import type { IconName } from "../iconMap";
 import { Button } from "./Button";
 
 export type AlertTone = "info" | "success" | "warning" | "error";

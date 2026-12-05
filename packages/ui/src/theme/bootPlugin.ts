@@ -1,4 +1,4 @@
-import { THEMES } from "../design/themes";
+import { THEMES } from "@vnote/shared/design";
 
 // Script mínimo que fija tema, densidad y tipografía ANTES del primer pintado (RF-2.4). Se inyecta en el <head> de las dos aplicaciones.
 // Debe ser JavaScript clásico y autocontenido: se ejecuta antes que cualquier módulo. Lee las mismas claves que `LocalStoragePreferences`.

@@ -1,6 +1,6 @@
-import { coreText } from "../i18n/coreText";
+import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
-import { InlineAlert } from "../components/InlineAlert";
+import { InlineAlert } from "@vnote/shared/design";
 import { ImportView } from "../import/ImportView";
 import { GlobalShortcutProvider, useGlobalShortcut } from "../capture/globalShortcut";
 import { indexPendingPdfs } from "../attachments/indexPdfs";

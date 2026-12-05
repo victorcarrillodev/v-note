@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useBlockNoteEditor, useComponentsContext, useEditorSelectionChange } from "@blocknote/react";
 import { UNDERLINE_COLORS, UNDERLINE_KINDS, type UnderlineColor, type UnderlineKind } from "@vnote/modules/content";
 import { activeUnderline, applyUnderline, lastUnderline, removeUnderline, type UnderlineEditor } from "./underlineActions";
-import { Icon } from "../design/Icon";
-import { cx } from "../design/cx";
+import { Icon } from "@vnote/shared/design";
+import { cx } from "@vnote/shared/design";
 
 const OPTION = "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-md)] border border-transparent px-2 text-[length:var(--text-ui-size)] hover:bg-[var(--c-raised)] focus-visible:bg-[var(--c-raised)] aria-pressed:border-[var(--c-accent)] aria-pressed:bg-[var(--c-raised)]";
 const SWATCH = "h-6 w-6 justify-self-center rounded-full border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-[var(--c-accent)] aria-pressed:ring-offset-1 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9";

@@ -1,4 +1,4 @@
-import { Button } from "../components/Button";
+import { Button } from "@vnote/shared/design";
 import { Illustration, type IllustrationName } from "../design/Illustration";
 
 /** Estado vacío: ilustración, una frase que explica y, si procede, una única acción principal (RF-12.1). */
