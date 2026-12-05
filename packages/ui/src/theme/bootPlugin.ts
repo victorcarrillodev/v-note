@@ -1,4 +1,5 @@
-import { THEMES } from "@vnote/shared/design";
+// Importación relativa a propósito: vite.config la empaqueta; un paquete externo se cargaría con Node sin resolver .ts.
+import { THEMES } from "../../../shared/src/design/themes";
 
 // Script mínimo que fija tema, densidad y tipografía ANTES del primer pintado (RF-2.4). Se inyecta en el <head> de las dos aplicaciones.
 // Debe ser JavaScript clásico y autocontenido: se ejecuta antes que cualquier módulo. Lee las mismas claves que `LocalStoragePreferences`.
