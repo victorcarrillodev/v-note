@@ -1,5 +1,5 @@
 import { Button } from "@vnote/shared/design";
-import { Illustration, type IllustrationName } from "../design/Illustration";
+import { Illustration, type IllustrationName } from "@vnote/shared/design";
 
 /** Estado vacío: ilustración, una frase que explica y, si procede, una única acción principal (RF-12.1). */
 export function EmptyState({ illustration, title, hint, action }: { illustration: IllustrationName; title: string; hint?: string; action?: { label: string; onClick: () => void } }) {

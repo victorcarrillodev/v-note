@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { parseIcon, type Property, type QueryRow } from "@vnote/modules/content";
 import { TAG_COLORS } from "@vnote/modules/tags";
 import { PageIcon } from "../page/icon/PageIcon";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { IconButton } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";

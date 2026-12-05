@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { AppHeader } from "../layout/AppHeader";
-import { ToastProvider } from "../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 import { PageHeader } from "./PageHeader";
 import { PageEditor } from "../editor/PageEditor";
 import { TableView } from "../databases/TableView";

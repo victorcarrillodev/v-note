@@ -35,7 +35,7 @@ import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
 import { GENERATE_CARDS_EVENT, cardsToInsert } from "../study/generateCards";
-import { useToasts } from "../feedback/ToastContext";
+import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
 import "./underline.css";
 

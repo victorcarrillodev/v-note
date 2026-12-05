@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { ToastProvider, useToasts } from "./ToastContext";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 
 function Emit() {
   const s = useToasts();

@@ -9,10 +9,10 @@ import { cardTags, dueState } from "./boardCard";
 import { Icon } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { Menu } from "@vnote/shared/design";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 
 const DOT: Record<string, string> = { todo: "bg-[var(--c-text-muted)]", in_progress: "bg-[var(--c-accent)]", done: "bg-[var(--c-success)]" };
-import { useUndoToast } from "../feedback/useUndoToast";
+import { useUndoToast } from "@vnote/shared/feedback";
 import { Dropdown } from "@vnote/shared/design";
 
 function useMoveCard(controller: DatabaseController) {

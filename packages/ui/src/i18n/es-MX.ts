@@ -1,3 +1,4 @@
+import { feedbackEsMX } from "@vnote/shared/feedback";
 import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
@@ -148,7 +149,7 @@ export const esMX = {
     restoreItem: "Restaurar {{title}}",
     deleteForeverItem: "Eliminar definitivamente {{title}}",
   },
-  toast: { region: "Avisos", close: "Cerrar aviso", undo: "Deshacer", trashed: "Página movida a la papelera", duplicated: "Página duplicada", moved: "Página movida", cardMoved: "Tarjeta movida", taskDone: "Tarea marcada como hecha" },
+  ...feedbackEsMX,
   toc: { leftSide: "izquierda", title: "En esta página", block: "Índice de la página", empty: "Agrega encabezados para ver el índice", slash: "Índice", slashHint: "Lista de enlaces a los encabezados de la página" },
   calendar: { mode: "Vista del calendario", month: "Mes", week: "Semana", grid: "Calendario semanal", allDay: "Todo el día", hour: "Hora", moreSimultaneous: "+{{count}} más", simultaneous: "Eventos simultáneos" },
   schedule: {
@@ -163,13 +164,6 @@ export const esMX = {
     save: "Guardar", cancel: "Cancelar", pastGroup: "Recordatorio en el pasado",
   },
   tags: { color: "Color", title: "Etiquetas", hint: "Todas las etiquetas del espacio. Úsalas en la búsqueda para encontrar páginas.", empty: "Aún no hay etiquetas. Crea una con «Añadir etiqueta» o desde la cabecera de cualquier página.", uses_one: "{{count}} página", uses_other: "{{count}} páginas", showPages: "Ver páginas", noPages: "Ninguna página usa esta etiqueta.", pagesOf: "Páginas con la etiqueta {{name}}", rename: "Nuevo nombre de la etiqueta", renameTag: "Renombrar la etiqueta {{name}}", deleteTag: "Eliminar la etiqueta {{name}}", colorOf: "Color de la etiqueta {{name}}", save: "Guardar", cancel: "Cancelar", delete: "Eliminar", deleteTitle: "¿Eliminar la etiqueta «{{name}}»?", deleteBody_one: "Se quitará de {{count}} página. Las páginas no se borran.", deleteBody_other: "Se quitará de {{count}} páginas. Las páginas no se borran.", duplicate: "Ya existe una etiqueta con ese nombre.", nameRequired: "La etiqueta necesita un nombre.", filterLabel: "Filtrar por etiquetas", listLabel: "Etiquetas de la página", add: "Añadir etiqueta", search: "Buscar o crear etiqueta", options: "Etiquetas del espacio", remove: "Quitar la etiqueta {{name}}", more: "{{count}} etiquetas más", create: "Crear «{{name}}»", newName: "Nombre de la etiqueta", createFailed: "No se pudo crear la etiqueta." },
-  errorScreen: {
-    title: "Algo salió mal",
-    generic: "La aplicación tuvo un problema inesperado.",
-    safe: "Tus datos están a salvo en este equipo. Puedes reintentar o volver a la lista de espacios.",
-    retry: "Reintentar",
-    back: "Ir a espacios",
-  },
   ...workspacesEsMX,
   dialog: { discardTitle: "¿Descartar los cambios?", discardBody: "Hay cambios sin guardar que se perderán.", discard: "Descartar cambios", keepEditing: "Seguir editando" },
   zoom: { label: "Zoom de la página", in: "Acercar", out: "Alejar", reset: "Restablecer zoom" },

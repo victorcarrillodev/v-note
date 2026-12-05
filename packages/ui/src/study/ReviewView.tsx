@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isDue, reviewCard, studyStats, studyStreak, type Grade } from "@vnote/modules/flashcards";
 import type { WorkspaceController, StudyCard } from "../workspace/controller";
 import { Button } from "@vnote/shared/design";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { localDay } from "./day";
 import "./study.css";
 

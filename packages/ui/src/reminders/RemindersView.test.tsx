@@ -11,7 +11,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { MemoryNotifier } from "./notifier";
 import { ReminderCenter } from "./reminderCenter";
 import { RemindersView } from "./RemindersView";
-import { ToastProvider } from "../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 const task = (id: string, title: string, props: Record<string, unknown>): Block => ({ id, type: "task", props: { checked: false, due: "", remindAt: "", recurrence: "", ...props }, content: [{ type: "text", text: title, styles: {} }], children: [] });

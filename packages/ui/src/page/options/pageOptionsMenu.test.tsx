@@ -6,7 +6,7 @@ import { renderWithI18n } from "../../../tests/renderWithI18n";
 import { makeController } from "../../../tests/withController";
 import { AppHeader } from "../../layout/AppHeader";
 import { PageHeader } from "../PageHeader";
-import { ToastProvider } from "../../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 
 async function setup(opts: { select?: boolean; cover?: string; withHeader?: boolean } = {}) {
   const { controller } = await makeController();

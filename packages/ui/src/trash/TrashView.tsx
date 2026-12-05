@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { useTranslation } from "react-i18next";
 import { TRASH_RETENTION_DAYS } from "@vnote/modules/content";
 import { ConfirmDialog } from "@vnote/shared/design";

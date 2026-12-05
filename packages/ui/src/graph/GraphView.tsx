@@ -4,7 +4,7 @@ import { IconButton } from "@vnote/shared/design";
 import { ViewLayout } from "@vnote/shared/design";
 import { INPUT } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
-import { Illustration } from "../design/Illustration";
+import { Illustration } from "@vnote/shared/design";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@vnote/modules/settings";

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ILLUSTRATIONS, Illustration, type IllustrationName } from "../design/Illustration";
+import { ILLUSTRATIONS, Illustration, type IllustrationName } from "@vnote/shared/design";
 import { EmptyState } from "./EmptyState";
 
 describe("ilustraciones", () => {

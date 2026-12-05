@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./design": "./src/design/index.ts",
     "./i18n": "./src/i18n/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./feedback": "./src/feedback/index.ts"
   },
   "dependencies": {
     "lucide-react": "^1.66.0",

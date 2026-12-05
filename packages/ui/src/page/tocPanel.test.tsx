@@ -12,7 +12,7 @@ import { TocProvider } from "../editor/TocContext";
 import { buildSlashItems } from "../editor/slashItems";
 import { PageEditor } from "../editor/PageEditor";
 import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
-import { ToastProvider } from "../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 
 window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
 

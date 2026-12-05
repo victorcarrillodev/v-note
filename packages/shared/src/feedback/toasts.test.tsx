@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createToastStore } from "./toastStore";
 import { ToastViewport } from "./ToastViewport";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 
 afterEach(() => { vi.useRealTimers(); });
 

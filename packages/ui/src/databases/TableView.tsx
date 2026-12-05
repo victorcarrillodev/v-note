@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import type { Property } from "@vnote/modules/content";

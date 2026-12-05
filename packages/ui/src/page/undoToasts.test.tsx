@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageHeader } from "./PageHeader";
-import { ToastProvider } from "../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 
 async function setup() {
   const { controller } = await makeController();

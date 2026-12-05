@@ -5,7 +5,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageEditor } from "./PageEditor";
 import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
-import { ToastProvider } from "../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 
 window.matchMedia ??= ((q: string) => ({ matches: false, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
 

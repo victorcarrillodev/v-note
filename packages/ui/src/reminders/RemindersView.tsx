@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { InlineAlert } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
@@ -8,7 +8,7 @@ import { cx } from "@vnote/shared/design";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { SnoozeOption, Task } from "@vnote/modules/content";
-import { useUndoToast } from "../feedback/useUndoToast";
+import { useUndoToast } from "@vnote/shared/feedback";
 import type { ReminderCenter, Summary, SummaryItem } from "./reminderCenter";
 import { Dropdown } from "@vnote/shared/design";
 

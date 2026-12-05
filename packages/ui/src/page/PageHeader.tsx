@@ -5,7 +5,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageNode, type StylePatch } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
-import { useUndoToast } from "../feedback/useUndoToast";
+import { useUndoToast } from "@vnote/shared/feedback";
 import { PageTags } from "../tags/PageTags";
 import { Button } from "@vnote/shared/design";
 import { Chip } from "@vnote/shared/design";

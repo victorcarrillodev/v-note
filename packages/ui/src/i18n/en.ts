@@ -3,6 +3,7 @@ import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
 import { pageOptionsEn } from "@vnote/modules/content";
 import { settingsEn } from "@vnote/modules/settings";
+import { feedbackEn } from "@vnote/shared/feedback";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -152,7 +153,7 @@ export const en: Widen<typeof esMX> = {
     restoreItem: "Restore {{title}}",
     deleteForeverItem: "Delete {{title}} permanently",
   },
-  toast: { region: "Notices", close: "Close notice", undo: "Undo", trashed: "Page moved to trash", duplicated: "Page duplicated", moved: "Page moved", cardMoved: "Card moved", taskDone: "Task marked as done" },
+  ...feedbackEn,
   toc: { leftSide: "left", title: "On this page", block: "Page table of contents", empty: "Add headings to see the table of contents", slash: "Table of contents", slashHint: "A list of links to the page headings" },
   calendar: { mode: "Calendar view", month: "Month", week: "Week", grid: "Weekly calendar", allDay: "All day", hour: "Hour", moreSimultaneous: "+{{count}} more", simultaneous: "Simultaneous events" },
   schedule: {
@@ -167,13 +168,6 @@ export const en: Widen<typeof esMX> = {
     save: "Save", cancel: "Cancel", pastGroup: "Reminder in the past",
   },
   tags: { color: "Color", title: "Tags", hint: "All the tags in this workspace. Use them in search to find pages.", empty: "No tags yet. Create one from any page header.", uses_one: "{{count}} page", uses_other: "{{count}} pages", showPages: "Show pages", noPages: "No page uses this tag.", pagesOf: "Pages with the tag {{name}}", rename: "New tag name", renameTag: "Rename the tag {{name}}", deleteTag: "Delete the tag {{name}}", colorOf: "Color of the tag {{name}}", save: "Save", cancel: "Cancel", delete: "Delete", deleteTitle: "Delete the tag “{{name}}”?", deleteBody_one: "It will be removed from {{count}} page. Pages are not deleted.", deleteBody_other: "It will be removed from {{count}} pages. Pages are not deleted.", duplicate: "A tag with that name already exists.", nameRequired: "The tag needs a name.", filterLabel: "Filter by tags", listLabel: "Page tags", add: "Add tag", search: "Search or create tag", options: "Workspace tags", remove: "Remove tag {{name}}", more: "{{count}} more tags", create: "Create “{{name}}”", newName: "Tag name", createFailed: "The tag could not be created." },
-  errorScreen: {
-    title: "Something went wrong",
-    generic: "The app hit an unexpected problem.",
-    safe: "Your data is safe on this device. You can retry or go back to the workspace list.",
-    retry: "Retry",
-    back: "Go to workspaces",
-  },
   ...workspacesEn,
   dialog: { discardTitle: "Discard changes?", discardBody: "There are unsaved changes that will be lost.", discard: "Discard changes", keepEditing: "Keep editing" },
   zoom: { label: "Page zoom", in: "Zoom in", out: "Zoom out", reset: "Reset zoom" },

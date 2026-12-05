@@ -7,7 +7,7 @@ import { renderWithI18n } from "../../../tests/renderWithI18n";
 import { makeController } from "../../../tests/withController";
 import { appendTextUpdate, para, updateFor } from "@vnote/modules/content/testing/builders";
 import { AppHeader } from "../../layout/AppHeader";
-import { ToastProvider } from "../../feedback/ToastContext";
+import { ToastProvider } from "@vnote/shared/feedback";
 import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 async function setup(opts: { props?: object } = {}) {

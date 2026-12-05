@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErrorScreen, AppErrorBoundary } from "./ErrorScreen";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 
 describe("ErrorScreen (RF-11.8)", () => {
   it("muestra causa y opciones de reintentar y volver", async () => {

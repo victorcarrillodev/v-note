@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { PageTree } from "../tree/PageTree";
 import type { WorkspaceController } from "../workspace/controller";
 import { useWorkspace } from "../workspace/useController";
@@ -7,7 +7,7 @@ import { Icon } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { useShell } from "@vnote/modules/settings";
-import { useUndoToast } from "../feedback/useUndoToast";
+import { useUndoToast } from "@vnote/shared/feedback";
 
 export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searchCombo, height = 480, rowHeight }: {
   controller: WorkspaceController;

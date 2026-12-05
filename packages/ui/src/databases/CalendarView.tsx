@@ -9,7 +9,7 @@ import type { DatabaseController } from "./databaseController";
 import { addDaysIso, dayOf, daysBetween, monthMatrix, shiftRange } from "./dateUtils";
 import { dateOf, dateProperty, titleOf } from "./viewHelpers";
 import { useDatabase } from "./useDatabase";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import { DateInput } from "../components/DateInput";
 
 /** Vista calendario (mes): las filas en su día; arrastrar a otro día cambia la fecha (T-273, T-274). */

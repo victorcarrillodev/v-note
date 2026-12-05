@@ -31,3 +31,4 @@ export * from "./monogram";
 export * from "./themes";
 export * from "./tokens";
 export * from "./BrandLogo";
+export * from "./Illustration";

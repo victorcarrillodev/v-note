@@ -9,7 +9,7 @@ import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
 import { Chip, ChipList } from "@vnote/shared/design";
 import { Tabs } from "@vnote/shared/design";
 import { Card, CountBadge, Progress, ListRow } from "@vnote/shared/design";
-import { ILLUSTRATIONS, Illustration, type IllustrationName } from "../design/Illustration";
+import { ILLUSTRATIONS, Illustration, type IllustrationName } from "@vnote/shared/design";
 import { Skeleton } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { Menu } from "@vnote/shared/design";
@@ -17,8 +17,8 @@ import { Popover } from "@vnote/shared/design";
 import { Dialog } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { SidePanel } from "@vnote/shared/design";
-import { createToastStore } from "../feedback/toastStore";
-import { ToastViewport } from "../feedback/ToastViewport";
+import { createToastStore } from "@vnote/shared/feedback";
+import { ToastViewport } from "@vnote/shared/feedback";
 
 /** Superficie con el tema indicado: muestra el mismo contenido en claro y en oscuro (los selectores de tema también aplican a elementos anidados). */
 function Surface({ theme, children }: { theme: (typeof themes)[number]; children: ReactNode }) {

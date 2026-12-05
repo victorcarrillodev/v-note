@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { ViewLayout, ViewSection } from "@vnote/shared/design";
 import { INPUT } from "@vnote/shared/design";
-import { EmptyState } from "../empty/EmptyState";
+import { EmptyState } from "@vnote/shared/feedback";
 import type { WorkspaceController } from "../workspace/controller";
 import { Popover } from "@vnote/shared/design";
 import { AccentPicker } from "@vnote/modules/content";
