@@ -10,7 +10,7 @@ export * from "./workspace/useController";
 export * from "./sidebar/Sidebar";
 export * from "./page/PageHeader";
 export * from "./trash/TrashView";
-export * from "./workspaces/WorkspaceManagerView";
+export * from "@vnote/modules/workspaces";
 export * from "./app/App";
 export * from "./editor/PageEditor";
 export * from "@vnote/modules/backup";

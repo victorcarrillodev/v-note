@@ -46,6 +46,7 @@ test-runner: bun run typecheck && bun run test
 | T-1 | RED→GREEN `tests/architecture.modules.test.ts` (paquetes, capas, imports entre módulos, ciclos, plataformas, lista legacy de 816 archivos); mutación: módulo con `react` en domain, import profundo y archivo nuevo en ui → fallan | RED «no such file architecture.legacy.json» → GREEN; `bun run typecheck` limpio; `bun run test` 3962 pasan | 2026-12-04 |
 | T-2b parcial | 41 archivos a `shared/design` por script, 149 consumidores reescritos | typecheck limpio; 3961 tests pasan | 2026-12-04 |
 | T-4b | UI de backup (8 archivos + RestoreWizard) a `modules/backup/ui`; theme a `settings/ui/theme`; `modules` gana lib DOM/jsdom; helpers de prueba a `shared/testing` | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
+| T-8 workspaces | UI (`WorkspaceManagerView`, avatar, colores, assets) a `modules/workspaces/ui`; `AccentPicker`+`savedAccents` a `content/pages/ui/options`; i18n partido: `workspace`→workspaces, `capture`→capture, `pageOptions`→content/pages | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).

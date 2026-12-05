@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
 import { Icon } from "@vnote/shared/design";
-import { WorkspaceAvatar } from "../shared/WorkspaceAvatar";
-import { assignWorkspaceColors } from "../shared/workspaceColors";
+import { WorkspaceAvatar } from "@vnote/modules/workspaces";
+import { assignWorkspaceColors } from "@vnote/modules/workspaces";
 
 /** Selector del espacio activo: inicial con color único, nombre y menú con los espacios, y «Gestionar espacios» (plan 10.2). */
 export function WorkspaceSwitcher({ manager, active, onOpen, onManage, refreshKey }: { manager: WorkspaceManager; active: { id: string; name: string }; onOpen: (id: string) => void; onManage: () => void; refreshKey?: number }) {

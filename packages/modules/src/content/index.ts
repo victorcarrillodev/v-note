@@ -79,3 +79,7 @@ export * from "./diagrams/domain/blockText";
 export * from "./diagrams/domain/templates";
 export * from "./assets/domain/assetText";
 export * from "./assets/domain/assetNotes";
+export * from "./pages/ui/options/AccentPicker";
+export * from "./pages/ui/options/savedAccents";
+export * from "./pages/i18n/es-MX";
+export * from "./pages/i18n/en";

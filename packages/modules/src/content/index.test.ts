@@ -27,7 +27,7 @@ describe("dependencias del núcleo (E-074)", () => {
   const DOM_GLOBAL = /\b(document|window|localStorage|sessionStorage)\./;
   it("ningún archivo importa React, el editor, Tauri ni la interfaz, ni toca el DOM", () => {
     const offenders: string[] = [];
-    for (const f of files(resolve(__dirname))) {
+    for (const f of files(resolve(__dirname)).filter((p) => !/[\\/]ui[\\/]/.test(p))) { // la capa ui sí puede usar React
       const code = readFileSync(f, "utf8").split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*")).join("\n");
       if (FORBIDDEN_IMPORT.test(code) || DOM_GLOBAL.test(code)) offenders.push(f.slice(__dirname.length + 1));
     }

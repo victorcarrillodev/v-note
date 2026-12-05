@@ -321,12 +321,10 @@
   "packages/ui/src/page/icon/pageIconUpload.test.tsx",
   "packages/ui/src/page/icon/recentEmojis.ts",
   "packages/ui/src/page/lock.test.tsx",
-  "packages/ui/src/page/options/AccentPicker.tsx",
   "packages/ui/src/page/options/FontSelect.tsx",
   "packages/ui/src/page/options/PageOptionsMenu.tsx",
   "packages/ui/src/page/options/pageOptionsMenu.test.tsx",
   "packages/ui/src/page/options/pageOptionsSections.test.tsx",
-  "packages/ui/src/page/options/savedAccents.ts",
   "packages/ui/src/page/pageHeaderCard.test.tsx",
   "packages/ui/src/page/pageStyleScope.test.tsx",
   "packages/ui/src/page/pageUiStore.ts",
@@ -389,10 +387,6 @@
   "packages/ui/src/settings/UnsplashPanel.tsx",
   "packages/ui/src/settings/bindingsStore.ts",
   "packages/ui/src/settings/unsplashSettings.test.tsx",
-  "packages/ui/src/shared/WorkspaceAvatar.tsx",
-  "packages/ui/src/shared/workspaceAssets.tsx",
-  "packages/ui/src/shared/workspaceAvatar.test.tsx",
-  "packages/ui/src/shared/workspaceColors.ts",
   "packages/ui/src/sidebar/Sidebar.test.tsx",
   "packages/ui/src/sidebar/Sidebar.tsx",
   "packages/ui/src/sidebar/SidebarLinks.tsx",
@@ -431,8 +425,6 @@
   "packages/ui/src/workspace/controller.test.ts",
   "packages/ui/src/workspace/controller.ts",
   "packages/ui/src/workspace/controllerStyle.test.ts",
-  "packages/ui/src/workspace/useController.ts",
-  "packages/ui/src/workspaces/WorkspaceManagerView.test.tsx",
-  "packages/ui/src/workspaces/WorkspaceManagerView.tsx"
+  "packages/ui/src/workspace/useController.ts"
  ]
 }

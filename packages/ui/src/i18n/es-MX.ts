@@ -1,4 +1,7 @@
 import { backupEsMX } from "@vnote/modules/backup";
+import { workspacesEsMX } from "@vnote/modules/workspaces";
+import { captureEsMX } from "@vnote/modules/capture";
+import { pageOptionsEsMX } from "@vnote/modules/content";
 export const esMX = {
   app: {
     trash: "Papelera",
@@ -151,34 +154,7 @@ export const esMX = {
     locked: "Página bloqueada", unlock: "Desbloquear", lockedNotice: "Página bloqueada: desbloquéala para editar.",
     coverLayer: "Portada",
   },
-  pageOptions: {
-    open: "Opciones de la página", title: "Opciones de la página", close: "Cerrar",
-    sections: { typography: "Tipografía", spacing: "Espaciado", header: "Cabecera y portada", toc: "Índice", page: "Página" },
-    header: {
-      titleOverCover: "Título sobre la portada", description: "Descripción", tag: "Etiqueta", tagText: "Texto de la etiqueta", tagTextHint: "Vacío = nombre del espacio",
-      updated: "Fecha de actualización", iconOverlap: "Ícono sobre el borde", iconColor: "Color del cuadro del ícono", gradient: "Degradado bajo el texto",
-      changeCover: "Cambiar portada…", adjustCover: "Ajustes de la portada…",
-    },
-    changed: "Opción de la página cambiada", undo: "Deshacer",
-    default: "Predeterminado",
-    accent: {
-      tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", mine: "Míos" },
-      vivid: "Vivo", pastel: "Pastel", gradient: "Degradado", mine: "Color propio",
-      noneSaved: "Aún no tienes colores propios. Crea uno y guárdalo.", color1: "Color", color2: "Segundo color", gradientOn: "Degradado", save: "Guardar y usar", remove: "Eliminar este color",
-    },
-    typography: { body: "Fuente del texto", headings: "Fuente de los títulos" },
-    spacing: {
-      width: "Ancho de la página", widths: { narrow: "Estrecho", normal: "Normal", wide: "Amplio", full: "Completo" },
-      textSize: "Tamaño del texto", textSizes: { small: "Pequeño", normal: "Normal", large: "Grande" },
-      leading: "Interlineado", leadings: { compact: "Compacto", normal: "Normal", relaxed: "Amplio" },
-    },
-    toc: { floating: "Índice flotante", levels: "Niveles del índice", levelOptions: { "1": "Hasta H1", "2": "Hasta H2", "3": "Hasta H3" } },
-    page: {
-      lock: "Bloquear página", accent: "Color de acento", stats: "Estadísticas", words: "Palabras", characters: "Caracteres", reading: "Tiempo de lectura",
-      readingMinutes: "{{count}} min", readingNone: "—", created: "Creada", updated: "Modificada",
-      reset: "Restablecer estilo", resetDone: "Estilo restablecido", setDefault: "Usar como predeterminado", defaultSaved: "Estilo guardado como predeterminado de las páginas nuevas",
-    },
-  },
+  ...pageOptionsEsMX,
   trash: {
     hint: "Las páginas eliminadas se conservan {{days}} días antes de borrarse para siempre.",
     title: "Papelera",
@@ -219,37 +195,7 @@ export const esMX = {
     retry: "Reintentar",
     back: "Ir a espacios",
   },
-  workspace: {
-    hint: "Cada espacio de trabajo tiene sus propias páginas, etiquetas y ajustes.",
-    current: "Actual",
-    newSection: "Nuevo espacio de trabajo",
-    activeLabel: "Espacio activo:",
-    pickFolder: "Elegir carpeta…",
-    title: "Espacios de trabajo",
-    unavailable: "La ubicación de datos de este espacio no está disponible ({{location}}). Conecta el disco o elige otra ubicación.",
-    openFailed: "No se pudo abrir el espacio de trabajo.",
-    active: "Espacio activo: {{name}}",
-    create: "Crear espacio",
-    rename: "Renombrar",
-    delete: "Eliminar espacio",
-    namePlaceholder: "Nombre del espacio",
-    typeNameToDelete: "Escribe «{{name}}» para confirmar",
-    lastBackup: "Último respaldo: {{date}}",
-    noBackup: "Este espacio no tiene ningún respaldo exitoso.",
-    backupUnknown: "No se pudo comprobar el último respaldo de este espacio. Puede que sus datos no estén respaldados; eliminarlo es permanente.",
-    deleteFailed: "No se pudo eliminar el espacio. Inténtalo de nuevo.",
-    open: "Abrir {{name}}",
-    lockedElsewhere: "Este espacio está abierto para editar en otra ventana o pestaña. Ciérrala para editar aquí; mientras tanto no se puede modificar desde esta.",
-    retry: "Reintentar",
-    reveal: "Abrir carpeta",
-    revealItem: "Abrir carpeta de {{name}}",
-    renameItem: "Renombrar {{name}}",
-    colorItem: "Color de {{name}}",
-    newName: "Nuevo nombre de {{name}}",
-    deleteItem: "Eliminar espacio {{name}}",
-    confirmDelete: "Eliminar",
-    cancel: "Cancelar",
-  },
+  ...workspacesEsMX,
   dialog: { discardTitle: "¿Descartar los cambios?", discardBody: "Hay cambios sin guardar que se perderán.", discard: "Descartar cambios", keepEditing: "Seguir editando" },
   zoom: { label: "Zoom de la página", in: "Acercar", out: "Alejar", reset: "Restablecer zoom" },
   study: {
@@ -524,18 +470,7 @@ export const esMX = {
     cancelled: "Importación cancelada: no se guardó nada.", open: "Abrir lo importado",
     report: { title: "Informe de importación", imported: "Importado", approximated: "Aproximado", omitted: "Omitido", broken: "Enlaces rotos" },
   },
-  capture: {
-    title: "Captura rápida", inboxTitle: "Bandeja de entrada", noteLabel: "Nota rápida", destination: "Se guardará en la Bandeja de entrada de «{{space}}».",
-    save: "Guardar en la bandeja", cancel: "Cancelar", discard: "Descartar borrador", recovered: "Borrador recuperado: quedó sin guardar la última vez.",
-    saved: "Guardada en la Bandeja de entrada de «{{space}}».", hint: "Ctrl+Enter guarda; Esc cierra y conserva el borrador.",
-    noWorkspaces: "Crea un espacio de trabajo para poder usar la captura rápida.", chooseWorkspace: "Elige el espacio donde se guardarán las notas rápidas (el anterior ya no existe).",
-    useWorkspace: "Usar {{name}} para la captura rápida", open: "Captura rápida", isDefault: "Predeterminado para captura rápida", makeDefault: "Usar para captura rápida",
-    globalTitle: "Atajo global de captura", globalActive: "El atajo global está activo: funciona aunque la aplicación esté en segundo plano.", globalOff: "No hay un atajo asignado a la captura rápida.",
-    globalUnavailable: "El atajo global no está disponible en este sistema o lo usa otro programa",
-    globalHowTo: "Asigna un atajo en la configuración de tu sistema que ejecute esta orden; si la aplicación ya está abierta, abrirá la captura:",
-    globalFallback: "Mientras tanto, la captura sigue disponible desde la bandeja del sistema y desde dentro de la aplicación.",
-    triage: "Nota de la bandeja", moveTo: "Mover a…", moveSearch: "Buscar página de destino", moveRoot: "Mover al nivel principal", moveInto: "Mover a {{title}}", toCard: "Convertir en tarjeta", pickBoard: "Tablero de destino", doToCard: "Crear tarjeta", moved: "La nota salió de la bandeja.",
-  },
+  ...captureEsMX,
   graph: {
     legend: { title: "Tipos de elemento", page: "Página", subpage: "Subpágina", board: "Tablero", database: "Base de datos", trashed: "En la papelera" },
     title: "Grafo", filters: "Filtros del grafo", scope: "Alcance", local: "Página actual y vecinas", all: "Todo el espacio", depth: "Profundidad",

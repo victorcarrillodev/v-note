@@ -2,7 +2,7 @@ import { monogram } from "@vnote/shared/design";
 import { workspaceColorForName, type WorkspaceAvatarColor } from "./workspaceColors";
 
 /** Inicial del título del espacio con color vibrante generado algorítmicamente. */
-export function WorkspaceAvatar({ name, color, size = 20 }: { name: string; color?: WorkspaceAvatarColor; size?: number }) {
+export function WorkspaceAvatar({ name, color, size = 20 }: { name: string; color?: WorkspaceAvatarColor | undefined; size?: number }) {
   const resolved = color ?? workspaceColorForName(name);
   const fontSize = Math.max(10, Math.round(size * 0.55));
   return (

@@ -1,4 +1,7 @@
 import { backupEn } from "@vnote/modules/backup";
+import { workspacesEn } from "@vnote/modules/workspaces";
+import { captureEn } from "@vnote/modules/capture";
+import { pageOptionsEn } from "@vnote/modules/content";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -155,34 +158,7 @@ export const en: Widen<typeof esMX> = {
     locked: "Page locked", unlock: "Unlock", lockedNotice: "Page locked: unlock it to edit.",
     coverLayer: "Cover",
   },
-  pageOptions: {
-    open: "Page options", title: "Page options", close: "Close",
-    sections: { typography: "Typography", spacing: "Spacing", header: "Header and cover", toc: "Table of contents", page: "Page" },
-    header: {
-      titleOverCover: "Title over the cover", description: "Description", tag: "Tag", tagText: "Tag text", tagTextHint: "Empty = workspace name",
-      updated: "Update date", iconOverlap: "Icon over the edge", iconColor: "Icon box color", gradient: "Gradient under the text",
-      changeCover: "Change cover…", adjustCover: "Cover settings…",
-    },
-    changed: "Page option changed", undo: "Undo",
-    default: "Default",
-    accent: {
-      tabs: { vivid: "Vivid", pastel: "Pastel", gradient: "Gradients", mine: "Mine" },
-      vivid: "Vivid", pastel: "Pastel", gradient: "Gradient", mine: "Custom color",
-      noneSaved: "You have no custom colors yet. Create one and save it.", color1: "Color", color2: "Second color", gradientOn: "Gradient", save: "Save and use", remove: "Delete this color",
-    },
-    typography: { body: "Text font", headings: "Heading font" },
-    spacing: {
-      width: "Page width", widths: { narrow: "Narrow", normal: "Normal", wide: "Wide", full: "Full" },
-      textSize: "Text size", textSizes: { small: "Small", normal: "Normal", large: "Large" },
-      leading: "Line spacing", leadings: { compact: "Compact", normal: "Normal", relaxed: "Relaxed" },
-    },
-    toc: { floating: "Floating table of contents", levels: "Table of contents levels", levelOptions: { "1": "Up to H1", "2": "Up to H2", "3": "Up to H3" } },
-    page: {
-      lock: "Lock page", accent: "Accent color", stats: "Statistics", words: "Words", characters: "Characters", reading: "Reading time",
-      readingMinutes: "{{count}} min", readingNone: "—", created: "Created", updated: "Modified",
-      reset: "Reset style", resetDone: "Style reset", setDefault: "Use as default", defaultSaved: "Style saved as the default for new pages",
-    },
-  },
+  ...pageOptionsEn,
   trash: {
     hint: "Deleted pages are kept for {{days}} days before being removed for good.",
     title: "Trash",
@@ -223,37 +199,7 @@ export const en: Widen<typeof esMX> = {
     retry: "Retry",
     back: "Go to workspaces",
   },
-  workspace: {
-    hint: "Each workspace has its own pages, tags and settings.",
-    current: "Current",
-    newSection: "New workspace",
-    activeLabel: "Active workspace:",
-    pickFolder: "Choose folder…",
-    title: "Workspaces",
-    unavailable: "The data location for this workspace is not available ({{location}}). Connect the disk or choose another location.",
-    openFailed: "The workspace could not be opened.",
-    active: "Active workspace: {{name}}",
-    create: "Create workspace",
-    rename: "Rename",
-    delete: "Delete workspace",
-    namePlaceholder: "Workspace name",
-    typeNameToDelete: "Type “{{name}}” to confirm",
-    lastBackup: "Last backup: {{date}}",
-    noBackup: "This workspace has no successful backup.",
-    backupUnknown: "Could not check this workspace's last backup. Its data may not be backed up; deleting it is permanent.",
-    deleteFailed: "The workspace could not be deleted. Try again.",
-    open: "Open {{name}}",
-    lockedElsewhere: "This workspace is open for editing in another window or tab. Close it to edit here; meanwhile it cannot be modified from this one.",
-    retry: "Retry",
-    reveal: "Open folder",
-    revealItem: "Open folder of {{name}}",
-    renameItem: "Rename {{name}}",
-    colorItem: "Color of {{name}}",
-    newName: "New name for {{name}}",
-    deleteItem: "Delete workspace {{name}}",
-    confirmDelete: "Delete",
-    cancel: "Cancel",
-  },
+  ...workspacesEn,
   dialog: { discardTitle: "Discard changes?", discardBody: "There are unsaved changes that will be lost.", discard: "Discard changes", keepEditing: "Keep editing" },
   zoom: { label: "Page zoom", in: "Zoom in", out: "Zoom out", reset: "Reset zoom" },
   study: {
@@ -528,18 +474,7 @@ export const en: Widen<typeof esMX> = {
     cancelled: "Import cancelled: nothing was saved.", open: "Open imported content",
     report: { title: "Import report", imported: "Imported", approximated: "Approximated", omitted: "Omitted", broken: "Broken links" },
   },
-  capture: {
-    title: "Quick capture", inboxTitle: "Inbox", noteLabel: "Quick note", destination: "It will be saved to the Inbox of “{{space}}”.",
-    save: "Save to inbox", cancel: "Cancel", discard: "Discard draft", recovered: "Draft recovered: it was left unsaved last time.",
-    saved: "Saved to the Inbox of “{{space}}”.", hint: "Ctrl+Enter saves; Esc closes and keeps the draft.",
-    noWorkspaces: "Create a workspace to use quick capture.", chooseWorkspace: "Choose the workspace where quick notes will be saved (the previous one no longer exists).",
-    useWorkspace: "Use {{name}} for quick capture", open: "Quick capture", isDefault: "Default for quick capture", makeDefault: "Use for quick capture",
-    globalTitle: "Global capture shortcut", globalActive: "The global shortcut is active: it works even when the app is in the background.", globalOff: "No shortcut is assigned to quick capture.",
-    globalUnavailable: "The global shortcut is not available on this system or another program is using it",
-    globalHowTo: "Assign a shortcut in your system settings that runs this command; if the app is already open, it will open the capture:",
-    globalFallback: "Meanwhile, capture remains available from the system tray and from inside the app.",
-    triage: "Inbox note", moveTo: "Move to…", moveSearch: "Search destination page", moveRoot: "Move to top level", moveInto: "Move to {{title}}", toCard: "Convert to card", pickBoard: "Destination board", doToCard: "Create card", moved: "The note left the inbox.",
-  },
+  ...captureEn,
   graph: {
     legend: { title: "Item types", page: "Page", subpage: "Subpage", board: "Board", database: "Database", trashed: "In trash" },
     title: "Graph", filters: "Graph filters", scope: "Scope", local: "Current page and neighbors", all: "Whole workspace", depth: "Depth",
