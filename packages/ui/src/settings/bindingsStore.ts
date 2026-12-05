@@ -1,5 +1,5 @@
 import { effectiveBindings, defaultBindings, type Bindings } from "@vnote/modules/settings";
-import type { PreferenceStore } from "../theme/theme";
+import type { PreferenceStore } from "@vnote/modules/settings";
 
 const KEY = "shortcuts";
 /** Evento de ventana que avisa de que cambiaron los atajos (para volver a registrar el atajo global). */

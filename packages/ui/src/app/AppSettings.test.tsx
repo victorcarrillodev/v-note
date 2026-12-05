@@ -7,10 +7,10 @@ import { FakeClock } from "@vnote/core";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
-import { MemoryPreferences } from "../theme/theme";
+import { MemoryPreferences } from "@vnote/modules/settings";
 import { saveBindings, loadBindings } from "../settings/bindingsStore";
 import { App } from "./App";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 async function mount(prefs = new MemoryPreferences()) {
   const clock = new FakeClock(Date.UTC(2026, 9, 30, 14, 0));

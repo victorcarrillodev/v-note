@@ -1,7 +1,7 @@
 // Paleta del documento exportado a partir del tema (spec 006, RF-6, CL-11). Los valores viven aquí (catálogo de diseño); el núcleo solo recibe datos.
 import { UNDERLINE_COLORS } from "@vnote/modules/content";
 import { EXPORT_BLOCK_COLORS, EXPORT_CHIPS, type ExportPalette } from "@vnote/modules/export";
-import { resolveTheme } from "../theme/resolveTheme";
+import { resolveTheme } from "@vnote/modules/settings";
 import { blockColors, chips, underlineColors } from "@vnote/shared/design";
 import { colorsOf, isPaletteId } from "@vnote/shared/design";
 

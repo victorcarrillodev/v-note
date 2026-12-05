@@ -5,7 +5,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DiagramEditor } from "./DiagramEditor";
 import { GRID_PREFS_KEY } from "../canvas/gridPrefs";
 import { addNode, connect, curveHandle, connectorPath, styledPath, emptyDiagram, parseDiagram, pathToSvg, serializeDiagram, type DEdge, type Diagram, type Route } from "@vnote/modules/content";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 import userEvent from "@testing-library/user-event";
 
 // Estas pruebas comprueban gestos con coordenadas exactas: el acomodo a la cuadrícula (spec 004) se prueba aparte, en DiagramEditor.frame.test.tsx.

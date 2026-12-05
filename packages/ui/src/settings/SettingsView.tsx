@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ACTIONS, comboFromEvent, defaultBindings, setBinding, type Bindings } from "@vnote/modules/settings";
-import type { PreferenceStore } from "../theme/theme";
+import type { PreferenceStore } from "@vnote/modules/settings";
 import { ThemePicker } from "./ThemePicker";
 import { displayCombo, loadBindings, saveBindings } from "./bindingsStore";
 import { useGlobalShortcutState } from "../capture/globalShortcut";

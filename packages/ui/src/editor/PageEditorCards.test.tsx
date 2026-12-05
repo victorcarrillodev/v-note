@@ -7,7 +7,7 @@ import { para, updateFor } from "@vnote/modules/content/testing/builders";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageEditor } from "./PageEditor";
-import { ThemeProvider, MemoryPreferences } from "../theme/theme";
+import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
 import { ToastProvider } from "../feedback/ToastContext";
 import { GENERATE_CARDS_EVENT } from "../study/generateCards";
 

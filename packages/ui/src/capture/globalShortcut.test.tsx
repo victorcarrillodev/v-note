@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor, act, screen } from "@testing-library/react";
 import { ok, err, appError } from "@vnote/core";
 import { type GlobalShortcutService } from "@vnote/modules/settings";
-import { MemoryPreferences, ThemeProvider } from "../theme/theme";
+import { MemoryPreferences, ThemeProvider } from "@vnote/modules/settings";
 import { loadBindings, saveBindings } from "../settings/bindingsStore";
 import { SettingsView } from "../settings/SettingsView";
 import { renderWithI18n } from "../../tests/renderWithI18n";

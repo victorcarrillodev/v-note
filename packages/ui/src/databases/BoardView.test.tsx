@@ -9,7 +9,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
 import { ToastProvider } from "../feedback/ToastContext";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 

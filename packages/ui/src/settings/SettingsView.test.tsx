@@ -3,10 +3,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
-import { ThemeProvider, MemoryPreferences } from "../theme/theme";
+import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
 import { SettingsView } from "./SettingsView";
 import { loadBindings } from "./bindingsStore";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 beforeEach(() => document.documentElement.removeAttribute("data-theme"));
 

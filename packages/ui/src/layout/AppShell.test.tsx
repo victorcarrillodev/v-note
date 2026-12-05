@@ -40,7 +40,7 @@ describe("AppShell", () => {
 
 // ---- Spec 002 (U-068 a U-074, U-079 a U-083): marco de la ventana ----
 import { act } from "@testing-library/react";
-import { MemoryPreferences } from "../theme/theme";
+import { MemoryPreferences } from "@vnote/modules/settings";
 
 const setWidth = (w: number) => { Object.defineProperty(window, "innerWidth", { configurable: true, value: w }); act(() => { window.dispatchEvent(new Event("resize")); }); };
 

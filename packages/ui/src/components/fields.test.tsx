@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TextField, TextArea, Select } from "@vnote/shared/design";
 import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 describe("TextField", () => {
   it("la etiqueta siempre es visible y asociada al campo", () => {

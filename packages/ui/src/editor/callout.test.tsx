@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { CalloutView, CALLOUT_VARIANTS } from "./schema";
-import { dropdownOptions } from "../../tests/dropdown";
+import { dropdownOptions } from "@vnote/shared/testing";
 
 const LABEL = { info: "Información", success: "Éxito", warning: "Advertencia", danger: "Peligro" } as const;
 

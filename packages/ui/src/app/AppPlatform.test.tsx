@@ -7,7 +7,7 @@ import { FakeClock } from "@vnote/core";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
-import { MemoryPreferences } from "../theme/theme";
+import { MemoryPreferences } from "@vnote/modules/settings";
 import { App } from "./App";
 
 async function mount(extra: Record<string, unknown>) {

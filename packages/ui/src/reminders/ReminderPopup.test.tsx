@@ -4,7 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { ReminderPopup } from "./ReminderPopup";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 function setup() {
   const h = { onOpen: vi.fn(), onDone: vi.fn(), onSnooze: vi.fn(), onClose: vi.fn() };

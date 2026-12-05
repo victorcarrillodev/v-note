@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import type { PreferenceStore } from "../theme/theme";
-import { applyTheme } from "../theme/applyTheme";
+import type { PreferenceStore } from "@vnote/modules/settings";
+import { applyTheme } from "@vnote/modules/settings";
 
 export type FontChoice = "sans" | "serif" | "mono";
 export type DensityChoice = "comfortable" | "compact";

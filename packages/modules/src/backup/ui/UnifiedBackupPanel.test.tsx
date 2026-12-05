@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryKeychain, oauthDefaults } from "@vnote/core";
-import { renderWithI18n } from "../../tests/renderWithI18n";
-import { MemoryPreferences } from "../theme/theme";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
+import { MemoryPreferences } from "@vnote/modules/settings";
 import { UnifiedBackupPanel } from "./UnifiedBackupPanel";
 import { loadUnifiedConfig, saveUnifiedConfig } from "./unifiedConfig";
 

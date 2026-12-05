@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
-import { MemoryPreferences, type PreferenceStore } from "../theme/theme";
+import { MemoryPreferences, type PreferenceStore } from "@vnote/modules/settings";
 import { loadAppearance, saveAppearance, applyAppearance, useStorageSync } from "./appearance";
 import { AppearancePanel } from "../settings/AppearancePanel";
 

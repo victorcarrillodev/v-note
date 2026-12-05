@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { PreferenceStore } from "../theme/theme";
+import type { PreferenceStore } from "@vnote/modules/settings";
 import { IconButton } from "@vnote/shared/design";
 import { sidebarMode, layoutMode, type LayoutMode } from "./layoutMode";
 

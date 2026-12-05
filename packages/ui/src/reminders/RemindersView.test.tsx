@@ -12,7 +12,7 @@ import { MemoryNotifier } from "./notifier";
 import { ReminderCenter } from "./reminderCenter";
 import { RemindersView } from "./RemindersView";
 import { ToastProvider } from "../feedback/ToastContext";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 const task = (id: string, title: string, props: Record<string, unknown>): Block => ({ id, type: "task", props: { checked: false, due: "", remindAt: "", recurrence: "", ...props }, content: [{ type: "text", text: title, styles: {} }], children: [] });
 const upd = (blocks: Block[]) => { const d = new Y.Doc(); toYjs(blocks, d.getXmlFragment("doc")); return Y.encodeStateAsUpdate(d); };

@@ -4,7 +4,7 @@ import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { TaskScheduleDialog, type ScheduleValues } from "./TaskScheduleDialog";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 const NOW = "2026-03-04T10:00";
 async function open(props: Partial<React.ComponentProps<typeof TaskScheduleDialog>> = {}) {

@@ -7,7 +7,7 @@ import { cx } from "@vnote/shared/design";
 import { Illustration } from "../design/Illustration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "../theme/theme";
+import { useTheme } from "@vnote/modules/settings";
 import type { GraphData, PageKind, Positions } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
 import { computeLayout } from "./layoutRunner";

@@ -6,7 +6,7 @@ import { MemoryAssetStore } from "@vnote/modules/content";
 import { buildExportCss } from "@vnote/modules/export";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
-import { ThemeProvider, MemoryPreferences } from "../theme/theme";
+import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
 import { ExportDialog, type ExportRuntime } from "./ExportDialog";
 import { exportPaletteFor } from "../design/exportPalette";
 import { resources } from "../i18n";

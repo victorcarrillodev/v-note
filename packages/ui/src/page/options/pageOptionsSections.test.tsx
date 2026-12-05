@@ -8,7 +8,7 @@ import { makeController } from "../../../tests/withController";
 import { appendTextUpdate, para, updateFor } from "@vnote/modules/content/testing/builders";
 import { AppHeader } from "../../layout/AppHeader";
 import { ToastProvider } from "../../feedback/ToastContext";
-import { choose, dropdownOptions } from "../../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 async function setup(opts: { props?: object } = {}) {
   const { controller, db, clock } = await makeController();

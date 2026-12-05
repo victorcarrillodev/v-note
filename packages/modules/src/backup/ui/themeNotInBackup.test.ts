@@ -6,8 +6,8 @@ import { serializeWorkspace, restoreFromFiles } from "@vnote/modules/backup";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { para, updateFor } from "@vnote/modules/content/testing/builders";
 import { PALETTE_IDS } from "@vnote/shared/design";
-import { applyTheme } from "../theme/applyTheme";
-import { LocalStoragePreferences } from "../theme/theme";
+import { applyTheme } from "@vnote/modules/settings";
+import { LocalStoragePreferences } from "@vnote/modules/settings";
 
 const fresh = async () => { const store = await createNodeSqliteStore(":memory:"); await migrate(store, migrations); return { store, assets: new MemoryAssetStore() }; };
 beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute("data-palette"); });

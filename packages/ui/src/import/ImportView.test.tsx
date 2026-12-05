@@ -8,7 +8,7 @@ import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqlite
 import { notionExport, obsidianVault, zipOf } from "@vnote/modules/import/testing";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { ImportView } from "./ImportView";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 
 async function setup() {
   const store = await createNodeSqliteStore(":memory:");

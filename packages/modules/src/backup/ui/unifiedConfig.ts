@@ -1,6 +1,6 @@
 import { getBackupPath } from "@vnote/modules/backup";
 import type { DestinationConfig } from "@vnote/modules/backup";
-import type { PreferenceStore } from "../theme/theme";
+import type { PreferenceStore } from "@vnote/modules/settings";
 
 const KEY = "backup_unified";
 

@@ -28,7 +28,7 @@ import { InboxTriage } from "./InboxTriage";
 import type { AssetStore, Page, PageNode } from "@vnote/modules/content";
 import { createFileHandlers } from "./fileHandlers";
 import type { WorkspaceController } from "../workspace/controller";
-import { useTheme } from "../theme/theme";
+import { useTheme } from "@vnote/modules/settings";
 import { saveStatusStore } from "../layout/saveStatusStore";
 import { handlePaste } from "./pasteHandler";
 import "@blocknote/core/fonts/inter.css";

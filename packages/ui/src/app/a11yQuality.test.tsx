@@ -6,7 +6,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { ClipperHelp } from "../capture/ClipperHelp";
 import { Backlinks } from "../editor/Backlinks";
-import { RestoreAllPanel } from "../backup/RestoreAllPanel";
+import { RestoreAllPanel } from "@vnote/modules/backup";
 
 async function serious(root: Element) {
   const r = await axe.run(root, { rules: { "color-contrast": { enabled: false } }, runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });

@@ -7,9 +7,9 @@ import { MemoryAssetStore, migrate, migrations, PageService } from "@vnote/modul
 import { BackupService, GitHubTokenStore } from "@vnote/modules/backup";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { FakeGithub } from "@vnote/modules/backup/testing";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { BackupPanel } from "./BackupPanel";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 async function setup(opts: { broken?: boolean } = {}) {
   const db = await createNodeSqliteStore(":memory:");

@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { EdgeEnds } from "./EdgeEnds";
 import { addNode, connect, emptyDiagram } from "@vnote/modules/content";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 import userEvent from "@testing-library/user-event";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
-import { ThemeProvider, useTheme, MemoryPreferences } from "../theme/theme";
+import { ThemeProvider, useTheme, MemoryPreferences } from "@vnote/modules/settings";
 
 const readTokens = vi.fn((_el: Element, names: Record<string, string>) => Object.fromEntries(Object.keys(names).map((k) => [k, "#123456"])));
 vi.mock("../design/canvasColors", async (orig) => ({ ...(await orig<typeof import("../design/canvasColors")>()), readTokens: (el: Element, n: Record<string, string>) => readTokens(el, n) }));

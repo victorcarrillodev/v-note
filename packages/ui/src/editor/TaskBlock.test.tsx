@@ -4,7 +4,7 @@ import { screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { TaskBlockView, type TaskProps } from "./TaskBlock";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 const base: TaskProps = { checked: false, due: "", remindAt: "", recurrence: "" };
 async function setup(props: Partial<TaskProps> = {}, now = "2026-03-05T10:00") {

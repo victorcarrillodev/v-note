@@ -9,7 +9,7 @@ import { clearDiagramClipboard } from "./diagramClipboard";
 import { DIAGRAM_SHORTCUTS } from "./shortcuts";
 import { addNode, connect, emptyDiagram, parseDiagram, serializeDiagram, setNodeStyle, type Diagram, type DiagramDefaults, type EdgeStyle, type NodeStyle, type Route } from "@vnote/modules/content";
 import { ACTIONS, normalizeCombo } from "@vnote/modules/settings";
-import { choose } from "../../tests/dropdown";
+import { choose } from "@vnote/shared/testing";
 import userEvent from "@testing-library/user-event";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };

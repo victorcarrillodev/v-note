@@ -9,7 +9,7 @@ import { ToastProvider } from "../feedback/ToastContext";
 import { PageHeader } from "./PageHeader";
 import { PageEditor } from "../editor/PageEditor";
 import { TableView } from "../databases/TableView";
-import { ThemeProvider, MemoryPreferences } from "../theme/theme";
+import { ThemeProvider, MemoryPreferences } from "@vnote/modules/settings";
 import { DatabaseController } from "../databases/databaseController";
 import { FakeClock } from "@vnote/core";
 import { BoardService, DatabaseService, ViewService, PagesRepo, migrate, migrations } from "@vnote/modules/content";

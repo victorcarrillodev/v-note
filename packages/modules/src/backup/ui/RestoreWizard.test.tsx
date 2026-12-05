@@ -8,7 +8,7 @@ import { WorkspaceManager, type Workspace } from "@vnote/modules/workspaces";
 import { GitHubClient, RestoreSource, runBackup } from "@vnote/modules/backup";
 import { FakeGithub } from "@vnote/modules/backup/testing";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { RestoreWizard } from "./RestoreWizard";
 
 async function setup(opts: { backups?: number; existing?: boolean } = {}) {

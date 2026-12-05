@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { defaultBlockSpecs } from "@blocknote/core";
 import { renderWithI18n } from "../../tests/renderWithI18n";
 import { CodeBlockView, codeBlock } from "./CodeBlock";
-import { choose, dropdownOptions } from "../../tests/dropdown";
+import { choose, dropdownOptions } from "@vnote/shared/testing";
 
 function setup(language = "text") {
   const updateBlock = vi.fn();
