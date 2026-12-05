@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../../tests/renderWithI18n";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { PageZoom, parseZoom, stepZoom } from "./PageZoom";
 
 const content = () => screen.getByTestId("page-zoom");

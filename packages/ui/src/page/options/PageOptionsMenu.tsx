@@ -13,7 +13,7 @@ import { Switch } from "@vnote/shared/design";
 import { Select } from "@vnote/shared/design";
 import { hasCover } from "../cover";
 import { usePageUiStore } from "../pageUiStore";
-import { AccentPicker } from "@vnote/modules/content";
+import { AccentPicker } from "@vnote/modules/content/ui";
 import { FontSelect } from "./FontSelect";
 
 function find(tree: readonly PageNode[], id: string): Page | null {

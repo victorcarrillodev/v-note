@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ACTIONS, comboFromEvent, defaultBindings, setBinding, type Bindings } from "@vnote/modules/settings";
-import type { PreferenceStore } from "@vnote/modules/settings";
-import { ThemePicker } from "@vnote/modules/settings";
-import { displayCombo, loadBindings, saveBindings } from "@vnote/modules/settings";
+import type { PreferenceStore } from "@vnote/modules/settings/ui";
+import { ThemePicker } from "@vnote/modules/settings/ui";
+import { displayCombo, loadBindings, saveBindings } from "@vnote/modules/settings/ui";
 import { useGlobalShortcutState } from "../capture/globalShortcut";
-import { AppearancePanel } from "@vnote/modules/settings";
+import { AppearancePanel } from "@vnote/modules/settings/ui";
 import { UnsplashPanel } from "./UnsplashPanel";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";

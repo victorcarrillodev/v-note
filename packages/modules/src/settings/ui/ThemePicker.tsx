@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@vnote/modules/settings";
-import type { ThemeMode } from "@vnote/modules/settings";
+import { useTheme } from "@vnote/modules/settings/ui";
+import type { ThemeMode } from "@vnote/modules/settings/ui";
 import { THEMES, colorsOf, variantOf, type ThemeColors, type ThemeId } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 

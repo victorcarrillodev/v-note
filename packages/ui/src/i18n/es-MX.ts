@@ -1,20 +1,13 @@
+import { appEsMX } from "@vnote/shared/i18n";
+import { importEsMX } from "@vnote/modules/import";
 import { feedbackEsMX } from "@vnote/shared/feedback";
 import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
-import { pageOptionsEsMX } from "@vnote/modules/content";
+import { pagesEsMX } from "@vnote/modules/content";
 import { settingsEsMX } from "@vnote/modules/settings";
 export const esMX = {
-  app: {
-    trash: "Papelera",
-    untitled: "Sin título",
-    favorites: "Favoritos",
-    search: "Buscar",
-    settings: "Ajustes",
-    backup: "Respaldo",
-    restore: "Restaurar desde GitHub",
-    loading: "Cargando…",
-  },
+  ...appEsMX,
   update: {
     available: "Hay una versión nueva disponible: {{version}}.",
     download: "Descargar",
@@ -44,18 +37,6 @@ export const esMX = {
   guide: {
     open: "Abrir la guía de bienvenida",
     workspaceName: "Guía de la app",
-  },
-  sidebar: {
-    newPage: "Nueva página",
-    newDatabase: "Nueva base de datos",
-    newBoard: "Nuevo tablero",
-    newSubpage: "Nueva subpágina",
-    newSubpageIn: "Nueva subpágina en {{title}}",
-    manageWorkspaces: "Gestionar espacios",
-    pages: "Páginas",
-    closeNotice: "Cerrar aviso",
-    toggleSubpages: "Alternar subpáginas de {{title}}",
-    empty: "Aún no hay páginas. Crea la primera.",
   },
   page: {
     noneOpen: "Ninguna página abierta", noneOpenHint: "Elige una página en la barra lateral o crea una nueva.", createFirst: "Crear página",
@@ -130,7 +111,7 @@ export const esMX = {
     locked: "Página bloqueada", unlock: "Desbloquear", lockedNotice: "Página bloqueada: desbloquéala para editar.",
     coverLayer: "Portada",
   },
-  ...pageOptionsEsMX,
+  ...pagesEsMX,
   trash: {
     hint: "Las páginas eliminadas se conservan {{days}} días antes de borrarse para siempre.",
     title: "Papelera",
@@ -417,14 +398,7 @@ export const esMX = {
     copy: "Copiar", paste: "Pegar", copyFormat: "Copiar formato", pasteFormat: "Pegar formato", copiedShapes: "Se copiaron {{count}} forma(s).", formatCopied: "Formato copiado.",
     nothingToPaste: "No hay nada que pegar: copia primero una o más formas.", noFormatToPaste: "No hay formato copiado de este tipo de elemento.",
   },
-  import: {
-    title: "Importar", intro: "Trae notas de otra herramienta. Todo se guarda en una página nueva; nunca se modifica lo que ya tienes.",
-    source: "Origen", sources: { folder: "Carpeta de archivos Markdown", obsidian: "Bóveda de Obsidian (carpeta)", notion: "Exportación de Notion (ZIP de Markdown y CSV)" },
-    zip: "Archivo ZIP", folder: "Carpeta", containerName: "Nombre de la página contenedora", defaultName: "Importación", start: "Importar", cancel: "Cancelar",
-    reading: "Leyendo los archivos…", analyzing: "Analizando… {{done}} de {{total}}", saving: "Guardando… {{done}} de {{total}}", progress: "Progreso de la importación",
-    cancelled: "Importación cancelada: no se guardó nada.", open: "Abrir lo importado",
-    report: { title: "Informe de importación", imported: "Importado", approximated: "Aproximado", omitted: "Omitido", broken: "Enlaces rotos" },
-  },
+  ...importEsMX,
   ...captureEsMX,
   graph: {
     legend: { title: "Tipos de elemento", page: "Página", subpage: "Subpágina", board: "Tablero", database: "Base de datos", trashed: "En la papelera" },

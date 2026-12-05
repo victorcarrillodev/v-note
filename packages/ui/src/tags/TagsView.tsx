@@ -9,7 +9,7 @@ import { INPUT } from "@vnote/shared/design";
 import { EmptyState } from "@vnote/shared/feedback";
 import type { WorkspaceController } from "../workspace/controller";
 import { Popover } from "@vnote/shared/design";
-import { AccentPicker } from "@vnote/modules/content";
+import { AccentPicker } from "@vnote/modules/content/ui";
 import { TagChip, tagSwatch } from "./TagChip";
 
 type PageRef = { id: string; title: string };

@@ -1,24 +1,17 @@
 import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
-import { pageOptionsEn } from "@vnote/modules/content";
+import { pagesEn } from "@vnote/modules/content";
 import { settingsEn } from "@vnote/modules/settings";
 import { feedbackEn } from "@vnote/shared/feedback";
+import { importEn } from "@vnote/modules/import";
+import { appEn } from "@vnote/shared/i18n";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 
 export const en: Widen<typeof esMX> = {
-  app: {
-    trash: "Trash",
-    untitled: "Untitled",
-    favorites: "Favorites",
-    search: "Search",
-    settings: "Settings",
-    backup: "Backup",
-    restore: "Restore from GitHub",
-    loading: "Loading…",
-  },
+  ...appEn,
   update: {
     available: "A new version is available: {{version}}.",
     download: "Download",
@@ -48,18 +41,6 @@ export const en: Widen<typeof esMX> = {
   guide: {
     open: "Open the welcome guide",
     workspaceName: "App guide",
-  },
-  sidebar: {
-    newPage: "New page",
-    newDatabase: "New database",
-    newBoard: "New board",
-    newSubpage: "New subpage",
-    newSubpageIn: "New subpage in {{title}}",
-    manageWorkspaces: "Manage workspaces",
-    pages: "Pages",
-    closeNotice: "Close notice",
-    toggleSubpages: "Toggle subpages of {{title}}",
-    empty: "No pages yet. Create the first one.",
   },
   page: {
     noneOpen: "No page open", noneOpenHint: "Pick a page from the sidebar or create a new one.", createFirst: "Create page",
@@ -134,7 +115,7 @@ export const en: Widen<typeof esMX> = {
     locked: "Page locked", unlock: "Unlock", lockedNotice: "Page locked: unlock it to edit.",
     coverLayer: "Cover",
   },
-  ...pageOptionsEn,
+  ...pagesEn,
   trash: {
     hint: "Deleted pages are kept for {{days}} days before being removed for good.",
     title: "Trash",
@@ -421,14 +402,7 @@ export const en: Widen<typeof esMX> = {
     slash: "Flowchart", slashHint: "Canvas with shapes and connectors",
     colors: { brown: "Brown", pink: "Pink", ink: "Ink", none: "No fill", blue: "Blue", green: "Green", yellow: "Yellow", red: "Red", purple: "Purple", orange: "Orange", gray: "Gray", white: "White" },
   },
-  import: {
-    title: "Import", intro: "Bring in notes from another tool. Everything is saved in a new page; existing content is never modified.",
-    source: "Source", sources: { folder: "Folder of Markdown files", obsidian: "Obsidian vault (folder)", notion: "Notion export (Markdown and CSV ZIP)" },
-    zip: "ZIP file", folder: "Folder", containerName: "Name of the container page", defaultName: "Import", start: "Import", cancel: "Cancel",
-    reading: "Reading files…", analyzing: "Analyzing… {{done}} of {{total}}", saving: "Saving… {{done}} of {{total}}", progress: "Import progress",
-    cancelled: "Import cancelled: nothing was saved.", open: "Open imported content",
-    report: { title: "Import report", imported: "Imported", approximated: "Approximated", omitted: "Omitted", broken: "Broken links" },
-  },
+  ...importEn,
   ...captureEn,
   graph: {
     legend: { title: "Item types", page: "Page", subpage: "Subpage", board: "Board", database: "Database", trashed: "In trash" },

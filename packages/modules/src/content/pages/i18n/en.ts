@@ -1,5 +1,5 @@
 /** Page options texts (en). */
-export const pageOptionsEn = {
+export const pagesEn = {
   pageOptions: {
     open: "Page options", title: "Page options", close: "Close",
     sections: { typography: "Typography", spacing: "Spacing", header: "Header and cover", toc: "Table of contents", page: "Page" },
@@ -27,5 +27,17 @@ export const pageOptionsEn = {
       readingMinutes: "{{count}} min", readingNone: "—", created: "Created", updated: "Modified",
       reset: "Reset style", resetDone: "Style reset", setDefault: "Use as default", defaultSaved: "Style saved as the default for new pages",
     },
+  },
+  sidebar: {
+    newPage: "New page",
+    newDatabase: "New database",
+    newBoard: "New board",
+    newSubpage: "New subpage",
+    newSubpageIn: "New subpage in {{title}}",
+    manageWorkspaces: "Manage workspaces",
+    pages: "Pages",
+    closeNotice: "Close notice",
+    toggleSubpages: "Toggle subpages of {{title}}",
+    empty: "No pages yet. Create the first one.",
   },
 } as const;

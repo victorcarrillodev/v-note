@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { themeBootScript, themeBootPlugin } from "./bootPlugin";
-import { applyTheme } from "@vnote/modules/settings";
+import { applyTheme } from "@vnote/modules/settings/ui";
 import { THEMES } from "@vnote/shared/design";
 
 const run = (store: Record<string, string>, systemDark: boolean) => {

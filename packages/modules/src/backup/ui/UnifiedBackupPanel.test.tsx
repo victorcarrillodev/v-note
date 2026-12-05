@@ -3,7 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryKeychain, oauthDefaults } from "@vnote/core";
 import { renderWithI18n } from "./testSupport/renderWithI18n";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { UnifiedBackupPanel } from "./UnifiedBackupPanel";
 import { loadUnifiedConfig, saveUnifiedConfig } from "./unifiedConfig";
 

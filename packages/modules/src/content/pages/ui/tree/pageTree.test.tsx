@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Page, PageNode } from "@vnote/modules/content";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { flattenTree } from "./flatten";
 import { PageTree } from "./PageTree";
 

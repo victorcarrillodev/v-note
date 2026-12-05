@@ -9,7 +9,7 @@ import { renderWithI18n } from "../../tests/renderWithI18n";
 import { makeController } from "../../tests/withController";
 import { PageHeader } from "../page/PageHeader";
 import { UNSPLASH_PREFERENCE, UnsplashProvider, type UnsplashRuntime } from "./UnsplashContext";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { resources } from "../i18n";
 import { findMissingKeys } from "../i18n/keys";
 

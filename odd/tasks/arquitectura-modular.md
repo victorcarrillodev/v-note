@@ -48,6 +48,7 @@ test-runner: bun run typecheck && bun run test
 | T-4b | UI de backup (8 archivos + RestoreWizard) a `modules/backup/ui`; theme a `settings/ui/theme`; `modules` gana lib DOM/jsdom; helpers de prueba a `shared/testing` | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
 | T-8 workspaces | UI (`WorkspaceManagerView`, avatar, colores, assets) a `modules/workspaces/ui`; `AccentPicker`+`savedAccents` a `content/pages/ui/options`; i18n partido: `workspace`→workspaces, `capture`→capture, `pageOptions`→content/pages | typecheck limpio; 3961 tests; vite build web | 2026-12-04 |
 | T-8 settings (parte 1) | `layout` (sin AppHeader), `identity` (Logo, WelcomeScreen), `AppearancePanel`, `ThemePicker`, `bindingsStore`, `appearance` a `modules/settings/ui`; i18n `appearance/header/shell/theme/welcome/settings` a `settings/i18n` | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
+| T-8 (feedback, import, tree, ui entry) | `feedback`/`empty`/`Illustration`→`shared`; `import`→`modules/import/ui`; `tree`→`content/pages/ui/tree`; textos `app`→`shared/i18n/app`; la UI de cada módulo se publica en `@vnote/modules/<m>/ui` (aprobado por el usuario; excepción `ui` en `architecture.modules.test.ts`) para no arrastrar React al `index.ts` de dominio | typecheck limpio; 3961 tests; vite build web y desktop | 2026-12-04 |
 
 ## Log
 - L1: entrevista de 7 preguntas (ver S2).

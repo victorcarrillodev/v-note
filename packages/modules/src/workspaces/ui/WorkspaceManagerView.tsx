@@ -8,7 +8,7 @@ import { IconButton } from "@vnote/shared/design";
 import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
 import { Popover } from "@vnote/shared/design";
 import { INPUT, MUTED } from "@vnote/shared/design";
-import { AccentPicker } from "@vnote/modules/content";
+import { AccentPicker } from "@vnote/modules/content/ui";
 import { WorkspaceAvatar } from "./WorkspaceAvatar";
 import { assignWorkspaceColors } from "./workspaceColors";
 import { useTranslation } from "react-i18next";

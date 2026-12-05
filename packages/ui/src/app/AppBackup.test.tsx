@@ -10,7 +10,7 @@ import { BackupService, GitHubTokenStore, RestoreSource } from "@vnote/modules/b
 import { FakeGithub } from "@vnote/modules/backup/testing";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { App } from "./App";
 
 async function mount(opts: { platform?: "desktop" | "web"; existing?: boolean } = {}) {

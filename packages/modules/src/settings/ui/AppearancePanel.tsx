@@ -4,7 +4,7 @@ import { Segmented } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { ViewSection } from "@vnote/shared/design";
 import { applyAppearance, loadAppearance, saveAppearance, type Appearance } from "./appearance";
-import type { PreferenceStore } from "@vnote/modules/settings";
+import type { PreferenceStore } from "@vnote/modules/settings/ui";
 
 /** Ajustes › Apariencia: densidad del contenido. Se aplican al instante; si no se pueden conservar, se avisa con «Reintentar». */
 export function AppearancePanel({ preferences }: { preferences: PreferenceStore }) {

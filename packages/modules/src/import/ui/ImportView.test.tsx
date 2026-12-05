@@ -6,7 +6,7 @@ import { FakeClock } from "@vnote/core";
 import { MemoryAssetStore, migrate, migrations, PagesRepo } from "@vnote/modules/content";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
 import { notionExport, obsidianVault, zipOf } from "@vnote/modules/import/testing";
-import { renderWithI18n } from "../../tests/renderWithI18n";
+import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { ImportView } from "./ImportView";
 import { choose } from "@vnote/shared/testing";
 

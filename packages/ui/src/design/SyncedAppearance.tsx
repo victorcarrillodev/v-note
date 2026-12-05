@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
-import { applyAppearance, loadAppearance, useStorageSync } from "@vnote/modules/settings";
-import { applyTheme } from "@vnote/modules/settings";
-import type { PreferenceStore } from "@vnote/modules/settings";
+import { applyAppearance, loadAppearance, useStorageSync } from "@vnote/modules/settings/ui";
+import { applyTheme } from "@vnote/modules/settings/ui";
+import type { PreferenceStore } from "@vnote/modules/settings/ui";
 
 /** Para ventanas secundarias (captura, recordatorio): aplican tema, tipografía y densidad del dispositivo y siguen sus cambios. */
 export function SyncedAppearance({ preferences, children }: { preferences: PreferenceStore; children: ReactNode }) {

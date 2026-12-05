@@ -10,7 +10,7 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
 import { MemoryNotifier } from "../reminders/notifier";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { App } from "./App";
 
 const task = (id: string, title: string, props: Record<string, unknown>): Block => ({ id, type: "task", props: { checked: false, due: "", remindAt: "", recurrence: "", ...props }, content: [{ type: "text", text: title, styles: {} }], children: [] });

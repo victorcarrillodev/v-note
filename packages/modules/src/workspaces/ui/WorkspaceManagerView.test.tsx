@@ -7,8 +7,8 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { renderWithI18n as renderBase } from "./testSupport/renderWithI18n";
 import { captureEn, captureEsMX } from "@vnote/modules/capture";
-import { pageOptionsEn, pageOptionsEsMX } from "@vnote/modules/content";
-const extra = { "es-MX": { ...captureEsMX, ...pageOptionsEsMX }, en: { ...captureEn, ...pageOptionsEn } };
+import { pagesEn, pagesEsMX } from "@vnote/modules/content";
+const extra = { "es-MX": { ...captureEsMX, ...pagesEsMX }, en: { ...captureEn, ...pagesEn } };
 const renderWithI18n = (ui: Parameters<typeof renderBase>[0], lng?: string) => renderBase(ui, lng, extra);
 import { WorkspaceManagerView } from "./WorkspaceManagerView";
 

@@ -6,7 +6,7 @@ import { isUntitled, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
 import { Icon } from "@vnote/shared/design";
-import { treeIndent } from "@vnote/modules/settings";
+import { treeIndent } from "@vnote/modules/settings/ui";
 
 export type PageTreeProps = {
   nodes: readonly PageNode[];

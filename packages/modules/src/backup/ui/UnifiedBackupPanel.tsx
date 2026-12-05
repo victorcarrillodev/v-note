@@ -15,7 +15,7 @@ import { Icon } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { BrandLogo, type BrandName } from "@vnote/shared/design";
-import type { PreferenceStore } from "@vnote/modules/settings";
+import type { PreferenceStore } from "@vnote/modules/settings/ui";
 import { loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
 
 const clientIdOf = (d: DestinationConfig): string => ("clientId" in d ? (d.clientId ?? "") : "");

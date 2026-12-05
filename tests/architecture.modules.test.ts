@@ -84,7 +84,7 @@ describe("arquitectura modular", () => {
         } else if (s.startsWith("@vnote/modules/")) {
           const parts = s.slice("@vnote/modules/".length).split("/");
           target = parts[0]!;
-          deep = parts.length > 1 && !(parts.length === 2 && parts[1] === "index") && !["testing", "contract"].includes(parts[1]!);
+          deep = parts.length > 1 && !(parts.length === 2 && parts[1] === "index") && !["testing", "contract"].includes(parts[1]!) && !(parts.length === 2 && parts[1] === "ui");
         }
         if (!target || target === from) continue;
         if (deep) bad.push(`${rel(f)} -> ${s}`);

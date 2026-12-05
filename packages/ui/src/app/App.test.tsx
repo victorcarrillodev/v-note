@@ -9,7 +9,7 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { seedGuideWorkspace } from "../guide/seedGuide";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../i18n";
-import { MemoryPreferences } from "@vnote/modules/settings";
+import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { App } from "./App";
 
 async function mount(opts: { existing?: string[]; lng?: string } = {}) {

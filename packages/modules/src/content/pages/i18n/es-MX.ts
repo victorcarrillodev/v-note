@@ -1,5 +1,5 @@
 /** Textos de las opciones de página (es-MX). */
-export const pageOptionsEsMX = {
+export const pagesEsMX = {
   pageOptions: {
     open: "Opciones de la página", title: "Opciones de la página", close: "Cerrar",
     sections: { typography: "Tipografía", spacing: "Espaciado", header: "Cabecera y portada", toc: "Índice", page: "Página" },
@@ -27,5 +27,17 @@ export const pageOptionsEsMX = {
       readingMinutes: "{{count}} min", readingNone: "—", created: "Creada", updated: "Modificada",
       reset: "Restablecer estilo", resetDone: "Estilo restablecido", setDefault: "Usar como predeterminado", defaultSaved: "Estilo guardado como predeterminado de las páginas nuevas",
     },
+  },
+  sidebar: {
+    newPage: "Nueva página",
+    newDatabase: "Nueva base de datos",
+    newBoard: "Nuevo tablero",
+    newSubpage: "Nueva subpágina",
+    newSubpageIn: "Nueva subpágina en {{title}}",
+    manageWorkspaces: "Gestionar espacios",
+    pages: "Páginas",
+    closeNotice: "Cerrar aviso",
+    toggleSubpages: "Alternar subpáginas de {{title}}",
+    empty: "Aún no hay páginas. Crea la primera.",
   },
 } as const;

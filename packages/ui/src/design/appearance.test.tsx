@@ -3,9 +3,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../../tests/renderWithI18n";
-import { MemoryPreferences, type PreferenceStore } from "@vnote/modules/settings";
-import { loadAppearance, saveAppearance, applyAppearance, useStorageSync } from "@vnote/modules/settings";
-import { AppearancePanel } from "@vnote/modules/settings";
+import { MemoryPreferences, type PreferenceStore } from "@vnote/modules/settings/ui";
+import { loadAppearance, saveAppearance, applyAppearance, useStorageSync } from "@vnote/modules/settings/ui";
+import { AppearancePanel } from "@vnote/modules/settings/ui";
 
 afterEach(() => { for (const a of ["data-font", "data-density", "data-theme"]) document.documentElement.removeAttribute(a); });
 

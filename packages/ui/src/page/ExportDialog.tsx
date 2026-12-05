@@ -7,7 +7,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import type { AssetStore } from "@vnote/modules/content";
 import type { WorkspaceController } from "../workspace/controller";
-import { useOptionalTheme } from "@vnote/modules/settings";
+import { useOptionalTheme } from "@vnote/modules/settings/ui";
 import { exportPaletteFor } from "../design/exportPalette";
 import { Checkbox, Radio } from "@vnote/shared/design";
 import { Dropdown } from "@vnote/shared/design";
