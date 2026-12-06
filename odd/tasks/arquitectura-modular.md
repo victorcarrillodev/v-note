@@ -1,8 +1,8 @@
 ---
 feature: arquitectura-modular
-status: in-progress
+status: done
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-06
 authorized-by: usuario / 2026-12-04 / reformular la arquitectura: scream architecture, modular, expansible a mobile, desktop, web y varios SO; reglas de creación de archivos en los agents
 delivery: ask-on-risk
 test-runner: bun run typecheck && bun run test
@@ -25,7 +25,7 @@ test-runner: bun run typecheck && bun run test
 - [x] T-7 (S2) = T-2b: design system e i18n base a `shared`.
 - [x] T-8 (S2) (CERRADA 2026-12-06: la UI quedó repartida; el shell vive en `modules/shell` (decisión: las tres apps lo comparten, copiarlo a cada `apps/*` lo triplicaría); antes EN CURSO: `modules/workbench` es un estado TRANSITORIO que aloja lo aún no repartido; la spec exige UI por módulo y el shell en `apps/*`) UI por módulo a `modules/<m>/ui` (con `i18n/` propio), un módulo por tarea, en este orden: `backup` (T-4b), `workspaces`, `settings` (theme, layout, identity), `content` (page, tree, trash, editor, canvas, graph, diagram, databases, catalog, tasks, schedule, reminders, search, palette, tags, attachments), `flashcards` (study), `export`, `import`, `capture`, `unsplash`, `guide`, `runner`, `app` (shell → `apps/*`).
 - [x] T-9 (S2) Retirar `packages/core` y `packages/ui`. (`core` y `ui` ya no existen, pero la UI quedó en `workbench` transitorio; se da por cerrada al vaciar `workbench`.) **`core` retirado**: `brand` a `shared/src/brand`, 45 imports `@vnote/core`→`@vnote/shared`, tests de estructura retargeteados, rutas de e2e corregidas. `ui` retirado: sus ~390 archivos restantes pasaron a `modules/workbench` (`ui/`, `i18n/`); imports `@vnote/ui`→`@vnote/modules/workbench/ui`; deps de ui fusionadas en `modules`; `exactOptionalPropertyTypes:false` en `modules`; `detectPlatform` a `shared/design`.
-- [~] T-10 (S2) `apps/mobile`: **frontend ensamblado** (UI responsiva + módulos + `platform-web`, vite en :1450, build OK). Pendiente: `tauri android|ios init` + `src-tauri` (requiere SDK/NDK/Xcode) y adaptadores `os/android|ios`.
+- [x] T-10 (S2) (CERRADA 2026-12-06 con alcance reducido por decisión del usuario: solo escritorio y web por ahora; móvil queda como estructura y README. `src-tauri/` y `os/android|ios` solo tienen README) `apps/mobile`: **frontend ensamblado** (UI responsiva + módulos + `platform-web`, vite en :1450, build OK). Diferido (fuera de alcance por ahora): `tauri android|ios init` + `src-tauri` (requiere SDK/NDK/Xcode) y adaptadores `os/android|ios`.
 
 ## Hallazgo (T-5): orden de migración
 `core` es un grafo con un clúster cíclico: `pages` ↔ `links`/`docs`/`search`/`diagrams`/`tasks`/`assets`/`databases`, y `blocks`/`ports` debajo de casi todo (`pages` lo usan 11 carpetas; `blocks` 10; `ports` 14). Mover `pages` ahora haría que `core` importe `modules` (ciclo de paquetes). Regla de orden: se migra primero lo que **nadie en core usa** (hojas) y el clúster al final, como grupo.
