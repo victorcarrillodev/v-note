@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@source "../../../packages/modules/src/workbench/ui";
+@source "../../../packages/modules/src";
+@source "../../../packages/shared/src";
 @import "../../../packages/shared/src/design/fonts.css";
 @import "../../../packages/shared/src/design/tokens.css";
 

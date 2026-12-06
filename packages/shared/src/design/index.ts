@@ -39,3 +39,4 @@ export * from "./diagramPalette";
 export * from "./inputModality";
 export * from "./looseValues";
 export * from "./useDensity";
+export * from "./ExternalLink";

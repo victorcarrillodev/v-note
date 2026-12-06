@@ -20,7 +20,7 @@ const specifiers = (f: string): string[] =>
   [...strip(readFileSync(f, "utf8")).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((m) => m[1]!);
 const isTest = (f: string) => /\.test\.tsx?$/.test(f);
 /** Módulos agrupados: sus hijos son submódulos (cada uno con sus capas) que pueden importarse entre sí, incluso en ciclo; hacia afuera el grupo es un solo módulo con un `index.ts`. */
-const GROUPED = ["content"];
+const GROUPED = ["content", "editor"];
 const moduleNames = () => (existsSync(modulesSrc) ? readdirSync(modulesSrc).filter((n) => statSync(join(modulesSrc, n)).isDirectory()) : []);
 const unitDirs = () => moduleNames().flatMap((m) => GROUPED.includes(m)
   ? readdirSync(join(modulesSrc, m)).filter((n) => statSync(join(modulesSrc, m, n)).isDirectory()).map((n) => join(modulesSrc, m, n))
@@ -103,6 +103,11 @@ describe("arquitectura modular", () => {
     };
     for (const n of deps.keys()) visit(n, []);
     expect(cycle).toEqual([]);
+  });
+
+  it("solo las apps importan el shell (raíz de composición)", () => {
+    const bad = moduleFiles().filter((f) => moduleOf(f) !== "shell" && specifiers(f).some((s) => /^@vnote\/modules\/shell(\/|$)/.test(s) || /(^|\/)shell(\/|$)/.test(s) && s.startsWith(".")));
+    expect(bad.map(rel)).toEqual([]);
   });
 
   it("shared no importa módulos ni plataformas; los módulos no importan plataformas", () => {

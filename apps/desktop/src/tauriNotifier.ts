@@ -1,6 +1,6 @@
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
-import type { Notifier, NotificationPermission, OutgoingNotification } from "@vnote/modules/workbench/ui";
+import type { Notifier, NotificationPermission, OutgoingNotification } from "@vnote/modules/shell/ui";
 
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 

@@ -44,10 +44,12 @@ Submódulos de `content`: `pages`, `blocks`, `links`, `docs`, `search`, `diagram
 
 Puntos de entrada de apoyo a pruebas (solo desde tests): `@vnote/modules/<modulo>/testing[/*]` y `@vnote/modules/content/contract/*` (suites de contrato de puertos).
 
-## Entrada de interfaz y módulo `workbench`
+## Entrada de interfaz, módulos `editor` y `shell`
 
 - La UI de cada módulo se publica aparte, en `@vnote/modules/<modulo>/ui` (`<modulo>/ui/index.ts`), para que importar el `index.ts` de dominio no arrastre React ni librerías de DOM (workers, tests de Node).
-- `workbench` es un módulo **transitorio** (no es diseño final: se reparte en módulos por funcionalidad y su shell pasa a `apps/*`, ver T-8). Hoy aloja el resto de la interfaz de la superficie de trabajo: editor, páginas, bases de datos, panel lateral, paleta, estudio, grafo, el controlador del espacio y el shell `App`. Importa a los demás módulos y nadie lo importa salvo `apps/*`. Su `i18n/` compone los diccionarios de todos los módulos (`createI18n`).
+- `shell` es la **raíz de composición** de la interfaz: el shell `App`, panel lateral, ajustes, cabecera, identidad y la composición de los diccionarios (`createI18n`). Importa a los demás módulos y solo lo importan `apps/*` (lo vigila `tests/architecture.modules.test.ts`). Las tres apps comparten el mismo shell, por eso vive en un módulo y no se copia a cada `apps/*`.
+- `editor` es un módulo **agrupado** (como `content`) con la superficie de trabajo: `editor/{editing,page,databases,diagram,canvas,session}` (editor de bloques, páginas, bases de datos, diagramas, lienzo y el controlador del espacio). Sus submódulos se importan entre sí; hacia afuera se usa `@vnote/modules/editor/ui` (y `editor/testing/*` en pruebas). Sus textos están en `editor/editing/i18n`.
+- Cada UI declara en su `ports/` el puerto mínimo que necesita del espacio de trabajo (`TagsUiPort`, `TrashUiPort`, `StudyUiPort`, `GraphUiPort`, `PaletteUiPort`); el controlador del espacio (`editor/session`) los cumple de forma estructural, sin que los módulos lo importen.
 - Nota: `packages/modules` compila con `exactOptionalPropertyTypes: false` (heredado de la UI migrada; BlockNote no lo soporta). Código nuevo de `domain/application` debería seguir sin depender de ello.
 
 ## Plataformas y mobile

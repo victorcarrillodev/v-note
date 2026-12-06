@@ -1,0 +1,229 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { TableOfContents, type JumpBehavior } from "../../page/ui/TableOfContents";
+import { extractHeadings, type Heading } from "@vnote/modules/content";
+import { useActiveHeading } from "../../page/ui/useActiveHeading";
+import { TocProvider } from "./TocContext";
+import { buildSlashItems } from "./slashItems";
+import { buildBlockTypeItems } from "./blockTypeItems";
+import { BlockSideMenu } from "./BlockDragMenu";
+import { InlineAlert } from "@vnote/shared/design";
+import { useTranslation } from "react-i18next";
+import { useWorkspace } from "../../session/ui/useController";
+import { FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";
+import { UnderlineButton } from "./UnderlineButton";
+import { UnderlineShortcut } from "./UnderlineShortcut";
+import { schema } from "./schema";
+import { DatabaseEmbedProvider } from "../../databases/ui/EmbeddedDatabase";
+import { BlockNoteView } from "@blocknote/mantine";
+import { withCollaboration } from "@blocknote/core/yjs";
+import { en as bnEn, es as bnEs } from "@blocknote/core/locales";
+import { Awareness } from "y-protocols/awareness";
+import { clearDiagramDefaults, countBlocks, fromYjs, loadDiagramDefaults, saveEdgeDefault, saveShapeDefault, type DocSession } from "@vnote/modules/content";
+import { LargePageNotice } from "./LargePageNotice";
+import { LinkProvider, type LinkApi } from "./LinkContext";
+import { DiagramDefaultsProvider, type DiagramDefaultsApi } from "../../diagram/ui/DiagramDefaults";
+import { Backlinks } from "./Backlinks";
+import { PageAttachments } from "@vnote/modules/content/ui";
+import { InboxTriage } from "./InboxTriage";
+import type { AssetStore, Page, PageNode } from "@vnote/modules/content";
+import { createFileHandlers } from "./fileHandlers";
+import type { WorkspaceController } from "../../session/ui/controller";
+import { useTheme } from "@vnote/modules/settings/ui";
+import { saveStatusStore } from "@vnote/modules/settings/ui";
+import { handlePaste } from "./pasteHandler";
+import "@blocknote/core/fonts/inter.css";
+import "@blocknote/mantine/style.css";
+import { codeExtension } from "./code/codeExtension";
+import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
+import { useToasts } from "@vnote/shared/feedback";
+import "./editor.css";
+import "./underline.css";
+
+function findPage(tree: readonly PageNode[], id: string): Page | null {
+  const stack = [...tree];
+  while (stack.length) { const n = stack.pop()!; if (n.page.id === id) return n.page; stack.push(...n.children); }
+  return null;
+}
+
+/** Editor de bloques de una página. El documento vive en Yjs y se guarda solo (DocSession). */
+export function PageEditor({ controller, pageId, assets }: { controller: WorkspaceController; pageId: string; assets?: AssetStore }) {
+  const { t } = useTranslation();
+  const [session, setSession] = useState<DocSession | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [blocks, setBlocks] = useState(0);
+  const [headings, setHeadings] = useState<Heading[]>([]);
+  const [notes, setNotes] = useState<string[]>([]);
+  const snap = useWorkspace(controller);
+  const page = findPage(snap.tree, pageId);
+  const locked = page?.locked === true;
+  const toc = page?.style.toc;
+  const maxLevel = toc?.maxLevel ?? 3;
+  const floating = toc?.floating !== false;
+  // Un intento de editar una página bloqueada muestra un aviso breve (CL-11).
+  const [lockedNotice, setLockedNotice] = useState(false);
+  useEffect(() => { if (!lockedNotice) return; const id = setTimeout(() => setLockedNotice(false), 4000); return () => clearTimeout(id); }, [lockedNotice]);
+  useEffect(() => { if (!locked) setLockedNotice(false); }, [locked]);
+  const editAttempt = (e: { key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; type: string }) => {
+    if (!locked) return;
+    if (e.type === "keydown") {
+      const k = e.key ?? "";
+      const edits = (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) || k === "Enter" || k === "Backspace" || k === "Delete" || k === "Tab" || ((e.ctrlKey || e.metaKey) && (k === "v" || k === "x"));
+      if (!edits) return;
+    }
+    setLockedNotice(true);
+  };
+  const jumpTo = (id: string, behavior: JumpBehavior) => document.querySelector(`[data-id="${id}"]`)?.scrollIntoView?.({ behavior, block: "start" });
+  const handlers = useMemo(
+    () => (assets ? createFileHandlers(assets, {
+      onWarning: (name) => setNotes((n) => [...n, t("editor.notBackedUp", { name })]),
+      onError: (message) => setNotes((n) => [...n, t("editor.attachFailed", { message })]),
+    }) : null),
+    [assets, t],
+  );
+
+  const links = useMemo<LinkApi>(() => ({
+    resolve: (id) => controller.resolveLink(id),
+    open: (id) => void controller.select(id),
+    restore: async (id) => { await controller.restore(id); },
+    find: (query) => controller.findPages(query),
+  }), [controller]);
+
+  // Estilos predeterminados de los diagramas: viven en la base de este espacio de trabajo.
+  const diagramDefaults = useMemo<DiagramDefaultsApi>(() => ({
+    load: () => loadDiagramDefaults(controller.store),
+    saveShape: async (style) => { await saveShapeDefault(controller.store, style); },
+    saveEdge: async (style, route) => { await saveEdgeDefault(controller.store, style, route); },
+    reset: () => clearDiagramDefaults(controller.store),
+  }), [controller]);
+
+  // Lista de encabezados del índice (flotante y bloque): se actualiza con el mismo retardo de 800 ms y respeta los niveles elegidos (RF-7.8).
+  useEffect(() => {
+    if (!session) { setHeadings([]); return; }
+    const frag = session.doc.getXmlFragment("doc");
+    const refresh = () => setHeadings(extractHeadings(fromYjs(frag), maxLevel as 1 | 2 | 3));
+    refresh();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onUpdate = () => { clearTimeout(timer); timer = setTimeout(refresh, 800); };
+    session.doc.on("update", onUpdate);
+    return () => { clearTimeout(timer); session.doc.off("update", onUpdate); };
+  }, [session, maxLevel]);
+  const activeId = useActiveHeading(headings);
+
+  useEffect(() => {
+    let cancelled = false;
+    let opened: DocSession | null = null;
+    let stopCounting = () => {};
+    setSession(null);
+    setSaveError(null);
+    void controller
+      .openDocument(pageId, (m) => setSaveError(m), (ev) => saveStatusStore.dispatch(ev))
+      .then((s) => {
+        if (cancelled) { void s.dispose(); return; }
+        opened = s;
+        saveStatusStore.reset();
+        saveStatusStore.setRetry(() => void s.flush());
+        const frag = s.doc.getXmlFragment("doc");
+        setBlocks(countBlocks(frag));
+        // Se recuenta con retardo para no frenar la escritura en páginas enormes.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const onUpdate = () => { clearTimeout(timer); timer = setTimeout(() => { setBlocks(countBlocks(frag)); }, 800); };
+        s.doc.on("update", onUpdate);
+        stopCounting = () => { clearTimeout(timer); s.doc.off("update", onUpdate); };
+        setSession(s);
+      });
+    // Al ocultar o cerrar la ventana se fuerza el guardado de lo pendiente.
+    const flush = () => void opened?.flush();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+      stopCounting();
+      void opened?.dispose();
+    };
+  }, [controller, pageId]);
+
+  return (
+    <div className="relative mt-4" onKeyDownCapture={editAttempt} onPasteCapture={editAttempt} onDropCapture={editAttempt}>
+      {floating && <TableOfContents headings={headings} activeId={activeId} onJump={jumpTo} />}
+      {saveError && (
+        <InlineAlert tone="error">
+          {t("editor.saveFailed", { message: saveError })}
+        </InlineAlert>
+      )}
+      {lockedNotice && <p role="status" data-testid="locked-notice" className="mb-2 rounded border border-[var(--c-border)] bg-[var(--c-raised)] p-2 text-[length:var(--text-ui-small-size)]">{t("pageHeader.lockedNotice")}</p>}
+      <InboxTriage controller={controller} pageId={pageId} />
+      <LargePageNotice blocks={blocks} />
+      {notes.map((n, i) => (
+        <p key={i} role="status" className="mb-2 rounded border border-[var(--c-warning)] bg-[var(--chip-warning-bg)] p-2 text-sm text-[var(--chip-warning-fg)]">
+          {n} <button type="button" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</button>
+        </p>
+      ))}
+      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={pageId} session={session} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
+      {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
+    </div>
+  );
+}
+
+/** A partir de cuántos bloques de primer nivel una página se considera larga (DP-14 del plan 006). */
+export const LONG_PAGE_BLOCKS = 500;
+
+/** Cuenta los bloques de primer nivel sin construir el documento completo (esto se llama en cada cambio). */
+function isLongPage(editor: { prosemirrorState?: { doc: { firstChild: { childCount: number } | null } } }): boolean {
+  return (editor.prosemirrorState?.doc.firstChild?.childCount ?? 0) >= LONG_PAGE_BLOCKS;
+}
+
+function Editor({ session, locked, handlers, findPages }: { session: DocSession; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
+  const { i18n, t } = useTranslation();
+  const { resolved } = useTheme();
+  const collaboration = useMemo(
+    () => ({ fragment: session.doc.getXmlFragment("doc"), provider: { awareness: new Awareness(session.doc) }, user: { name: "yo", color: "var(--c-accent)" } }),
+    [session],
+  );
+  const collabOptions = useMemo(() => withCollaboration({ collaboration }), [collaboration]);
+  const editor = useCreateBlockNote(
+    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions"))], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: handlePaste, ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    [session, i18n.language],
+  );
+  /** Menú de menciones (`@` o `[[`): páginas que coinciden con lo escrito. */
+  const mentionItems = async (query: string) => {
+    const found = await findPages(query);
+    if (found.length === 0) return [{ title: t("links.noResults"), onItemClick: () => {} }];
+    return found.map((p) => ({
+      title: p.title.trim() || t("app.untitled"),
+      onItemClick: () => editor.insertInlineContent([{ type: "mention", props: { pageId: p.id, title: p.title } }, " "]),
+    }));
+  };
+  // Generar tarjetas (atajo, menú «/» o paleta): de la selección, o de toda la página si no hay selección. No repite preguntas que ya existen.
+  const toasts = useToasts();
+  const generateCards = useCallback(() => {
+    const selected = editor.getSelection()?.blocks;
+    const scope = selected && selected.length > 0 ? selected : editor.document;
+    const cards = cardsToInsert(scope, editor.document);
+    if (cards.length === 0) { toasts.add({ key: "cards-generated", tone: "info", message: t("study.cards.none") }); return; }
+    editor.insertBlocks(cards, scope[scope.length - 1]!, "after");
+    toasts.add({ key: "cards-generated", tone: "success", message: t("study.cards.created", { count: cards.length }) });
+  }, [editor, toasts, t]);
+  useEffect(() => {
+    window.addEventListener(GENERATE_CARDS_EVENT, generateCards);
+    return () => window.removeEventListener(GENERATE_CARDS_EVENT, generateCards);
+  }, [generateCards]);
+  const items = async (query: string) => buildSlashItems(editor, t, query);
+  // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton"), <UnderlineButton key="styledUnderlineButton" />], [editor, t]);
+  // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
+  const [long, setLong] = useState(() => isLongPage(editor));
+  useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
+  return (
+    <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
+      {!locked && <UnderlineShortcut />}
+      {!locked && <BlockSideMenu />}
+      {!locked && <FormattingToolbarController formattingToolbar={() => <FormattingToolbar>{formattingItems}</FormattingToolbar>} />}
+      {!locked && <SuggestionMenuController triggerCharacter="/" getItems={items} />}
+      {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
+      {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}
+    </BlockNoteView>
+  );
+}

@@ -11,3 +11,4 @@ export * from "../assets/ui/attachments/pdf";
 export * from "../planning/ui/schedule/PickerFields";
 export * from "../planning/ui/schedule/TaskScheduleDialog";
 export * from "../planning/ui/schedule/parse";
+export * from "../pages/ui/trash/TrashView";

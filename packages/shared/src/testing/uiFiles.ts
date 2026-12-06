@@ -11,11 +11,11 @@ const walk = (dir: string): string[] =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
-/** Código de interfaz: `shared`, la capa `ui` (y `workbench`) de cada módulo y `apps/*`. Rutas absolutas. */
+/** Código de interfaz: `shared`, la capa `ui` (y `shell`) de cada módulo y `apps/*`. Rutas absolutas. */
 export function uiSourceFiles(extPattern: RegExp, opts: { includeTests?: boolean; skipDesign?: boolean } = {}): string[] {
   const roots = [
     ...walk(join(repoRoot, "packages/shared/src")),
-    ...walk(join(repoRoot, "packages/modules/src")).filter((f) => relative(join(repoRoot, "packages/modules/src"), f).split(sep).some((s) => s === "ui") || f.includes(`${sep}workbench${sep}`)),
+    ...walk(join(repoRoot, "packages/modules/src")).filter((f) => relative(join(repoRoot, "packages/modules/src"), f).split(sep).some((s) => s === "ui") || f.includes(`${sep}shell${sep}`)),
     ...walk(join(repoRoot, "apps")).filter((f) => f.includes(`${sep}src${sep}`) && !f.includes(`${sep}src-tauri${sep}`)),
   ];
   return roots.filter((f) => extPattern.test(f) && (opts.includeTests || !/\.test\./.test(f)) && !(opts.skipDesign && /[\\/]design[\\/]/.test(f)));

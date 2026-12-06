@@ -15,7 +15,7 @@ import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
 import { tauriExportRuntime } from "./tauriExportRuntime";
 import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriWorkspaceStorage } from "@vnote/platform-tauri";
-import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/workbench/ui";
+import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);

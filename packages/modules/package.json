@@ -81,6 +81,8 @@
     "./content/testing/*": "./src/content/db/application/testSupport/*.ts",
     "./content/contract/sqlStore": "./src/content/db/ports/sqlStore.contract.ts",
     "./content/contract/assetStore": "./src/content/assets/application/assetStore.contract.ts",
+    "./editor/testing/renderWithI18n": "./src/editor/session/ui/testSupport/renderWithI18n.tsx",
+    "./editor/testing/withController": "./src/editor/session/ui/testSupport/withController.tsx",
     "./*/ui": "./src/*/ui/index.ts",
     "./*": "./src/*/index.ts"
   },

@@ -1,0 +1,27 @@
+/** Textos del módulo palette (es-MX). */
+export const paletteEsMX = {
+  palette: {
+    clear: "Borrar búsqueda",
+    filters: "Filtros de búsqueda",
+    createWithTitle: "Crear una página con este título:",
+    title: "Paleta de comandos",
+    placeholder: "Busca páginas o escribe una acción…",
+    recent: "Recientes",
+    pages: "Páginas",
+    actions: "Acciones",
+    empty: "Sin coincidencias",
+    kind: "Tipo",
+    anyKind: "Cualquiera",
+    modified: "Modificada",
+    anyTime: "En cualquier momento",
+    today: "Hoy",
+    week: "Últimos 7 días",
+    month: "Últimos 30 días",
+    includeTrash: "Incluir papelera",
+    inTrash: "En la papelera",
+    note: "Nota",
+    board: "Tablero",
+    database: "Base de datos",
+    untitled: "Sin título",
+  },
+} as const;
