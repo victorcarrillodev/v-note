@@ -30,7 +30,7 @@ const pickColorIn = (p: Page, region: string, group: string, name: string) =>
 async function insertDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
-  await sleep(400); await p.typeText("diagrama"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await sleep(400); await p.typeText("flowchart"); await sleep(500); await p.key("Enter", "Enter", 13);
   await p.waitFor(`document.querySelector('${Q} .react-flow')`, 10000);
 }
 async function pageWithDiagram(p: Page, title: string) { await newPage(p, title); await insertDiagram(p); }
@@ -39,7 +39,7 @@ const addShape = async (p: Page, shape: string, expected: number) => { await p.c
 const menuItem = async (p: Page, text: string) => {
   await p.click("aside button");
   await p.waitFor("document.querySelector('[role=menuitem]')", 5000);
-  await p.eval(`[...document.querySelectorAll('[role=menuitem]')].find(e => e.innerText.trim() === ${JSON.stringify(text)}).click()`);
+  await p.eval(`[...document.querySelectorAll('[role=menuitem]')].find(e => e.innerText.trim().split("\\n").pop().trim() === ${JSON.stringify(text)}).click()`);
 };
 const reopen = async (p: Page, title: string, nodes: number) => {
   await sleep(1500); await p.reload();

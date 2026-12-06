@@ -78,13 +78,15 @@ describe("privacidad (T-223, RNF-5)", () => {
     await p.fake("api.github.com", 200, { private: true, default_branch: "main", permissions: { push: true } });
     await p.waitFor("document.querySelector('aside nav')", 20000);
     await clickText(p, "Respaldo");
+    await p.waitFor("document.querySelector('[role=radio]')");
+    await p.eval("[...document.querySelectorAll('[role=radio]')].find(r => r.innerText.trim() === 'GitHub').click()");
     await p.waitFor("document.querySelector('input[type=password]')");
     const byLabel = (text: string, value: string) =>
       p.eval(`(() => { const l = [...document.querySelectorAll('label')].find(x => x.innerText.trim().startsWith(${JSON.stringify(text)})); const i = l.querySelector('input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await byLabel("Token de GitHub", "ghp_TOKENDEPRUEBA0123456789abcdefghijkl");
     await byLabel("Propietario", "yo");
     await byLabel("Repositorio", "respaldo");
-    await clickText(p, "Conectar");
+    await clickText(p, "Guardar destino");
     await sleep(2000);
     const ext = hosts(p).filter((h) => h !== ORIGIN);
     expect(ext).toEqual(["api.github.com"]);

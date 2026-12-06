@@ -33,8 +33,8 @@ async function fakeGithub(p: Page, gh = new FakeGithub()) {
 async function connectFields(p: Page, gh: FakeGithub) {
   await fieldByLabel(p, "Token de GitHub", gh.token); await fieldByLabel(p, "Propietario", "yo"); await fieldByLabel(p, "Repositorio", "respaldo");
 }
-/** Recorre el asistente de restauración hasta restaurar el último respaldo como un espacio nuevo y lo abre. */
-async function restoreLatest(p: Page, gh: FakeGithub, name: string) {
+/** Asistente «Restaurar desde GitHub» (formato v1, con `workspace.json` en la raíz): restaura como espacio nuevo y lo abre. */
+async function restoreLegacy(p: Page, gh: FakeGithub, name: string) {
   await clickButton(p, "Restaurar desde GitHub");
   await p.waitFor("document.querySelector('input[type=password]')", 10000);
   await connectFields(p, gh);
@@ -46,8 +46,17 @@ async function restoreLatest(p: Page, gh: FakeGithub, name: string) {
   await fieldByLabel(p, "Nombre del espacio nuevo", name);
   await sleep(200);
   await click(p, "Restaurar");
-  // al terminar, la aplicación abre el espacio restaurado por sí sola
   await p.waitFor(`document.body.innerText.includes(${q(name)}) && !document.querySelector('[role=radiogroup] input[type=radio]')`, 60000);
+  await p.waitFor("document.querySelector('aside nav')", 15000);
+}
+
+/** «Restaurar todo» desde el panel de respaldo unificado: descarga todos los espacios del destino como espacios nuevos. */
+async function restoreLatest(p: Page, _gh: FakeGithub, _name: string) {
+  await click(p, "Restaurar todo");
+  await p.waitFor(`!!${labelled("Restaurar")}`, 15000);
+  await click(p, "Restaurar");
+  await p.waitFor("document.body.innerText.includes('Se restaur')", 60000);
+  await click(p, "Listo");
   await p.waitFor("document.querySelector('aside nav')", 15000);
 }
 
@@ -99,15 +108,17 @@ describe("respaldo y restauración de punta a punta (E-176, RNF-5)", () => {
 
     // — respaldo —
     await clickButton(p, "Respaldo");
+    await p.waitFor("document.querySelector('[role=radio]')", 10000);
+    await p.eval("[...document.querySelectorAll('[role=radio]')].find(r => r.innerText.trim() === 'GitHub').click()");
     await p.waitFor("document.querySelector('input[type=password]')", 10000);
     await connectFields(p, gh);
-    await click(p, "Conectar");
+    await click(p, "Guardar destino");
     await p.waitFor(`!!${labelled("Respaldar ahora")}`, 15000);
     await click(p, "Respaldar ahora");
-    await p.waitFor("document.body.innerText.includes('Correcto')", 30000);
+    await p.waitFor("document.body.innerText.includes('Al día')", 30000);
     const files = [...gh.trees.get(gh.commits.get(gh.headSha()!)!.tree)!.keys()];
-    expect(files.some((f) => f.startsWith("assets/"))).toBe(true); // la portada viaja como archivo
-    expect(files).toContain("page-defaults.json");
+    expect(files.some((f) => /^workspaces\/[^/]+\/assets\//.test(f))).toBe(true); // la portada viaja como archivo
+    expect(files.some((f) => /^workspaces\/[^/]+\/page-defaults\.json$/.test(f))).toBe(true);
 
     // — restauración como espacio nuevo, en el mismo navegador —
     await restoreLatest(p, gh, "Restaurado");
@@ -141,7 +152,7 @@ describe("restaurar un respaldo v1 de muestra (E-177, CL-14)", () => {
     const gh = await fakeGithub(p);
     await gh.externalCommit(files);
     await ensureSpace(p);
-    await restoreLatest(p, gh, "Muestra v1");
+    await restoreLegacy(p, gh, "Muestra v1");
     await p.waitFor("[...document.querySelectorAll('[role=treeitem]')].some(e => e.getAttribute('aria-label') === 'Inicio')", 15000);
     await p.eval("[...document.querySelectorAll('[role=treeitem]')].find(e => e.getAttribute('aria-label') === 'Inicio').click()");
     await p.waitFor("document.querySelector('[data-testid=page-style-scope]')", 15000);

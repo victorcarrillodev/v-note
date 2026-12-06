@@ -65,7 +65,7 @@ describe("puntero de mano en botones reales (R-031, RF-4)", () => {
   it("todo botón visible resuelve a pointer, o a not-allowed si está deshabilitado", async () => {
     await web.closeAll();
     const p = await web.open();
-    await openBlock(p, "diagrama", "[data-testid=diagram] .react-flow");
+    await openBlock(p, "flowchart", "[data-testid=diagram] .react-flow");
     const bad = await p.eval<string[]>(`(() => {
       const out = [];
       for (const el of document.querySelectorAll('button, [role=button], [role=menuitem], [role=tab], a[href]')) {

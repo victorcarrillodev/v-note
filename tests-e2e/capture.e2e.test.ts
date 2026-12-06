@@ -103,7 +103,7 @@ describe("captura rápida en la aplicación real", () => {
     await p.waitFor("document.querySelector('input[aria-label=\"Nombre del espacio\"]')", 10000);
     await setValue(p, 'input[aria-label="Nombre del espacio"]', "Trabajo");
     await clickButton(p, "Crear espacio");
-    await p.waitFor("document.querySelector('aside')?.innerText.replace(/^Espacio activo:\\s*/, '').startsWith('Trabajo')", 15000); // el espacio nuevo queda abierto
+    await p.waitFor("/Espacio activo:\\s*Trabajo/.test(document.querySelector('aside')?.innerText ?? '')", 15000); // el espacio nuevo queda abierto
     // T-375: la captura va al predeterminado aunque esté abierto otro espacio
     await openCapture(p);
     expect(await p.eval<string>(`document.querySelector('${dialog}').innerText`)).toContain("«Personal»");

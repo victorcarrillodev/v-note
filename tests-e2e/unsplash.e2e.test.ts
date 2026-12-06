@@ -125,11 +125,13 @@ describe("privacidad: el respaldo sigue llegando solo a GitHub (E-174, RNF-2)", 
     await p.fake("api.github.com", 200, { private: true, default_branch: "main", permissions: { push: true } });
     await enableUnsplash(p);
     await clickButton(p, "Respaldo");
+    await p.waitFor("document.querySelector('[role=radio]')", 10000);
+    await p.eval("[...document.querySelectorAll('[role=radio]')].find(r => r.innerText.trim() === 'GitHub').click()");
     await p.waitFor("document.querySelector('input[type=password]')", 10000);
     const field = (text: string, value: string) => p.eval(`(() => { const l = [...document.querySelectorAll('label')].find(x => x.innerText.trim().startsWith(${q(text)})); const i = l.querySelector('input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${q(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await field("Token de GitHub", "ghp_TOKENDEPRUEBA0123456789abcdefghijkl");
     await field("Propietario", "yo"); await field("Repositorio", "respaldo");
-    await click(p, "Conectar");
+    await click(p, "Guardar destino");
     await sleep(2500);
     expect(hosts(p).filter((h) => h !== ORIGIN)).toEqual(["api.github.com"]); // Unsplash no se toca si no se busca
     expect(p.seen).toEqual([]);

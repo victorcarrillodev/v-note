@@ -30,15 +30,15 @@ async function audit(p: Page, label: string, modal = false): Promise<Violation[]
   return bad;
 }
 const clickText = (p: Page, text: string) => p.eval(`[...document.querySelectorAll('button')].find(b => b.innerText.trim() === ${JSON.stringify(text)}).click()`);
-const SPACE_INPUT = 'input[aria-label="Nombre del espacio"]';
+const SPACE_EXPR = `(() => { const l = [...document.querySelectorAll('label')].find(l => l.innerText.trim() === 'Nombre del espacio'); return l && document.getElementById(l.htmlFor); })()`;
 
 describe("accesibilidad (T-145, RNF-9)", () => {
   it("axe: sin infracciones graves en las pantallas principales", async () => {
     const p = await Page.open(CDP_PORT, URL_);
-    await p.waitFor(`document.querySelector('${SPACE_INPUT}') || document.querySelector('aside nav')`, 20000);
+    await p.waitFor(`${SPACE_EXPR} || document.querySelector('aside nav')`, 20000);
     expect(await audit(p, "espacios")).toEqual([]);
 
-    await p.eval(`(() => { const i = document.querySelector('${SPACE_INPUT}'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await p.eval(`(() => { const i = ${SPACE_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await clickText(p, "Crear espacio");
     await p.waitFor("document.querySelector('aside nav')", 20000);
     expect(await audit(p, "shell vacío")).toEqual([]);
@@ -55,7 +55,7 @@ describe("accesibilidad (T-145, RNF-9)", () => {
     await clickText(p, "Ajustes"); await p.waitFor("document.querySelector('[role=combobox]')");
     expect(await audit(p, "ajustes")).toEqual([]);
 
-    await clickText(p, "Respaldo"); await p.waitFor("document.body.innerText.includes('Respaldo en GitHub')");
+    await clickText(p, "Respaldo"); await p.waitFor("document.body.innerText.includes('Respaldo unificado')");
     expect(await audit(p, "respaldo")).toEqual([]);
 
     await p.key("k", "KeyK", 75, 2); await p.waitFor("document.querySelector('[cmdk-input]')");
@@ -65,9 +65,9 @@ describe("accesibilidad (T-145, RNF-9)", () => {
 
   it("axe: sin infracciones graves en papelera, base de datos, tablero y diálogo de exportar (T-416)", async () => {
     const p = await Page.open(CDP_PORT, URL_);
-    await p.waitFor(`document.querySelector('${SPACE_INPUT}') || document.querySelector('aside nav')`, 20000);
-    if (await p.eval<boolean>(`!!document.querySelector('${SPACE_INPUT}')`)) {
-      await p.eval(`(() => { const i = document.querySelector('${SPACE_INPUT}'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await p.waitFor(`${SPACE_EXPR} || document.querySelector('aside nav')`, 20000);
+    if (await p.eval<boolean>(`!!${SPACE_EXPR}`)) {
+      await p.eval(`(() => { const i = ${SPACE_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await clickText(p, "Crear espacio");
     }
     await p.waitFor("document.querySelector('aside nav')", 20000);
@@ -94,9 +94,9 @@ describe("accesibilidad (T-145, RNF-9)", () => {
 
   it("axe: editor, estados vacíos y diálogos sin infracciones graves en claro y oscuro (U-181)", async () => {
     const p = await Page.open(CDP_PORT, URL_);
-    await p.waitFor(`document.querySelector('${SPACE_INPUT}') || document.querySelector('aside nav')`, 20000);
-    if (await p.eval<boolean>(`!!document.querySelector('${SPACE_INPUT}')`)) {
-      await p.eval(`(() => { const i = document.querySelector('${SPACE_INPUT}'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await p.waitFor(`${SPACE_EXPR} || document.querySelector('aside nav')`, 20000);
+    if (await p.eval<boolean>(`!!${SPACE_EXPR}`)) {
+      await p.eval(`(() => { const i = ${SPACE_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await clickText(p, "Crear espacio");
     }
     await p.waitFor("document.querySelector('aside nav')", 20000);
@@ -124,9 +124,9 @@ describe("accesibilidad (T-145, RNF-9)", () => {
 
   it("teclado: abrir la paleta, buscar y abrir una página sin usar el ratón; el foco siempre es visible y navegable", async () => {
     const p = await Page.open(CDP_PORT, URL_);
-    await p.waitFor(`document.querySelector('${SPACE_INPUT}') || document.querySelector('aside nav')`, 20000);
-    if (await p.eval<boolean>(`!!document.querySelector('${SPACE_INPUT}')`)) {
-      await p.eval(`(() => { const i = document.querySelector('${SPACE_INPUT}'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await p.waitFor(`${SPACE_EXPR} || document.querySelector('aside nav')`, 20000);
+    if (await p.eval<boolean>(`!!${SPACE_EXPR}`)) {
+      await p.eval(`(() => { const i = ${SPACE_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'Personal'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await clickText(p, "Crear espacio");
     }
     await p.waitFor("document.querySelector('aside nav')", 20000);
