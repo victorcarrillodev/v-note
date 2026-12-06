@@ -33,6 +33,15 @@ async function setup(over: Partial<React.ComponentProps<typeof UnifiedBackupPane
 }
 
 describe("UnifiedBackupPanel", () => {
+  it("en la web avisa que los respaldos solo corren con la app abierta y que web y escritorio no comparten datos (RF-19)", async () => {
+    await setup({ platform: "web" });
+    expect(screen.getByText(/solo se ejecutan mientras la aplicación esté abierta/i)).toBeInTheDocument();
+    expect(screen.getByText(/no comparten datos/i)).toBeInTheDocument();
+  });
+  it("en el escritorio no muestra ese aviso", async () => {
+    await setup({ platform: "desktop" });
+    expect(screen.queryByText(/no comparten datos/i)).toBeNull();
+  });
   it("elige carpeta local con el diálogo nativo y la recuerda", async () => {
     const { user, prefs } = await setup();
     await user.click(screen.getByRole("button", { name: "Elegir carpeta" }));

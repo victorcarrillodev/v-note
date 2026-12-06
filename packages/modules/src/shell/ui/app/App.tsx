@@ -389,7 +389,7 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       {view === "backup" && opened && backup && (
         unified && unifiedBackup ? (
           <UnifiedBackupPanel controller={unified} preferences={preferences} keychain={unifiedBackup.keychain} fetch={unifiedBackup.fetch}
-            pickFolder={unifiedBackup.pickFolder} oauth={unifiedBackup.oauth} openAuthUrl={unifiedBackup.openAuthUrl} onRestoreAll={() => setView("restoreAll")} />
+            pickFolder={unifiedBackup.pickFolder} oauth={unifiedBackup.oauth} openAuthUrl={unifiedBackup.openAuthUrl} platform={backup.platform} onRestoreAll={() => setView("restoreAll")} />
         ) : (
           <BackupPanelFor ws={opened.workspace} workspaces={workspaces} serviceFor={serviceFor} platform={backup.platform} />
         )

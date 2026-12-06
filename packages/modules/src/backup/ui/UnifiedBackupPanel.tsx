@@ -35,6 +35,8 @@ type Props = {
   /** Dropbox queda oculto por ahora; el código sigue listo para activarlo. */
   showDropbox?: boolean | undefined;
   onRestoreAll: () => void;
+  /** En la web los respaldos solo corren con la app abierta y no se comparten datos con el escritorio (RF-19). */
+  platform?: "desktop" | "web" | undefined;
 };
 
 /** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
@@ -44,7 +46,7 @@ function destinationKey(c: UnifiedConfig): string {
 }
 
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
-export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, showDropbox = false, onRestoreAll }: Props) {
+export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, showDropbox = false, onRestoreAll, platform }: Props) {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
   const [status, setStatus] = useState(controller.status());
@@ -458,6 +460,15 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
 
   return (
     <ViewLayout title={t("backupAll.title")} description={t("backupAll.hint")}>
+      {platform === "web" && (
+        <div role="note" className="flex items-start gap-2 rounded-md bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
+          <span className="mt-0.5 shrink-0"><Icon name="info" size={20} /></span>
+          <div>
+            <p>{t("backup.webNotice")}</p>
+            <p>{t("backup.independentNotice")}</p>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-2">
           <h2 className="text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)]">{t("backupAll.destination")}</h2>
           <div role="radiogroup" aria-label={t("backupAll.destination")} className="flex flex-wrap gap-3">
