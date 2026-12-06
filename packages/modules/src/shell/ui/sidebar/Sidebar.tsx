@@ -12,7 +12,8 @@ import { useUndoToast } from "@vnote/shared/feedback";
 
 export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searchCombo, height = 480, rowHeight }: {
   controller: WorkspaceController;
-  onOpenTrash: () => void;
+  /** Si se da, añade el acceso a la papelera bajo el árbol (la aplicación lo muestra entre los accesos inferiores). */
+  onOpenTrash?: () => void;
   onPageOpened?: (id: string) => void;
   /** Abre la paleta (el campo «Buscar» de la barra lateral). */
   onSearch?: () => void;
@@ -89,7 +90,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
         )}
       </div>
 
-      <button type="button" onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</button>
+      {onOpenTrash && <button type="button" onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</button>}
     </nav>
   );
 }

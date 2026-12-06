@@ -311,25 +311,22 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
           </div>
           <div className="min-h-64 flex-1 overflow-hidden">
             <WorkspaceAssetsContext.Provider value={backup?.assetsFor(opened.workspace.location)}>
-            <Sidebar controller={opened.controller} onOpenTrash={() => setView("trash")} onPageOpened={() => setView("page")} onSearch={() => setPaletteOpen(true)} searchCombo={searchCombo} rowHeight={rowHeightFor(density)} />
+            <Sidebar controller={opened.controller} onPageOpened={() => setView("page")} onSearch={() => setPaletteOpen(true)} searchCombo={searchCombo} rowHeight={rowHeightFor(density)} />
             </WorkspaceAssetsContext.Provider>
           </div>
           <SidebarLinks
-            groups={[
-              [
-                { id: "capture", label: t("capture.open"), icon: "inbox", onClick: () => setCaptureOpen(true) },
-                { id: "graph", label: t("graph.title"), icon: "graph", onClick: () => setView("graph") },
-                { id: "review", label: t("study.review.title"), icon: "flashcard", onClick: () => setView("review") },
-                { id: "tags", label: t("tags.title"), icon: "tag", onClick: () => setView("tags") },
-                ...(backup ? [{ id: "import", label: t("import.title"), icon: "import" as const, onClick: () => setView("import") }] : []),
-                ...(center ? [{ id: "reminders", label: t("reminders.title"), icon: "reminder" as const, onClick: () => setView("reminders") }] : []),
-                { id: "settings", label: t("app.settings"), icon: "settings", onClick: () => setSettingsOpen(true) },
-              ],
-              ...(backup ? [[
-                { id: "backup", label: t("app.backup"), icon: "backup" as const, onClick: () => setView("backup") },
-                { id: "restore", label: t("app.restore"), icon: "restore" as const, onClick: () => { setRestoreSource(backup.createRestoreSource()); setView("restore"); } },
-              ]] : []),
-            ]}
+            groups={[[
+              { id: "capture", label: t("capture.open"), icon: "inbox", onClick: () => setCaptureOpen(true) },
+              { id: "graph", label: t("graph.title"), icon: "graph", onClick: () => setView("graph") },
+              { id: "review", label: t("study.review.title"), icon: "flashcard", onClick: () => setView("review") },
+              { id: "tags", label: t("tags.title"), icon: "tag", onClick: () => setView("tags") },
+              ...(center ? [{ id: "reminders", label: t("reminders.title"), icon: "reminder" as const, onClick: () => setView("reminders") }] : []),
+              ...(backup ? [{ id: "import", label: t("import.title"), icon: "import" as const, onClick: () => setView("import") }] : []),
+              { id: "trash", label: t("app.trash"), icon: "delete", onClick: () => setView("trash") },
+              ...(backup ? [{ id: "backup", label: t("app.backup"), icon: "backup" as const, onClick: () => setView("backup") }] : []),
+              ...(backup && !unified ? [{ id: "restore", label: t("app.restore"), icon: "restore" as const, onClick: () => { setRestoreSource(backup.createRestoreSource()); setView("restore"); } }] : []),
+              { id: "settings", label: t("app.settings"), icon: "settings", onClick: () => setSettingsOpen(true) },
+            ]]}
           />
         </div>
       ) : view === "loading" ? (
@@ -337,7 +334,7 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       ) : (
         <div className="p-2"><button type="button" onClick={() => setView("workspaces")}>{t("workspace.title")}</button></div>
       ),
-    [opened, t, view, workspaces, openWorkspace, backup, center, density, searchCombo, workspacesVersion],
+    [opened, t, view, workspaces, openWorkspace, backup, unified, center, density, searchCombo, workspacesVersion],
   );
 
   return (

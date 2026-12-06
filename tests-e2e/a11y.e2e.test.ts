@@ -85,7 +85,7 @@ describe("accesibilidad (T-145, RNF-9)", () => {
     expect(await audit(p, "exportar", true)).toEqual([]);
     await p.key("Escape", "Escape", 27);
 
-    for (const [label, ready] of [["Grafo", "Grafo"], ["Importar", "Importar"], ["Recordatorios", "Recordatorios"], ["Restaurar desde GitHub", "Restaurar"]] as const) {
+    for (const [label, ready] of [["Grafo", "Grafo"], ["Importar", "Importar"], ["Recordatorios", "Recordatorios"]] as const) {
       await clickText(p, label); await p.waitFor(`[...document.querySelectorAll("main h1, main h2, h1, h2")].some(h => h.innerText.includes(${JSON.stringify(ready)}) && !h.closest("aside"))`, 20000); await sleep(400);
       expect(await audit(p, label)).toEqual([]);
     }

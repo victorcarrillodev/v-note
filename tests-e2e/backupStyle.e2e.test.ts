@@ -35,6 +35,7 @@ async function connectFields(p: Page, gh: FakeGithub) {
 }
 /** Asistente «Restaurar desde GitHub» (formato v1, con `workspace.json` en la raíz): restaura como espacio nuevo y lo abre. */
 async function restoreLegacy(p: Page, gh: FakeGithub, name: string) {
+  await p.waitFor("[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Restaurar desde GitHub')", 20000);
   await clickButton(p, "Restaurar desde GitHub");
   await p.waitFor("document.querySelector('input[type=password]')", 10000);
   await connectFields(p, gh);
@@ -76,6 +77,33 @@ async function uploadCover(p: Page, noise = false) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
 }
+
+// El de la v1 va primero: el acceso «Restaurar desde GitHub» solo está en la pantalla inicial (equipo sin espacios).
+describe("restaurar un respaldo v1 de muestra (E-177, CL-14)", () => {
+  it("las páginas vuelven completas y el ancho completo de la v1 pasa al estilo", async () => {
+    const golden = JSON.parse(readFileSync(resolve(__dirname, "../packages/modules/src/backup/domain/golden/backup-v1.json"), "utf8")) as Record<string, string>;
+    const files: Record<string, string> = {};
+    for (const [path, content] of Object.entries(golden)) files[path] = path.startsWith("assets/") ? Buffer.from(content.slice("base64:".length), "base64").toString("utf8") : content;
+    // la v1 guardaba el ancho completo aparte (`fullWidth`): se le pone a la página de inicio
+    const inicio = JSON.parse(files["data/0a1b2c3d-1.json"]!); inicio.fullWidth = true;
+    files["data/0a1b2c3d-1.json"] = JSON.stringify(inicio, null, 2) + "\n";
+    expect(JSON.parse(files["workspace.json"]!).formatVersion).toBe(1);
+
+    const p = await web.open();
+    const gh = await fakeGithub(p);
+    await gh.externalCommit(files);
+    // equipo nuevo: sin espacios, la pantalla inicial ofrece «Restaurar desde GitHub» (en la barra lateral ya no hay acceso)
+    await restoreLegacy(p, gh, "Muestra v1");
+    await p.waitFor("[...document.querySelectorAll('[role=treeitem]')].some(e => e.getAttribute('aria-label') === 'Inicio')", 15000);
+    await p.eval("[...document.querySelectorAll('[role=treeitem]')].find(e => e.getAttribute('aria-label') === 'Inicio').click()");
+    await p.waitFor("document.querySelector('[data-testid=page-style-scope]')", 15000);
+    expect(await scopeVar(p, "--size-reading-width")).toBe("none"); // ancho completo, ahora en el estilo
+    await p.waitFor("(document.querySelector('.bn-editor')?.innerText ?? '').includes('Bienvenida')", 15000);
+    expect(await p.eval<boolean>("!document.querySelector('[data-testid=lock-indicator]')")).toBe(true); // sin bloqueo
+    // la otra página (sin ancho) sigue con el predeterminado
+    await p.eval("[...document.querySelectorAll('[role=treeitem]')].forEach(e => e.getAttribute('aria-expanded') === 'false' && e.click())");
+  }, 240000);
+});
 
 describe("respaldo y restauración de punta a punta (E-176, RNF-5)", () => {
   it("la portada, el estilo, la descripción, el bloqueo y el predeterminado vuelven tras restaurar", async () => {
@@ -135,32 +163,6 @@ describe("respaldo y restauración de punta a punta (E-176, RNF-5)", () => {
     await p.waitFor("document.querySelector('[aria-label=\"Título de la página\"]')?.value === ''");
     await new Promise((r) => setTimeout(r, 500)); // el título se vuelve a montar al abrir la página: sin pausa se pierde lo escrito
     expect((await scopeVar(p, "--c-accent")).toLowerCase()).toBe(accent.toLowerCase());
-  }, 240000);
-});
-
-describe("restaurar un respaldo v1 de muestra (E-177, CL-14)", () => {
-  it("las páginas vuelven completas y el ancho completo de la v1 pasa al estilo", async () => {
-    const golden = JSON.parse(readFileSync(resolve(__dirname, "../packages/modules/src/backup/domain/golden/backup-v1.json"), "utf8")) as Record<string, string>;
-    const files: Record<string, string> = {};
-    for (const [path, content] of Object.entries(golden)) files[path] = path.startsWith("assets/") ? Buffer.from(content.slice("base64:".length), "base64").toString("utf8") : content;
-    // la v1 guardaba el ancho completo aparte (`fullWidth`): se le pone a la página de inicio
-    const inicio = JSON.parse(files["data/0a1b2c3d-1.json"]!); inicio.fullWidth = true;
-    files["data/0a1b2c3d-1.json"] = JSON.stringify(inicio, null, 2) + "\n";
-    expect(JSON.parse(files["workspace.json"]!).formatVersion).toBe(1);
-
-    const p = await web.open();
-    const gh = await fakeGithub(p);
-    await gh.externalCommit(files);
-    await ensureSpace(p);
-    await restoreLegacy(p, gh, "Muestra v1");
-    await p.waitFor("[...document.querySelectorAll('[role=treeitem]')].some(e => e.getAttribute('aria-label') === 'Inicio')", 15000);
-    await p.eval("[...document.querySelectorAll('[role=treeitem]')].find(e => e.getAttribute('aria-label') === 'Inicio').click()");
-    await p.waitFor("document.querySelector('[data-testid=page-style-scope]')", 15000);
-    expect(await scopeVar(p, "--size-reading-width")).toBe("none"); // ancho completo, ahora en el estilo
-    await p.waitFor("(document.querySelector('.bn-editor')?.innerText ?? '').includes('Bienvenida')", 15000);
-    expect(await p.eval<boolean>("!document.querySelector('[data-testid=lock-indicator]')")).toBe(true); // sin bloqueo
-    // la otra página (sin ancho) sigue con el predeterminado
-    await p.eval("[...document.querySelectorAll('[role=treeitem]')].forEach(e => e.getAttribute('aria-expanded') === 'false' && e.click())");
   }, 240000);
 });
 
