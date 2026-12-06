@@ -34,6 +34,8 @@ export const pagesEn = {
     newBoard: "New board",
     newSubpage: "New subpage",
     newSubpageIn: "New subpage in {{title}}",
+    rowOpen: "Open",
+    rowTrash: "Move to trash",
     manageWorkspaces: "Manage workspaces",
     pages: "Pages",
     closeNotice: "Close notice",

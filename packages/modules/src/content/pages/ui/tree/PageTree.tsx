@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isUntitled, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
-import { Icon } from "@vnote/shared/design";
+import { ContextMenu, Icon, type ContextMenuItem } from "@vnote/shared/design";
 import { treeIndent } from "@vnote/modules/settings/ui";
 
 export type PageTreeProps = {
@@ -21,9 +21,11 @@ export type PageTreeProps = {
   rowHeight?: number;
   /** Acción de la fila (aparece al pasar el cursor o con foco, sin mover el texto): crear una subpágina. */
   onCreateChild?: (parentId: string) => void;
+  /** Opciones del clic derecho (o tecla Menú) sobre una fila. Sin esta función, o sin ítems, no hay menú. */
+  contextItems?: (node: PageNode) => readonly ContextMenuItem[];
 };
 
-export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMove, onCreateChild, height = 600, rowHeight = 32 }: PageTreeProps) {
+export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMove, onCreateChild, contextItems, height = 600, rowHeight = 32 }: PageTreeProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const rows = flattenTree(nodes, expanded);
@@ -108,6 +110,7 @@ export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMo
           return (
             <Row
               key={id}
+              menu={contextItems?.(r.node) ?? []}
               row={r}
               label={title(r)}
               selected={selected}
@@ -129,8 +132,8 @@ export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMo
 }
 
 
-function Row({ row: r, label, selected, rowHeight, top, draggable, hintZone, onSelect, onToggle, toggleLabel, onCreateChild, createLabel }: {
-  row: TreeRow; label: string; selected: boolean; rowHeight: number; top: number; draggable: boolean; hintZone: Zone | null;
+function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZone, onSelect, onToggle, toggleLabel, onCreateChild, createLabel }: {
+  menu: readonly ContextMenuItem[]; row: TreeRow; label: string; selected: boolean; rowHeight: number; top: number; draggable: boolean; hintZone: Zone | null;
   onSelect: () => void; onToggle: () => void; toggleLabel: string; onCreateChild?: () => void; createLabel?: string;
 }) {
   const id = r.node.page.id;
@@ -139,6 +142,7 @@ function Row({ row: r, label, selected, rowHeight, top, draggable, hintZone, onS
   const setRef = (el: HTMLElement | null) => { drag.setNodeRef(el); drop.setNodeRef(el); };
   const marker = hintZone === "before" ? "inset 0 2px 0 0 var(--c-accent)" : hintZone === "after" ? "inset 0 -2px 0 0 var(--c-accent)" : hintZone === "inside" ? "inset 0 0 0 2px var(--c-accent)" : undefined;
   return (
+    <ContextMenu items={menu}>
     <div
       ref={setRef}
       id={`ti-${id}`}
@@ -169,5 +173,6 @@ function Row({ row: r, label, selected, rowHeight, top, draggable, hintZone, onS
         </span>
       )}
     </div>
+    </ContextMenu>
   );
 }

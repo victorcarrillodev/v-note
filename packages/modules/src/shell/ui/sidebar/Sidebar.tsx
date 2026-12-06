@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@vnote/shared/feedback";
+import type { PageNode } from "@vnote/modules/content";
 import { PageTree } from "@vnote/modules/content/ui";
 import type { WorkspaceController } from "@vnote/modules/editor/ui";
 import { useWorkspace } from "@vnote/modules/editor/ui";
-import { Icon } from "@vnote/shared/design";
+import { Icon, type ContextMenuItem } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { useShell } from "@vnote/modules/settings/ui";
@@ -29,6 +30,20 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
   const create = async (parentId: string | null) => {
     const r = await controller.createPage(parentId);
     if (r.ok) { onPageOpened?.(r.value.id); closeOverlay(); }
+  };
+
+  const contextItems = (node: PageNode): ContextMenuItem[] => {
+    const id = node.page.id;
+    return [
+      { label: t("sidebar.rowOpen"), icon: "note", onSelect: () => open(id) },
+      { label: t("sidebar.newSubpage"), icon: "create", onSelect: () => void create(id) },
+      "separator",
+      { label: node.page.favorite ? t("page.unfavorite") : t("page.favorite"), icon: "favorite", onSelect: () => void controller.toggleFavorite(id) },
+      { label: t("page.duplicate"), icon: "duplicate", onSelect: () => void controller.duplicateUndoable(id, { withChildren: false }).then((r) => { if (r.ok) announce("duplicate", t("toast.duplicated"), r.value.undo); }) },
+      ...(node.children.length > 0 ? [{ label: t("page.duplicateWithChildren"), icon: "duplicate" as const, onSelect: () => void controller.duplicateUndoable(id, { withChildren: true }).then((r) => { if (r.ok) announce("duplicate", t("toast.duplicated"), r.value.undo); }) }] : []),
+      "separator",
+      { label: t("sidebar.rowTrash"), icon: "delete", danger: true, onSelect: () => void controller.trashPageUndoable(id).then((r) => { if (r.ok) announce("trash", t("toast.trashed"), r.value.undo); }) },
+    ];
   };
 
   return (
@@ -70,7 +85,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
         {snap.tree.length === 0 ? (
           <EmptyState illustration="pages" title={t("sidebar.empty")} />
         ) : (
-          <PageTree nodes={snap.tree} expanded={snap.expanded} selectedId={snap.selectedId} onSelect={open} onToggle={controller.toggleExpanded} onCreateChild={(id) => void create(id)} onMove={(id, tg) => void controller.movePageUndoable(id, tg.parentId, tg.afterId === undefined ? {} : { afterId: tg.afterId }).then((r) => { if (r.ok) announce("move-page", t("toast.moved"), r.value.undo); })} height={height} {...(rowHeight ? { rowHeight } : {})} />
+          <PageTree nodes={snap.tree} expanded={snap.expanded} selectedId={snap.selectedId} onSelect={open} onToggle={controller.toggleExpanded} onCreateChild={(id) => void create(id)} contextItems={contextItems} onMove={(id, tg) => void controller.movePageUndoable(id, tg.parentId, tg.afterId === undefined ? {} : { afterId: tg.afterId }).then((r) => { if (r.ok) announce("move-page", t("toast.moved"), r.value.undo); })} height={height} {...(rowHeight ? { rowHeight } : {})} />
         )}
       </div>
 

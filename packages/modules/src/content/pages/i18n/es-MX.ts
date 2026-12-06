@@ -34,6 +34,8 @@ export const pagesEsMX = {
     newBoard: "Nuevo tablero",
     newSubpage: "Nueva subpágina",
     newSubpageIn: "Nueva subpágina en {{title}}",
+    rowOpen: "Abrir",
+    rowTrash: "Mover a la papelera",
     manageWorkspaces: "Gestionar espacios",
     pages: "Páginas",
     closeNotice: "Cerrar aviso",

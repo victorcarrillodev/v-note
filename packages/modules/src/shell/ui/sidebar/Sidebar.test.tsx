@@ -32,6 +32,18 @@ describe("Sidebar", () => {
     expect(within(region).getByRole("button", { name: "Plan" })).toBeInTheDocument();
     expect(region.querySelector("svg")).not.toBeNull();
   });
+  it("clic derecho en una página abre un menú con sus acciones y «Mover a la papelera» la retira del árbol", async () => {
+    const { controller } = await makeController();
+    const p = await controller.createPage(null, "Borrable");
+    if (!p.ok) throw new Error("x");
+    await renderWithI18n(<Sidebar controller={controller} onOpenTrash={() => {}} />);
+    await userEvent.pointer({ keys: "[MouseRight]", target: await screen.findByRole("treeitem", { name: "Borrable" }) });
+    const menu = await screen.findByRole("menu");
+    for (const n of ["Abrir", "Nueva subpágina", "Marcar como favorita", "Duplicar", "Mover a la papelera"]) expect(within(menu).getByRole("menuitem", { name: n }), n).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Duplicar con subpáginas" })).toBeNull(); // sin hijos no aplica
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Mover a la papelera" }));
+    await vi.waitFor(() => expect(screen.queryByRole("treeitem", { name: "Borrable" })).toBeNull());
+  });
   it("sin favoritos no aparece la sección", async () => {
     const { controller } = await makeController();
     await renderWithI18n(<Sidebar controller={controller} onOpenTrash={() => {}} />);
