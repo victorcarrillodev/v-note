@@ -10,6 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "enableGTKAppId": true,
     "windows": [
       {
         "label": "main",
@@ -52,7 +53,11 @@
     "longDescription": "Aplicación de notas todo en uno para programación: bloques, diagramas, mapas de flujo y enlaces entre páginas.",
     "linux": {
       "deb": {
-        "depends": []
+        "depends": [],
+        "desktopTemplate": "linux/app.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/app.desktop"
       }
     },
     "windows": {

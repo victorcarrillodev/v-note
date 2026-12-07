@@ -1,0 +1,11 @@
+[Desktop Entry]
+Categories={{categories}}
+Comment={{comment}}
+Exec={{exec}}
+# Debe ser el identificador de la aplicación (`identifier` y `enableGTKAppId` en tauri.conf.json):
+# con él la barra de tareas empareja la ventana con esta entrada y muestra su ícono.
+StartupWMClass=dev.vnote.app
+Icon={{icon}}
+Name={{name}}
+Terminal=false
+Type=Application

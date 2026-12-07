@@ -30,7 +30,10 @@ bun run test:e2e
 ```
 
 ## Instaladores
-`bun run installer`. Detalles en [docs/instaladores.md](docs/instaladores.md).
+- Generar instaladores: `bun run installer`.
+- Instalar en Linux (solo tu usuario) o actualizar: `bun run install:linux`; desinstalar: `bash scripts/install-linux.sh --desinstalar`.
+
+Guía completa, requisitos y Windows en [docs/instaladores.md](docs/instaladores.md).
 
 ## Documentación
 - [Manual de uso](docs/manual/README.md)
