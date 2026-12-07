@@ -61,11 +61,25 @@ fn make_private_dir(dir: &Path) -> std::io::Result<()> {
     b.create(dir)
 }
 
+/// La app no tiene consola en Windows: sin esta marca, cada proceso hijo abriría su propia ventana.
+fn hide_console(_cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        _cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+}
+
 fn kill_tree(child: &mut Child) {
     #[cfg(unix)]
     unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL); }
     #[cfg(windows)]
-    { let _ = Command::new("taskkill").args(["/T", "/F", "/PID", &child.id().to_string()]).output(); }
+    {
+        let mut kill = Command::new("taskkill");
+        hide_console(&mut kill);
+        let _ = kill.args(["/T", "/F", "/PID", &child.id().to_string()]).output();
+    }
     let _ = child.kill();
 }
 
@@ -139,6 +153,7 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
         let mut cmd = Command::new(&program);
         cmd.args(s.args).current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         clean_env(&mut cmd, path, &dir);
+        hide_console(&mut cmd);
         #[cfg(unix)]
         { use std::os::unix::process::CommandExt; cmd.process_group(0); }
         let mut child = match cmd.spawn() { Ok(c) => c, Err(e) => { out.stderr = format!("No se pudo iniciar «{}»: {e}", s.program); break; } };

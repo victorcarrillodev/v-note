@@ -1,3 +1,6 @@
+// En la versión publicada, Windows no debe abrir una consola junto a la ventana (cerrarla cerraba la app).
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::{collections::HashMap, sync::{Arc, Mutex, atomic::{AtomicU32, Ordering}}};
 use percent_encoding::percent_decode_str;
 use tauri::{ipc::{InvokeBody, Request, Response}, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -203,12 +206,13 @@ fn print_html(app: tauri::AppHandle, html: String) -> Result<(), String> {
 
 fn open_in_browser(url: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
-    let cmd = "xdg-open";
+    let (cmd, args) = ("xdg-open", [url]);
     #[cfg(target_os = "macos")]
-    let cmd = "open";
+    let (cmd, args) = ("open", [url]);
+    // `explorer` no abre direcciones con parámetros (como la de autorización de Google); el manejador de protocolos sí.
     #[cfg(target_os = "windows")]
-    let cmd = "explorer";
-    std::process::Command::new(cmd).arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let (cmd, args) = ("rundll32", ["url.dll,FileProtocolHandler", url]);
+    std::process::Command::new(cmd).args(args).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Abre en el navegador la página de descarga de una versión nueva. Solo acepta páginas de GitHub Releases.

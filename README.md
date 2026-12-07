@@ -42,12 +42,12 @@ bun run install:linux -- --sin-compilar     # instala el último AppImage de dis
 bash scripts/install-linux.sh --desinstalar # desinstala (las notas se conservan)
 ```
 
-El script indica si **instala** o **actualiza** (y de qué versión a cuál). Deja el comando `v-note`, la entrada del menú y el ícono. En Debian/Ubuntu/Fedora también sirven el `.deb` y el `.rpm` (`sudo dpkg -i` / `sudo rpm -i`); instalar uno sobre otro lo actualiza.
+El script indica si **instala** o **actualiza** (y de qué versión a cuál). Deja el comando de terminal, la entrada del menú y el ícono. En Debian/Ubuntu/Fedora también sirven el `.deb` y el `.rpm` (`sudo dpkg -i` / `sudo rpm -i`); instalar uno sobre otro lo actualiza.
 
 ### Windows (`.exe` o `.msi`)
 
 1. Descarga el instalador del flujo `package` (GitHub → *Actions* → *package* → artefacto `instaladores-windows-latest`).
-2. Ejecuta `v-note_*-setup.exe` (o el `.msi`). Si ya hay una versión instalada, el instalador la detecta y la **actualiza** en su sitio; si no, hace una instalación nueva.
+2. Ejecuta el archivo `*-setup.exe` (o el `.msi`). Si ya hay una versión instalada, el instalador la detecta y la **actualiza** en su sitio; si no, hace una instalación nueva.
 3. Los instaladores no están firmados: SmartScreen avisará; elige *Más información → Ejecutar de todas formas*.
 
 Desinstalar: *Configuración → Aplicaciones* (las notas se conservan).
