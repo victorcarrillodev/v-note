@@ -29,11 +29,30 @@ bun run test
 bun run test:e2e
 ```
 
-## Instaladores
-- Generar instaladores: `bun run installer`.
-- Instalar en Linux (solo tu usuario) o actualizar: `bun run install:linux`; desinstalar: `bash scripts/install-linux.sh --desinstalar`.
+## Instalación
 
-Guía completa, requisitos y Windows en [docs/instaladores.md](docs/instaladores.md).
+El proyecto aún no publica instaladores oficiales: se generan con `bun run installer` (Linux) o con el flujo `package` de GitHub Actions (Linux y Windows). Los instaladores detectan si ya hay una versión instalada y la actualizan; tus notas no se tocan.
+
+### Linux (AppImage, solo tu usuario, sin `sudo`)
+
+```bash
+sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator librsvg patchelf openssl dbus base-devel   # Arch/Manjaro (una vez)
+bun run install:linux                       # compila e instala; si ya estaba instalada, la actualiza
+bun run install:linux -- --sin-compilar     # instala el último AppImage de dist-installers/
+bash scripts/install-linux.sh --desinstalar # desinstala (las notas se conservan)
+```
+
+El script indica si **instala** o **actualiza** (y de qué versión a cuál). Deja el comando `v-note`, la entrada del menú y el ícono. En Debian/Ubuntu/Fedora también sirven el `.deb` y el `.rpm` (`sudo dpkg -i` / `sudo rpm -i`); instalar uno sobre otro lo actualiza.
+
+### Windows (`.exe` o `.msi`)
+
+1. Descarga el instalador del flujo `package` (GitHub → *Actions* → *package* → artefacto `instaladores-windows-latest`).
+2. Ejecuta `v-note_*-setup.exe` (o el `.msi`). Si ya hay una versión instalada, el instalador la detecta y la **actualiza** en su sitio; si no, hace una instalación nueva.
+3. Los instaladores no están firmados: SmartScreen avisará; elige *Más información → Ejecutar de todas formas*.
+
+Desinstalar: *Configuración → Aplicaciones* (las notas se conservan).
+
+Requisitos, ícono en la barra de tareas y detalles en [docs/instaladores.md](docs/instaladores.md).
 
 ## Documentación
 - [Manual de uso](docs/manual/README.md)
