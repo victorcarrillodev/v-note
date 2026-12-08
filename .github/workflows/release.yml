@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    name: Build for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # --- LINUX ---
+          - platform: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: v-note-linux
+          # --- WINDOWS ---
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: v-note-windows
+          # --- MACOS ---
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: v-note-mac
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build Tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_PASSWORD: ${{ secrets.TAURI_PASSWORD }}
+        with:
+          args: --target ${{ matrix.target }}
+
+      - name: Upload artifact
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.event.release.upload_url }}
+          asset_path: ${{ matrix.artifact_name }}-*.{AppImage,deb,rpm,msi,exe,dmg}
+          asset_name: ${{ matrix.artifact_name }}-${{ matrix.target }}-${{ github.run_id }}
+          asset_content_type: application/octet-stream
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Release v${{ github.ref_name }}
+          draft: false
+          prerelease: false
