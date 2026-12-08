@@ -36,7 +36,7 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("task.slash"), t("task.slashHint"), ["tarea", "task", "pendiente", "recordatorio", "todo"], "task", at("task")),
     mk(t("embed.slash"), t("embed.slashHint"), ["base", "database", "tabla", "vista", "tablero"], "database", at("databaseView")),
     mk(t("diagram.slash"), t("diagram.slashHint"), ["diagrama", "flujo", "flowchart", "diagram"], "graph", at("diagram")),
-    ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...(id === "flow" ? ["flujo", "flowchart"] : id === "er" ? ["er", "entidad", "relacion", "base de datos"] : ["uml", "clases", "clase"])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
+    ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
     mk(t("organizer.mindmap.slash"), t("organizer.mindmap.hint"), ["mapa", "mental", "mindmap", "ideas"], "graph", at("mindmap")),
     mk(t("organizer.orgchart.slash"), t("organizer.orgchart.hint"), ["organigrama", "orgchart", "jerarquia"], "graph", at("orgchart")),
     mk(t("organizer.timeline.slash"), t("organizer.timeline.hint"), ["linea", "tiempo", "timeline", "cronologia"], "time", at("timeline")),

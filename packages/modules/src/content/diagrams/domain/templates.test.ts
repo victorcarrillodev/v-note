@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { DIAGRAM_TEMPLATES, diagramTemplate, templateKeys } from "./templates";
 import { isAttached, parseDiagram, serializeDiagram, type Diagram } from "./diagram";
+import { isSymbolShape } from "./uml";
 
 const t = (k: string) => `«${k}»`;
 const overlaps = (a: Diagram["nodes"][number], b: Diagram["nodes"][number]) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -16,7 +17,7 @@ describe.each(DIAGRAM_TEMPLATES)("plantilla «%s»", (id) => {
   it("tiene al menos 3 formas, ids únicos, textos con contenido y ninguna encima de otra", () => {
     expect(d.nodes.length).toBeGreaterThanOrEqual(3);
     expect(new Set(d.nodes.map((n) => n.id)).size).toBe(d.nodes.length);
-    expect(d.nodes.every((n) => n.text.trim() !== "")).toBe(true);
+    expect(d.nodes.every((n) => isSymbolShape(n.shape) || n.text.trim() !== "")).toBe(true);
     for (let i = 0; i < d.nodes.length; i++) for (let j = i + 1; j < d.nodes.length; j++) expect(overlaps(d.nodes[i]!, d.nodes[j]!), `${d.nodes[i]!.text} / ${d.nodes[j]!.text}`).toBe(false);
   });
   it("todos los conectores unen formas que existen", () => {
@@ -26,7 +27,7 @@ describe.each(DIAGRAM_TEMPLATES)("plantilla «%s»", (id) => {
   });
   it("todos los textos pasan por la traducción: no queda ninguna clave sin traducir", () => {
     const texts = [...d.nodes.map((n) => n.text), ...d.edges.map((e) => e.label)].filter(Boolean);
-    expect(texts.every((x) => x.includes("«") || /^[0-9N*.]+$/.test(x) || x.includes("\n") || x.length < 4)).toBe(true);
+    expect(texts.every((x) => x.includes("«") || /^[0-9N*.]+$/.test(x) || x.includes("\n") || x.length < 4 || x.startsWith("["))).toBe(true);
   });
   it("las claves de traducción que usa están declaradas", () => {
     const keys = templateKeys(id);

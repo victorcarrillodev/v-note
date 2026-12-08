@@ -5,11 +5,12 @@ import { strokeFor } from "@vnote/shared/design";
 import { ANCHOR_DOT, Z_ABOVE, Z_BELOW, hitRadiusFlow, hitPx, symbolScale } from "./metrics";
 
 /** Punta de un extremo: la forma la calcula el núcleo y hereda el color de la línea. */
-function CapMark({ shape, kind, color }: { shape: CapShape | null; kind: Cap; color: string }) {
+function CapMark({ shape, kind, color, width }: { shape: CapShape | null; kind: Cap; color: string; width: number }) {
   if (!shape) return null;
-  return shape.kind === "circle"
-    ? <circle data-cap={kind} cx={shape.center.x} cy={shape.center.y} r={shape.r} fill={color} pointerEvents="none" />
-    : <polygon data-cap={kind} points={shape.points.map((q) => `${q.x},${q.y}`).join(" ")} fill={color} pointerEvents="none" />;
+  if (shape.kind === "circle") return <circle data-cap={kind} cx={shape.center.x} cy={shape.center.y} r={shape.r} fill={color} pointerEvents="none" />;
+  const points = shape.points.map((q) => `${q.x},${q.y}`).join(" ");
+  if (shape.kind === "polyline") return <polyline data-cap={kind} points={points} fill="none" stroke={color} strokeWidth={width} pointerEvents="none" />;
+  return <polygon data-cap={kind} points={points} fill={shape.hollow ? "var(--c-canvas)" : color} {...(shape.hollow ? { stroke: color, strokeWidth: width } : {})} pointerEvents="none" />;
 }
 
 /** Capa de conectores: dibuja el camino del núcleo, su selección y las asas de sus extremos. */
@@ -94,8 +95,8 @@ function ConnectorLayerImpl({ part, diagram, selectedEdge, previewEdge, zoom, co
               return (
                 <>
                   <path data-connector-path="" d={pathToSvg({ ...p, cmds: sp.cmds })} fill="none" stroke={color} strokeWidth={w + (sel ? 1 : 0)} strokeDasharray={isPreview ? "6 4" : dashArray(e.style.dash, w)} pointerEvents="none" />
-                  <CapMark shape={sp.start} kind={e.style.startCap} color={color} />
-                  <CapMark shape={sp.end} kind={e.style.endCap} color={color} />
+                  <CapMark shape={sp.start} kind={e.style.startCap} color={color} width={w} />
+                  <CapMark shape={sp.end} kind={e.style.endCap} color={color} width={w} />
                 </>
               );
             })()}

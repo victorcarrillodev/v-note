@@ -3,7 +3,7 @@ import type { Point } from "./geometry";
 import type { ConnectorPath, PathCmd } from "./path";
 import { EDGE_WIDTH_PX, type Cap, type EdgeStyle } from "./style";
 
-export type CapShape = { kind: "polygon"; points: Point[] } | { kind: "circle"; center: Point; r: number };
+export type CapShape = { kind: "polygon"; points: Point[]; hollow?: true } | { kind: "polyline"; points: Point[] } | { kind: "circle"; center: Point; r: number };
 
 const arrowLen = (w: number) => 8 + 2 * w;        // fino 10, medio 12, grueso 16
 const diamondLen = (w: number) => 10 + 2 * w;
@@ -11,7 +11,7 @@ const circleR = (w: number) => 3 + w;
 
 /** Cuánto antes del extremo termina la línea para que no asome bajo la punta. */
 export function capInset(cap: Cap, widthPx: number): number {
-  return cap === "arrow" ? arrowLen(widthPx) : cap === "diamond" ? diamondLen(widthPx) : cap === "circle" ? 2 * circleR(widthPx) : 0;
+  return cap === "arrow" || cap === "triangle" ? arrowLen(widthPx) : cap === "diamond" || cap === "diamondOpen" ? diamondLen(widthPx) : cap === "circle" ? 2 * circleR(widthPx) : 0;
 }
 
 /** Forma de la punta: `tip` es el extremo del conector (sobre la forma) y `dir` la dirección en que el conector sale de él, hacia afuera de la forma. */
@@ -19,11 +19,16 @@ export function capShape(cap: Cap, tip: Point, dir: Point, widthPx: number): Cap
   if (cap === "none") return null;
   const perp = { x: -dir.y, y: dir.x };
   if (cap === "circle") { const r = circleR(widthPx); return { kind: "circle", center: { x: tip.x + dir.x * r, y: tip.y + dir.y * r }, r }; }
-  const len = cap === "arrow" ? arrowLen(widthPx) : diamondLen(widthPx);
+  const isDiamond = cap === "diamond" || cap === "diamondOpen";
+  const len = isDiamond ? diamondLen(widthPx) : arrowLen(widthPx);
   const base = { x: tip.x + dir.x * len, y: tip.y + dir.y * len };
-  if (cap === "arrow") { const h = len / 2; return { kind: "polygon", points: [{ x: tip.x, y: tip.y }, { x: base.x + perp.x * h, y: base.y + perp.y * h }, { x: base.x - perp.x * h, y: base.y - perp.y * h }] }; }
+  if (!isDiamond) {
+    const h = len / 2, left = { x: base.x + perp.x * h, y: base.y + perp.y * h }, right = { x: base.x - perp.x * h, y: base.y - perp.y * h };
+    if (cap === "open") return { kind: "polyline", points: [left, { x: tip.x, y: tip.y }, right] };
+    return { kind: "polygon", points: [{ x: tip.x, y: tip.y }, left, right], ...(cap === "triangle" ? { hollow: true as const } : {}) };
+  }
   const mid = { x: tip.x + dir.x * len / 2, y: tip.y + dir.y * len / 2 }, h = len * 0.35;
-  return { kind: "polygon", points: [{ x: tip.x, y: tip.y }, { x: mid.x + perp.x * h, y: mid.y + perp.y * h }, base, { x: mid.x - perp.x * h, y: mid.y - perp.y * h }] };
+  return { kind: "polygon", points: [{ x: tip.x, y: tip.y }, { x: mid.x + perp.x * h, y: mid.y + perp.y * h }, base, { x: mid.x - perp.x * h, y: mid.y - perp.y * h }], ...(cap === "diamondOpen" ? { hollow: true as const } : {}) };
 }
 
 const shift = (p: Point, dir: Point, by: number): Point => ({ x: p.x + dir.x * by, y: p.y + dir.y * by });

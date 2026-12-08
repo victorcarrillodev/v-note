@@ -7,6 +7,7 @@ import type { Point } from "./geometry";
 import { migrateV1 } from "./migrate";
 import { readView, writeView, type CanvasView } from "./view";
 import { Snapshots } from "./history";
+import { UML_RELATIONS, autoLabels, classHeight, type UmlRelation } from "./uml";
 
 export { SHAPES, ANCHORS, type Shape, type Anchor };
 /** Versión del formato del diagrama guardado en el bloque. Sin campo de versión = versión 1 (se migra al leer). */
@@ -28,7 +29,7 @@ export type DEdge = {
 };
 export type Diagram = { nodes: DNode[]; edges: DEdge[]; view?: CanvasView };
 
-const SIZE: Record<Shape, { w: number; h: number }> = { terminator: { w: 140, h: 50 }, process: { w: 140, h: 60 }, decision: { w: 140, h: 80 }, io: { w: 140, h: 60 }, note: { w: 160, h: 80 } };
+const SIZE: Record<Shape, { w: number; h: number }> = { terminator: { w: 140, h: 50 }, process: { w: 140, h: 60 }, decision: { w: 140, h: 80 }, io: { w: 140, h: 60 }, note: { w: 160, h: 80 }, class: { w: 180, h: classHeight("") }, actor: { w: 50, h: 100 }, usecase: { w: 160, h: 70 }, state: { w: 140, h: 60 }, initial: { w: 30, h: 30 }, final: { w: 34, h: 34 }, bar: { w: 160, h: 10 } };
 const MIN_W = 40, MIN_H = 24;
 /** Tamaño mínimo de una forma (también para acomodarla a la cuadrícula). */
 export const MIN_SHAPE = { w: MIN_W, h: MIN_H } as const;
@@ -44,10 +45,11 @@ const mapNode = (d: Diagram, id: string, f: (n: DNode) => DNode): Diagram => (d.
 export function addNode(d: Diagram, input: { shape: Shape; x: number; y: number; id?: string; text?: string; color?: string; style?: Partial<NodeStyle> | undefined }): { diagram: Diagram; node: DNode } {
   const style = completeNodeStyle(input.shape, { ...input.style, ...(input.color !== undefined ? { fill: input.color } : {}) });
   const node: DNode = { id: input.id ?? newId(), shape: input.shape, x: finite(input.x) ? input.x : 0, y: finite(input.y) ? input.y : 0, ...SIZE[input.shape], text: input.text ?? "", style };
+  if (node.shape === "class") node.h = classHeight(node.text);
   return { diagram: { ...d, nodes: [...d.nodes, node] }, node };
 }
 export const moveNode = (d: Diagram, id: string, x: number, y: number): Diagram => (finite(x, y) ? mapNode(d, id, (n) => ({ ...n, x, y })) : d);
-export const resizeNode = (d: Diagram, id: string, w: number, h: number): Diagram => (finite(w, h) ? mapNode(d, id, (n) => ({ ...n, w: Math.max(MIN_W, w), h: Math.max(MIN_H, h) })) : d);
+export const resizeNode = (d: Diagram, id: string, w: number, h: number): Diagram => (finite(w, h) ? mapNode(d, id, (n) => ({ ...n, w: Math.max(MIN_W, w), h: Math.max(n.shape === "bar" ? 8 : MIN_H, h) })) : d);
 /** Enlaza la forma con una página, o quita el enlace con `null`. Un id vacío equivale a quitarlo; una forma inexistente no cambia nada. */
 export function setNodePage(d: Diagram, id: string, pageId: string | null): Diagram {
   const page = pageId?.trim() ?? "";
@@ -58,7 +60,7 @@ export function setNodePage(d: Diagram, id: string, pageId: string | null): Diag
 }
 /** Formas que enlazan con la página indicada. */
 export const nodesLinkedTo = (d: Diagram, pageId: string): DNode[] => d.nodes.filter((n) => n.page === pageId);
-export const setNodeText = (d: Diagram, id: string, text: string): Diagram => mapNode(d, id, (n) => ({ ...n, text }));
+export const setNodeText = (d: Diagram, id: string, text: string): Diagram => mapNode(d, id, (n) => ({ ...n, text, ...(n.shape === "class" ? { h: classHeight(text) } : {}) }));
 /** Fija el relleno de la forma (color de paleta, hexadecimal o «none»); un valor inválido se ignora. */
 export const setNodeColor = (d: Diagram, id: string, color: string): Diagram => (isFillColor(color) ? mapNode(d, id, (n) => ({ ...n, style: { ...n.style, fill: color } })) : d);
 
@@ -93,6 +95,12 @@ export function setEdgeStyle(d: Diagram, ids: string[], patch: Partial<EdgeStyle
   const p = validEdgePatch(patch), set = new Set(ids);
   if (Object.keys(p).length === 0 || !d.edges.some((e) => set.has(e.id))) return d;
   return { ...d, edges: d.edges.map((e) => (set.has(e.id) ? { ...e, style: { ...e.style, ...p } } : e)) };
+}
+
+/** Da a los conectores el aspecto de una relación UML; la etiqueta propia se conserva salvo la automática de «include»/«extend». */
+export function setEdgeRelation(d: Diagram, ids: string[], relation: UmlRelation): Diagram {
+  const { startCap, endCap, dash, label } = { label: undefined, ...UML_RELATIONS[relation] }, set = new Set(ids);
+  return { ...d, edges: d.edges.map((e) => (set.has(e.id) ? { ...e, label: label ?? (autoLabels.includes(e.label) ? "" : e.label), style: { ...e.style, startCap, endCap, dash } } : e)) };
 }
 
 const touches = (e: DEdge, id: string) => (isAttached(e.from) && e.from.node === id) || (isAttached(e.to) && e.to.node === id);

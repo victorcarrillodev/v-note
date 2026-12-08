@@ -2,7 +2,7 @@
 import type { Point } from "./geometry";
 import { dist } from "./geometry";
 
-export const SHAPES = ["terminator", "process", "decision", "io", "note"] as const;
+export const SHAPES = ["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar"] as const;
 export type Shape = (typeof SHAPES)[number];
 
 export const ANCHORS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
@@ -18,7 +18,13 @@ const slant = (b: ShapeBox) => b.h * TAN15;
 /** Radio de las esquinas redondeadas del terminador: la mitad del lado menor (como `border-radius` extremo en CSS). */
 const capRadius = (b: ShapeBox) => Math.min(b.h / 2, b.w / 2);
 
+const isEllipse = (s: Shape) => s === "usecase" || s === "initial" || s === "final";
+/** Ángulo de cada anclaje de una elipse (0 = este, sentido horario). */
+const ANGLE: Record<Anchor, number> = { e: 0, se: 1, s: 2, sw: 3, w: 4, nw: 5, n: 6, ne: 7 };
+const ellipsePoint = (b: ShapeBox, t: number): Point => ({ x: b.x + b.w / 2 + (b.w / 2) * Math.cos(t), y: b.y + b.h / 2 + (b.h / 2) * Math.sin(t) });
+
 export function anchorPosition(b: ShapeBox, a: Anchor): Point {
+  if (isEllipse(b.shape)) return ellipsePoint(b, (ANGLE[a] * Math.PI) / 4);
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.x + b.w, bt = b.y + b.h;
   switch (b.shape) {
     case "decision": {
@@ -44,6 +50,7 @@ export function anchorPosition(b: ShapeBox, a: Anchor): Point {
 /** Contorno de la forma como polígono (el terminador, de esquinas redondeadas, se aproxima con 17 puntos por esquina). Sirve para pruebas y para recortar trazos. */
 export function anchorOutline(b: ShapeBox): Point[] {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.x + b.w, bt = b.y + b.h;
+  if (isEllipse(b.shape)) return Array.from({ length: 64 }, (_, i) => ellipsePoint(b, (i * Math.PI) / 32));
   switch (b.shape) {
     case "decision": return [{ x: cx, y: b.y }, { x: r, y: cy }, { x: cx, y: bt }, { x: b.x, y: cy }];
     case "io": { const s = slant(b); return [{ x: b.x + s, y: b.y }, { x: r, y: b.y }, { x: r - s, y: bt }, { x: b.x, y: bt }]; }

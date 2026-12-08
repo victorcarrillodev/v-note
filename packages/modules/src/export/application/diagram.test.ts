@@ -21,8 +21,8 @@ const make = () => {
 };
 
 describe("formas y nodos", () => {
-  it("hay cinco formas: inicio/fin, proceso, decisión, entrada/salida y nota", () => {
-    expect([...SHAPES]).toEqual(["terminator", "process", "decision", "io", "note"]);
+  it("hay doce formas: inicio/fin, proceso, decisión, entrada/salida y nota", () => {
+    expect([...SHAPES]).toEqual(["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar"]);
   });
   it("añadir una forma la coloca donde se pide, con tamaño y color por defecto", () => {
     const r = addNode(emptyDiagram(), { shape: "process", x: 120, y: 80 });

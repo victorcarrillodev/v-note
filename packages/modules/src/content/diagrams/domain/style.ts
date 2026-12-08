@@ -3,7 +3,7 @@ import type { Shape } from "./anchors";
 
 export const DASHES = ["solid", "dashed", "dotted"] as const;
 export type Dash = (typeof DASHES)[number];
-export const CAPS = ["none", "arrow", "circle", "diamond"] as const;
+export const CAPS = ["none", "arrow", "circle", "diamond", "open", "triangle", "diamondOpen"] as const;
 export type Cap = (typeof CAPS)[number];
 export const ROUTES = ["straight", "orthogonal", "curved", "free"] as const;
 export type Route = (typeof ROUTES)[number];

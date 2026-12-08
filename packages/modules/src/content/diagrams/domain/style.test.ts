@@ -32,7 +32,7 @@ describe("colores", () => {
 describe("conjuntos permitidos", () => {
   it("líneas, puntas, trazados y grosores", () => {
     expect([...DASHES]).toEqual(["solid", "dashed", "dotted"]);
-    expect([...CAPS]).toEqual(["none", "arrow", "circle", "diamond"]);
+    expect([...CAPS]).toEqual(["none", "arrow", "circle", "diamond", "open", "triangle", "diamondOpen"]);
     expect([...ROUTES]).toEqual(["straight", "orthogonal", "curved", "free"]);
     expect([...EDGE_WIDTHS]).toEqual(["thin", "medium", "thick"]);
     expect([...NODE_STROKE_WIDTHS]).toEqual([1, 2, 3, 4]);

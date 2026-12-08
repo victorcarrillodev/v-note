@@ -8,6 +8,7 @@ import { resolveTreeLayout } from "@vnote/modules/content";
 import { EVENT_H } from "@vnote/modules/content";
 import { EVENT_W, placeEvents, sortedEvents, type Timeline } from "@vnote/modules/content";
 import type { Matrix } from "@vnote/modules/content";
+import { CLASS_LINE, CLASS_PAD, compartmentHeight, isSymbolShape, parseClass } from "@vnote/modules/content";
 
 // Renderizadores SVG de diagramas y organizadores para la exportación (RF-24). Solo producen texto: sin DOM, deterministas y con todo el texto escapado.
 
@@ -67,12 +68,50 @@ function nodeShape(nd: DNode): string {
   const { x, y, w, h } = nd;
   const sw = nd.style.strokeWidth, dash = dashArray(nd.style.strokeDash, sw);
   const paint = `fill="${c}"${nd.style.fillOpacity < 1 ? ` fill-opacity="${n(nd.style.fillOpacity)}"` : ""} stroke="${exportStroke(nd.style.stroke, "#334155")}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ""}`;
+  const ink = exportStroke(nd.style.stroke, "#334155");
+  const cx = x + w / 2, cy = y + h / 2;
+  const ellipse = (rx: number, ry: number, attrs: string) => `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" ${attrs}/>`;
   switch (nd.shape) {
+    case "usecase": return ellipse(w / 2, h / 2, paint);
+    case "initial": return ellipse(w / 2, h / 2, `fill="${ink}"`);
+    case "final": return ellipse(w / 2, h / 2, paint) + ellipse(w * 0.28, h * 0.28, `fill="${ink}"`);
+    case "bar": return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${ink}"/>`;
+    case "state": return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="12" ${paint}/>`;
+    case "actor": {
+      // Mismas proporciones que el lienzo: figura en el 75 % superior y nombre debajo.
+      const line = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${n(x + w * x1)}" y1="${n(y + h * y1)}" x2="${n(x + w * x2)}" y2="${n(y + h * y2)}" stroke="${ink}" stroke-width="${sw}"/>`;
+      return `<ellipse cx="${n(cx)}" cy="${n(y + h * 0.13)}" rx="${n(w * 0.24)}" ry="${n(h * 0.11)}" ${paint}/>` + line(0.5, 0.24, 0.5, 0.52) + line(0.04, 0.38, 0.96, 0.38) + line(0.5, 0.52, 0.12, 0.74) + line(0.5, 0.52, 0.88, 0.74);
+    }
     case "decision": return `<polygon points="${n(x + w / 2)},${n(y)} ${n(x + w)},${n(y + h / 2)} ${n(x + w / 2)},${n(y + h)} ${n(x)},${n(y + h / 2)}" ${paint}/>`;
     case "io": return `<polygon points="${n(x + 16)},${n(y)} ${n(x + w)},${n(y)} ${n(x + w - 16)},${n(y + h)} ${n(x)},${n(y + h)}" ${paint}/>`;
     case "terminator": return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" ${paint}/>`;
     default: return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${nd.shape === "note" ? 0 : 4}" ${paint}/>`;
   }
+}
+
+/** Texto de una clase UML: nombre centrado y en negrita; atributos y métodos a la izquierda, cada grupo en su compartimento. */
+function classText(nd: DNode): string {
+  const p = parseClass(nd.text), color = exportStroke(nd.style.textColor, "#0f172a"), ink = exportStroke(nd.style.stroke, "#334155");
+  let top = nd.y, out = "";
+  [p.header, p.attributes, p.methods].forEach((lines, i) => {
+    if (i > 0) out += `<line x1="${n(nd.x)}" y1="${n(top)}" x2="${n(nd.x + nd.w)}" y2="${n(top)}" stroke="${ink}" stroke-width="1"/>`;
+    lines.forEach((l, j) => {
+      const y = top + CLASS_PAD + CLASS_LINE * (j + 0.5);
+      if (y > nd.y + nd.h) return;
+      const text = wrapText(l, (nd.w - 12) / 7.2)[0] ?? "";
+      out += `<text x="${n(i === 0 ? nd.x + nd.w / 2 : nd.x + 8)}" y="${n(y)}" text-anchor="${i === 0 ? "middle" : "start"}"${i === 0 ? ' font-weight="bold"' : ""} dominant-baseline="central" ${FONT} fill="${color}">${escapeXml(text)}</text>`;
+    });
+    top += compartmentHeight(lines.length);
+  });
+  return out;
+}
+
+function nodeText(nd: DNode): string {
+  const color = exportStroke(nd.style.textColor, "#0f172a");
+  if (isSymbolShape(nd.shape)) return "";
+  if (nd.shape === "class") return classText(nd);
+  if (nd.shape === "actor") return label(nd.x + nd.w / 2, nd.y + nd.h * 0.87, nd.w + 40, nd.h * 0.25, nd.text, "middle", color);
+  return label(nd.x + nd.w / 2, nd.y + nd.h / 2, nd.w - 12, nd.h, nd.text, "middle", color);
 }
 
 /** Color de línea o texto para exportar (tema claro): tinta → gris de siempre; id de paleta → su tono fuerte; hexadecimal válido → tal cual. */
@@ -97,13 +136,15 @@ export function diagramToSvg(d: Diagram): string {
     const line = `<path data-connector="" d="${pathToSvg({ ...p, cmds: sp.cmds })}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
     const capSvg = (c: CapShape | null, kind: string) => (c === null ? "" : c.kind === "circle"
       ? `<circle data-cap="${kind}" cx="${n(c.center.x)}" cy="${n(c.center.y)}" r="${n(c.r)}" fill="${stroke}"/>`
-      : `<polygon data-cap="${kind}"${kind === "arrow" ? " data-arrow=\"\"" : ""} points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" fill="${stroke}"/>`);
+      : c.kind === "polyline"
+        ? `<polyline data-cap="${kind}" points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`
+        : `<polygon data-cap="${kind}"${kind === "arrow" ? " data-arrow=\"\"" : ""} points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" ${c.hollow ? `fill="#ffffff" stroke="${stroke}" stroke-width="${width}"` : `fill="${stroke}"`}/>`);
     const arrow = capSvg(sp.start, e.style.startCap) + capSvg(sp.end, e.style.endCap);
     const text = e.label.trim() === "" ? "" : `<text x="${n(p.midpoint.x)}" y="${n(p.midpoint.y - 6)}" text-anchor="middle" ${FONT} fill="${exportStroke(e.style.textColor, "#334155")}">${escapeXml(e.label)}</text>`;
     return [line + arrow + text];
   });
   // Las líneas van debajo: cada forma tapa el tramo de conector que la atraviesa.
-  const shapes = d.nodes.map((nd) => nodeShape(nd) + label(nd.x + nd.w / 2, nd.y + nd.h / 2, nd.w - 12, nd.h, nd.text, "middle", exportStroke(nd.style.textColor, "#0f172a")));
+  const shapes = d.nodes.map((nd) => nodeShape(nd) + nodeText(nd));
   return wrapSvg({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, edges.join("") + shapes.join(""));
 }
 

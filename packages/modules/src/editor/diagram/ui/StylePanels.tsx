@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, type Cap, type DEdge, type DNode, type EdgeStyle, type NodeStyle } from "@vnote/modules/content";
+import { UML_RELATIONS, relationOf, type UmlRelation, CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, type Cap, type DEdge, type DNode, type EdgeStyle, type NodeStyle } from "@vnote/modules/content";
 import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { loadRecentColors, pushRecentColor } from "./recentColors";
@@ -110,7 +110,7 @@ export function ShapeStylePanel({ nodes, onPatch, defaults, format }: { nodes: D
 }
 
 /** Estilo del conector: color, grosor, tipo de línea, punta de cada extremo y color del texto. */
-export function EdgeStylePanel({ edge, onPatch, defaults, format }: { edge: DEdge; onPatch: (p: Partial<EdgeStyle>) => void; defaults: DefaultsActions; format: FormatActions }) {
+export function EdgeStylePanel({ edge, onPatch, onRelation, defaults, format }: { edge: DEdge; onPatch: (p: Partial<EdgeStyle>) => void; onRelation: (r: UmlRelation) => void; defaults: DefaultsActions; format: FormatActions }) {
   const { t } = useTranslation();
   const [recents, push] = useRecents();
   const st = edge.style;
@@ -127,6 +127,12 @@ export function EdgeStylePanel({ edge, onPatch, defaults, format }: { edge: DEdg
       <>
         <ColorPicker label={t("diagram.lineColor")} role="stroke" value={st.color} recents={recents} onChange={(v) => apply({ color: v })} />
         <div className="flex flex-wrap gap-2">
+          <label className={FIELD_LABEL}>{t("diagram.relation")}
+            <Dropdown aria-label={t("diagram.relation")} value={relationOf(edge) ?? ""} onChange={(e) => { if (e.target.value) onRelation(e.target.value as UmlRelation); }}>
+              <option value="">{t("diagram.relations.custom")}</option>
+              {Object.keys(UML_RELATIONS).map((r) => <option key={r} value={r}>{t(`diagram.relations.${r}`)}</option>)}
+            </Dropdown>
+          </label>
           <label className={FIELD_LABEL}>{t("diagram.lineWidth")}
             <Dropdown aria-label={t("diagram.lineWidth")} value={st.width} onChange={(e) => apply({ width: e.target.value as EdgeStyle["width"] })}>
               {EDGE_WIDTHS.map((w) => <option key={w} value={w}>{t(`diagram.widths.${w}`)}</option>)}

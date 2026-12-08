@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
 import { useFlowPageZoom } from "../../page/ui/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
-import { DiagramHistory, SHAPES, addEdge, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, isAttached, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, addControlPoint, connectorPath, curvatureForPoint, insertIndexFor, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type Attached, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
+import { DiagramHistory, SHAPES, UML_SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addEdge, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, isAttached, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, addControlPoint, connectorPath, curvatureForPoint, insertIndexFor, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type Attached, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
 import { AnchorOverlay } from "./AnchorOverlay";
 import { CanvasFrame } from "../../canvas/ui/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../../canvas/ui/FloatingMenu";
@@ -85,6 +85,8 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   const [, bump] = useState(0);
   const lastSaved = useRef(serializeDiagram(initial));
 
+  // Las formas UML se muestran a petición (o si el diagrama ya las usa) para no saturar la barra.
+  const [uml, setUml] = useState(() => initial.nodes.some((n) => isUmlShape(n.shape)));
   const shapeName = useCallback((s: Shape) => t(`diagram.shape.${s}`), [t]);
   const commit = useCallback((next: Diagram) => {
     history.current.push(next);
@@ -400,7 +402,11 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       id: "structure", label: t("canvas.menu.structure"), hideLabel: true,
       children: (
         <div className="w-full border-t border-[var(--c-border)] pt-1.5">
-          <input aria-label={t("diagram.text")} placeholder={t("diagram.text")} value={node.text} onChange={(e) => commit(setNodeText(history.current.current, node.id, e.target.value))} className={`w-full ${FIELD_CONTROL}`} />
+          {node.shape === "class" ? (
+            <textarea aria-label={t("diagram.text")} placeholder={t("diagram.classPlaceholder")} rows={Math.min(10, Math.max(4, node.text.split("\n").length))} spellCheck={false} value={node.text} onChange={(e) => commit(setNodeText(history.current.current, node.id, e.target.value))} className={`h-auto w-full py-1 ${FIELD_CONTROL}`} />
+          ) : isSymbolShape(node.shape) ? null : (
+            <input aria-label={t("diagram.text")} placeholder={t("diagram.text")} value={node.text} onChange={(e) => commit(setNodeText(history.current.current, node.id, e.target.value))} className={`w-full ${FIELD_CONTROL}`} />
+          )}
           {links?.find && (
             <div className="mt-1.5">
               <NodePageLink page={node.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setNodePage(history.current.current, node.id, id))} />
@@ -416,7 +422,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   } else if (edge) {
     menuGroups.push({
       id: "look", label: t("canvas.menu.appearance"), icon: "edit",
-      children: <EdgeStylePanel edge={edge} onPatch={(patch) => commit(setEdgeStyle(history.current.current, [edge.id], patch))} defaults={edgeDefaults(edge)} format={{ onCopy: () => copyFormat(edge.id), onPaste: () => pasteFormat([edge.id], "edge") }} />,
+      children: <EdgeStylePanel edge={edge} onRelation={(r) => commit(setEdgeRelation(history.current.current, [edge.id], r))} onPatch={(patch) => commit(setEdgeStyle(history.current.current, [edge.id], patch))} defaults={edgeDefaults(edge)} format={{ onCopy: () => copyFormat(edge.id), onPaste: () => pasteFormat([edge.id], "edge") }} />,
     });
     menuGroups.push({
       id: "structure", label: t("canvas.menu.structure"), icon: "link",
@@ -465,11 +471,12 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   const TOOL = "inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] transition-colors duration-100 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] active:bg-[var(--c-border)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
   const toolbar = (
     <>
-      {SHAPES.map((s) => (
+      {SHAPES.filter((s) => uml || !isUmlShape(s)).map((s) => (
         <button key={s} type="button" data-shape-button={s} aria-label={shapeName(s)} title={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
           <ShapeGlyph shape={s} />
         </button>
       ))}
+      <button type="button" aria-label={t("diagram.umlShapes")} title={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-xs font-semibold`}>UML</button>
       <span aria-hidden="true" className="mx-1 h-4 w-px bg-[var(--c-border)]" />
       <button type="button" aria-label={t("diagram.copy")} title={t("diagram.copy")} onClick={copyShapes} className={TOOL}><Icon name="copy" /></button>
       <button type="button" aria-label={t("diagram.paste")} title={t("diagram.paste")} onClick={pasteShapes} className={TOOL}><Icon name="paste" /></button>

@@ -77,6 +77,7 @@ export * from "./diagrams/domain/timeline";
 export * from "./diagrams/domain/matrix";
 export * from "./diagrams/domain/blockText";
 export * from "./diagrams/domain/templates";
+export * from "./diagrams/domain/uml";
 export * from "./assets/domain/assetText";
 export * from "./assets/domain/assetNotes";
 export * from "./pages/i18n/es-MX";
