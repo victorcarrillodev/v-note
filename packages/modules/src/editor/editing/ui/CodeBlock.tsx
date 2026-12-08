@@ -147,10 +147,11 @@ export const codeBlock = createReactBlockSpec(
     type: "codeBlock",
     propSchema: { language: { default: "text" } },
     content: "plain",
-    meta: defaultCode.implementation.meta,
   },
   {
-    parse: defaultCode.implementation.parse,
+    // `meta` va aquí (en la implementación): con `code: true` el texto conserva sus saltos de línea.
+    meta: defaultCode.implementation.meta!,
+    parse: defaultCode.implementation.parse!,
     parseContent: defaultCode.implementation.parseContent,
     toExternalHTML: ({ block, contentRef }) => (
       <pre>
@@ -159,4 +160,6 @@ export const codeBlock = createReactBlockSpec(
     ),
     render: ({ block, editor, contentRef }) => <CodeBlockView block={block} editor={editor} contentRef={contentRef} />,
   },
+  // Atajos del bloque de código de BlockNote (entre ellos Shift+Enter para salir); Enter lo atiende antes `codeExtension`.
+  defaultCode.extensions,
 );

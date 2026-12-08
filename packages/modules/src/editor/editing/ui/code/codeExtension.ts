@@ -121,10 +121,20 @@ export function codeExtension(label: string) {
   /** Aplica una edición relativa al bloque (texto + cursor) como una sola transacción. */
   const apply = (view: EditorView, start: number, e: Edit): true => {
     const tr = view.state.tr.insertText(e.text, start + e.from, start + e.to);
-    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start + e.cursor)));
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start + e.cursor)).scrollIntoView());
     return true;
   };
   const langOf = (node: PMNode): string => String(node.attrs.language ?? "text");
+
+  /** Salto de línea en el bloque de código del cursor o de la selección, con la sangría que corresponda. */
+  const newLine = (view: EditorView): boolean => {
+    const { $from, $to, empty } = view.state.selection;
+    if ($from.parent.type.name !== BLOCK || !$from.sameParent($to)) return false;
+    const from = $from.parentOffset;
+    const smart = empty ? enterEdit($from.parent.textContent, from, langOf($from.parent)) : null;
+    popup.hide();
+    return apply(view, $from.start(), smart ?? { from, to: $to.parentOffset, text: "\n", cursor: from + 1 });
+  };
 
   const plugin = new Plugin<DecorationSet>({
     key,
@@ -142,6 +152,10 @@ export function codeExtension(label: string) {
         return e ? apply(view, start, e) : false;
       },
       handleKeyDown(view, event) {
+        // Enter y Ctrl/⌘+Enter siempre saltan de línea dentro del bloque (sin esto el editor crea un bloque nuevo debajo).
+        // Con la lista de sugerencias abierta, Enter sin modificador sigue aceptando la sugerencia.
+        const mod = event.ctrlKey || event.metaKey;
+        if (event.key === "Enter" && !event.shiftKey && !event.altKey && !event.isComposing && (mod || !popup.open) && newLine(view)) return true;
         if (event.key === " " && (event.ctrlKey || event.metaKey) && cursorInCode(view.state)) {
           explicit = true; dismissedAt = -1; refresh(view); explicit = false;
           return popup.open;
@@ -150,7 +164,7 @@ export function codeExtension(label: string) {
           const cur = cursorInCode(view.state);
           if (!cur || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
           const text = cur.node.textContent;
-          const e = event.key === "Backspace" ? backspaceEdit(text, cur.offset, langOf(cur.node)) : event.key === "Enter" ? enterEdit(text, cur.offset, langOf(cur.node)) : null;
+          const e = event.key === "Backspace" ? backspaceEdit(text, cur.offset, langOf(cur.node)) : null;
           return e ? apply(view, cur.start, e) : false;
         }
         if (event.key === "ArrowDown") { popup.move(1); return true; }
