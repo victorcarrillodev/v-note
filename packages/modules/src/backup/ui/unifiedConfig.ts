@@ -28,3 +28,9 @@ export function loadUnifiedConfig(prefs: PreferenceStore): UnifiedConfig {
 export function saveUnifiedConfig(prefs: PreferenceStore, cfg: UnifiedConfig): void {
   prefs.set(KEY, JSON.stringify(cfg));
 }
+
+/** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
+export function destinationIdentityKey(c: UnifiedConfig): string {
+  const { accountLabel: _a, folderName: _f, ...dest } = c.destination as Record<string, unknown>;
+  return JSON.stringify([dest, c.folderPath]);
+}

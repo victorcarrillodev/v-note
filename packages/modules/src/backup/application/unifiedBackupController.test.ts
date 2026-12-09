@@ -123,4 +123,55 @@ describe("UnifiedBackupController", () => {
     expect(c.status().message).toBe("sin red");
     c.dispose();
   });
+
+  it("emite onRemoteApplied cuando syncTo trae cambios remotos (pull puro o pull+push)", async () => {
+    const pulled = {
+      workspacesChanged: true,
+      touchedWorkspaceIds: ["ws-1"],
+      updatedPagesByWorkspace: { "ws-1": ["p-1"] },
+      conflictCopiesCreated: [],
+    };
+    const syncTo = vi.fn(async (): Promise<SyncOutcome> => ({ status: "unchanged", manifest: null, pulled }));
+    const c = new UnifiedBackupController({ service: { syncTo, invalidateWorkspace: vi.fn(), resetManifestCache: vi.fn() } as never, destination: okDest, clock });
+    const events: unknown[] = [];
+    c.onRemoteApplied((p) => events.push(p));
+    await c.syncNow();
+    expect(events).toEqual([pulled]);
+    c.dispose();
+  });
+
+  it("checkRemoteNow respeta enfriamiento mínimo con modo continuo activo y sondea periódicamente en segundo plano", async () => {
+    let now = 10_000;
+    const fakeClock = { now: () => now };
+    const syncTo = vi.fn(async (): Promise<SyncOutcome> => ({ status: "unchanged", manifest: null }));
+    const c = new UnifiedBackupController({
+      service: { syncTo, invalidateWorkspace: vi.fn(), resetManifestCache: vi.fn() } as never,
+      destination: okDest,
+      clock: fakeClock,
+      pollIntervalMs: 40,
+    });
+
+    // Con modo continuo apagado, checkRemoteNow no dispara sincronización automática
+    expect(await c.checkRemoteNow()).toBeNull();
+    expect(syncTo).not.toHaveBeenCalled();
+
+    c.setContinuous(true);
+    await c.checkRemoteNow({ minIntervalMs: 5_000 });
+    expect(syncTo).toHaveBeenCalledTimes(1);
+
+    // Dentro de la ventana de enfriamiento de 5 s no repite la llamada
+    now += 2_000;
+    expect(await c.checkRemoteNow({ minIntervalMs: 5_000 })).toBeNull();
+    expect(syncTo).toHaveBeenCalledTimes(1);
+
+    // Pasado el enfriamiento sí vuelve a revisar
+    now += 4_000;
+    await c.checkRemoteNow({ minIntervalMs: 5_000 });
+    expect(syncTo).toHaveBeenCalledTimes(2);
+
+    // El sondeo periódico en segundo plano revisa cambios remotos mientras continuous sigue activo
+    await new Promise((r) => setTimeout(r, 70));
+    expect(syncTo.mock.calls.length).toBeGreaterThanOrEqual(3);
+    c.dispose();
+  });
 });

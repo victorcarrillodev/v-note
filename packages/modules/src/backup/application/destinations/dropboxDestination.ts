@@ -143,13 +143,22 @@ export class DropboxDestination implements BackupDestination {
     if (!mRes.ok) return mRes;
     const manifest = mRes.value;
     if (!manifest) return ok(new Map());
+    return this.downloadFiles(Object.keys(manifest.files), { manifest, ...(opts?.signal ? { signal: opts.signal } : {}) });
+  }
 
+  async downloadFiles(
+    paths: readonly string[],
+    opts?: { manifest?: RemoteManifest; signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (paths.length === 0) return ok(new Map());
     const token = await this.d.getAccessToken();
     if (!token) return err({ kind: "AUTH", message: "Falta autorización de Dropbox", retryable: false });
 
     const out = new Map<string, Uint8Array>();
     try {
-      for (const path of Object.keys(manifest.files)) {
+      for (const path of paths) {
+        if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+        if (path === MANIFEST_PATH) continue;
         const r = await this.d.fetch("https://content.dropboxapi.com/2/files/download", {
           method: "POST",
           headers: {
@@ -158,8 +167,9 @@ export class DropboxDestination implements BackupDestination {
           },
           ...(opts?.signal ? { signal: opts.signal } : {}),
         });
+        if (r.status === 409) continue;
         if (r.status < 200 || r.status >= 300) return err(mapDropboxError(r.status, await r.text()));
-        out.set(path, enc.encode(await r.text()));
+        out.set(path, r.arrayBuffer ? new Uint8Array(await r.arrayBuffer()) : enc.encode(await r.text()));
       }
       return ok(out);
     } catch (e) {

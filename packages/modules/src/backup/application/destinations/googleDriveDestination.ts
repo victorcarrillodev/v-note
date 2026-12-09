@@ -179,14 +179,31 @@ export class GoogleDriveDestination implements BackupDestination {
     if (!mRes.ok) return mRes;
     const manifest = mRes.value;
     if (!manifest) return ok(new Map());
+    return this.downloadFiles(Object.keys(manifest.files), { manifest, ...(opts?.signal ? { signal: opts.signal } : {}) });
+  }
+
+  async downloadFiles(
+    paths: readonly string[],
+    opts?: { manifest?: RemoteManifest; signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (paths.length === 0) return ok(new Map());
+    let manifest = opts?.manifest ?? null;
+    if (!manifest) {
+      const mRes = await this.readManifest(opts?.signal);
+      if (!mRes.ok) return mRes;
+      manifest = mRes.value;
+      if (!manifest) return ok(new Map());
+    }
 
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
 
     const out = new Map<string, Uint8Array>();
     try {
-      for (const [path, entry] of Object.entries(manifest.files)) {
-        if (!entry.remoteId) continue;
+      for (const path of paths) {
+        if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+        const entry = manifest.files[path];
+        if (!entry?.remoteId) continue;
         const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(entry.remoteId)}?alt=media`, {
           headers,
           ...(opts?.signal ? { signal: opts.signal } : {}),

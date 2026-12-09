@@ -34,6 +34,7 @@ export class WorkspaceController {
   /** Etiquetas del espacio (RF-5.9). */
   readonly tags: TagService;
   private listeners = new Set<() => void>();
+  private remotePageListeners = new Map<string, Set<() => void>>();
   private snapshot: WorkspaceSnapshot = { tree: [], favorites: [], trash: [], expanded: new Set(), selectedId: null, breadcrumbs: [], notice: null };
 
   constructor(readonly store: SqlStore, private clock: Clock) {
@@ -52,6 +53,28 @@ export class WorkspaceController {
     return () => this.listeners.delete(fn);
   };
   getSnapshot = (): WorkspaceSnapshot => this.snapshot;
+
+  /** Suscribe un aviso cuando el contenido de una página concreta fue actualizado por sincronización remota. */
+  onRemotePageUpdated = (pageId: string, cb: () => void): (() => void) => {
+    let set = this.remotePageListeners.get(pageId);
+    if (!set) {
+      set = new Set();
+      this.remotePageListeners.set(pageId, set);
+    }
+    set.add(cb);
+    return () => {
+      set?.delete(cb);
+      if (set && set.size === 0) this.remotePageListeners.delete(pageId);
+    };
+  };
+
+  /** Refresca el árbol del espacio y notifica a los editores abiertos cuyas páginas cambiaron remotamente. */
+  async notifyRemoteChanges(updatedPageIds: readonly string[] = []): Promise<void> {
+    await this.refresh();
+    for (const id of updatedPageIds) {
+      this.remotePageListeners.get(id)?.forEach((cb) => cb());
+    }
+  }
 
   private set(patch: Partial<WorkspaceSnapshot>) {
     this.snapshot = { ...this.snapshot, ...patch };

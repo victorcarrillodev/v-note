@@ -129,6 +129,30 @@ export class GitHubDestination implements BackupDestination {
     }
     return ok(out);
   }
+
+  async downloadFiles(
+    paths: readonly string[],
+    opts?: { signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (paths.length === 0) return ok(new Map());
+    const b = await this.resolveBranch();
+    if (!b.ok) return b;
+    const files = await this.headFiles(b.value);
+    if (!files.ok) return files;
+    const tree = files.value?.tree;
+    if (!tree) return ok(new Map());
+    const out = new Map<string, Uint8Array>();
+    for (const path of paths) {
+      if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+      if (path === MANIFEST_PATH) continue;
+      const sha = tree.get(path);
+      if (!sha) continue;
+      const blob = await this.client.getBlob(sha);
+      if (!blob.ok) return blob;
+      out.set(path, blob.value);
+    }
+    return ok(out);
+  }
 }
 
 export type { BackupError };

@@ -1,10 +1,11 @@
+import { brand } from '@vnote/shared';
 import { VNoteFileService, NoteData } from '../domain/services/vnote-file.service';
 
 export class GitHubAutoBackup {
   private readonly fileService = new VNoteFileService();
 
   /**
-   * Genera el archivo .v-note y sube a GitHub Releases
+   * Genera el archivo de respaldo y sube a GitHub Releases
    * Requiere que exista un release creado (ej. por el workflow de release.yml)
    */
   async createBackupAndUpload(
@@ -20,9 +21,9 @@ export class GitHubAutoBackup {
     error?: string;
   }> {
     try {
-      // 1. Generar archivo .v-note (un solo archivo)
+      // 1. Generar archivo empaquetado (un solo archivo)
       const blob = await this.fileService.exportNotes(notes, deviceId);
-      const fileName = `v-note-backup-${Date.now()}${this.fileService.getExtension()}`;
+      const fileName = `${brand.name}-backup-${Date.now()}${this.fileService.getExtension()}`;
 
       // 2. Subir como asset al release existente usando GitHub API
       const uploadUrl = `https://uploads.github.com/repos/${repoOwner}/${repoName}/releases/tags/${releaseTag}/assets?name=${encodeURIComponent(fileName)}`;

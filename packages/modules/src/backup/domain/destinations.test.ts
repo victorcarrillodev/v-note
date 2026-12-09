@@ -154,4 +154,82 @@ describe("BackupDestination implementations", () => {
     expect(created).toBe(true);
     expect(ensured).toEqual({ ok: true, value: { id: "f_new", name: "v-note-backup" } });
   });
+
+  it("downloadFiles descarga solo las rutas pedidas en Drive, Carpeta local y Dropbox sin bajar el resto", async () => {
+    // 1. LocalFolderDestination
+    const disk = new Map<string, Uint8Array>();
+    const localReads: string[] = [];
+    const local = new LocalFolderDestination({
+      label: "Local",
+      readFile: async (p) => { localReads.push(p); return disk.get(p) ?? null; },
+      writeFile: async (p, b) => { disk.set(p, b); },
+      removeFile: async (p) => { disk.delete(p); },
+      listFiles: async () => [...disk.keys()],
+    });
+    await syncWithDestination(local, new Map([["a.json", enc.encode("A")], ["b.json", enc.encode("B")]]), 10);
+    localReads.length = 0;
+    const localSub = await local.downloadFiles!(["b.json"]);
+    expect(localSub.ok && new TextDecoder().decode(localSub.value.get("b.json"))).toBe("B");
+    expect(localReads).toEqual(["b.json"]);
+
+    // 2. GoogleDriveDestination
+    const gFiles = new Map<string, { id: string; name: string; body: string }>();
+    let seq = 0;
+    const gMediaIds: string[] = [];
+    const gFetch = async (url: string, init?: { method?: string; body?: string | Uint8Array }) => {
+      const method = init?.method ?? "GET";
+      const rawBody = typeof init?.body === "string" ? init.body : new TextDecoder().decode(init?.body ?? new Uint8Array());
+      if (method === "GET" && url.includes("/drive/v3/files?")) {
+        const m = [...gFiles.values()].find((f) => f.name === "backup-manifest.json");
+        return { ok: true, status: 200, text: async () => "", json: async () => ({ files: m ? [{ id: m.id }] : [] }) };
+      }
+      if (url.includes("?alt=media")) {
+        const id = url.split("/files/")[1]!.split("?")[0]!;
+        gMediaIds.push(id);
+        const f = gFiles.get(id);
+        return { ok: !!f, status: f ? 200 : 404, text: async () => f?.body ?? "", json: async () => JSON.parse(f!.body) };
+      }
+      if (method === "POST" && url.includes("uploadType=multipart")) {
+        const id = `gd-${++seq}`;
+        const name = rawBody.match(/"name":"([^"]+)"/)?.[1] ?? "unknown";
+        const content = rawBody.split("\r\n\r\n")[2]?.split("\r\n--")[0] ?? "";
+        gFiles.set(id, { id, name, body: content });
+        return { ok: true, status: 200, text: async () => "", json: async () => ({ id }) };
+      }
+      return { ok: true, status: 200, text: async () => "", json: async () => ({}) };
+    };
+    const drive = new GoogleDriveDestination({ fetch: gFetch as never, getAccessToken: async () => "tok", folderId: "root" });
+    const gSync = await syncWithDestination(drive, new Map([["p1.json", enc.encode("uno")], ["p2.json", enc.encode("dos")]]), 20);
+    expect(gSync.status).toBe("success");
+    if (gSync.status !== "success") return;
+    gMediaIds.length = 0;
+    const gSub = await drive.downloadFiles!(["p2.json"], { manifest: gSync.receipt.manifest });
+    expect(gSub.ok && new TextDecoder().decode(gSub.value.get("p2.json"))).toBe("dos");
+    // Con el manifiesto ya leído hace exactamente 1 descarga (solo p2.json, ni p1.json ni el manifiesto de nuevo)
+    expect(gMediaIds).toHaveLength(1);
+
+    // 3. DropboxDestination
+    const dbx = new Map<string, string>();
+    const dbxDownloads: string[] = [];
+    const dFetch = async (url: string, init?: { headers?: Record<string, string>; body?: string }) => {
+      const arg = init?.headers?.["Dropbox-API-Arg"] ? JSON.parse(init.headers["Dropbox-API-Arg"]) : null;
+      if (url.endsWith("/files/download")) {
+        dbxDownloads.push(arg.path);
+        const body = dbx.get(arg.path);
+        if (body === undefined) return { ok: false, status: 409, text: async () => "not_found", json: async () => ({}) };
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) };
+      }
+      if (url.endsWith("/files/upload")) {
+        dbx.set(arg.path, init?.body ?? "");
+        return { ok: true, status: 200, text: async () => "", json: async () => ({}) };
+      }
+      return { ok: true, status: 200, text: async () => "", json: async () => ({}) };
+    };
+    const dropbox = new DropboxDestination({ fetch: dFetch as never, getAccessToken: async () => "tok" });
+    await syncWithDestination(dropbox, new Map([["x.json", enc.encode("X")], ["y.json", enc.encode("Y")]]), 30);
+    dbxDownloads.length = 0;
+    const dSub = await dropbox.downloadFiles!(["y.json"]);
+    expect(dSub.ok && new TextDecoder().decode(dSub.value.get("y.json"))).toBe("Y");
+    expect(dbxDownloads).toEqual(["/v-note-backup/y.json"]);
+  });
 });

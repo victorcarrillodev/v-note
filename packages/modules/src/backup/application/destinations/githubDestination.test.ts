@@ -58,4 +58,15 @@ describe("GitHubDestination", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.kind).toBe("NO_PERMISSION");
   });
+
+  it("downloadFiles descarga únicamente los blobs de las rutas solicitadas", async () => {
+    const gh = new FakeGithub();
+    const dest = mk(gh);
+    await syncWithDestination(dest, new Map([["a.json", enc.encode("A")], ["b.json", enc.encode("B")]]), 10);
+    const sub = await dest.downloadFiles!(["b.json"]);
+    expect(sub.ok).toBe(true);
+    if (!sub.ok) return;
+    expect([...sub.value.keys()]).toEqual(["b.json"]);
+    expect(new TextDecoder().decode(sub.value.get("b.json"))).toBe("B");
+  });
 });

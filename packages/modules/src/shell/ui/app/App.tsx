@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import type { PageNode } from "@vnote/modules/content";
 import { type InstanceLockHandle } from "@vnote/modules/content";
 import { type Workspace } from "@vnote/modules/workspaces";
-import { AppBackupService, UnifiedBackupController, createDestination, restoreAllFromBackup, type BackupService, type RestoreSource } from "@vnote/modules/backup";
+import { AppBackupService, UnifiedBackupController, createDestination, restoreAllFromBackup, type BackupService, type BaseManifestStore, type RemotePullSummary, type RestoreSource, type SyncedBaseManifest } from "@vnote/modules/backup";
 import { AppServicesProvider, useServices, type AppServices } from "./services";
 import { UnsplashProvider } from "@vnote/modules/unsplash/ui";
 import { ReviewView } from "@vnote/modules/flashcards/ui";
@@ -54,7 +54,7 @@ import { BackupPanel } from "@vnote/modules/backup/ui";
 import { RestoreWizard } from "@vnote/modules/backup/ui";
 import { UnifiedBackupPanel } from "@vnote/modules/backup/ui";
 import { RestoreAllPanel } from "@vnote/modules/backup/ui";
-import { loadUnifiedConfig } from "@vnote/modules/backup/ui";
+import { destinationIdentityKey, loadUnifiedConfig } from "@vnote/modules/backup/ui";
 import { GENERATE_CARDS_EVENT } from "@vnote/modules/editor/ui";
 import { RunnerProvider } from "@vnote/modules/runner/ui";
 import { createBrowserRunner } from "@vnote/modules/runner/ui";
@@ -97,6 +97,8 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
   // La pantalla de carga se quita solo cuando la app ya puede usarse (sale de "loading").
   useEffect(() => { if (view !== "loading") hideSplash(); }, [view]);
   const [opened, setOpened] = useState<Opened | null>(null);
+  const [noWorkspaces, setNoWorkspaces] = useState(false);
+  const [workspacesVersion, setWorkspacesVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -133,17 +135,68 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
   }, [unifiedBackup, preferences]);
   const unified = useMemo(() => {
     if (!unifiedBackup || !backup) return null;
-    const service = new AppBackupService({ workspaces, assetsFor: backup.assetsFor, clock });
-    return new UnifiedBackupController({ service, clock, destination: configuredDestination });
-  }, [unifiedBackup, backup, workspaces, clock, configuredDestination]);
+    const BASE_MANIFEST_KEY = "backup_base_manifest";
+    const manifestStore: BaseManifestStore = {
+      load: () => {
+        try {
+          const raw = preferences.get(BASE_MANIFEST_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw) as { key?: string; manifest?: SyncedBaseManifest };
+          if (parsed?.key !== destinationIdentityKey(loadUnifiedConfig(preferences))) return null;
+          return parsed.manifest ?? null;
+        } catch {
+          return null;
+        }
+      },
+      save: (manifest) => {
+        if (!manifest) {
+          preferences.set(BASE_MANIFEST_KEY, "");
+          return;
+        }
+        preferences.set(
+          BASE_MANIFEST_KEY,
+          JSON.stringify({ key: destinationIdentityKey(loadUnifiedConfig(preferences)), manifest }),
+        );
+      },
+    };
+    const service = new AppBackupService({ workspaces, assetsFor: backup.assetsFor, clock, manifestStore });
+    return new UnifiedBackupController({
+      service,
+      clock,
+      destination: configuredDestination,
+      isActive: () => document.visibilityState !== "hidden",
+    });
+  }, [unifiedBackup, backup, workspaces, clock, configuredDestination, preferences]);
   useEffect(() => {
     if (!unified) return;
     const saved = loadUnifiedConfig(preferences);
-    if (saved.folderPath) void unifiedBackup?.restoreFolder?.(saved.folderPath).then((ok) => { if (ok) unified.destinationChanged(); });
     unified.setContinuous(saved.continuous);
-    const off = workspaces.onWrite((id) => unified.notifyChange(id));
-    return () => { off(); unified.dispose(); };
-  }, [unified, unifiedBackup, workspaces, preferences]);
+    if (saved.folderPath && unifiedBackup?.restoreFolder) {
+      void unifiedBackup.restoreFolder(saved.folderPath).then((ok) => {
+        if (ok) unified.destinationChanged();
+        if (saved.continuous) void unified.checkRemoteNow({ minIntervalMs: 0 });
+      });
+    } else if (saved.continuous) {
+      void unified.checkRemoteNow({ minIntervalMs: 0 });
+    }
+    const offWrite = workspaces.onWrite((id) => unified.notifyChange(id));
+    const wakeup = () => void unified.checkRemoteNow();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") wakeup();
+    };
+    window.addEventListener("focus", wakeup);
+    window.addEventListener("online", wakeup);
+    document.addEventListener("visibilitychange", onVisibility);
+    const offTick = backup?.onTick(() => wakeup());
+    return () => {
+      offWrite();
+      offTick?.();
+      window.removeEventListener("focus", wakeup);
+      window.removeEventListener("online", wakeup);
+      document.removeEventListener("visibilitychange", onVisibility);
+      unified.dispose();
+    };
+  }, [unified, unifiedBackup, backup, workspaces, preferences]);
   const restoreAll = useCallback(async () => {
     if (!backup) return { error: t("backupAll.unavailable") };
     const dest = await configuredDestination();
@@ -152,6 +205,13 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
     if (!files.ok) return { error: coreText(files.error.message) };
     const r = await restoreAllFromBackup(workspaces, backup.assetsFor, files.value);
     if (!r.ok) return { error: coreText(r.error.message) };
+    setWorkspacesVersion((v) => v + 1);
+    const cur = openedRef.current;
+    if (cur) {
+      await cur.controller.notifyRemoteChanges();
+    } else if (r.value.restored.length > 0) {
+      setNoWorkspaces(false);
+    }
     return { restored: r.value.restored.length, failed: r.value.failed };
   }, [backup, configuredDestination, workspaces, t]);
 
@@ -273,6 +333,42 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
   // La ventana de recordatorio pide abrir una tarea: se abre su espacio y su página (RF-11).
   const openedRef = useRef(opened);
   openedRef.current = opened;
+
+  const handleRemotePull = useCallback(async (pulled: RemotePullSummary) => {
+    if (pulled.workspacesChanged) {
+      setWorkspacesVersion((v) => v + 1);
+      const list = await workspaces.list();
+      if (list.ok) {
+        const cur = openedRef.current;
+        if (!cur && list.value.length > 0) {
+          setNoWorkspaces(false);
+          const target = list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!;
+          await openWorkspace(target.id);
+          return;
+        }
+        if (cur) {
+          const updatedWs = list.value.find((w) => w.id === cur.workspace.id);
+          if (!updatedWs) {
+            await afterWorkspaceDeleted(cur.workspace.id);
+            return;
+          }
+          if (updatedWs.name !== cur.workspace.name || updatedWs.color !== cur.workspace.color || updatedWs.isCaptureDefault !== cur.workspace.isCaptureDefault) {
+            setOpened({ workspace: updatedWs, controller: cur.controller });
+          }
+        }
+      }
+    }
+    const cur = openedRef.current;
+    if (cur && pulled.touchedWorkspaceIds.includes(cur.workspace.id)) {
+      await cur.controller.notifyRemoteChanges(pulled.updatedPagesByWorkspace[cur.workspace.id] ?? []);
+    }
+  }, [workspaces, openWorkspace, afterWorkspaceDeleted]);
+
+  useEffect(() => {
+    if (!unified) return;
+    return unified.onRemoteApplied((pulled) => void handleRemotePull(pulled));
+  }, [unified, handleRemotePull]);
+
   useEffect(() => {
     if (!onOpenTask) return;
     return onOpenTask(({ workspaceId, pageId }) => void (async () => {
@@ -288,8 +384,13 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
   useEffect(() => {
     void (async () => {
       const list = await workspaces.list();
-      if (!list.ok || list.value.length === 0) { setNoWorkspaces(list.ok); return setView("workspaces"); }
-      await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
+      if (!list.ok || list.value.length === 0) {
+        if (!openedRef.current) { setNoWorkspaces(list.ok); setView("workspaces"); }
+        return;
+      }
+      if (!openedRef.current) {
+        await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
+      }
       // Antes de cualquier otra acción: resumen único de vencidos y tareas de hoy de todos los espacios (RF-12)
       if (center) { const s = await center.summary(); if (s.overdue.length + s.today.length > 0) setView("reminders"); }
     })();
@@ -298,9 +399,7 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
   useStorageSync(preferences);
   useEffect(() => { applyAppearance(document.documentElement, loadAppearance(preferences)); }, [preferences]);
   useEffect(() => installInputModality(), []); // puntero frente a teclado: decide si se ve el anillo de foco (spec 004, RF-5)
-  const [noWorkspaces, setNoWorkspaces] = useState(false);
   const density = useDensity();
-  const [workspacesVersion, setWorkspacesVersion] = useState(0);
   const searchCombo = formatCombo(loadBindings(preferences)["palette.open"] ?? null, detectPlatform());
   const sidebar = useMemo(
     () =>
@@ -346,7 +445,7 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       {view === "workspaces" && noWorkspaces && !opened && (
         <WelcomeScreen
           onCreate={(name) => void workspaces.create({ name }).then(async (r) => { if (r.ok) { setNoWorkspaces(false); await openWorkspace(r.value.id); void seedGuideWorkspace({ workspaces, clock, lang: i18n.language.startsWith("en") ? "en" : "es", name: tRef.current("guide.workspaceName"), ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}) }).then(() => setWorkspacesVersion((v) => v + 1)).catch(() => {}); } else setError(coreText(r.error.message)); })}
-          {...(backup ? { onRestore: () => { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } : {})}
+          {...(backup ? { onRestore: () => { if (unified && unifiedBackup) setView("backup"); else { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } } : {})}
         />
       )}
       {view === "workspaces" && !(noWorkspaces && !opened) && (
@@ -383,16 +482,25 @@ function Main({ renderPageBody, preferences }: { renderPageBody: AppProps["rende
       <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
-      {view === "backup" && opened && backup && (
+      {view === "backup" && backup && (
         unified && unifiedBackup ? (
           <UnifiedBackupPanel controller={unified} preferences={preferences} keychain={unifiedBackup.keychain} fetch={unifiedBackup.fetch}
             pickFolder={unifiedBackup.pickFolder} oauth={unifiedBackup.oauth} openAuthUrl={unifiedBackup.openAuthUrl} platform={backup.platform} onRestoreAll={() => setView("restoreAll")} />
-        ) : (
+        ) : opened ? (
           <BackupPanelFor ws={opened.workspace} workspaces={workspaces} serviceFor={serviceFor} platform={backup.platform} />
-        )
+        ) : null
       )}
       {view === "restoreAll" && unified && (
-        <RestoreAllPanel restore={restoreAll} onDone={() => setView("workspaces")} onCancel={() => setView("backup")} />
+        <RestoreAllPanel restore={restoreAll} onDone={() => {
+          void workspaces.list().then((l) => {
+            if (!openedRef.current && l.ok && l.value.length > 0) {
+              const target = l.value.find((w) => w.isCaptureDefault) ?? l.value[0]!;
+              void openWorkspace(target.id);
+            } else {
+              setView("workspaces");
+            }
+          });
+        }} onCancel={() => setView("backup")} />
       )}
       {view === "restore" && backup && restoreSource && (
         <RestoreWizard

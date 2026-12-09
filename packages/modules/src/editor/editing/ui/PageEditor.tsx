@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TableOfContents, type JumpBehavior } from "../../page/ui/TableOfContents";
 import { extractHeadings, type Heading } from "@vnote/modules/content";
 import { useActiveHeading } from "../../page/ui/useActiveHeading";
@@ -49,6 +49,9 @@ function findPage(tree: readonly PageNode[], id: string): Page | null {
 export function PageEditor({ controller, pageId, assets }: { controller: WorkspaceController; pageId: string; assets?: AssetStore }) {
   const { t } = useTranslation();
   const [session, setSession] = useState<DocSession | null>(null);
+  const [remoteRev, setRemoteRev] = useState(0);
+  const sessionRef = useRef<DocSession | null>(null);
+  const pendingRemoteReload = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [blocks, setBlocks] = useState(0);
   const [headings, setHeadings] = useState<Heading[]>([]);
@@ -110,16 +113,39 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
   const activeId = useActiveHeading(headings);
 
   useEffect(() => {
+    return controller.onRemotePageUpdated(pageId, () => {
+      if (!sessionRef.current || !sessionRef.current.hasPendingChanges()) {
+        pendingRemoteReload.current = false;
+        setRemoteRev((r) => r + 1);
+      } else {
+        pendingRemoteReload.current = true;
+      }
+    });
+  }, [controller, pageId]);
+
+  useEffect(() => {
     let cancelled = false;
     let opened: DocSession | null = null;
     let stopCounting = () => {};
+    sessionRef.current = null;
     setSession(null);
     setSaveError(null);
     void controller
-      .openDocument(pageId, (m) => setSaveError(m), (ev) => saveStatusStore.dispatch(ev))
+      .openDocument(
+        pageId,
+        (m) => setSaveError(m),
+        (ev) => {
+          saveStatusStore.dispatch(ev);
+          if (ev.type === "saved" && pendingRemoteReload.current) {
+            pendingRemoteReload.current = false;
+            setRemoteRev((r) => r + 1);
+          }
+        },
+      )
       .then((s) => {
         if (cancelled) { void s.dispose(); return; }
         opened = s;
+        sessionRef.current = s;
         saveStatusStore.reset();
         saveStatusStore.setRetry(() => void s.flush());
         const frag = s.doc.getXmlFragment("doc");
@@ -137,12 +163,13 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
     document.addEventListener("visibilitychange", flush);
     return () => {
       cancelled = true;
+      sessionRef.current = null;
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", flush);
       stopCounting();
       void opened?.dispose();
     };
-  }, [controller, pageId]);
+  }, [controller, pageId, remoteRev]);
 
   return (
     <div className="relative mt-4" onKeyDownCapture={editAttempt} onPasteCapture={editAttempt} onDropCapture={editAttempt}>
@@ -160,7 +187,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <button type="button" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</button>
         </p>
       ))}
-      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={pageId} session={session} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>

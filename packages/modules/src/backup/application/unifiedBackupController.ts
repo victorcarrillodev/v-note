@@ -1,24 +1,28 @@
 import type { Clock } from "@vnote/shared";
 import type { AppBackupService } from "./appBackupService";
-import type { BackupDestination, DestResult, SyncOutcome } from "../domain/destination";
+import type { BackupDestination, DestResult, RemotePullSummary, SyncOutcome } from "../domain/destination";
 import { IdleBackupScheduler, type IdleSyncStatus } from "./idleScheduler";
 
 export type UnifiedBackupState = "idle" | "syncing" | "ok" | "retrying" | "error";
 export type UnifiedBackupStatus = { state: UnifiedBackupState; lastSyncAt: number | null; message?: string };
 
 /**
- * Une el servicio de respaldo unificado, el destino elegido y el planificador de respaldo continuo.
- * La interfaz solo llama a `notifyChange` al editar y a `syncNow` desde el botón.
+ * Une el servicio de respaldo/sincronización unificado, el destino elegido y los planificadores
+ * de subida tras dejar de escribir (~6 s) y revisión periódica en segundo plano (~30 s).
  */
 export class UnifiedBackupController {
   private scheduler: IdleBackupScheduler;
   private current: UnifiedBackupStatus = { state: "idle", lastSyncAt: null };
   private listeners = new Set<(s: UnifiedBackupStatus) => void>();
+  private remoteListeners = new Set<(s: RemotePullSummary) => void>();
   private continuous = false;
   /** Evita dos sincronizaciones simultáneas al pulsar el botón durante una automática. */
   private inFlight: Promise<SyncOutcome> | null = null;
   /** El destino conserva estado (ids remotos): se reutiliza hasta que cambie la configuración. */
   private dest: BackupDestination | null = null;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private lastRemoteCheckAt: number | null = null;
+  private readonly pollIntervalMs: number;
 
   constructor(
     private d: {
@@ -27,12 +31,15 @@ export class UnifiedBackupController {
       clock: Clock;
       debounceMs?: number;
       maxWaitMs?: number;
+      pollIntervalMs?: number;
+      isActive?: () => boolean;
     },
   ) {
+    this.pollIntervalMs = d.pollIntervalMs ?? 30_000;
     this.scheduler = new IdleBackupScheduler({
       clock: d.clock,
-      ...(d.debounceMs !== undefined ? { debounceMs: d.debounceMs } : {}),
-      ...(d.maxWaitMs !== undefined ? { maxWaitMs: d.maxWaitMs } : {}),
+      debounceMs: d.debounceMs ?? 6_000,
+      maxWaitMs: d.maxWaitMs ?? 45_000,
       run: async (dirty) => toIdleStatus(await this.run(dirty)),
     });
     this.scheduler.setEnabled(false);
@@ -45,14 +52,28 @@ export class UnifiedBackupController {
     return () => void this.listeners.delete(cb);
   }
 
+  /** Suscribe un aviso cuando la sincronización trae cambios remotos desde otra PC (espacios o páginas). */
+  onRemoteApplied(cb: (summary: RemotePullSummary) => void): () => void {
+    this.remoteListeners.add(cb);
+    return () => void this.remoteListeners.delete(cb);
+  }
+
   setContinuous(on: boolean): void {
     this.continuous = on;
     this.scheduler.setEnabled(on);
+    this.clearPoll();
+    if (on && this.pollIntervalMs > 0) {
+      this.pollTimer = setInterval(() => {
+        if (this.d.isActive && !this.d.isActive()) return;
+        void this.checkRemoteNow({ minIntervalMs: 0 });
+      }, this.pollIntervalMs);
+    }
   }
 
   /** Cambió el destino (o sus credenciales): el próximo respaldo compara contra el manifiesto del destino nuevo. */
   destinationChanged(): void {
     this.dest = null;
+    this.lastRemoteCheckAt = null;
     this.d.service.resetManifestCache();
   }
 
@@ -62,10 +83,36 @@ export class UnifiedBackupController {
   }
 
   async syncNow(): Promise<SyncOutcome> {
+    this.lastRemoteCheckAt = this.d.clock.now();
     return this.run();
   }
 
-  dispose(): void { this.scheduler.dispose(); }
+  /**
+   * Revisa cambios remotos si el modo continuo está activo y no hay otra sincronización en vuelo,
+   * respetando un enfriamiento mínimo (por defecto 5 s) ante ráfagas de foco/visibilidad.
+   */
+  async checkRemoteNow(opts: { minIntervalMs?: number } = {}): Promise<SyncOutcome | null> {
+    if (!this.continuous || this.inFlight) return null;
+    const minInterval = opts.minIntervalMs ?? 5_000;
+    const now = this.d.clock.now();
+    if (minInterval > 0 && this.lastRemoteCheckAt !== null && now - this.lastRemoteCheckAt < minInterval) {
+      return null;
+    }
+    this.lastRemoteCheckAt = now;
+    return this.run();
+  }
+
+  dispose(): void {
+    this.clearPoll();
+    this.scheduler.dispose();
+  }
+
+  private clearPoll(): void {
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
 
   private set(s: UnifiedBackupStatus): void {
     this.current = s;
@@ -101,6 +148,9 @@ export class UnifiedBackupController {
     }
     if (outcome.status === "success" || outcome.status === "unchanged") {
       this.set({ state: "ok", lastSyncAt: this.d.clock.now() });
+      if (outcome.pulled) {
+        for (const l of this.remoteListeners) l(outcome.pulled);
+      }
     } else if (outcome.status === "failed") {
       this.set({ state: outcome.error.retryable && this.continuous ? "retrying" : "error", lastSyncAt: this.current.lastSyncAt, message: outcome.error.message });
     } else {

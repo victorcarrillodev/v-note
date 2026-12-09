@@ -64,7 +64,7 @@ export class SyncService {
   }
 
   /**
-   * Sincroniza notas: exporta a .v-note, sube a Google Drive y opcionalmente a GitHub
+   * Sincroniza notas: exporta paquete de respaldo, sube a Google Drive y opcionalmente a GitHub
    */
   async syncNotes(
     notes: NoteData[],
@@ -81,7 +81,7 @@ export class SyncService {
   }> {
     const results: any = {};
 
-    // 1. Backup a Google Drive (un solo archivo .v-note)
+    // 1. Backup a Google Drive (un solo archivo empaquetado)
     if (options.googleToken) {
       results.drive = await this.driveSync.backupToDrive(
         notes,
@@ -93,7 +93,7 @@ export class SyncService {
       }
     }
 
-    // 2. Backup a GitHub Releases (un solo archivo .v-note)
+    // 2. Backup a GitHub Releases (un solo archivo empaquetado)
     if (
       options.githubToken &&
       options.githubRepo &&
@@ -116,7 +116,7 @@ export class SyncService {
   }
 
   /**
-   * Descarga archivo .v-note para que el usuario lo guarde manualmente
+   * Descarga archivo de respaldo para que el usuario lo guarde manualmente
    */
   async exportForManualBackup(
     notes: NoteData[],
@@ -129,7 +129,7 @@ export class SyncService {
   }
 
   /**
-   * Importa notas desde un archivo .v-note seleccionado por el usuario
+   * Importa notas desde un archivo de respaldo seleccionado por el usuario
    */
   async importFromFile(file: File): Promise<NoteData[]> {
     const fileService = new VNoteFileService();

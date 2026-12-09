@@ -1,5 +1,5 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
-import type { AssetStore } from "@vnote/modules/content";
+import type { AssetStore, CustomAccent } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
 import { GitHubClient, type CommitSummary, type FetchLike } from "./destinations/githubClient";
 import { listBackups, readBackup, restoreFromFiles, validateBackup } from "./restore";
@@ -13,12 +13,16 @@ type AssetsFor = (location: string) => AssetStore;
 
 /** Crea un espacio nuevo con el contenido del respaldo. Si algo falla, no queda ningún espacio a medias. */
 export async function restoreAsNewWorkspace(
-  mgr: WorkspaceManager, assetsFor: AssetsFor, files: Map<string, Uint8Array>, opts: { name?: string } = {},
+  mgr: WorkspaceManager, assetsFor: AssetsFor, files: Map<string, Uint8Array>, opts: { id?: string; name?: string; color?: CustomAccent } = {},
 ): Promise<Result<{ workspace: Workspace; pages: number }>> {
   const valid = await validateBackup(files);
   if (!valid.ok) return valid; // se valida TODO antes de crear nada
-  const name = (opts.name ?? `${backupName(files)} (restaurado)`).trim();
-  const created = await mgr.create({ name });
+  const name = (opts.name ?? backupName(files)).trim();
+  const created = await mgr.create({
+    name,
+    ...(opts.id !== undefined ? { id: opts.id } : {}),
+    ...(opts.color !== undefined ? { color: opts.color } : {}),
+  });
   if (!created.ok) return created;
   const opened = await mgr.open(created.value.id);
   if (!opened.ok) { await mgr.delete(created.value.id, { typedName: name }); return opened; }

@@ -49,6 +49,29 @@ export interface BackupDestination {
     opts?: { signal?: AbortSignal },
   ): Promise<DestResult<SyncReceipt>>;
   downloadAll(opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>>;
+  /** Descarga selectiva de rutas concretas (evita re-descargar todo el respaldo en sincronizaciones incrementales). */
+  downloadFiles?(
+    paths: readonly string[],
+    opts?: { manifest?: RemoteManifest; signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>>;
+}
+
+/** Descarga únicamente las rutas indicadas usando `downloadFiles` si el destino lo soporta, o filtrando `downloadAll`. */
+export async function downloadSelectedFiles(
+  dest: BackupDestination,
+  paths: readonly string[],
+  opts?: { manifest?: RemoteManifest; signal?: AbortSignal },
+): Promise<DestResult<Map<string, Uint8Array>>> {
+  if (paths.length === 0) return { ok: true, value: new Map() };
+  if (dest.downloadFiles) return dest.downloadFiles(paths, opts);
+  const all = await dest.downloadAll(opts?.signal ? { signal: opts.signal } : undefined);
+  if (!all.ok) return all;
+  const out = new Map<string, Uint8Array>();
+  for (const p of paths) {
+    const b = all.value.get(p);
+    if (b) out.set(p, b);
+  }
+  return { ok: true, value: out };
 }
 
 export const MANIFEST_PATH = "backup-manifest.json";
@@ -121,9 +144,16 @@ export async function diffManifest(
   };
 }
 
+export type RemotePullSummary = {
+  workspacesChanged: boolean;
+  touchedWorkspaceIds: string[];
+  updatedPagesByWorkspace: Record<string, string[]>;
+  conflictCopiesCreated: { workspaceId: string; pageId: string; title: string }[];
+};
+
 export type SyncOutcome =
-  | { status: "unchanged"; manifest: RemoteManifest | null }
-  | { status: "success"; receipt: SyncReceipt }
+  | { status: "unchanged"; manifest: RemoteManifest | null; pulled?: RemotePullSummary }
+  | { status: "success"; receipt: SyncReceipt; pulled?: RemotePullSummary }
   | { status: "cancelled" }
   | { status: "failed"; error: BackupError };
 

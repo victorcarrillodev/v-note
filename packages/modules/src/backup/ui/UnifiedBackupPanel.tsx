@@ -16,7 +16,7 @@ import type { IconName } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { BrandLogo, type BrandName } from "@vnote/shared/design";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
-import { loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
+import { destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
 
 const clientIdOf = (d: DestinationConfig): string => ("clientId" in d ? (d.clientId ?? "") : "");
 const accountLabelOf = (d: DestinationConfig): string => ("accountLabel" in d ? (d.accountLabel ?? "") : "");
@@ -39,11 +39,7 @@ type Props = {
   platform?: "desktop" | "web" | undefined;
 };
 
-/** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
-function destinationKey(c: UnifiedConfig): string {
-  const { accountLabel: _a, folderName: _f, ...dest } = c.destination as Record<string, unknown>;
-  return JSON.stringify([dest, c.folderPath]);
-}
+const destinationKey = destinationIdentityKey;
 
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
 export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, showDropbox = false, onRestoreAll, platform }: Props) {
@@ -301,6 +297,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         } catch { /* mejor esfuerzo */ }
         commit({
           ...cfg,
+          continuous: true,
           destination: {
             kind: "google-drive",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -312,6 +309,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       } else {
         commit({
           ...cfg,
+          continuous: true,
           destination: {
             kind: "dropbox",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -319,6 +317,8 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
           },
         });
       }
+      controller.setContinuous(true);
+      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
     } else {
       setMsg({ tone: "error", text: coreText(r.message) });
@@ -373,6 +373,12 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       await setGitHubToken(polled.accessToken);
       setGhConnected(true);
       await loadGitHubState(cfg);
+      const latest = cfgRef.current;
+      if (!latest.continuous) {
+        commit({ ...latest, continuous: true });
+      }
+      controller.setContinuous(true);
+      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
     } catch (err) {
       setGhDevice(null);

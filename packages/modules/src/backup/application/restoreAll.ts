@@ -1,6 +1,7 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
 import type { AssetStore } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
+import { overwriteFromFiles, validateBackup } from "./restore";
 import { restoreAsNewWorkspace } from "./restoreFlows";
 import type { UnifiedAppMetadata, UnifiedWorkspaceMeta } from "./appBackupService";
 
@@ -36,9 +37,23 @@ export function splitUnifiedBackup(files: Map<string, Uint8Array>): Result<Split
   return ok({ workspaces, preferences });
 }
 
+async function isWorkspaceEmpty(mgr: WorkspaceManager, id: string): Promise<boolean> {
+  const opened = await mgr.open(id);
+  if (!opened.ok) return false;
+  try {
+    const rows = await opened.value.store.query<{ n: number }>("SELECT count(*) AS n FROM pages");
+    return (rows[0]?.n ?? 0) === 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Restaura TODOS los espacios de un respaldo unificado como espacios nuevos (nunca sobrescribe los existentes).
- * Si un espacio falla, los ya restaurados se conservan y el fallo se informa.
+ * Restaura y reconcilia TODOS los espacios de un respaldo unificado conservando su identidad exacta (`id`, `name`, `color`),
+ * sin leyendas «(restaurado)» y sin clonar espacios que ya existen localmente:
+ * - Si un espacio ya existe con el mismo `id`, lo actualiza atómicamente in-place.
+ * - Si existe un espacio local vacío (0 páginas) con el mismo nombre y otro `id`, lo absorbe en lugar de dejar un duplicado vacío.
+ * - Si existe otro espacio local con páginas propias, se conserva intacto (Constitución, art. 5).
  */
 export async function restoreAllFromBackup(
   mgr: WorkspaceManager,
@@ -47,20 +62,80 @@ export async function restoreAllFromBackup(
 ): Promise<Result<{ restored: Workspace[]; failed: { name: string; message: string }[]; preferences: Record<string, unknown> }>> {
   const split = splitUnifiedBackup(files);
   if (!split.ok) return split;
-  // Los espacios actuales no pierden su condición de predeterminado de captura: solo se asigna uno si no había ninguno.
-  const existing = await mgr.list();
-  let hadDefault = existing.ok && existing.value.some((w) => w.isCaptureDefault);
-  const restored: Workspace[] = [];
-  const failed: { name: string; message: string }[] = [];
-  for (const w of split.value.workspaces) {
-    const r = await restoreAsNewWorkspace(mgr, assetsFor, w.files, { name: `${w.meta.name} (restaurado)` });
-    if (r.ok) {
-      restored.push(r.value.workspace);
-      if (w.meta.isCaptureDefault && !hadDefault) {
-        const d = await mgr.setCaptureDefault(r.value.workspace.id).catch(() => null); // no es crítico: el espacio ya está restaurado
-        hadDefault = d?.ok === true;
+
+  return mgr.withoutWriteNotification(async () => {
+    const existingRes = await mgr.list();
+    if (!existingRes.ok) return existingRes;
+    const incomingIds = new Set(split.value.workspaces.map((w) => w.meta.id));
+    const absorbedIds = new Set<string>();
+    const restoredIds: string[] = [];
+    const failed: { name: string; message: string }[] = [];
+
+    for (const w of split.value.workspaces) {
+      const valid = await validateBackup(w.files);
+      if (!valid.ok) {
+        failed.push({ name: w.meta.name, message: valid.error.message });
+        continue;
       }
-    } else failed.push({ name: w.meta.name, message: r.error.message });
-  }
-  return ok({ restored, failed, preferences: split.value.preferences });
+
+      const curListRes = await mgr.list();
+      const curList = curListRes.ok ? curListRes.value : [];
+      const sameId = curList.find((x) => x.id === w.meta.id);
+
+      if (sameId) {
+        const opened = await mgr.open(sameId.id);
+        if (!opened.ok) {
+          failed.push({ name: w.meta.name, message: opened.error.message });
+          continue;
+        }
+        const up = await overwriteFromFiles(w.files, { store: opened.value.store, assets: assetsFor(sameId.location) });
+        if (!up.ok) {
+          failed.push({ name: w.meta.name, message: up.error.message });
+          continue;
+        }
+        if (sameId.name !== w.meta.name) await mgr.rename(sameId.id, w.meta.name);
+        if (sameId.color !== w.meta.color) await mgr.setColor(sameId.id, w.meta.color);
+        restoredIds.push(sameId.id);
+        continue;
+      }
+
+      // Si hay un espacio local recién creado y vacío (0 páginas) con el mismo nombre y sin id en el respaldo, lo absorbemos.
+      for (const candidate of curList) {
+        if (candidate.name === w.meta.name && !incomingIds.has(candidate.id)) {
+          if (await isWorkspaceEmpty(mgr, candidate.id)) {
+            const del = await mgr.delete(candidate.id, { typedName: candidate.name });
+            if (del.ok) absorbedIds.add(candidate.id);
+            break;
+          }
+        }
+      }
+
+      const r = await restoreAsNewWorkspace(mgr, assetsFor, w.files, {
+        id: w.meta.id,
+        name: w.meta.name,
+        ...(w.meta.color ? { color: w.meta.color } : {}),
+      });
+      if (r.ok) {
+        restoredIds.push(r.value.workspace.id);
+      } else {
+        failed.push({ name: w.meta.name, message: r.error.message });
+      }
+    }
+
+    // Solo reasignamos el predeterminado de captura si ningún espacio local ajeno lo tenía ya.
+    const hadUnrelatedDefault = existingRes.value.some(
+      (x) => x.isCaptureDefault && !incomingIds.has(x.id) && !absorbedIds.has(x.id),
+    );
+    if (!hadUnrelatedDefault) {
+      const wantedDefault = split.value.workspaces.find((w) => w.meta.isCaptureDefault && restoredIds.includes(w.meta.id));
+      if (wantedDefault) {
+        await mgr.setCaptureDefault(wantedDefault.meta.id).catch(() => null);
+      }
+    }
+
+    const finalListRes = await mgr.list();
+    const byId = new Map((finalListRes.ok ? finalListRes.value : []).map((x) => [x.id, x]));
+    const restored = restoredIds.map((id) => byId.get(id)).filter((x): x is Workspace => x !== undefined);
+    return ok({ restored, failed, preferences: split.value.preferences });
+  });
 }

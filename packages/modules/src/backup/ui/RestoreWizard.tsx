@@ -82,7 +82,7 @@ export function RestoreWizard({ source, workspaces, assetsFor, onDone, onCancel 
     setFiles(r.value);
     let backupName = "Respaldo";
     try { backupName = String(JSON.parse(new TextDecoder().decode(r.value.get("workspace.json"))).name || backupName); } catch { /* se validará al restaurar */ }
-    setNewName(`${backupName} (restaurado)`);
+    setNewName(backupName);
     setStep("destination");
   };
 

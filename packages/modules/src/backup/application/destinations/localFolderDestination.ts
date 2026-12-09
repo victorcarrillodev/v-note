@@ -88,4 +88,22 @@ export class LocalFolderDestination implements BackupDestination {
       return err({ kind: "UNKNOWN", message: e instanceof Error ? e.message : String(e), retryable: true });
     }
   }
+
+  async downloadFiles(
+    paths: readonly string[],
+    opts?: { signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>> {
+    try {
+      const out = new Map<string, Uint8Array>();
+      for (const p of paths) {
+        if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+        if (p === MANIFEST_PATH) continue;
+        const bytes = await this.port.readFile(p);
+        if (bytes) out.set(p, bytes);
+      }
+      return ok(out);
+    } catch (e) {
+      return err({ kind: "UNKNOWN", message: e instanceof Error ? e.message : String(e), retryable: true });
+    }
+  }
 }
