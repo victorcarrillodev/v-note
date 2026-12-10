@@ -5,7 +5,7 @@
 > **Regla estricta de TDD:** **toda tarea de código empieza por el test** (se escribe primero la prueba y se verifica que falla en rojo; luego se escribe la implementación mínima para pasarla a verde; por último se verifica `bun run typecheck` y `bun run test`).
 > **Fases cerradas en orden:** no se empieza una fase hasta cerrar la anterior con `bun run typecheck`, `bun run test` y `tests/architecture.test.ts` en verde.
 > **Total:** 84 tareas · Fase 0: 4 · Fase 1: 18 · Fase 2: 18 · Fase 3: 20 · Fase 4: 19 · Fase 5: 5
-> **Estado:** en progreso — Fases 0, 1, 2 y 3 completadas (60 de 84 tareas hechas).
+> **Estado:** implementada y verificada automáticamente (83 de 84 tareas hechas; pendiente solo T-083 verificación manual en dos equipos reales). Ver informe-cierre.md.
 
 ---
 
@@ -154,40 +154,40 @@
 
 *Requiere: Fase 3.*
 
-- [ ] **T-061** **Test primero:** prueba de paridad de claves en `es-MX.ts` y `en.ts` para todos los textos nuevos (incorporación, estados, conflictos, historial, rollback, snapshot, errores) → **Impl:** añadir claves en `es-MX.ts` y `en.ts` — *Cubre:* RNF-7. **Hecho cuando:** test en verde.
+- [x] **T-061** **Test primero:** prueba de paridad de claves en `es-MX.ts` y `en.ts` para todos los textos nuevos (incorporación, estados, conflictos, historial, rollback, snapshot, errores) → **Impl:** añadir claves en `es-MX.ts` y `en.ts` — *Cubre:* RNF-7. **Hecho cuando:** test en verde.
 
 ### Componentes UI de sincronización (`packages/modules/src/backup/ui/`)
 
 *Requiere: T-061.*
 
-- [ ] **T-062** **Test primero:** `SyncOnboardingDialog.test.tsx` prueba equipo vacío (acción principal «Traer datos de mi cuenta» + secundaria «Empezar desde cero») y accesibilidad por teclado/ARIA → **Impl:** modo equipo vacío en `SyncOnboardingDialog.tsx` — *Cubre:* RF-2.2, RF-2.3, RNF-6. **Hecho cuando:** test en verde.
-- [ ] **T-063** **Test primero:** `SyncOnboardingDialog.test.tsx` prueba equipo con datos locales (3 opciones, confirmación doble al elegir «Subir lo local», cancelación sin efectos) → **Impl:** modo datos locales y confirmación doble en `SyncOnboardingDialog.tsx` — *Cubre:* RF-2.4, RF-2.6, RNF-6. **Hecho cuando:** test en verde.
-- [ ] **T-064** **Test primero:** `SyncStatusBadge.test.tsx` prueba todos los estados (`disconnected`, `ok`, `syncing`, `offline_pending`, `conflict`, `paused_auth`, `paused_quota`, `paused_version`, `error`) verificando icono + texto (nunca solo color) y acción directa → **Impl:** `SyncStatusBadge.tsx` — *Cubre:* RF-3.6, RNF-6. **Hecho cuando:** test en verde.
-- [ ] **T-065** **Test primero:** `ConflictNotice.test.tsx` prueba listado de copias de conflicto, clic para abrir página original/copia y acción de descartar → **Impl:** `ConflictNotice.tsx` — *Cubre:* RF-5.2, RNF-6. **Hecho cuando:** test en verde.
-- [ ] **T-066** **Test primero:** `RevisionHistoryDialog.test.tsx` prueba listado de revisiones, confirmación explícita, aviso de rollback y selección entre propagar o pausar sync → **Impl:** `RevisionHistoryDialog.tsx` — *Cubre:* RF-7.3, RF-7.4, RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-062** **Test primero:** `SyncOnboardingDialog.test.tsx` prueba equipo vacío (acción principal «Traer datos de mi cuenta» + secundaria «Empezar desde cero») y accesibilidad por teclado/ARIA → **Impl:** modo equipo vacío en `SyncOnboardingDialog.tsx` — *Cubre:* RF-2.2, RF-2.3, RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-063** **Test primero:** `SyncOnboardingDialog.test.tsx` prueba equipo con datos locales (3 opciones, confirmación doble al elegir «Subir lo local», cancelación sin efectos) → **Impl:** modo datos locales y confirmación doble en `SyncOnboardingDialog.tsx` — *Cubre:* RF-2.4, RF-2.6, RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-064** **Test primero:** `SyncStatusBadge.test.tsx` prueba todos los estados (`disconnected`, `ok`, `syncing`, `offline_pending`, `conflict`, `paused_auth`, `paused_quota`, `paused_version`, `error`) verificando icono + texto (nunca solo color) y acción directa → **Impl:** `SyncStatusBadge.tsx` — *Cubre:* RF-3.6, RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-065** **Test primero:** `ConflictNotice.test.tsx` prueba listado de copias de conflicto, clic para abrir página original/copia y acción de descartar → **Impl:** `ConflictNotice.tsx` — *Cubre:* RF-5.2, RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-066** **Test primero:** `RevisionHistoryDialog.test.tsx` prueba listado de revisiones, confirmación explícita, aviso de rollback y selección entre propagar o pausar sync → **Impl:** `RevisionHistoryDialog.tsx` — *Cubre:* RF-7.3, RF-7.4, RNF-6. **Hecho cuando:** test en verde.
 
 ### Integración incremental en `UnifiedBackupPanel.tsx`
 
 *Requiere: T-062 a T-066.*
 
-- [ ] **T-067** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba campo editable de «Nombre de este equipo» guardado en `SyncStateStore` → **Impl:** sección de nombre de dispositivo en `UnifiedBackupPanel.tsx` — *Cubre:* RF-1.3. **Hecho cuando:** test en verde.
-- [ ] **T-068** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba que al conectar Drive/GitHub/Dropbox/carpeta se ejecuta `inspectDestination` y abre `SyncOnboardingDialog` cuando hay datos remotos → **Impl:** flujo de conexión con inspección previa en `UnifiedBackupPanel.tsx` — *Cubre:* RF-2.1, RF-2.2. **Hecho cuando:** test en verde.
-- [ ] **T-069** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba botón «Historial de versiones» (visible solo cuando el destino soporta `listRevisions`) abriendo `RevisionHistoryDialog` → **Impl:** botón y diálogo de historial en `UnifiedBackupPanel.tsx` — *Cubre:* RF-7.3. **Hecho cuando:** test en verde.
-- [ ] **T-070** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba sección de «Respaldo manual (Exportar / Importar paquete)» y botón «Revertir última restauración (rollback)» cuando existe un punto de seguridad → **Impl:** controles de snapshot manual y rollback en `UnifiedBackupPanel.tsx` — *Cubre:* RF-7.2, RF-7.5. **Hecho cuando:** test en verde.
+- [x] **T-067** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba campo editable de «Nombre de este equipo» guardado en `SyncStateStore` → **Impl:** sección de nombre de dispositivo en `UnifiedBackupPanel.tsx` — *Cubre:* RF-1.3. **Hecho cuando:** test en verde.
+- [x] **T-068** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba que al conectar Drive/GitHub/Dropbox/carpeta se ejecuta `inspectDestination` y abre `SyncOnboardingDialog` cuando hay datos remotos → **Impl:** flujo de conexión con inspección previa en `UnifiedBackupPanel.tsx` — *Cubre:* RF-2.1, RF-2.2. **Hecho cuando:** test en verde.
+- [x] **T-069** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba botón «Historial de versiones» (visible solo cuando el destino soporta `listRevisions`) abriendo `RevisionHistoryDialog` → **Impl:** botón y diálogo de historial en `UnifiedBackupPanel.tsx` — *Cubre:* RF-7.3. **Hecho cuando:** test en verde.
+- [x] **T-070** **Test primero:** `UnifiedBackupPanel.test.tsx` prueba sección de «Respaldo manual (Exportar / Importar paquete)» y botón «Revertir última restauración (rollback)» cuando existe un punto de seguridad → **Impl:** controles de snapshot manual y rollback en `UnifiedBackupPanel.tsx` — *Cubre:* RF-7.2, RF-7.5. **Hecho cuando:** test en verde.
 
 ### Cableado en Shell y aplicaciones (`shell/ui/app/`, `apps/*`)
 
 *Requiere: T-067 a T-070.*
 
-- [ ] **T-071** **Test primero:** `services.test.tsx` prueba inyección de `syncState` y `rollback` en `UnifiedBackupRuntime` → **Impl:** extender `services.tsx` e inyectar implementaciones de `platform-tauri` en `apps/desktop` y `platform-web` en `apps/web` — *Cubre:* RNF-8. **Hecho cuando:** `typecheck` y test en verde.
-- [ ] **T-072** **Test primero:** `AppUnifiedBackup.test.tsx` prueba que cambiar tema/idioma/apariencia notifica al controlador y que un cambio remoto de preferencias se aplica en caliente (incluyendo evento `storage` para ventanas secundarias) → **Impl:** cableado de preferencias portables en `App.tsx` — *Cubre:* RF-4.2, RF-4.4, CL-16. **Hecho cuando:** test en verde.
-- [ ] **T-073** **Test primero:** `AppUnifiedBackup.test.tsx` prueba disparo automático en arranque, `window.focus` y evento `online`, y respeto al guardia de edición activa del editor → **Impl:** ciclo de vida de sincronización y guardia de editor en `App.tsx` — *Cubre:* RF-3.1, RF-3.4, CL-5. **Hecho cuando:** test en verde.
-- [ ] **T-074** **Test primero:** `AppUnifiedBackup.test.tsx` prueba refresco en vivo del árbol de espacios/páginas tras sync remoto y cambio limpio de espacio si el espacio activo fue borrado remotamente → **Impl:** suscripción de recarga en `App.tsx` — *Cubre:* RF-3.3, CL-8. **Hecho cuando:** test en verde.
-- [ ] **T-075** **Test primero:** `AppUnifiedBackup.test.tsx` prueba renderizado de `SyncStatusBadge` y `ConflictNotice` en el shell → **Impl:** montar ambos componentes en `App.tsx` — *Cubre:* RF-3.6, RF-5.2. **Hecho cuando:** test en verde.
-- [ ] **T-076** **Test primero:** `AppPalette.test.tsx` prueba existencia y ejecución del comando «Sincronizar ahora» en la paleta de comandos → **Impl:** registrar comando en la paleta del shell — *Cubre:* RF-3.2. **Hecho cuando:** test en verde.
-- [ ] **T-077** **Test primero:** `a11yQuality.test.tsx` prueba contrastes, foco por teclado y etiquetas ARIA en `SyncOnboardingDialog`, `SyncStatusBadge` y `ConflictNotice` → **Impl:** ajustes de accesibilidad si algún control falla — *Cubre:* RNF-6. **Hecho cuando:** test en verde.
-- [ ] **T-078** Verificar exportación pública en `packages/modules/src/backup/index.ts` y `packages/modules/src/backup/ui/index.ts` sin exponer internos — *Cubre:* RNF-8. **Hecho cuando:** `tests/architecture.test.ts` pasa sin advertencias.
-- [ ] **T-079** Cierre de Fase 4: `bun run typecheck` y `bun run test` — *Cubre:* RNF-6, RNF-7, RNF-8. **Hecho cuando:** todo en verde.
+- [x] **T-071** **Test primero:** `services.test.tsx` prueba inyección de `syncState` y `rollback` en `UnifiedBackupRuntime` → **Impl:** extender `services.tsx` e inyectar implementaciones de `platform-tauri` en `apps/desktop` y `platform-web` en `apps/web` — *Cubre:* RNF-8. **Hecho cuando:** `typecheck` y test en verde.
+- [x] **T-072** **Test primero:** `AppUnifiedBackup.test.tsx` prueba que cambiar tema/idioma/apariencia notifica al controlador y que un cambio remoto de preferencias se aplica en caliente (incluyendo evento `storage` para ventanas secundarias) → **Impl:** cableado de preferencias portables en `App.tsx` — *Cubre:* RF-4.2, RF-4.4, CL-16. **Hecho cuando:** test en verde.
+- [x] **T-073** **Test primero:** `AppUnifiedBackup.test.tsx` prueba disparo automático en arranque, `window.focus` y evento `online`, y respeto al guardia de edición activa del editor → **Impl:** ciclo de vida de sincronización y guardia de editor en `App.tsx` — *Cubre:* RF-3.1, RF-3.4, CL-5. **Hecho cuando:** test en verde.
+- [x] **T-074** **Test primero:** `AppUnifiedBackup.test.tsx` prueba refresco en vivo del árbol de espacios/páginas tras sync remoto y cambio limpio de espacio si el espacio activo fue borrado remotamente → **Impl:** suscripción de recarga en `App.tsx` — *Cubre:* RF-3.3, CL-8. **Hecho cuando:** test en verde.
+- [x] **T-075** **Test primero:** `AppUnifiedBackup.test.tsx` prueba renderizado de `SyncStatusBadge` y `ConflictNotice` en el shell → **Impl:** montar ambos componentes en `App.tsx` — *Cubre:* RF-3.6, RF-5.2. **Hecho cuando:** test en verde.
+- [x] **T-076** **Test primero:** `AppPalette.test.tsx` prueba existencia y ejecución del comando «Sincronizar ahora» en la paleta de comandos → **Impl:** registrar comando en la paleta del shell — *Cubre:* RF-3.2. **Hecho cuando:** test en verde.
+- [x] **T-077** **Test primero:** `a11yQuality.test.tsx` prueba contrastes, foco por teclado y etiquetas ARIA en `SyncOnboardingDialog`, `SyncStatusBadge` y `ConflictNotice` → **Impl:** ajustes de accesibilidad si algún control falla — *Cubre:* RNF-6. **Hecho cuando:** test en verde.
+- [x] **T-078** Verificar exportación pública en `packages/modules/src/backup/index.ts` y `packages/modules/src/backup/ui/index.ts` sin exponer internos — *Cubre:* RNF-8. **Hecho cuando:** `tests/architecture.test.ts` pasa sin advertencias.
+- [x] **T-079** Cierre de Fase 4: `bun run typecheck` y `bun run test` — *Cubre:* RNF-6, RNF-7, RNF-8. **Hecho cuando:** todo en verde.
 
 ---
 
@@ -195,8 +195,8 @@
 
 *Requiere: Fase 4.*
 
-- [ ] **T-080** **Test primero (E2E):** añadir prueba Playwright de conexión inicial con datos remotos previos y elección de «Traer datos de mi cuenta» → **Impl:** ajustar hooks/selectores de prueba si falta alguno — *Cubre:* RF-2.2, RF-2.3, CL-1. **Hecho cuando:** `bun run test:e2e` pasa.
-- [ ] **T-081** **Test primero (E2E):** añadir prueba Playwright de sincronización bidireccional con cambio de preferencias portables y aviso de copia de conflicto → **Impl:** asegurar estabilidad del flujo E2E — *Cubre:* RF-3.3, RF-4.4, RF-5.2. **Hecho cuando:** `bun run test:e2e` pasa.
-- [ ] **T-082** Ejecutar verificación completa: `bun run typecheck`, `bun run test` y `bun run test:e2e` — *Cubre:* Criterios de finalización 1–7. **Hecho cuando:** cero errores y cero pruebas omitidas de la Spec 007.
+- [x] **T-080** **Test primero (E2E):** añadir prueba Playwright de conexión inicial con datos remotos previos y elección de «Traer datos de mi cuenta» → **Impl:** ajustar hooks/selectores de prueba si falta alguno — *Cubre:* RF-2.2, RF-2.3, CL-1. **Hecho cuando:** `bun run test:e2e` pasa.
+- [x] **T-081** **Test primero (E2E):** añadir prueba Playwright de sincronización bidireccional con cambio de preferencias portables y aviso de copia de conflicto → **Impl:** asegurar estabilidad del flujo E2E — *Cubre:* RF-3.3, RF-4.4, RF-5.2. **Hecho cuando:** `bun run test:e2e` pasa.
+- [x] **T-082** Ejecutar verificación completa: `bun run typecheck`, `bun run test` y `bun run test:e2e` — *Cubre:* Criterios de finalización 1–7. **Hecho cuando:** cero errores y cero pruebas omitidas de la Spec 007.
 - [ ] **T-083** Ejecutar checklist de verificación manual con dos instalaciones reales (conexión inicial, sync continuo, conflicto offline, restauración con rollback y snapshot manual) — *Cubre:* Plan de verificación manual. **Hecho cuando:** resultados anotados.
-- [ ] **T-084** Redactar `docs/specs/007-v-note-sincronizacion-respaldos/informe-cierre.md` y actualizar estado de `spec.md` y `tasks.md` — *Cubre:* ODD cierre con evidencia observada. **Hecho cuando:** informe escrito con comandos y resultados reales.
+- [x] **T-084** Redactar `docs/specs/007-v-note-sincronizacion-respaldos/informe-cierre.md` y actualizar estado de `spec.md` y `tasks.md` — *Cubre:* ODD cierre con evidencia observada. **Hecho cuando:** informe escrito con comandos y resultados reales.

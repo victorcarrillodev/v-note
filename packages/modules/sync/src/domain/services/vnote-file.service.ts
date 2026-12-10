@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { brand } from '@vnote/shared';
 
 export interface NoteData {
   id: string;
@@ -11,7 +12,7 @@ export interface NoteData {
 }
 
 export interface VNoteMetadata {
-  app: 'v-note';
+  app: string;
   version: string;
   exportedAt: string;
   deviceId: string;
@@ -27,11 +28,11 @@ export interface VNoteExport {
 }
 
 export class VNoteFileService {
-  private readonly EXTENSION = '.v-note';
+  private readonly EXTENSION = `.${brand.name}`;
   private readonly VERSION = '1.0.0';
 
   /**
-   * Exporta todas las notas a un solo archivo .v-note (ZIP con extensión .v-note)
+   * Exporta todas las notas a un solo archivo de respaldo (ZIP con extensión de la app)
    */
   async exportNotes(notes: NoteData[], deviceId: string): Promise<Blob> {
     const zip = new JSZip();
@@ -49,7 +50,7 @@ export class VNoteFileService {
 
     // 3. Agregar metadatos.json
     const metadata: VNoteMetadata = {
-      app: 'v-note',
+      app: brand.name,
       version: this.VERSION,
       exportedAt: data.exportedAt,
       deviceId,
@@ -75,7 +76,7 @@ export class VNoteFileService {
   }
 
   /**
-   * Importa notas desde un archivo .v-note
+   * Importa notas desde un archivo de respaldo
    */
   async importNotes(file: File): Promise<VNoteExport> {
     const zip = await JSZip.loadAsync(file);
@@ -83,7 +84,7 @@ export class VNoteFileService {
     // 1. Leer data.json (obligatorio)
     const dataContent = await zip.file('data.json')?.async('text');
     if (!dataContent) {
-      throw new Error('Archivo .v-note inválido: no contiene data.json');
+      throw new Error(`Archivo ${this.EXTENSION} inválido: no contiene data.json`);
     }
 
     const data: VNoteExport = JSON.parse(dataContent);
@@ -92,8 +93,8 @@ export class VNoteFileService {
     const metadataContent = await zip.file('metadata.json')?.async('text');
     if (metadataContent) {
       const metadata: VNoteMetadata = JSON.parse(metadataContent);
-      if (metadata.app !== 'v-note') {
-        throw new Error('Archivo no es un backup válido de v-note');
+      if (metadata.app !== brand.name) {
+        throw new Error(`Archivo no es un backup válido de ${brand.name}`);
       }
     }
 
@@ -101,7 +102,7 @@ export class VNoteFileService {
   }
 
   /**
-   * Descarga el archivo .v-note al navegador (Chrome, Edge, Firefox modernos)
+   * Descarga el archivo de respaldo al navegador (Chrome, Edge, Firefox modernos)
    */
   downloadBlob(blob: Blob, fileName: string) {
     // Chrome y Edge usan msSaveOrOpenBlob (compatibilidad con móviles)

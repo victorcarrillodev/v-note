@@ -1,22 +1,105 @@
 // Integración del respaldo unificado en la aplicación: respaldar todos los espacios en una carpeta y restaurarlos como espacios nuevos.
-import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
-import { FakeClock, MemoryKeychain } from "@vnote/shared";
-import { MemoryAssetStore, type AssetStore } from "@vnote/modules/content";
+import { FakeClock, MemoryKeychain, stableJson } from "@vnote/shared";
+import { choose } from "@vnote/shared/testing";
+import { MemoryAssetStore, PageService, sha256Hex, type AssetStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
-import { BackupService, GitHubTokenStore, RestoreSource, type FolderSyncPort } from "@vnote/modules/backup";
+import {
+  BackupService,
+  GitHubTokenStore,
+  RestoreSource,
+  UnifiedBackupController,
+  type FolderSyncPort,
+  type LocalSyncState,
+  type RemoteManifest,
+  type SyncStateStore,
+} from "@vnote/modules/backup";
+import { saveUnifiedConfig } from "@vnote/modules/backup/ui";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { createI18n } from "../../i18n";
-import { MemoryPreferences } from "@vnote/modules/settings/ui";
+import { MemoryPreferences, saveStatusStore } from "@vnote/modules/settings/ui";
+import { SyncedAppearance } from "../design/SyncedAppearance";
 import { App } from "./App";
 
-async function mount() {
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function createMemorySyncStateStore(initial?: Partial<LocalSyncState>): SyncStateStore {
+  let state: LocalSyncState | null = initial
+    ? {
+        deviceId: initial.deviceId ?? "dev-local",
+        deviceName: initial.deviceName ?? "Este equipo",
+        destinationFingerprint: initial.destinationFingerprint ?? null,
+        baseManifest: initial.baseManifest ?? null,
+        tombstones: initial.tombstones ?? [],
+        pendingConflicts: initial.pendingConflicts ?? [],
+        lastSyncAt: initial.lastSyncAt ?? null,
+      }
+    : null;
+  return {
+    async load() {
+      return state ? structuredClone(state) : null;
+    },
+    async save(next) {
+      state = structuredClone(next);
+    },
+    async clearDestinationState() {
+      if (!state) return;
+      state = { ...state, destinationFingerprint: null, baseManifest: null, tombstones: [], pendingConflicts: [], lastSyncAt: null };
+    },
+  };
+}
+
+async function putRemoteFiles(
+  disk: Map<string, Uint8Array>,
+  opts: {
+    base?: RemoteManifest | null;
+    updates?: Record<string, Uint8Array>;
+    deletes?: string[];
+    tombstones?: RemoteManifest["tombstones"];
+    updatedAt: number;
+    deviceId?: string;
+    deviceName?: string;
+    revision?: string;
+  },
+): Promise<RemoteManifest> {
+  const nextFiles: RemoteManifest["files"] = { ...(opts.base?.files ?? {}) };
+  for (const path of opts.deletes ?? []) {
+    disk.delete(path);
+    delete nextFiles[path];
+  }
+  for (const [path, bytes] of Object.entries(opts.updates ?? {})) {
+    disk.set(path, bytes);
+    nextFiles[path] = { sha256: await sha256Hex(bytes), size: bytes.byteLength };
+  }
+  const manifest: RemoteManifest = {
+    version: 4,
+    maxFormatVersion: 2,
+    revision: opts.revision ?? `rev-${opts.updatedAt}`,
+    updatedAt: opts.updatedAt,
+    deviceId: opts.deviceId ?? "dev-remote",
+    deviceName: opts.deviceName ?? "Otro equipo",
+    tombstones: opts.tombstones ?? opts.base?.tombstones ?? [],
+    files: nextFiles,
+  };
+  disk.set("backup-manifest.json", enc.encode(stableJson(manifest)));
+  return manifest;
+}
+
+async function mount(opts: {
+  withSyncState?: boolean;
+  continuous?: boolean;
+  workspaces?: string[];
+  initialTheme?: string;
+} = {}) {
   const clock = new FakeClock(Date.UTC(2026, 10, 27, 12, 0));
   const workspaces = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
-  await workspaces.create({ name: "Personal" });
-  await workspaces.create({ name: "Estudio" });
+  for (const name of opts.workspaces ?? ["Personal", "Estudio"]) {
+    await workspaces.create({ name });
+  }
   const assets = new Map<string, AssetStore>();
   const assetsFor = (l: string) => { if (!assets.has(l)) assets.set(l, new MemoryAssetStore()); return assets.get(l)!; };
   const disk = new Map<string, Uint8Array>();
@@ -30,23 +113,53 @@ async function mount() {
   });
   const keychain = new MemoryKeychain();
   const noNet = (async () => { throw new Error("sin red"); }) as never;
+  const preferences = new MemoryPreferences();
+  if (opts.initialTheme) preferences.set("theme", opts.initialTheme);
+  if (opts.withSyncState) {
+    saveUnifiedConfig(preferences, {
+      destination: { kind: "local-folder" },
+      folderPath: "/respaldo",
+      continuous: opts.continuous ?? false,
+    });
+  }
+  const syncState = opts.withSyncState ? createMemorySyncStateStore() : undefined;
   const i18n = await createI18n();
   const user = userEvent.setup();
-  render(
+  const view = render(
     <I18nextProvider i18n={i18n}>
       <App
         services={{
           workspaces, clock,
-          backup: { platform: "desktop", assetsFor, createService: (ws, store) => new BackupService({ store, assets: assetsFor(ws.location), clock, workspace: { id: ws.id, name: ws.name }, tokens: new GitHubTokenStore(keychain, ws.id), fetch: noNet }), createRestoreSource: () => new RestoreSource({ fetch: noNet }), onTick: () => () => {} },
-          unifiedBackup: { keychain, fetch: noNet, folderPort, pickFolder: async () => "/respaldo" },
+          backup: {
+            platform: "desktop",
+            assetsFor,
+            createService: (ws, store) => new BackupService({ store, assets: assetsFor(ws.location), clock, workspace: { id: ws.id, name: ws.name }, tokens: new GitHubTokenStore(keychain, ws.id), fetch: noNet }),
+            createRestoreSource: () => new RestoreSource({ fetch: noNet }),
+            onTick: () => () => {},
+          },
+          unifiedBackup: {
+            keychain,
+            fetch: noNet,
+            folderPort,
+            pickFolder: async () => "/respaldo",
+            ...(syncState ? { syncState } : {}),
+          },
           pickFolder: async () => "/respaldo",
         }}
-        preferences={new MemoryPreferences()}
+        preferences={preferences}
       />
     </I18nextProvider>,
   );
-  return { user, workspaces, disk, writes, clock };
+  return { user, workspaces, disk, writes, clock, preferences, syncState, i18n, ...view };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  saveStatusStore.reset();
+  for (const attr of ["data-theme", "data-palette", "data-font", "data-density"]) {
+    document.documentElement.removeAttribute(attr);
+  }
+});
 
 describe("respaldo unificado en la aplicación", () => {
   it("respalda todos los espacios en la carpeta elegida y no reescribe si nada cambió", async () => {
@@ -82,5 +195,312 @@ describe("respaldo unificado en la aplicación", () => {
     expect(await screen.findByText("Se restauraron 2 espacios.", {}, { timeout: 15_000 })).toBeInTheDocument();
     const list = (await workspaces.list()) as { ok: true; value: { name: string }[] };
     expect(list.value.map((w) => w.name).sort()).toEqual(["Estudio", "Estudio (restaurado)", "Personal", "Personal (restaurado)"]);
+  }, 30_000);
+});
+
+describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () => {
+  it("T-072: cambiar tema, idioma y apariencia notifica al controlador y se incluye en app/preferences.json", async () => {
+    const notifySpy = vi.spyOn(UnifiedBackupController.prototype, "notifyPreferencesChange");
+    const { user, disk } = await mount({ withSyncState: true, initialTheme: "light" });
+    await screen.findByRole("button", { name: "Nueva página" });
+
+    // Cambiar tema desde Ajustes
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+    await user.click(await screen.findByRole("radio", { name: "Oscuro" }));
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+
+    // Cambiar apariencia (densidad)
+    await user.click(screen.getByRole("radio", { name: "Compacta" }));
+    expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+    // Cambiar idioma
+    await choose(user, screen.getByLabelText("Idioma"), "en");
+    expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(3);
+    await user.keyboard("{Escape}");
+
+    // Sincronizar ahora escribe app/preferences.json con las preferencias portables
+    await user.click(await screen.findByRole("button", { name: "Sync now" }));
+    await waitFor(() => expect(disk.has("app/preferences.json")).toBe(true), { timeout: 15_000 });
+    const savedPrefs = JSON.parse(dec.decode(disk.get("app/preferences.json")!)) as {
+      version: number;
+      entries: Record<string, { value: unknown }>;
+    };
+    expect(savedPrefs.version).toBe(2);
+    expect(savedPrefs.entries.theme?.value).toBe("dark");
+    expect(savedPrefs.entries.density?.value).toBe("compact");
+    expect(savedPrefs.entries.lang?.value).toBe("en");
+  }, 30_000);
+
+  it("T-072: las preferencias remotas se aplican en caliente sin recargar y notifican ventanas secundarias", async () => {
+    const { user, disk, clock, preferences, syncState } = await mount({ withSyncState: true, initialTheme: "light" });
+    await screen.findByRole("button", { name: "Nueva página" });
+
+    // Montar una ventana secundaria simulada con SyncedAppearance compartiendo las preferencias del dispositivo
+    render(<SyncedAppearance preferences={preferences}><div data-testid="secondary" /></SyncedAppearance>);
+
+    const storageEvents: string[] = [];
+    const onStorage = (e: StorageEvent) => { if (e.key) storageEvents.push(e.key); };
+    window.addEventListener("storage", onStorage);
+
+    // Sincronización inicial
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    const baseState = await syncState!.load();
+    expect(baseState?.baseManifest).not.toBeNull();
+
+    // Otro equipo actualiza tema, densidad, tipografía e idioma en remoto
+    const notifySpy = vi.spyOn(UnifiedBackupController.prototype, "notifyPreferencesChange");
+    clock.advance(10_000);
+    const remotePrefs = enc.encode(stableJson({
+      version: 2,
+      entries: {
+        theme: { value: "ambar", updatedAt: clock.now(), deviceId: "dev-other" },
+        font: { value: "serif", updatedAt: clock.now(), deviceId: "dev-other" },
+        density: { value: "compact", updatedAt: clock.now(), deviceId: "dev-other" },
+        lang: { value: "en", updatedAt: clock.now(), deviceId: "dev-other" },
+      },
+    }));
+    await putRemoteFiles(disk, {
+      base: baseState!.baseManifest,
+      updates: { "app/preferences.json": remotePrefs },
+      updatedAt: clock.now(),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(document.documentElement.getAttribute("data-palette")).toBe("ambar"), { timeout: 15_000 });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.getAttribute("data-font")).toBe("serif");
+    expect(document.documentElement.getAttribute("data-density")).toBe("compact");
+    expect(preferences.get("theme")).toBe("ambar");
+    expect(preferences.get("density")).toBe("compact");
+    expect(preferences.get("language")).toBe("en");
+    expect(await screen.findByRole("button", { name: "New page" })).toBeInTheDocument();
+    expect(storageEvents).toEqual(expect.arrayContaining(["vnote:theme", "vnote:density", "vnote:font"]));
+    expect(notifySpy).not.toHaveBeenCalled();
+
+    window.removeEventListener("storage", onStorage);
+  }, 30_000);
+
+  it("T-073: ciclo de vida en arranque, window.focus y online, limpiando listeners al desmontar", async () => {
+    const startSpy = vi.spyOn(UnifiedBackupController.prototype, "onAppStart");
+    const focusSpy = vi.spyOn(UnifiedBackupController.prototype, "onWindowFocus");
+    const syncSpy = vi.spyOn(UnifiedBackupController.prototype, "syncNow");
+
+    const { clock, unmount } = await mount({ withSyncState: true, continuous: true });
+    await screen.findByRole("button", { name: "Nueva página" });
+    await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
+
+    const syncCallsAfterStart = syncSpy.mock.calls.length;
+    clock.advance(40_000);
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(syncSpy.mock.calls.length).toBeGreaterThan(syncCallsAfterStart));
+
+    const syncCallsBeforeOnline = syncSpy.mock.calls.length;
+    act(() => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(syncSpy.mock.calls.length).toBeGreaterThan(syncCallsBeforeOnline));
+
+    // Al desmontar, no deben dispararse nuevos eventos
+    const focusCallsBeforeUnmount = focusSpy.mock.calls.length;
+    const syncCallsBeforeUnmount = syncSpy.mock.calls.length;
+    unmount();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(focusSpy.mock.calls.length).toBe(focusCallsBeforeUnmount);
+    expect(syncSpy.mock.calls.length).toBe(syncCallsBeforeUnmount);
+  }, 30_000);
+
+  it("T-073: ActiveEditorGuard difiere la página en edición activa y la aplica al terminar de editar", async () => {
+    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
+    await user.click(await screen.findByRole("button", { name: "Nueva página" }));
+    const titleBox = await screen.findByLabelText("Título de la página");
+    await user.type(titleBox, "Borrador local{Enter}");
+    await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Borrador local" }).length).toBeGreaterThan(0));
+
+    // Primer sync para subir la página
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    const st = await syncState!.load();
+    const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
+    const wsId = list.value[0]!.id;
+    const pagePath = [...disk.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
+    const remoteJson = JSON.parse(dec.decode(disk.get(pagePath)!)) as Record<string, unknown>;
+
+    // Otro equipo modifica la misma página en remoto
+    clock.advance(20_000);
+    remoteJson.title = "Título remoto actualizado";
+    remoteJson.updatedAt = clock.now();
+    await putRemoteFiles(disk, {
+      base: st!.baseManifest,
+      updates: { [pagePath]: enc.encode(stableJson(remoteJson)) },
+      updatedAt: clock.now(),
+    });
+
+    // La persona enfoca el título para editar activamente la página abierta
+    await user.click(titleBox);
+    expect(titleBox).toHaveFocus();
+
+    // Disparamos sync mientras edita activamente (window online) sin mover el foco fuera del editor
+    act(() => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(screen.getByText("Al día")).toBeInTheDocument(), { timeout: 15_000 });
+    await new Promise((r) => setTimeout(r, 150));
+    // El título en edición NO fue sobrescrito
+    expect((screen.getByLabelText("Título de la página") as HTMLTextAreaElement).value).toBe("Borrador local");
+
+    // Al salir de la edición activa (p. ej. abriendo Respaldo y volviendo a la página), se aplica la página diferida
+    await user.click(screen.getByRole("button", { name: "Respaldo" }));
+    await waitFor(
+      () => expect(screen.getByRole("treeitem", { name: "Título remoto actualizado" })).toBeInTheDocument(),
+      { timeout: 15_000 },
+    );
+  }, 30_000);
+
+  it("T-074: recarga espacios y páginas en vivo tras sync remoto", async () => {
+    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
+    await screen.findByRole("button", { name: "Nueva página" });
+
+    // Sync inicial
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    const st = await syncState!.load();
+    const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
+    const wsId = list.value[0]!.id;
+
+    // Otro dispositivo crea una página en el espacio abierto y un segundo espacio
+    clock.advance(15_000);
+    const newPageId = "remote-page-1";
+    const newPageBytes = enc.encode(stableJson({
+      id: newPageId,
+      parentId: null,
+      position: "a0",
+      title: "Nota creada en otro equipo",
+      icon: null,
+      cover: null,
+      kind: "note",
+      favorite: false,
+      style: {},
+      description: null,
+      locked: false,
+      coverCredit: null,
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
+      deletedAt: null,
+      deletedRootId: null,
+      blocks: [],
+    }));
+    const newWsMeta = enc.encode(stableJson({
+      version: 3,
+      workspaces: [
+        { id: wsId, name: "Personal", isCaptureDefault: true },
+        { id: "ws-remote-2", name: "Laboratorio", isCaptureDefault: false },
+      ],
+    }));
+    await putRemoteFiles(disk, {
+      base: st!.baseManifest,
+      updates: {
+        [`workspaces/${wsId}/data/${newPageId}.json`]: newPageBytes,
+        "app/workspaces.json": newWsMeta,
+      },
+      updatedAt: clock.now(),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    expect(await screen.findByRole("treeitem", { name: "Nota creada en otro equipo" }, { timeout: 15_000 })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Espacio activo/ }));
+    expect(await screen.findByRole("menuitem", { name: /Laboratorio/ })).toBeInTheDocument();
+  }, 30_000);
+
+  it("T-074: si el espacio activo fue eliminado remotamente, cambia a otro disponible y muestra aviso informativo", async () => {
+    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal", "Estudio"] });
+    await screen.findByRole("button", { name: /Espacio activo: Personal/ });
+
+    // Sync inicial
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    const st = await syncState!.load();
+    const list = (await workspaces.list()) as { ok: true; value: { id: string; name: string }[] };
+    const personal = list.value.find((w) => w.name === "Personal")!;
+    const estudio = list.value.find((w) => w.name === "Estudio")!;
+
+    // Otro equipo elimina Personal con lápida
+    clock.advance(15_000);
+    const personalPaths = [...disk.keys()].filter((k) => k.startsWith(`workspaces/${personal.id}/`));
+    const tombstones = [{
+      kind: "workspace" as const,
+      id: personal.id,
+      deletedAt: clock.now(),
+      deviceId: "dev-remote",
+    }];
+    const nextWsMeta = enc.encode(stableJson({
+      version: 3,
+      workspaces: [{ id: estudio.id, name: "Estudio", isCaptureDefault: true }],
+    }));
+    await putRemoteFiles(disk, {
+      base: st!.baseManifest,
+      deletes: personalPaths,
+      updates: { "app/workspaces.json": nextWsMeta },
+      tombstones,
+      updatedAt: clock.now(),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(
+      () => expect(screen.getByRole("button", { name: "Espacio activo: Estudio" })).toBeInTheDocument(),
+      { timeout: 15_000 },
+    );
+    expect(await screen.findByText(/espacio activo fue eliminado/i)).toBeInTheDocument();
+  }, 30_000);
+
+  it("T-075: muestra SyncStatusBadge y ConflictNotice, permite abrir página del conflicto y descartarlo", async () => {
+    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
+    expect(await screen.findByRole("button", { name: "Sincronizar ahora" })).toBeInTheDocument();
+
+    // Crear una página y hacer sync inicial
+    await user.click(screen.getByRole("button", { name: "Nueva página" }));
+    const titleBox = await screen.findByLabelText("Título de la página");
+    await user.type(titleBox, "Versión base{Enter}");
+    await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión base" }).length).toBeGreaterThan(0));
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+
+    const st = await syncState!.load();
+    const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
+    const wsId = list.value[0]!.id;
+    const pagePath = [...disk.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
+    const remoteJson = JSON.parse(dec.decode(disk.get(pagePath)!)) as Record<string, unknown>;
+
+    // Cambio remoto
+    clock.advance(10_000);
+    remoteJson.title = "Versión remota";
+    remoteJson.updatedAt = clock.now();
+    await putRemoteFiles(disk, {
+      base: st!.baseManifest,
+      updates: { [pagePath]: enc.encode(stableJson(remoteJson)) },
+      updatedAt: clock.now(),
+      deviceName: "Tablet",
+    });
+
+    // Cambio local concurrente
+    clock.advance(5_000);
+    await user.clear(titleBox);
+    await user.type(titleBox, "Versión local ganadora{Enter}");
+    await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión local ganadora" }).length).toBeGreaterThan(0));
+
+    // Sincronizar genera copia de conflicto y muestra ConflictNotice
+    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    const region = await screen.findByRole("region", { name: "Copias de conflicto detectadas" }, { timeout: 15_000 });
+    expect(within(region).getByText(/Versión remota \(conflicto/i)).toBeInTheDocument();
+
+    // Abrir la copia de conflicto
+    await user.click(within(region).getByRole("button", { name: "Abrir copia de conflicto" }));
+    await waitFor(() => expect((screen.getByLabelText("Título de la página") as HTMLTextAreaElement).value).toContain("conflicto"));
+
+    // Marcar resuelto descarta el conflicto de la UI y del SyncStateStore
+    await user.click(within(region).getByRole("button", { name: "Marcar resuelto" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Copias de conflicto detectadas" })).toBeNull());
+    const afterDismiss = await syncState!.load();
+    expect(afterDismiss?.pendingConflicts).toEqual([]);
   }, 30_000);
 });

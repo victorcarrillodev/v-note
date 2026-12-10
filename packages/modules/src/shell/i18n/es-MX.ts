@@ -28,6 +28,11 @@ export const esMX = {
     open: "Abrir la guía de bienvenida",
     workspaceName: "Guía de la app",
   },
+  syncNotice: {
+    activeWorkspaceDeleted: "El espacio activo fue eliminado en otro equipo; se cambió a otro espacio disponible.",
+    activeWorkspaceDeletedEmpty: "El espacio activo fue eliminado en otro equipo y no quedan espacios disponibles.",
+    dismiss: "Cerrar aviso",
+  },
   ...unsplashEsMX,
   ...pagesEsMX,
   ...feedbackEsMX,

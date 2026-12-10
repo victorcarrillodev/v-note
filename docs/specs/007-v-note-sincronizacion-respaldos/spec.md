@@ -1,6 +1,6 @@
 # Especificación 007 — Sincronización entre equipos, respaldos y restauración
 
-> **Estado:** borrador listo para aprobación (sin dudas abiertas) · **Séptima parte de v-note** (specs 001 MVP, 002 interfaz, 003 diagramas, 004 pulido de diagramas y mapas, 005 estilo de páginas, 006 temas).
+> **Estado:** implementada (ver informe-cierre.md; pendiente solo T-083 verificación manual en dos equipos reales) · **Séptima parte de v-note** (specs 001 MVP, 002 interfaz, 003 diagramas, 004 pulido de diagramas y mapas, 005 estilo de páginas, 006 temas).
 > **Alcance de este documento:** el QUÉ y el POR QUÉ. No define detalles de implementación ni archivos concretos: eso va en el plan técnico (`plan.md`).
 > **Relación con otras specs y documentos:**
 > - Evoluciona el respaldo unificado unidireccional actual a un sistema de **sincronización bidireccional + respaldo + restauración** sobre el mismo destino elegido por la persona usuaria.

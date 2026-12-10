@@ -23,6 +23,7 @@ function notifyingStore(store: SqlStore, notify: () => void): SqlStore {
 
 export class WorkspaceManager {
   private open_ = new Map<string, SqlStore>();
+  private opening = new Map<string, Promise<Result<{ workspace: Workspace; store: SqlStore }>>>();
   private writeListeners = new Set<(workspaceId: string) => void>();
   private deleteListeners = new Set<(e: { workspaceId: string; deletedAt: number }) => void>();
   constructor(private config: AppConfigStore, private storage: WorkspaceStorage, private clock: Clock) {}
@@ -115,19 +116,29 @@ export class WorkspaceManager {
     if (!ws) return err(appError("NOT_FOUND", "El espacio de trabajo no existe", { id }));
     const cached = this.open_.get(id);
     if (cached) return ok({ workspace: ws, store: cached });
-    if (!(await this.storage.exists(ws.location))) {
-      return err(appError("STORAGE", "La ubicación de datos de este espacio no está disponible", { location: ws.location, reason: "UNAVAILABLE" }));
-    }
-    const store = await this.storage.open(ws.location);
-    const migrated = await migrate(store, migrations);
-    if (!migrated.ok) { await store.close(); return migrated; }
-    const tracked = this.track(id, store);
-    this.open_.set(id, tracked);
-    return ok({ workspace: ws, store: tracked });
+    const inflight = this.opening.get(id);
+    if (inflight) return inflight;
+    const task = (async (): Promise<Result<{ workspace: Workspace; store: SqlStore }>> => {
+      if (!(await this.storage.exists(ws.location))) {
+        return err(appError("STORAGE", "La ubicación de datos de este espacio no está disponible", { location: ws.location, reason: "UNAVAILABLE" }));
+      }
+      const store = await this.storage.open(ws.location);
+      const migrated = await migrate(store, migrations);
+      if (!migrated.ok) { await store.close(); return migrated; }
+      const tracked = this.track(id, store);
+      this.open_.set(id, tracked);
+      return ok({ workspace: ws, store: tracked });
+    })().finally(() => {
+      this.opening.delete(id);
+    });
+    this.opening.set(id, task);
+    return task;
   }
 
   /** Cierra la base abierta de un espacio (la siguiente apertura la reabre desde su ubicación). */
   async closeWorkspace(id: string): Promise<void> {
+    const inflight = this.opening.get(id);
+    if (inflight) await inflight.catch(() => {});
     const store = this.open_.get(id);
     if (store) { await store.close(); this.open_.delete(id); }
   }
@@ -206,8 +217,7 @@ export class WorkspaceManager {
     const ws = reg.value.workspaces.find((w) => w.id === id);
     if (!ws) return err(appError("NOT_FOUND", "El espacio de trabajo no existe", { id }));
     if (opts.typedName !== ws.name) return err(appError("NEEDS_CONFIRMATION", "Debes escribir el nombre exacto del espacio para eliminarlo", { id }));
-    const store = this.open_.get(id);
-    if (store) { await store.close(); this.open_.delete(id); }
+    await this.closeWorkspace(id);
     try { await this.storage.remove(ws.location); } catch (e) {
       return err(appError("STORAGE", "No se pudieron borrar los datos del espacio; no se eliminó", { id, reason: e instanceof Error ? e.message : String(e) }));
     }

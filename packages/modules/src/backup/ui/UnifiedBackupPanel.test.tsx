@@ -413,4 +413,32 @@ describe("UnifiedBackupPanel", () => {
     await user.click(within(confirm).getByRole("button", { name: "Revertir última restauración" }));
     await waitFor(() => expect(onRevertRollback).toHaveBeenCalledTimes(1));
   });
+
+  it("T-068b: si onInspectDestination devuelve unsupported_version, muestra el error y no abre el diálogo", async () => {
+    const manifest: RemoteManifest = { version: 4, maxFormatVersion: 99, updatedAt: 1000, files: {} };
+    const onInspectDestination = vi.fn(async () => ok({
+      kind: "unsupported_version" as const,
+      info: { kind: "local-folder" as const, label: "Respaldo", writable: true },
+      manifest,
+      message: "Versión de formato no compatible",
+    }));
+    const onResolveOnboarding = vi.fn(async () => {});
+
+    const { user } = await setup({ onInspectDestination, onResolveOnboarding });
+    await user.click(screen.getByRole("button", { name: "Elegir carpeta" }));
+
+    expect(await screen.findByText("Versión de formato no compatible")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("T-070b: oculta el botón de rollback cuando latestRollback es null", async () => {
+    await setup({
+      onExportSnapshot: vi.fn(async () => {}),
+      latestRollback: null,
+      onRevertRollback: vi.fn(async () => {}),
+    });
+
+    expect(screen.getByRole("button", { name: "Exportar paquete manual" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Revertir última restauración" })).not.toBeInTheDocument();
+  });
 });

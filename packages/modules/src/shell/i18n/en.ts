@@ -32,6 +32,11 @@ export const en: Widen<typeof esMX> = {
     open: "Open the welcome guide",
     workspaceName: "App guide",
   },
+  syncNotice: {
+    activeWorkspaceDeleted: "The active workspace was deleted on another device; switched to another available workspace.",
+    activeWorkspaceDeletedEmpty: "The active workspace was deleted on another device and no workspaces remain.",
+    dismiss: "Dismiss notice",
+  },
   ...unsplashEn,
   ...pagesEn,
   ...feedbackEn,

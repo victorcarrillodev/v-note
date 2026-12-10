@@ -1,8 +1,35 @@
 import { coreText } from "@vnote/shared/i18n";
-import { useCallback, useEffect, useMemo, useState, type FormEvent, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type Keychain } from "@vnote/shared";
-import { GITHUB_BACKUP_ACCOUNT, OAuthTokenStore, connectOAuth, createGitHubRepo, ensureDriveBackupFolder, fetchGitHubUser, fetchOAuthAccount, listDriveFolders, listGitHubRepos, pollGitHubDeviceToken, requestGitHubDeviceCode, oauthSecretOf, resolveOAuthClientId, type DestinationConfig, type DriveFolder, type FetchLike, type GitHubRepoSummary, type OAuthPort, type OAuthProviderId, type UnifiedBackupController } from "@vnote/modules/backup";
+import {
+  GITHUB_BACKUP_ACCOUNT,
+  OAuthTokenStore,
+  connectOAuth,
+  createGitHubRepo,
+  ensureDriveBackupFolder,
+  fetchGitHubUser,
+  fetchOAuthAccount,
+  listDriveFolders,
+  listGitHubRepos,
+  pollGitHubDeviceToken,
+  requestGitHubDeviceCode,
+  oauthSecretOf,
+  resolveOAuthClientId,
+  type DestResult,
+  type DestinationConfig,
+  type DestinationInspection,
+  type DriveFolder,
+  type FetchLike,
+  type GitHubRepoSummary,
+  type InitialSyncStrategy,
+  type OAuthPort,
+  type OAuthProviderId,
+  type RemoteRevision,
+  type RollbackMeta,
+  type SyncStateStore,
+  type UnifiedBackupController,
+} from "@vnote/modules/backup";
 import { Button } from "@vnote/shared/design";
 import { Chip, type ChipTone } from "@vnote/shared/design";
 import { Dropdown } from "@vnote/shared/design";
@@ -16,10 +43,28 @@ import type { IconName } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { BrandLogo, type BrandName } from "@vnote/shared/design";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
+import { RevisionHistoryDialog } from "./RevisionHistoryDialog";
+import { SyncOnboardingDialog, type SyncOnboardingSummary } from "./SyncOnboardingDialog";
 import { loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
 
 const clientIdOf = (d: DestinationConfig): string => ("clientId" in d ? (d.clientId ?? "") : "");
 const accountLabelOf = (d: DestinationConfig): string => ("accountLabel" in d ? (d.accountLabel ?? "") : "");
+
+async function readFileBytes(file: File): Promise<Uint8Array> {
+  if (typeof file.arrayBuffer === "function") {
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  if (typeof FileReader !== "undefined") {
+    const buf = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error ?? new Error("File read failed"));
+      reader.readAsArrayBuffer(file);
+    });
+    return new Uint8Array(buf);
+  }
+  return new Uint8Array(await new Response(file).arrayBuffer());
+}
 
 type Props = {
   controller: Pick<UnifiedBackupController, "status" | "onStatus" | "syncNow" | "setContinuous" | "destinationChanged">;
@@ -37,6 +82,26 @@ type Props = {
   onRestoreAll: () => void;
   /** En la web los respaldos solo corren con la app abierta y no se comparten datos con el escritorio (RF-19). */
   platform?: "desktop" | "web" | undefined;
+  /** Almacén local del estado de sincronización (nombre del dispositivo, conflictos, base). */
+  syncState?: SyncStateStore | undefined;
+  /** Indica si hay datos locales previos para adaptar las opciones del diálogo de incorporación. */
+  hasLocalData?: boolean | undefined;
+  /** Inspecciona el destino recién conectado/elegido sin escribir nada. */
+  onInspectDestination?: (() => Promise<DestResult<DestinationInspection>>) | undefined;
+  /** Ejecuta la estrategia elegida en el diálogo de incorporación inicial. */
+  onResolveOnboarding?: ((strategy: InitialSyncStrategy) => Promise<void>) | undefined;
+  /** Lista revisiones remotas del destino para mostrarlas en el historial de versiones. */
+  onListRevisions?: (() => Promise<DestResult<RemoteRevision[]>>) | undefined;
+  /** Restaura una revisión remota seleccionada en el historial de versiones. */
+  onRestoreRevision?: ((opts: { revisionId: string; propagateToRemote: boolean }) => Promise<void>) | undefined;
+  /** Exporta un paquete manual portátil de respaldo. */
+  onExportSnapshot?: (() => Promise<void>) | undefined;
+  /** Importa un paquete manual portátil de respaldo desde archivo. */
+  onImportSnapshot?: ((bytes: Uint8Array) => Promise<void>) | undefined;
+  /** Metadatos del último punto de seguridad local disponible para revertir. */
+  latestRollback?: RollbackMeta | null | undefined;
+  /** Revierte al último punto de seguridad local guardado antes de restaurar. */
+  onRevertRollback?: (() => Promise<void>) | undefined;
 };
 
 /** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
@@ -46,7 +111,28 @@ function destinationKey(c: UnifiedConfig): string {
 }
 
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
-export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, pickFolder, oauth, openAuthUrl, showDropbox = false, onRestoreAll, platform }: Props) {
+export function UnifiedBackupPanel({
+  controller,
+  preferences,
+  keychain,
+  fetch,
+  pickFolder,
+  oauth,
+  openAuthUrl,
+  showDropbox = false,
+  onRestoreAll,
+  platform,
+  syncState,
+  hasLocalData = true,
+  onInspectDestination,
+  onResolveOnboarding,
+  onListRevisions,
+  onRestoreRevision,
+  onExportSnapshot,
+  onImportSnapshot,
+  latestRollback,
+  onRevertRollback,
+}: Props) {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
   const [status, setStatus] = useState(controller.status());
@@ -66,7 +152,26 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const ghAbort = useRef<AbortController | null>(null);
 
+  const [deviceName, setDeviceName] = useState("");
+  const [savingDevice, setSavingDevice] = useState(false);
+  const [onboarding, setOnboarding] = useState<{ summary: SyncOnboardingSummary; providerLabel: string } | null>(null);
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyRevisions, setHistoryRevisions] = useState<RemoteRevision[]>([]);
+  const [confirmRollback, setConfirmRollback] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => controller.onStatus(setStatus), [controller]);
+  useEffect(() => {
+    if (!syncState) return;
+    let live = true;
+    void syncState.load().then((s) => {
+      if (live && s?.deviceName) setDeviceName(s.deviceName);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [syncState]);
   const kind = cfg.destination.kind;
   const provider: OAuthProviderId | null = kind === "google-drive" || kind === "dropbox" ? kind : null;
   const d = cfg.destination;
@@ -191,6 +296,29 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
     { value: "github", label: t("backupAll.github"), icon: "code" as const, brand: "github" as const },
   ];
 
+  const activeOption = options.find((o) => o.value === kind);
+
+  const runInspectDestination = useCallback(async () => {
+    if (!onInspectDestination || !onResolveOnboarding) return;
+    try {
+      const res = await onInspectDestination();
+      if (!res.ok) {
+        setMsg({ tone: "error", text: coreText(res.error.message) });
+        return;
+      }
+      if (res.value.kind === "has_data") {
+        setOnboarding({
+          summary: res.value.summary,
+          providerLabel: activeOption?.label ?? res.value.info.label,
+        });
+      } else if (res.value.kind === "unsupported_version") {
+        setMsg({ tone: "error", text: res.value.message });
+      }
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    }
+  }, [onInspectDestination, onResolveOnboarding, activeOption]);
+
   const chooseKind = (k: DestinationConfig["kind"]) => {
     setMsg(null);
     ghAbort.current?.abort();
@@ -202,7 +330,10 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
 
   const pick = async () => {
     const path = await pickFolder?.();
-    if (path) commit({ ...cfg, folderPath: path });
+    if (path) {
+      commit({ ...cfg, folderPath: path });
+      await runInspectDestination();
+    }
   };
 
   /** Cambiar el token de GitHub y avisar siempre al controlador: así no se puede olvidar invalidar el destino en caché. */
@@ -242,6 +373,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         });
       }
       setMsg({ tone: "success", text: t("backupAll.saved") });
+      await runInspectDestination();
     } catch (err) {
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
     }
@@ -320,6 +452,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         });
       }
       setMsg({ tone: "success", text: t("backupAll.connected") });
+      await runInspectDestination();
     } else {
       setMsg({ tone: "error", text: coreText(r.message) });
     }
@@ -374,6 +507,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       setGhConnected(true);
       await loadGitHubState(cfg);
       setMsg({ tone: "success", text: t("backupAll.connected") });
+      await runInspectDestination();
     } catch (err) {
       setGhDevice(null);
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
@@ -402,6 +536,7 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
       setGhRepos((prev) => [res.value, ...prev]);
       commit({ ...cfg, destination: { kind: "github", owner: res.value.owner, repo: res.value.name, ...(accountLabelOf(d) ? { accountLabel: accountLabelOf(d) } : {}) } });
       setMsg({ tone: "success", text: t("backupAll.saved") });
+      await runInspectDestination();
     } finally {
       setBusy(false);
     }
@@ -424,6 +559,127 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const when = (ms: number | null) => (ms === null ? t("backup.never") : new Date(ms).toLocaleString(i18n.language));
   const accountLabel = accountLabelOf(d);
 
+  const saveDeviceName = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = deviceName.trim();
+    if (!syncState || !trimmed) return;
+    setSavingDevice(true);
+    setMsg(null);
+    try {
+      const existing = await syncState.load();
+      await syncState.save({
+        deviceId: existing?.deviceId ?? (globalThis.crypto?.randomUUID?.() ?? `dev-${Date.now()}`),
+        deviceName: trimmed,
+        destinationFingerprint: existing?.destinationFingerprint ?? null,
+        baseManifest: existing?.baseManifest ?? null,
+        tombstones: existing?.tombstones ?? [],
+        pendingConflicts: existing?.pendingConflicts ?? [],
+        lastSyncAt: existing?.lastSyncAt ?? null,
+      });
+      setMsg({ tone: "success", text: t("backupAll.saved") });
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setSavingDevice(false);
+    }
+  };
+
+  const handleResolveOnboarding = async (strategy: InitialSyncStrategy) => {
+    if (!onResolveOnboarding) return;
+    setOnboardingBusy(true);
+    setMsg(null);
+    try {
+      await onResolveOnboarding(strategy);
+      setOnboarding(null);
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setOnboardingBusy(false);
+    }
+  };
+
+  const openHistory = async () => {
+    if (!onListRevisions) return;
+    setHistoryOpen(true);
+    setHistoryLoading(true);
+    setHistoryRevisions([]);
+    setMsg(null);
+    try {
+      const res = await onListRevisions();
+      if (res.ok) {
+        setHistoryRevisions(res.value);
+      } else {
+        setHistoryOpen(false);
+        setMsg({ tone: "error", text: coreText(res.error.message) });
+      }
+    } catch (err) {
+      setHistoryOpen(false);
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleRestoreRevision = async (opts: { revisionId: string; propagateToRemote: boolean }) => {
+    if (!onRestoreRevision) return;
+    setHistoryBusy(true);
+    setMsg(null);
+    try {
+      await onRestoreRevision(opts);
+      setHistoryOpen(false);
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
+
+  const handleExportSnapshot = async () => {
+    if (!onExportSnapshot) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await onExportSnapshot();
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
+    if (!file || !onImportSnapshot) {
+      inputEl.value = "";
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const bytes = await readFileBytes(file);
+      await onImportSnapshot(bytes);
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      inputEl.value = "";
+      setBusy(false);
+    }
+  };
+
+  const handleRevertRollback = async () => {
+    if (!onRevertRollback) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await onRevertRollback();
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const statusBadge: { tone: ChipTone; label: string } =
     status.state === "syncing"
       ? { tone: "info", label: t("backupAll.statusSyncing") }
@@ -439,7 +695,6 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
   const SUMMARY = "cursor-pointer text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)] hover:text-[var(--c-text)]";
   const ACCOUNT_BAR = "flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2.5";
 
-  const activeOption = options.find((o) => o.value === kind);
   const serviceName = provider === "google-drive" ? t("backupAll.googleDrive") : t("backupAll.dropbox");
   const destinationSummary = (() => {
     if (d.kind === "local-folder") return cfg.folderPath ?? t("backupAll.noFolder");
@@ -533,6 +788,9 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                 {status.state === "syncing" ? t("backup.running") : t("backup.runNow")}
               </Button>
               <Button onClick={onRestoreAll}>{t("backupAll.restoreAll")}</Button>
+              {onListRevisions && onRestoreRevision && (
+                <Button onClick={() => void openHistory()}>{t("sync.history.openButton")}</Button>
+              )}
             </div>
           </div>
 
@@ -679,7 +937,10 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
                           disabled={loadingRepos}
                           onChange={(e) => {
                             const chosen = ghRepos.find((r) => r.fullName === e.target.value);
-                            if (chosen) commit({ ...cfg, destination: { ...d, owner: chosen.owner, repo: chosen.name } });
+                            if (chosen) {
+                              commit({ ...cfg, destination: { ...d, owner: chosen.owner, repo: chosen.name } });
+                              void runInspectDestination();
+                            }
                           }}
                           className={INPUT}
                         >
@@ -741,6 +1002,57 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         <Switch label={t("backupAll.continuous")} checked={cfg.continuous} onChange={setContinuous} />
       </ViewSection>
 
+      {syncState && (
+        <ViewSection>
+          <form onSubmit={(e) => void saveDeviceName(e)} className="flex flex-wrap items-end gap-2">
+            <label className={`min-w-0 flex-1 ${FIELD}`}>
+              {t("sync.device.label")}
+              <input
+                value={deviceName}
+                onChange={(e) => setDeviceName(e.target.value)}
+                placeholder={t("sync.device.placeholder")}
+                className={INPUT}
+              />
+            </label>
+            <Button type="submit" size="sm" disabled={savingDevice || !deviceName.trim()}>
+              {t("sync.device.save")}
+            </Button>
+          </form>
+        </ViewSection>
+      )}
+
+      {(onExportSnapshot || onImportSnapshot || (latestRollback && onRevertRollback)) && (
+        <ViewSection title={t("sync.manual.title")}>
+          <div className="flex flex-wrap items-center gap-2">
+            {onExportSnapshot && (
+              <Button size="sm" disabled={busy} onClick={() => void handleExportSnapshot()}>
+                {t("sync.manual.exportSnapshot")}
+              </Button>
+            )}
+            {onImportSnapshot && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  aria-label={t("sync.manual.importSnapshot")}
+                  className="sr-only"
+                  onChange={(e) => void handleImportFile(e)}
+                />
+                <Button size="sm" disabled={busy} onClick={() => fileInputRef.current?.click()}>
+                  {t("sync.manual.importSnapshot")}
+                </Button>
+              </>
+            )}
+            {latestRollback && onRevertRollback && (
+              <Button size="sm" variant="danger" disabled={busy} onClick={() => setConfirmRollback(true)}>
+                {t("sync.manual.rollbackButton")}
+              </Button>
+            )}
+          </div>
+        </ViewSection>
+      )}
+
       <ConfirmDialog
         open={confirmDisconnect}
         onOpenChange={setConfirmDisconnect}
@@ -749,6 +1061,37 @@ export function UnifiedBackupPanel({ controller, preferences, keychain, fetch, p
         confirmLabel={t("backup.disconnect")}
         cancelLabel={t("backupAll.cancel")}
         onConfirm={() => { setConfirmDisconnect(false); void disconnect(); }}
+      />
+
+      <ConfirmDialog
+        open={confirmRollback}
+        onOpenChange={setConfirmRollback}
+        title={t("sync.manual.rollbackButton")}
+        description={t("sync.manual.rollbackConfirm")}
+        confirmLabel={t("sync.manual.rollbackButton")}
+        cancelLabel={t("backupAll.cancel")}
+        onConfirm={() => { setConfirmRollback(false); void handleRevertRollback(); }}
+      />
+
+      {onboarding && (
+        <SyncOnboardingDialog
+          open
+          summary={onboarding.summary}
+          providerLabel={onboarding.providerLabel}
+          hasLocalData={hasLocalData}
+          busy={onboardingBusy}
+          onSelect={(strategy) => void handleResolveOnboarding(strategy)}
+          onCancel={() => { if (!onboardingBusy) setOnboarding(null); }}
+        />
+      )}
+
+      <RevisionHistoryDialog
+        open={historyOpen}
+        revisions={historyRevisions}
+        loading={historyLoading}
+        busy={historyBusy}
+        onRestore={(opts) => void handleRestoreRevision(opts)}
+        onClose={() => { if (!historyBusy) setHistoryOpen(false); }}
       />
     </ViewLayout>
   );

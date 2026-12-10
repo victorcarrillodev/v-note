@@ -1,3 +1,4 @@
+import { brand } from '@vnote/shared';
 import { VNoteFileService, NoteData } from '../domain/services/vnote-file.service';
 
 export interface GoogleDriveApiInterface {
@@ -18,7 +19,7 @@ export class GoogleDriveSyncService {
   constructor(private readonly googleDriveApi: GoogleDriveApiInterface) {}
 
   /**
-   * Hace backup completo a Google Drive como archivo .v-note (un solo archivo)
+   * Hace backup completo a Google Drive como archivo de respaldo (un solo archivo)
    */
   async backupToDrive(
     notes: NoteData[],
@@ -30,19 +31,19 @@ export class GoogleDriveSyncService {
     fileId: string;
   }> {
     try {
-      // 1. Generar archivo .v-note en memoria (un solo archivo ZIP con extensión .v-note)
+      // 1. Generar archivo de respaldo en memoria (un solo archivo ZIP con extensión de la app)
       const blob = await this.fileService.exportNotes(notes, deviceId);
 
       // 2. Nombre del archivo con fecha actual
       const dateStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-      const fileName = `v-note-backup-${dateStr}${this.fileService.getExtension()}`;
+      const fileName = `${brand.name}-backup-${dateStr}${this.fileService.getExtension()}`;
 
       // 3. Subir a Google Drive usando tu implementación de la API
       const driveFile = await this.googleDriveApi.uploadFile({
         name: fileName,
         mimeType: 'application/zip',
         blob,
-        folderId: 'v-note-backups',
+        folderId: `${brand.name}-backups`,
         token: userToken,
       });
 
@@ -64,7 +65,7 @@ export class GoogleDriveSyncService {
   }
 
   /**
-   * Restaura notas desde un archivo .v-note en Google Drive
+   * Restaura notas desde un archivo de respaldo en Google Drive
    */
   async restoreFromDrive(
     fileId: string,
@@ -75,11 +76,11 @@ export class GoogleDriveSyncService {
     error?: string;
   }> {
     try {
-      // 1. Descargar archivo .v-note desde Drive
+      // 1. Descargar archivo de respaldo desde Drive
       const blob = await this.googleDriveApi.downloadFile(fileId, userToken);
 
       // 2. Convertir a File para JSZip
-      const file = new File([blob], 'backup.v-note', {
+      const file = new File([blob], `backup${this.fileService.getExtension()}`, {
         type: 'application/zip',
       });
 
