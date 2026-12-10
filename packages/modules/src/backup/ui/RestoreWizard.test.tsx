@@ -55,11 +55,11 @@ describe("restaurar como espacio nuevo (T-218, T-220)", () => {
     await user.click(within(list).getAllByRole("radio")[0]!);
     await user.click(screen.getByRole("button", { name: "Siguiente" }));
     expect(screen.queryByRole("radio", { name: /reemplazar/i })).toBeNull(); // sin espacios no hay qué reemplazar
-    expect(screen.getByLabelText("Nombre del espacio nuevo")).toHaveValue("Casa (restaurado)");
+    expect(screen.getByLabelText("Nombre del espacio nuevo")).toHaveValue("Casa");
     await user.click(screen.getByRole("button", { name: "Restaurar" }));
     await waitFor(() => expect(done).toHaveLength(1));
     const all = await mgr.list();
-    expect(all.ok && all.value.map((w) => w.name)).toEqual(["Casa (restaurado)"]);
+    expect(all.ok && all.value.map((w) => w.name)).toEqual(["Casa"]);
     expect(await screen.findByRole("status")).toHaveTextContent(/restaurado/i);
   });
   it("con espacios existentes añade uno nuevo sin tocar los demás", async () => {

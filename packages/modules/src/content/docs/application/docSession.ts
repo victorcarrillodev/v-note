@@ -57,6 +57,11 @@ export class DocSession {
     this.timer = setTimeout(() => void this.flush(), ms);
   }
 
+  /** Indica si hay pulsaciones locales aún sin persistir en SQLite. */
+  hasPendingChanges(): boolean {
+    return this.pending.length > 0 || this.saving !== null;
+  }
+
   /** Guarda de inmediato lo pendiente. Si falla, lo conserva y reintenta más tarde. */
   async flush(): Promise<void> {
     clearTimeout(this.timer);

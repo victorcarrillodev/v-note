@@ -126,7 +126,7 @@ describe("UnifiedBackupPanel", () => {
       }
       return { status: 200, headers: { get: () => null }, json: async () => ({ files: [{ id: "f_backup", name: "v-note-backup" }] }), text: async () => "" };
     };
-    const { user, prefs } = await setup({
+    const { user, prefs, controller } = await setup({
       fetch: f as never,
       oauth: {
         redirectUri: "http://127.0.0.1:1/cb",
@@ -137,6 +137,9 @@ describe("UnifiedBackupPanel", () => {
     await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
     expect(await screen.findByText(/Conectado como ana@example.com/)).toBeInTheDocument();
     expect(loadUnifiedConfig(prefs).destination).toMatchObject({ kind: "google-drive", folderId: "f_backup", folderName: "v-note-backup", accountLabel: "ana@example.com" });
+    expect(loadUnifiedConfig(prefs).continuous).toBe(true);
+    expect(controller.setContinuous).toHaveBeenCalledWith(true);
+    expect(controller.syncNow).toHaveBeenCalled();
   });
 
   it("mientras espera la autorización avisa que se abrió el navegador, ofrece reabrir la página y cancelar", async () => {

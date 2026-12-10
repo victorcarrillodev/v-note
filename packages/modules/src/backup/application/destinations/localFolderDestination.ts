@@ -110,9 +110,9 @@ export class LocalFolderDestination implements BackupDestination {
     }
   }
 
-  async downloadFiles(paths: string[], opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+  async downloadFiles(paths: readonly string[], opts?: { manifest?: RemoteManifest; signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
     if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
     if (paths.length === 0) return ok(new Map());
-    return this.readPaths(paths, opts?.signal);
+    return this.readPaths([...paths], opts?.signal);
   }
 }

@@ -59,9 +59,9 @@ describe("restaurar como espacio nuevo (T-218)", () => {
     expect(JSON.stringify(await must(await mgr.open(ws.id)).store.query("SELECT * FROM pages ORDER BY id"))).toBe(before);
     expect(must(await mgr.list())).toHaveLength(2);
   });
-  it("sin nombre usa el que trae el respaldo", async () => {
+  it("sin nombre usa el que trae el respaldo (sin sufijo «(restaurado)»)", async () => {
     const { files } = await backedUp("Mi diario");
-    expect(must(await restoreAsNewWorkspace(mgr, assetsFor, files)).workspace.name).toBe("Mi diario (restaurado)");
+    expect(must(await restoreAsNewWorkspace(mgr, assetsFor, files)).workspace.name).toBe("Mi diario");
   });
   it("si el respaldo es inválido o de una versión futura no queda ningún espacio a medias", async () => {
     const { files } = await backedUp();
@@ -133,7 +133,7 @@ describe("primer inicio en un equipo nuevo (T-220)", () => {
     const read = must(await src.read(points[0]!.sha));
     expect(read.size).toBe(files.size);
     const r = must(await restoreAsNewWorkspace(fresh, assetsFor, read));
-    expect(must(await fresh.list()).map((w) => w.name)).toEqual(["Casa (restaurado)"]);
+    expect(must(await fresh.list()).map((w) => w.name)).toEqual(["Casa"]);
     expect(r.workspace.isCaptureDefault).toBe(true); // es el primero del equipo
   });
   it("repositorio público: pide confirmación; token inválido: falla sin guardar nada", async () => {

@@ -65,6 +65,17 @@ describe("crear (T-085)", () => {
     const r = await mgr.create({ name: "   " });
     expect(r.ok === false && r.error.code).toBe("INVALID");
   });
+  it("permite conservar un id y color específicos (sincronización/restauración entre equipos) y rechaza ids duplicados", async () => {
+    const w = must(await mgr.create({ id: "ws-drive-1", name: "Sistemas", color: "#ff5500" }));
+    expect(w).toMatchObject({ id: "ws-drive-1", name: "Sistemas", color: "#ff5500", location: "mem://ws-drive-1" });
+    expect(must(await mgr.list())[0]).toMatchObject({ id: "ws-drive-1", name: "Sistemas", color: "#ff5500" });
+
+    const dup = await mgr.create({ id: "ws-drive-1", name: "Otro" });
+    expect(dup.ok === false && dup.error.code).toBe("CONFLICT");
+
+    const badColor = await mgr.create({ id: "ws-drive-2", name: "Otro", color: "no-color" as never });
+    expect(badColor.ok === false && badColor.error.code).toBe("INVALID");
+  });
 });
 
 describe("renombrar y cambiar de espacio (T-086)", () => {

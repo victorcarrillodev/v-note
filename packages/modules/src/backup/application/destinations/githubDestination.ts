@@ -142,7 +142,7 @@ export class GitHubDestination implements BackupDestination {
     return this.downloadTreeEntries(selected, opts?.signal);
   }
 
-  async downloadFiles(paths: string[], opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+  async downloadFiles(paths: readonly string[], opts?: { manifest?: RemoteManifest; signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
     if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
     if (paths.length === 0) return ok(new Map());
     const b = await this.resolveBranch();

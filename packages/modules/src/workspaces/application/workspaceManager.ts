@@ -26,12 +26,23 @@ export class WorkspaceManager {
   private opening = new Map<string, Promise<Result<{ workspace: Workspace; store: SqlStore }>>>();
   private writeListeners = new Set<(workspaceId: string) => void>();
   private deleteListeners = new Set<(e: { workspaceId: string; deletedAt: number }) => void>();
+  private silentDepth = 0;
   constructor(private config: AppConfigStore, private storage: WorkspaceStorage, private clock: Clock) {}
 
   /** Suscribe un aviso que recibe el id del espacio cada vez que se escribe en su base (para el respaldo continuo). */
   onWrite(cb: (workspaceId: string) => void): () => void {
     this.writeListeners.add(cb);
     return () => void this.writeListeners.delete(cb);
+  }
+
+  /** Ejecuta operaciones originadas por sincronización o restauración remota sin emitir eco en `onWrite`. */
+  async withoutWriteNotification<T>(fn: () => Promise<T>): Promise<T> {
+    this.silentDepth++;
+    try {
+      return await fn();
+    } finally {
+      this.silentDepth--;
+    }
   }
 
   /** Suscribe un aviso cuando se elimina definitivamente un espacio (para registrar lápidas de sincronización). */
@@ -41,7 +52,9 @@ export class WorkspaceManager {
   }
 
   private track(id: string, store: SqlStore): SqlStore {
-    return notifyingStore(store, () => this.writeListeners.forEach((l) => l(id)));
+    return notifyingStore(store, () => {
+      if (this.silentDepth === 0) this.writeListeners.forEach((l) => l(id));
+    });
   }
 
   private async load(): Promise<Result<Registry>> {
@@ -70,9 +83,15 @@ export class WorkspaceManager {
     return r.ok ? ok(r.value.workspaces) : r;
   }
 
-  async create(input: { name: string; location?: string; id?: string }): Promise<Result<Workspace>> {
+  async create(input: { name: string; location?: string; id?: string; color?: CustomAccent }): Promise<Result<Workspace>> {
     const name = input.name.trim();
     if (name === "") return err(appError("INVALID", "El nombre del espacio de trabajo no puede estar vacío"));
+    let parsedColor: CustomAccent | undefined;
+    if (input.color !== undefined) {
+      const c = parseCustomAccent(input.color);
+      if (!c) return err(appError("INVALID", "El color del espacio de trabajo no es válido"));
+      parsedColor = c;
+    }
     let customId: string | undefined;
     if (input.id !== undefined) {
       customId = input.id.trim();
@@ -90,7 +109,13 @@ export class WorkspaceManager {
     const store = await this.storage.open(location);
     const migrated = await migrate(store, migrations);
     if (!migrated.ok) { await store.close(); return migrated; }
-    const ws: Workspace = { id, name, location, isCaptureDefault: reg.value.workspaces.length === 0 };
+    const ws: Workspace = {
+      id,
+      name,
+      location,
+      isCaptureDefault: reg.value.workspaces.length === 0,
+      ...(parsedColor ? { color: parsedColor } : {}),
+    };
     reg.value.workspaces.push(ws);
     await this.save(reg.value);
     this.open_.set(id, this.track(id, store));

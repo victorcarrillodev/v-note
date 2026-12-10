@@ -6,6 +6,7 @@ import {
   type DestResult,
   type FileChange,
   type RemoteManifest,
+  type RemotePullSummary,
   type SyncOutcome,
   type SyncReceipt,
 } from "../domain/destination";
@@ -70,12 +71,14 @@ export class UnifiedBackupController {
   private scheduler: IdleBackupScheduler;
   private current: UnifiedBackupStatus = { state: "idle", lastSyncAt: null };
   private listeners = new Set<(s: UnifiedBackupStatus) => void>();
+  private remoteListeners = new Set<(s: RemotePullSummary) => void>();
   private continuous = false;
   /** Evita dos sincronizaciones simultáneas al pulsar el botón durante una automática. */
   private inFlight: Promise<SyncOutcome> | null = null;
   /** El destino conserva estado (ids remotos): se reutiliza hasta que cambie la configuración. */
   private dest: BackupDestination | null = null;
   private lastCheckAt: number | null = null;
+  private lastRemoteCheckAt: number | null = null;
   private hasPendingLocalChanges = false;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -97,6 +100,7 @@ export class UnifiedBackupController {
       focusCooldownMs?: number;
       pollIntervalMs?: number | null;
       backoffDelaysMs?: readonly number[];
+      isActive?: () => boolean;
     },
   ) {
     this.focusCooldownMs = d.focusCooldownMs ?? DEFAULT_FOCUS_COOLDOWN_MS;
@@ -133,6 +137,12 @@ export class UnifiedBackupController {
     return () => void this.listeners.delete(cb);
   }
 
+  /** Suscribe un aviso cuando la sincronización trae cambios remotos desde otra PC (espacios o páginas). */
+  onRemoteApplied(cb: (summary: RemotePullSummary) => void): () => void {
+    this.remoteListeners.add(cb);
+    return () => void this.remoteListeners.delete(cb);
+  }
+
   setContinuous(on: boolean): void {
     this.continuous = on;
     this.scheduler.setEnabled(on);
@@ -148,6 +158,7 @@ export class UnifiedBackupController {
   destinationChanged(): void {
     this.dest = null;
     this.lastCheckAt = null;
+    this.lastRemoteCheckAt = null;
     this.retryAttempt = 0;
     this.clearRetryTimer();
     this.d.service.resetManifestCache();
@@ -179,6 +190,22 @@ export class UnifiedBackupController {
   }
 
   async syncNow(): Promise<SyncOutcome> {
+    this.lastRemoteCheckAt = this.d.clock.now();
+    return this.run();
+  }
+
+  /**
+   * Revisa cambios remotos si el modo continuo está activo y no hay otra sincronización en vuelo,
+   * respetando un enfriamiento mínimo (por defecto 5 s) ante ráfagas de foco/visibilidad.
+   */
+  async checkRemoteNow(opts: { minIntervalMs?: number } = {}): Promise<SyncOutcome | null> {
+    if (!this.continuous || this.inFlight) return null;
+    const minInterval = opts.minIntervalMs ?? 5_000;
+    const now = this.d.clock.now();
+    if (minInterval > 0 && this.lastRemoteCheckAt !== null && now - this.lastRemoteCheckAt < minInterval) {
+      return null;
+    }
+    this.lastRemoteCheckAt = now;
     return this.run();
   }
 
@@ -222,12 +249,19 @@ export class UnifiedBackupController {
 
   private schedulePoll(): void {
     this.clearPollTimer();
-    if (this.disposed || !this.continuous || !this.d.bidirectional) return;
+    if (this.disposed || !this.continuous) return;
     if (this.pollIntervalMs === null || this.pollIntervalMs <= 0) return;
     if (this.isPaused()) return;
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
-      void this.runLightPoll();
+      if (this.d.bidirectional) {
+        void this.runLightPoll();
+      } else {
+        if (!this.d.isActive || this.d.isActive()) {
+          void this.checkRemoteNow({ minIntervalMs: 0 });
+        }
+        this.schedulePoll();
+      }
     }, this.pollIntervalMs);
   }
 
@@ -323,6 +357,9 @@ export class UnifiedBackupController {
     }
     if (outcome.status === "success" || outcome.status === "unchanged") {
       this.set({ state: "ok", lastSyncAt: this.d.clock.now() });
+      if (outcome.pulled) {
+        for (const l of this.remoteListeners) l(outcome.pulled);
+      }
     } else if (outcome.status === "failed") {
       this.set({
         state: outcome.error.retryable && this.continuous ? "retrying" : "error",

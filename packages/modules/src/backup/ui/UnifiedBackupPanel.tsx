@@ -45,7 +45,7 @@ import { BrandLogo, type BrandName } from "@vnote/shared/design";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
 import { RevisionHistoryDialog } from "./RevisionHistoryDialog";
 import { SyncOnboardingDialog, type SyncOnboardingSummary } from "./SyncOnboardingDialog";
-import { loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
+import { destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
 
 const clientIdOf = (d: DestinationConfig): string => ("clientId" in d ? (d.clientId ?? "") : "");
 const accountLabelOf = (d: DestinationConfig): string => ("accountLabel" in d ? (d.accountLabel ?? "") : "");
@@ -104,11 +104,7 @@ type Props = {
   onRevertRollback?: (() => Promise<void>) | undefined;
 };
 
-/** Identidad del destino efectivo: ignora lo cosmético (etiqueta de cuenta, nombre de carpeta) y el modo continuo. */
-function destinationKey(c: UnifiedConfig): string {
-  const { accountLabel: _a, folderName: _f, ...dest } = c.destination as Record<string, unknown>;
-  return JSON.stringify([dest, c.folderPath]);
-}
+const destinationKey = destinationIdentityKey;
 
 /** Respaldo unificado (todos los espacios en un solo destino que se actualiza in-place). */
 export function UnifiedBackupPanel({
@@ -433,6 +429,7 @@ export function UnifiedBackupPanel({
         } catch { /* mejor esfuerzo */ }
         commit({
           ...cfg,
+          continuous: true,
           destination: {
             kind: "google-drive",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -444,6 +441,7 @@ export function UnifiedBackupPanel({
       } else {
         commit({
           ...cfg,
+          continuous: true,
           destination: {
             kind: "dropbox",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -451,6 +449,8 @@ export function UnifiedBackupPanel({
           },
         });
       }
+      controller.setContinuous(true);
+      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
       await runInspectDestination();
     } else {
@@ -506,6 +506,12 @@ export function UnifiedBackupPanel({
       await setGitHubToken(polled.accessToken);
       setGhConnected(true);
       await loadGitHubState(cfg);
+      const latest = cfgRef.current;
+      if (!latest.continuous) {
+        commit({ ...latest, continuous: true });
+      }
+      controller.setContinuous(true);
+      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
       await runInspectDestination();
     } catch (err) {

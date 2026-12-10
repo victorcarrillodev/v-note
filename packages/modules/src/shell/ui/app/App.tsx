@@ -29,12 +29,15 @@ import {
   type ActiveEditorGuard,
   type ApplyRemoteSyncResult,
   type BackupService,
+  type BaseManifestStore,
   type ConflictRecord,
   type DeferredRemotePage,
   type InitialSyncStrategy,
   type PortablePreferenceKey,
+  type RemotePullSummary,
   type RestoreSource,
   type RollbackMeta,
+  type SyncedBaseManifest,
   type UnifiedBackupStatus,
 } from "@vnote/modules/backup";
 import { AppServicesProvider, useServices, type AppServices } from "./services";
@@ -75,7 +78,7 @@ import { TagsView } from "@vnote/modules/tags/ui";
 import { EmptyState } from "@vnote/shared/feedback";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
-import { BackupPanel, ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, loadUnifiedConfig, saveUnifiedConfig } from "@vnote/modules/backup/ui";
+import { BackupPanel, ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig } from "@vnote/modules/backup/ui";
 import { GENERATE_CARDS_EVENT } from "@vnote/modules/editor/ui";
 import { RunnerProvider } from "@vnote/modules/runner/ui";
 import { createBrowserRunner } from "@vnote/modules/runner/ui";
@@ -188,6 +191,8 @@ function Main({
   // La pantalla de carga se quita solo cuando la app ya puede usarse (sale de "loading").
   useEffect(() => { if (view !== "loading") hideSplash(); }, [view]);
   const [opened, setOpened] = useState<Opened | null>(null);
+  const [noWorkspaces, setNoWorkspaces] = useState(false);
+  const [workspacesVersion, setWorkspacesVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -304,11 +309,37 @@ function Main({
   }, [unifiedBackup, preferences]);
   const appBackupService = useMemo(() => {
     if (!unifiedBackup || !backup) return null;
+    const BASE_MANIFEST_KEY = "backup_base_manifest";
+    const manifestStore: BaseManifestStore = {
+      load: () => {
+        try {
+          const raw = preferences.get(BASE_MANIFEST_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw) as { key?: string; manifest?: SyncedBaseManifest };
+          if (parsed?.key !== destinationIdentityKey(loadUnifiedConfig(preferences))) return null;
+          return parsed.manifest ?? null;
+        } catch {
+          return null;
+        }
+      },
+      save: (manifest) => {
+        if (!manifest) {
+          preferences.set(BASE_MANIFEST_KEY, "");
+          return;
+        }
+        preferences.set(
+          BASE_MANIFEST_KEY,
+          JSON.stringify({ key: destinationIdentityKey(loadUnifiedConfig(preferences)), manifest }),
+        );
+      },
+    };
     return new AppBackupService({
       workspaces,
       assetsFor: backup.assetsFor,
       clock,
+      manifestStore,
       portablePreferences: () => readPortablePreferences(preferences),
+      onRemotePreferences: (prefs) => applyRemotePreferencesRef.current(prefs),
     });
   }, [unifiedBackup, backup, workspaces, clock, preferences]);
 
@@ -318,6 +349,7 @@ function Main({
       service: appBackupService,
       clock,
       destination: configuredDestination,
+      isActive: () => document.visibilityState !== "hidden",
       ...(unifiedBackup.syncState
         ? {
             bidirectional: {
@@ -376,19 +408,30 @@ function Main({
     });
 
     const saved = loadUnifiedConfig(preferences);
-    if (saved.folderPath) void unifiedBackup?.restoreFolder?.(saved.folderPath).then((ok) => { if (ok) unified.destinationChanged(); });
     unified.setContinuous(saved.continuous);
     const offWrites = workspaces.onWrite((id) => unified.notifyChange(id));
     const onFocus = () => { void unified.onWindowFocus(); };
     const onOnline = () => { void unified.syncNow(); };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void unified.onWindowFocus();
+    };
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
-    void unified.onAppStart();
+    document.addEventListener("visibilitychange", onVisibility);
+    if (saved.folderPath && unifiedBackup?.restoreFolder) {
+      void unifiedBackup.restoreFolder(saved.folderPath).then((ok) => {
+        if (ok) unified.destinationChanged();
+        if (saved.continuous) void unified.onAppStart();
+      });
+    } else {
+      void unified.onAppStart();
+    }
 
     return () => {
       alive = false;
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
       offWrites();
       offStatus();
       unified.dispose();
@@ -402,6 +445,13 @@ function Main({
     if (!files.ok) return { error: coreText(files.error.message) };
     const r = await restoreAllFromBackup(workspaces, backup.assetsFor, files.value);
     if (!r.ok) return { error: coreText(r.error.message) };
+    setWorkspacesVersion((v) => v + 1);
+    const cur = openedRef.current;
+    if (cur) {
+      await cur.controller.notifyRemoteChanges();
+    } else if (r.value.restored.length > 0) {
+      setNoWorkspaces(false);
+    }
     return { restored: r.value.restored.length, failed: r.value.failed };
   }, [backup, configuredDestination, workspaces, t]);
 
@@ -626,6 +676,41 @@ function Main({
     }
   };
 
+  const handleRemotePull = useCallback(async (pulled: RemotePullSummary) => {
+    if (pulled.workspacesChanged) {
+      setWorkspacesVersion((v) => v + 1);
+      const list = await workspaces.list();
+      if (list.ok) {
+        const cur = openedRef.current;
+        if (!cur && list.value.length > 0) {
+          setNoWorkspaces(false);
+          const target = list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!;
+          await openWorkspace(target.id);
+          return;
+        }
+        if (cur) {
+          const updatedWs = list.value.find((w) => w.id === cur.workspace.id);
+          if (!updatedWs) {
+            await afterWorkspaceDeleted(cur.workspace.id);
+            return;
+          }
+          if (updatedWs.name !== cur.workspace.name || updatedWs.color !== cur.workspace.color || updatedWs.isCaptureDefault !== cur.workspace.isCaptureDefault) {
+            setOpened({ workspace: updatedWs, controller: cur.controller });
+          }
+        }
+      }
+    }
+    const cur = openedRef.current;
+    if (cur && pulled.touchedWorkspaceIds.includes(cur.workspace.id)) {
+      await cur.controller.notifyRemoteChanges(pulled.updatedPagesByWorkspace[cur.workspace.id] ?? []);
+    }
+  }, [workspaces, openWorkspace, afterWorkspaceDeleted]);
+
+  useEffect(() => {
+    if (!unified) return;
+    return unified.onRemoteApplied((pulled) => void handleRemotePull(pulled));
+  }, [unified, handleRemotePull]);
+
   useEffect(() => {
     if (!onOpenTask) return;
     return onOpenTask(({ workspaceId, pageId }) => void openPageInWorkspace(workspaceId, pageId));
@@ -634,8 +719,13 @@ function Main({
   useEffect(() => {
     void (async () => {
       const list = await workspaces.list();
-      if (!list.ok || list.value.length === 0) { setNoWorkspaces(list.ok); return setView("workspaces"); }
-      await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
+      if (!list.ok || list.value.length === 0) {
+        if (!openedRef.current) { setNoWorkspaces(list.ok); setView("workspaces"); }
+        return;
+      }
+      if (!openedRef.current) {
+        await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
+      }
       // Antes de cualquier otra acción: resumen único de vencidos y tareas de hoy de todos los espacios (RF-12)
       if (center) { const s = await center.summary(); if (s.overdue.length + s.today.length > 0) setView("reminders"); }
     })();
@@ -644,9 +734,7 @@ function Main({
   useStorageSync(preferences);
   useEffect(() => { applyAppearance(document.documentElement, loadAppearance(preferences)); }, [preferences]);
   useEffect(() => installInputModality(), []); // puntero frente a teclado: decide si se ve el anillo de foco (spec 004, RF-5)
-  const [noWorkspaces, setNoWorkspaces] = useState(false);
   const density = useDensity();
-  const [workspacesVersion, setWorkspacesVersion] = useState(0);
   const searchCombo = formatCombo(loadBindings(preferences)["palette.open"] ?? null, detectPlatform());
 
   const pendingConflicts = useMemo(() => {
@@ -963,7 +1051,7 @@ function Main({
       {view === "workspaces" && noWorkspaces && !opened && (
         <WelcomeScreen
           onCreate={(name) => void workspaces.create({ name }).then(async (r) => { if (r.ok) { setNoWorkspaces(false); await openWorkspace(r.value.id); void seedGuideWorkspace({ workspaces, clock, lang: i18n.language.startsWith("en") ? "en" : "es", name: tRef.current("guide.workspaceName"), ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}) }).then(() => setWorkspacesVersion((v) => v + 1)).catch(() => {}); } else setError(coreText(r.error.message)); })}
-          {...(backup ? { onRestore: () => { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } : {})}
+          {...(backup ? { onRestore: () => { if (unified && unifiedBackup) setView("backup"); else { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } } : {})}
         />
       )}
       {view === "workspaces" && !(noWorkspaces && !opened) && (
@@ -994,7 +1082,7 @@ function Main({
       <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
-      {view === "backup" && opened && backup && (
+      {view === "backup" && backup && (
         unified && unifiedBackup ? (
           <UnifiedBackupPanel
             controller={unified}
@@ -1019,12 +1107,21 @@ function Main({
               onRevertRollback: handleRevertRollback,
             } : {})}
           />
-        ) : (
+        ) : opened ? (
           <BackupPanelFor ws={opened.workspace} workspaces={workspaces} serviceFor={serviceFor} platform={backup.platform} />
-        )
+        ) : null
       )}
       {view === "restoreAll" && unified && (
-        <RestoreAllPanel restore={restoreAll} onDone={() => setView("workspaces")} onCancel={() => setView("backup")} />
+        <RestoreAllPanel restore={restoreAll} onDone={() => {
+          void workspaces.list().then((l) => {
+            if (!openedRef.current && l.ok && l.value.length > 0) {
+              const target = l.value.find((w) => w.isCaptureDefault) ?? l.value[0]!;
+              void openWorkspace(target.id);
+            } else {
+              setView("workspaces");
+            }
+          });
+        }} onCancel={() => setView("backup")} />
       )}
       {view === "restore" && backup && restoreSource && (
         <RestoreWizard

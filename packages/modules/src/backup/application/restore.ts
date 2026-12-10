@@ -162,23 +162,29 @@ export async function validateBackup(files: Map<string, Uint8Array>): Promise<Re
   return ok({ pageDefaultStyle, pages, assets, databases: dbs.value.databases, reminders: dbs.value.reminders, tags: tags.value, assetNotes: assetNotes.value, diagramDefaults });
 }
 
-/**
- * Reconstruye un espacio de trabajo en un destino VACÍO a partir de los archivos de un respaldo.
- * Primero valida todo; si algo falla no se escribe nada. Nunca sobrescribe un espacio con contenido (constitución, art. 5).
- */
-export async function restoreFromFiles(files: Map<string, Uint8Array>, target: { store: SqlStore; assets: AssetStore }): Promise<Result<{ pages: number; assets: number }, AppError>> {
-  const v = await validateBackup(files);
-  if (!v.ok) return v;
-
-  const existing = (await target.store.query<{ n: number }>("SELECT count(*) AS n FROM pages"))[0]?.n ?? 0;
-  if (existing > 0) return err(appError("NEEDS_CONFIRMATION", "El espacio de destino ya tiene contenido; restaurar sobre él exige confirmación explícita"));
-
+async function writeValidatedWorkspace(
+  validated: Extract<Awaited<ReturnType<typeof validateBackup>>, { ok: true }>["value"],
+  target: { store: SqlStore; assets: AssetStore },
+  opts: { clearExisting: boolean },
+): Promise<Result<{ pages: number; assets: number }, AppError>> {
   try {
-    for (const [, bytes] of v.value.assets) await target.assets.put(bytes);
+    for (const [, bytes] of validated.assets) await target.assets.put(bytes);
     const index = new SearchIndex(target.store, systemClock);
     await target.store.transaction(async (tx) => {
       await tx.exec("PRAGMA defer_foreign_keys = ON");
-      for (const p of v.value.pages) {
+      if (opts.clearExisting) {
+        await tx.exec("DELETE FROM page_text");
+        await tx.exec("DELETE FROM reminder_state");
+        await tx.exec("DELETE FROM asset_notes");
+        await tx.exec("DELETE FROM tags");
+        await tx.exec("DELETE FROM databases");
+        await tx.exec("DELETE FROM links");
+        await tx.exec("DELETE FROM tasks");
+        await tx.exec("DELETE FROM page_docs");
+        await tx.exec("DELETE FROM pages");
+        await tx.exec("DELETE FROM meta WHERE key IN ('diagram.default.shape', 'diagram.default.edge', 'page.default.style')");
+      }
+      for (const p of validated.pages) {
         await tx.exec(
           "INSERT INTO pages(id, parent_id, position, title, icon, cover, kind, favorite, style, description, locked, cover_credit, created_at, updated_at, deleted_at, deleted_root_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
           [p.id, p.parentId, p.position, p.title, p.icon, p.cover, p.kind, p.favorite ? 1 : 0, styleToText(p.style), p.description, p.locked ? 1 : 0, p.coverCredit ? JSON.stringify(p.coverCredit) : null, p.createdAt, p.updatedAt, p.deletedAt, p.deletedRootId],
@@ -191,14 +197,38 @@ export async function restoreFromFiles(files: Map<string, Uint8Array>, target: {
         await index.upsertIn(tx, p.id, p.title, blocksToPlainText(p.blocks));
         await indexPageLinksIn(tx, p.id, p.blocks); // las menciones vuelven a ser enlaces
       }
-      await insertDatabases(tx, v.value.databases, v.value.reminders);
-      await insertTags(tx, v.value.tags);
-      await insertAssetNotes(tx, v.value.assetNotes);
-      await restoreDiagramDefaults(tx, v.value.diagramDefaults);
-      await savePageDefaultStyle(tx, v.value.pageDefaultStyle);
+      await insertDatabases(tx, validated.databases, validated.reminders);
+      await insertTags(tx, validated.tags);
+      await insertAssetNotes(tx, validated.assetNotes);
+      await restoreDiagramDefaults(tx, validated.diagramDefaults);
+      await savePageDefaultStyle(tx, validated.pageDefaultStyle);
     });
-    return ok({ pages: v.value.pages.length, assets: v.value.assets.length });
+    return ok({ pages: validated.pages.length, assets: validated.assets.length });
   } catch (e) {
     return invalid("No se pudo reconstruir el espacio a partir del respaldo", { cause: e instanceof Error ? e.message : String(e) });
   }
+}
+
+/**
+ * Reconstruye un espacio de trabajo en un destino VACÍO a partir de los archivos de un respaldo.
+ * Primero valida todo; si algo falla no se escribe nada. Nunca sobrescribe un espacio con contenido (constitución, art. 5).
+ */
+export async function restoreFromFiles(files: Map<string, Uint8Array>, target: { store: SqlStore; assets: AssetStore }): Promise<Result<{ pages: number; assets: number }, AppError>> {
+  const v = await validateBackup(files);
+  if (!v.ok) return v;
+
+  const existing = (await target.store.query<{ n: number }>("SELECT count(*) AS n FROM pages"))[0]?.n ?? 0;
+  if (existing > 0) return err(appError("NEEDS_CONFIRMATION", "El espacio de destino ya tiene contenido; restaurar sobre él exige confirmación explícita"));
+
+  return writeValidatedWorkspace(v.value, target, { clearExisting: false });
+}
+
+/**
+ * Actualiza atómicamente in-place un espacio ya vinculado por `id` con los archivos validados del respaldo/sincronización.
+ * Si la validación falla, el espacio existente queda intacto.
+ */
+export async function overwriteFromFiles(files: Map<string, Uint8Array>, target: { store: SqlStore; assets: AssetStore }): Promise<Result<{ pages: number; assets: number }, AppError>> {
+  const v = await validateBackup(files);
+  if (!v.ok) return v;
+  return writeValidatedWorkspace(v.value, target, { clearExisting: true });
 }

@@ -254,13 +254,16 @@ export class GoogleDriveDestination implements BackupDestination {
     return this.downloadByEntries(entries, opts?.signal);
   }
 
-  async downloadFiles(paths: string[], opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+  async downloadFiles(paths: readonly string[], opts?: { manifest?: RemoteManifest; signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
     if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
     if (paths.length === 0) return ok(new Map());
-    const mRes = await this.readManifest(opts?.signal);
-    if (!mRes.ok) return mRes;
-    const manifest = mRes.value;
-    if (!manifest) return ok(new Map());
+    let manifest = opts?.manifest ?? null;
+    if (!manifest) {
+      const mRes = await this.readManifest(opts?.signal);
+      if (!mRes.ok) return mRes;
+      manifest = mRes.value;
+      if (!manifest) return ok(new Map());
+    }
 
     const entries: [string, string][] = [];
     for (const path of paths) {

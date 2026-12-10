@@ -24,7 +24,7 @@ export interface VNoteExport {
   exportedAt: string;
   deviceId: string;
   notes: NoteData[];
-  metadata: VNoteMetadata;
+  metadata?: VNoteMetadata;
 }
 
 export class VNoteFileService {
