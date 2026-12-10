@@ -24,12 +24,19 @@ function notifyingStore(store: SqlStore, notify: () => void): SqlStore {
 export class WorkspaceManager {
   private open_ = new Map<string, SqlStore>();
   private writeListeners = new Set<(workspaceId: string) => void>();
+  private deleteListeners = new Set<(e: { workspaceId: string; deletedAt: number }) => void>();
   constructor(private config: AppConfigStore, private storage: WorkspaceStorage, private clock: Clock) {}
 
   /** Suscribe un aviso que recibe el id del espacio cada vez que se escribe en su base (para el respaldo continuo). */
   onWrite(cb: (workspaceId: string) => void): () => void {
     this.writeListeners.add(cb);
     return () => void this.writeListeners.delete(cb);
+  }
+
+  /** Suscribe un aviso cuando se elimina definitivamente un espacio (para registrar lápidas de sincronización). */
+  onDelete(cb: (e: { workspaceId: string; deletedAt: number }) => void): () => void {
+    this.deleteListeners.add(cb);
+    return () => void this.deleteListeners.delete(cb);
   }
 
   private track(id: string, store: SqlStore): SqlStore {
@@ -62,12 +69,20 @@ export class WorkspaceManager {
     return r.ok ? ok(r.value.workspaces) : r;
   }
 
-  async create(input: { name: string; location?: string }): Promise<Result<Workspace>> {
+  async create(input: { name: string; location?: string; id?: string }): Promise<Result<Workspace>> {
     const name = input.name.trim();
     if (name === "") return err(appError("INVALID", "El nombre del espacio de trabajo no puede estar vacío"));
+    let customId: string | undefined;
+    if (input.id !== undefined) {
+      customId = input.id.trim();
+      if (customId === "") return err(appError("INVALID", "El identificador del espacio de trabajo no puede estar vacío"));
+    }
     const reg = await this.load();
     if (!reg.ok) return reg;
-    const id = newId();
+    if (customId !== undefined && reg.value.workspaces.some((w) => w.id === customId)) {
+      return err(appError("CONFLICT", "Ya existe otro espacio de trabajo con ese identificador", { id: customId }));
+    }
+    const id = customId ?? newId();
     const location = input.location ?? this.storage.defaultLocation(id);
     const norm = (l: string) => l.replace(/[\\/]+$/, "");
     if (reg.value.workspaces.some((w) => norm(w.location) === norm(location))) return err(appError("CONFLICT", "Esa carpeta ya la usa otro espacio de trabajo", { location }));
@@ -198,6 +213,8 @@ export class WorkspaceManager {
     }
     reg.value.workspaces = reg.value.workspaces.filter((w) => w.id !== id);
     await this.save(reg.value);
+    const deletedAt = this.clock.now();
+    this.deleteListeners.forEach((l) => l({ workspaceId: id, deletedAt }));
     return ok(undefined);
   }
 }

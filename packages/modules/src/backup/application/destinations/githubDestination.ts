@@ -6,6 +6,7 @@ import {
   type DestResult,
   type FileChange,
   type RemoteManifest,
+  type RemoteRevision,
   type SyncReceipt,
 } from "../../domain/destination";
 import { GitHubClient, type BackupError, type FetchLike } from "./githubClient";
@@ -66,20 +67,25 @@ export class GitHubDestination implements BackupDestination {
     const blob = await this.client.getBlob(sha);
     if (!blob.ok) return blob;
     try {
-      return ok(JSON.parse(dec.decode(blob.value)) as RemoteManifest);
+      const parsed = JSON.parse(dec.decode(blob.value)) as RemoteManifest;
+      return ok({ ...parsed, revision: files.value!.head });
     } catch (e) {
       return err({ kind: "INVALID", message: e instanceof Error ? e.message : "Manifiesto ilegible", retryable: false });
     }
   }
 
   async applyChanges(
-    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest },
+    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest; expectedRevision?: string | null },
     opts?: { signal?: AbortSignal },
   ): Promise<DestResult<SyncReceipt>> {
     const b = await this.resolveBranch();
     if (!b.ok) return b;
     const current = await this.headFiles(b.value);
     if (!current.ok) return current;
+    const currentHead = current.value?.head ?? null;
+    if (ops.expectedRevision !== undefined && ops.expectedRevision !== currentHead) {
+      return err({ kind: "REF_CONFLICT", message: "El respaldo remoto cambió desde la última sincronización", retryable: true });
+    }
 
     const entries: { path: string; sha: string | null }[] = [];
     let uploaded = 0;
@@ -112,22 +118,67 @@ export class GitHubDestination implements BackupDestination {
       : await this.client.createRef(b.value, commit.value);
     // La rama se movió por fuera entre leer y avanzar (sin force): no se pierde nada; el próximo intento relee la cabeza.
     if (!moved.ok) return moved.error.kind === "REF_CONFLICT" ? err({ ...moved.error, retryable: true }) : moved;
-    return ok({ manifest: ops.nextManifest, uploaded, updated, removed: ops.remove.length });
+    return ok({ manifest: { ...ops.nextManifest, revision: commit.value }, uploaded, updated, removed: ops.remove.length });
   }
 
-  async downloadAll(): Promise<DestResult<Map<string, Uint8Array>>> {
-    const b = await this.resolveBranch();
-    if (!b.ok) return b;
-    const files = await this.headFiles(b.value);
-    if (!files.ok) return files;
+  private async downloadTreeEntries(entries: [string, string][], signal?: AbortSignal): Promise<DestResult<Map<string, Uint8Array>>> {
     const out = new Map<string, Uint8Array>();
-    for (const [path, sha] of files.value?.tree ?? []) {
-      if (path === MANIFEST_PATH) continue;
+    for (const [path, sha] of entries) {
+      if (signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
       const blob = await this.client.getBlob(sha);
       if (!blob.ok) return blob;
       out.set(path, blob.value);
     }
     return ok(out);
+  }
+
+  async downloadAll(opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const b = await this.resolveBranch();
+    if (!b.ok) return b;
+    const files = await this.headFiles(b.value);
+    if (!files.ok) return files;
+    const selected = [...(files.value?.tree.entries() ?? [])].filter(([path]) => path !== MANIFEST_PATH);
+    return this.downloadTreeEntries(selected, opts?.signal);
+  }
+
+  async downloadFiles(paths: string[], opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    if (paths.length === 0) return ok(new Map());
+    const b = await this.resolveBranch();
+    if (!b.ok) return b;
+    const files = await this.headFiles(b.value);
+    if (!files.ok) return files;
+    if (!files.value) return ok(new Map());
+    const selected: [string, string][] = [];
+    for (const p of paths) {
+      if (p === MANIFEST_PATH) continue;
+      const sha = files.value.tree.get(p);
+      if (sha) selected.push([p, sha]);
+    }
+    return this.downloadTreeEntries(selected, opts?.signal);
+  }
+
+  async listRevisions(opts?: { limit?: number; signal?: AbortSignal }): Promise<DestResult<RemoteRevision[]>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const b = await this.resolveBranch();
+    if (!b.ok) return b;
+    const commits = await this.client.listCommits(b.value, opts?.limit ?? 30);
+    if (!commits.ok) {
+      if (commits.error.status === 404 || commits.error.status === 409) return ok([]);
+      return commits;
+    }
+    return ok(commits.value.map((c) => ({ id: c.sha, createdAt: Date.parse(c.date) || 0, label: c.message })));
+  }
+
+  async downloadRevision(revisionId: string, opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const commit = await this.client.getCommit(revisionId);
+    if (!commit.ok) return commit;
+    const tree = await this.client.listTree(commit.value.treeSha);
+    if (!tree.ok) return tree;
+    const selected = [...tree.value.entries()].filter(([path]) => path !== MANIFEST_PATH);
+    return this.downloadTreeEntries(selected, opts?.signal);
   }
 }
 

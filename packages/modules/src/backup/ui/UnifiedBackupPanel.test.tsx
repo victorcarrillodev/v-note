@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryKeychain, oauthDefaults } from "@vnote/shared";
+import { MemoryKeychain, ok, oauthDefaults } from "@vnote/shared";
+import type { LocalSyncState, RemoteManifest, SyncStateStore } from "@vnote/modules/backup";
 import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { MemoryPreferences } from "@vnote/modules/settings/ui";
 import { UnifiedBackupPanel } from "./UnifiedBackupPanel";
@@ -306,5 +307,110 @@ describe("UnifiedBackupPanel", () => {
     await user.type(await screen.findByLabelText("Token de GitHub"), "ghp_nuevo");
     await user.click(screen.getByRole("button", { name: "Guardar destino" }));
     await waitFor(() => expect(controller.destinationChanged).toHaveBeenCalled());
+  });
+
+  it("T-067: carga y guarda el nombre editable del equipo en SyncStateStore", async () => {
+    let saved: LocalSyncState | null = {
+      deviceId: "dev-1",
+      deviceName: "Equipo Viejo",
+      destinationFingerprint: null,
+      baseManifest: null,
+      tombstones: [],
+      pendingConflicts: [],
+      lastSyncAt: null,
+    };
+    const syncState: SyncStateStore = {
+      load: vi.fn(async () => saved),
+      save: vi.fn(async (s) => { saved = s; }),
+      clearDestinationState: vi.fn(async () => {}),
+    };
+
+    const { user } = await setup({ syncState });
+    const input = await screen.findByLabelText("Nombre de este equipo");
+    await waitFor(() => expect(input).toHaveValue("Equipo Viejo"));
+
+    await user.clear(input);
+    await user.type(input, "Laptop de Estudio");
+    await user.click(screen.getByRole("button", { name: "Guardar nombre" }));
+
+    await waitFor(() => expect(syncState.save).toHaveBeenCalled());
+    expect(saved?.deviceName).toBe("Laptop de Estudio");
+    expect(saved?.deviceId).toBe("dev-1");
+  });
+
+  it("T-068: al conectar/elegir destino ejecuta onInspectDestination y abre SyncOnboardingDialog si hay datos remotos", async () => {
+    const manifest: RemoteManifest = { version: 4, updatedAt: Date.UTC(2026, 11, 9, 12, 0), files: {} };
+    const onInspectDestination = vi.fn(async () => ok({
+      kind: "has_data" as const,
+      info: { kind: "local-folder" as const, label: "Respaldo", writable: true },
+      manifest,
+      summary: { workspaceCount: 3, pageCount: 22, updatedAt: Date.UTC(2026, 11, 9, 12, 0), deviceName: "PC Casa" },
+    }));
+    const onResolveOnboarding = vi.fn(async () => {});
+
+    const { user } = await setup({
+      hasLocalData: false,
+      onInspectDestination,
+      onResolveOnboarding,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Elegir carpeta" }));
+    await waitFor(() => expect(onInspectDestination).toHaveBeenCalledTimes(1));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/3 espacios y 22 páginas/)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Traer datos de mi cuenta" }));
+    await waitFor(() => expect(onResolveOnboarding).toHaveBeenCalledWith("pull_replace"));
+  });
+
+  it("T-069: muestra botón «Historial de versiones» cuando el destino soporta revisiones y restaura mediante RevisionHistoryDialog", async () => {
+    const onListRevisions = vi.fn(async () => ok([
+      { id: "rev-9", createdAt: Date.UTC(2026, 11, 9, 10, 0), label: "Commit nueve", deviceName: "Desktop" },
+    ]));
+    const onRestoreRevision = vi.fn(async () => {});
+
+    const { user } = await setup({ onListRevisions, onRestoreRevision });
+
+    const btn = screen.getByRole("button", { name: "Historial de versiones" });
+    await user.click(btn);
+    await waitFor(() => expect(onListRevisions).toHaveBeenCalledTimes(1));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Commit nueve")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Restaurar esta versión" }));
+    await waitFor(() => expect(onRestoreRevision).toHaveBeenCalledWith({ revisionId: "rev-9", propagateToRemote: true }));
+  });
+
+  it("T-070: sección de respaldo manual permite exportar, importar paquete y revertir el último rollback con confirmación", async () => {
+    const onExportSnapshot = vi.fn(async () => {});
+    const onImportSnapshot = vi.fn(async () => {});
+    const onRevertRollback = vi.fn(async () => {});
+
+    const { user } = await setup({
+      onExportSnapshot,
+      onImportSnapshot,
+      latestRollback: {
+        id: "rb-1",
+        createdAt: 5000,
+        reason: "initial-pull-replace",
+        workspaceCount: 2,
+        pageCount: 10,
+      },
+      onRevertRollback,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Exportar paquete manual" }));
+    expect(onExportSnapshot).toHaveBeenCalledTimes(1);
+
+    const fileInput = screen.getByLabelText("Importar paquete manual", { selector: "input[type='file']" }) as HTMLInputElement;
+    const file = new File([new TextEncoder().encode('{"packageVersion":1}')], "snapshot.json", { type: "application/json" });
+    await user.upload(fileInput, file);
+    await waitFor(() => expect(onImportSnapshot).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole("button", { name: "Revertir última restauración" }));
+    const confirm = await screen.findByRole("alertdialog");
+    await user.click(within(confirm).getByRole("button", { name: "Revertir última restauración" }));
+    await waitFor(() => expect(onRevertRollback).toHaveBeenCalledTimes(1));
   });
 });

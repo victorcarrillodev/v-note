@@ -24,11 +24,19 @@ export function classifyHttpError(status: number, headers: { get(n: string): str
       const retryAfter = Number(headers.get("retry-after"));
       return { kind: "RATE_LIMIT", retryable: true, ...(reset ? { retryAt: reset * 1000 } : retryAfter ? { retryAt: Date.now() + retryAfter * 1000 } : {}) };
     }
-    if (/data quota|repository size|too large|storage limit/i.test(message)) return { kind: "REPO_FULL", retryable: false };
+    if (/quota_exceeded|storageQuotaExceeded|storage quota|account.*quota/i.test(message)) return { kind: "QUOTA_EXCEEDED", retryable: false };
+    if (/too large/i.test(message)) return { kind: "TOO_LARGE", retryable: false };
+    if (/data quota|repository size|storage limit/i.test(message)) return { kind: "REPO_FULL", retryable: false };
     return { kind: "NO_PERMISSION", retryable: false };
   }
   if (status === 404) return { kind: "REPO_NOT_FOUND", retryable: false };
-  if (status === 422) return /fast forward/i.test(message) ? { kind: "REF_CONFLICT", retryable: false } : { kind: "INVALID", retryable: false };
+  if (status === 413) return { kind: "TOO_LARGE", retryable: false };
+  if (status === 422) {
+    if (/fast forward/i.test(message)) return { kind: "REF_CONFLICT", retryable: false };
+    if (/too large|file size/i.test(message)) return { kind: "TOO_LARGE", retryable: false };
+    return { kind: "INVALID", retryable: false };
+  }
+  if (status === 507) return { kind: "QUOTA_EXCEEDED", retryable: false };
   if (status >= 500) return { kind: "SERVER", retryable: true };
   return { kind: "UNKNOWN", retryable: true };
 }

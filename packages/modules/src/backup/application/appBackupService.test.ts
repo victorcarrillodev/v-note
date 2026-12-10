@@ -72,4 +72,65 @@ describe("AppBackupService (respaldo unificado)", () => {
     expect(openSpy).toHaveBeenCalledWith(w1.value.id);
     expect(openSpy).not.toHaveBeenCalledWith(w2.value.id);
   });
+
+  it("T-050: buildLocalState y buildManifestV4 generan manifiesto v4 determinista, filtran preferencias portables y reportan adjuntos omitidos", async () => {
+    const clock = new FakeClock(10_000);
+    const storage = new MemoryWorkspaceStorage();
+    const mgr = new WorkspaceManager(new MemoryConfigStore(), storage, clock);
+    const w1 = await mgr.create({ name: "Estudio", id: "ws-1" });
+    if (!w1.ok) throw new Error("create");
+    const open1 = await mgr.open("ws-1");
+    if (!open1.ok) throw new Error("open");
+
+    await new PageService(open1.value.store, clock).create({ title: "Nota 1" });
+    await new PageService(open1.value.store, clock).create({ title: "Nota 2" });
+
+    const assets = new MemoryAssetStore();
+    await assets.put(new Uint8Array([1, 2, 3]));
+    const oversized = await assets.put(new Uint8Array(200));
+
+    const svc = new AppBackupService({
+      workspaces: mgr,
+      assetsFor: () => assets,
+      clock,
+      device: { deviceId: "dev-a", deviceName: "Laptop" },
+      tombstones: () => [
+        { kind: "page", id: "p-old", workspaceId: "ws-1", deletedAt: 8_000, deviceId: "dev-a" },
+      ],
+      portablePreferences: () => ({
+        theme: "forest",
+        lang: "es-MX",
+        token: "secret-token",
+        backup_unified: { kind: "github" },
+        windowBounds: { x: 0, y: 0 },
+      }),
+    });
+
+    const localState = await svc.buildLocalState({ maxAssetBytes: 50 });
+    expect(localState.summary).toEqual({ workspaceCount: 1, pageCount: 2 });
+    expect(localState.maxFormatVersion).toBe(2);
+    expect(localState.skipped.some((s) => s.hash === oversized.hash)).toBe(true);
+
+    const prefsRaw = JSON.parse(new TextDecoder().decode(localState.files.get("app/preferences.json")!)) as {
+      version: number;
+      entries: Record<string, { value: unknown }>;
+    };
+    expect(prefsRaw.version).toBe(2);
+    expect(Object.keys(prefsRaw.entries).sort()).toEqual(["lang", "theme"]);
+
+    const manifest = await svc.buildManifestV4(localState.files, null, {
+      revision: "rev-1",
+      summary: localState.summary,
+      maxFormatVersion: localState.maxFormatVersion,
+    });
+    expect(manifest.version).toBe(4);
+    expect(manifest.maxFormatVersion).toBe(2);
+    expect(manifest.revision).toBe("rev-1");
+    expect(manifest.deviceId).toBe("dev-a");
+    expect(manifest.deviceName).toBe("Laptop");
+    expect(manifest.summary).toEqual({ workspaceCount: 1, pageCount: 2 });
+    expect(manifest.tombstones).toEqual([
+      { kind: "page", id: "p-old", workspaceId: "ws-1", deletedAt: 8_000, deviceId: "dev-a" },
+    ]);
+  });
 });

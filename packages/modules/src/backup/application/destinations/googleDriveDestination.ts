@@ -7,12 +7,16 @@ import {
   type DestResult,
   type FileChange,
   type RemoteManifest,
+  type RemoteRevision,
   type SyncReceipt,
 } from "../../domain/destination";
 
 const enc = new TextEncoder();
 
 function mapDriveError(status: number, body: string): BackupError {
+  if (status === 403 && /storageQuotaExceeded|quotaExceeded/i.test(body)) {
+    return { kind: "QUOTA_EXCEEDED", message: "La cuota de almacenamiento de Google Drive está llena", retryable: false };
+  }
   if (status === 401 || status === 403) return { kind: "AUTH", message: "Sesión de Google Drive expirada o sin permisos", retryable: false };
   if (status === 429) return { kind: "RATE_LIMIT", message: "Límite de peticiones de Google Drive alcanzado", retryable: true };
   if (status >= 500) return { kind: "SERVER", message: `Error de Google Drive (${status})`, retryable: true };
@@ -126,11 +130,20 @@ export class GoogleDriveDestination implements BackupDestination {
   }
 
   async applyChanges(
-    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest },
+    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest; expectedRevision?: string | null },
     opts?: { signal?: AbortSignal },
   ): Promise<DestResult<SyncReceipt>> {
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+
+    if (ops.expectedRevision !== undefined) {
+      const cur = await this.readManifest(opts?.signal);
+      if (!cur.ok) return cur;
+      const currentRev = cur.value ? (cur.value.revision ?? "__no_rev__") : null;
+      if (ops.expectedRevision !== currentRev) {
+        return err({ kind: "REF_CONFLICT", message: "El respaldo remoto cambió desde la última sincronización", retryable: true });
+      }
+    }
 
     const updatedManifest: RemoteManifest = {
       ...ops.nextManifest,
@@ -174,23 +187,30 @@ export class GoogleDriveDestination implements BackupDestination {
     }
   }
 
-  async downloadAll(opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
-    const mRes = await this.readManifest(opts?.signal);
-    if (!mRes.ok) return mRes;
-    const manifest = mRes.value;
-    if (!manifest) return ok(new Map());
-
+  private async downloadByEntries(
+    entries: [string, string][],
+    signal?: AbortSignal,
+    opts?: { purgedOnMissing?: boolean },
+  ): Promise<DestResult<Map<string, Uint8Array>>> {
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
 
     const out = new Map<string, Uint8Array>();
     try {
-      for (const [path, entry] of Object.entries(manifest.files)) {
-        if (!entry.remoteId) continue;
-        const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(entry.remoteId)}?alt=media`, {
+      for (const [path, remoteId] of entries) {
+        if (signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+        const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(remoteId)}?alt=media`, {
           headers,
-          ...(opts?.signal ? { signal: opts.signal } : {}),
+          ...(signal ? { signal } : {}),
         });
+        if (opts?.purgedOnMissing && (r.status === 404 || r.status === 410)) {
+          return err({
+            kind: "INVALID",
+            message: "La revisión solicitada ya no está disponible en Google Drive",
+            status: r.status,
+            retryable: false,
+          });
+        }
         if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
         out.set(path, r.arrayBuffer ? new Uint8Array(await r.arrayBuffer()) : enc.encode(await r.text()));
       }
@@ -198,6 +218,129 @@ export class GoogleDriveDestination implements BackupDestination {
     } catch (e) {
       return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
     }
+  }
+
+  private async ensureManifestFileId(signal?: AbortSignal): Promise<DestResult<string | null>> {
+    if (this.manifestFileId) return ok(this.manifestFileId);
+    const headers = await this.authHeaders();
+    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+    try {
+      const q = encodeURIComponent(`'${this.d.folderId}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
+      const listRes = await this.d.fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers,
+        ...(signal ? { signal } : {}),
+      });
+      if (listRes.status < 200 || listRes.status >= 300) return err(mapDriveError(listRes.status, await listRes.text()));
+      const listJson = (await listRes.json()) as { files?: { id: string }[] };
+      const id = listJson.files?.[0]?.id ?? null;
+      this.manifestFileId = id;
+      return ok(id);
+    } catch (e) {
+      return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
+    }
+  }
+
+  async downloadAll(opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const mRes = await this.readManifest(opts?.signal);
+    if (!mRes.ok) return mRes;
+    const manifest = mRes.value;
+    if (!manifest) return ok(new Map());
+
+    const entries: [string, string][] = [];
+    for (const [path, entry] of Object.entries(manifest.files)) {
+      if (entry.remoteId) entries.push([path, entry.remoteId]);
+    }
+    return this.downloadByEntries(entries, opts?.signal);
+  }
+
+  async downloadFiles(paths: string[], opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    if (paths.length === 0) return ok(new Map());
+    const mRes = await this.readManifest(opts?.signal);
+    if (!mRes.ok) return mRes;
+    const manifest = mRes.value;
+    if (!manifest) return ok(new Map());
+
+    const entries: [string, string][] = [];
+    for (const path of paths) {
+      const rid = manifest.files[path]?.remoteId;
+      if (rid) entries.push([path, rid]);
+    }
+    return this.downloadByEntries(entries, opts?.signal);
+  }
+
+  async listRevisions(opts?: { limit?: number; signal?: AbortSignal }): Promise<DestResult<RemoteRevision[]>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const mid = await this.ensureManifestFileId(opts?.signal);
+    if (!mid.ok) return mid;
+    if (!mid.value) return ok([]);
+
+    const headers = await this.authHeaders();
+    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+
+    try {
+      const pageSize = opts?.limit ?? 30;
+      const r = await this.d.fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(mid.value)}/revisions?fields=revisions(id,modifiedTime,size)&pageSize=${pageSize}`,
+        { headers, ...(opts?.signal ? { signal: opts.signal } : {}) },
+      );
+      if (r.status === 404 || r.status === 410) return ok([]);
+      if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
+      const json = (await r.json()) as { revisions?: { id: string; modifiedTime?: string }[] };
+      const list: RemoteRevision[] = (json.revisions ?? [])
+        .filter((rev) => typeof rev.id === "string" && rev.id.length > 0)
+        .map((rev) => ({
+          id: rev.id,
+          createdAt: rev.modifiedTime ? Date.parse(rev.modifiedTime) || 0 : 0,
+          label: rev.modifiedTime ?? rev.id,
+        }))
+        .reverse();
+      return ok(list);
+    } catch (e) {
+      return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
+    }
+  }
+
+  async downloadRevision(revisionId: string, opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {
+    if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
+    const mid = await this.ensureManifestFileId(opts?.signal);
+    if (!mid.ok) return mid;
+    if (!mid.value) {
+      return err({ kind: "INVALID", message: "La revisión solicitada ya no está disponible en Google Drive", retryable: false });
+    }
+
+    const headers = await this.authHeaders();
+    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+
+    let manifest: RemoteManifest;
+    try {
+      const r = await this.d.fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(mid.value)}/revisions/${encodeURIComponent(revisionId)}?alt=media`,
+        { headers, ...(opts?.signal ? { signal: opts.signal } : {}) },
+      );
+      if (r.status === 404 || r.status === 410) {
+        return err({
+          kind: "INVALID",
+          message: "La revisión solicitada ya no está disponible en Google Drive",
+          status: r.status,
+          retryable: false,
+        });
+      }
+      if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
+      manifest = (await r.json()) as RemoteManifest;
+    } catch (e) {
+      if (e instanceof SyntaxError) {
+        return err({ kind: "INVALID", message: "El manifiesto de la revisión está dañado", retryable: false });
+      }
+      return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
+    }
+
+    const entries: [string, string][] = [];
+    for (const [path, entry] of Object.entries(manifest.files ?? {})) {
+      if (entry.remoteId) entries.push([path, entry.remoteId]);
+    }
+    return this.downloadByEntries(entries, opts?.signal, { purgedOnMissing: true });
   }
 }
 

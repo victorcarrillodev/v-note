@@ -236,3 +236,40 @@ describe("carpeta elegida al crear (T-157, RF-25)", () => {
     expect(must(await mgr.list())).toHaveLength(1);
   });
 });
+
+describe("id explícito y notificación de borrado (Spec 007: T-038, T-039)", () => {
+  it("T-038: crea un espacio conservando el id indicado y rechaza id vacío o duplicado", async () => {
+    const w = must(await mgr.create({ name: "Sincronizado", id: "ws-remoto-1" }));
+    expect(w.id).toBe("ws-remoto-1");
+    expect(w.location).toBe("mem://ws-remoto-1");
+
+    const emptyId = await mgr.create({ name: "Vacío", id: "   " });
+    expect(emptyId.ok).toBe(false);
+    expect(!emptyId.ok && emptyId.error.code).toBe("INVALID");
+
+    const dup = await mgr.create({ name: "Duplicado", id: "ws-remoto-1", location: "/otro/sitio" });
+    expect(dup.ok).toBe(false);
+    expect(!dup.ok && dup.error.code).toBe("CONFLICT");
+  });
+
+  it("T-039: onDelete notifica workspaceId y deletedAt al eliminar definitivamente y respeta la desuscripción", async () => {
+    const events: { workspaceId: string; deletedAt: number }[] = [];
+    const off = mgr.onDelete((e) => events.push(e));
+
+    const a = must(await mgr.create({ name: "Alpha", id: "ws-a" }));
+    const b = must(await mgr.create({ name: "Beta", id: "ws-b" }));
+
+    // Confirmación incorrecta no dispara evento
+    const bad = await mgr.delete(a.id, { typedName: "mal" });
+    expect(bad.ok).toBe(false);
+    expect(events).toEqual([]);
+
+    clock.advance(4000);
+    must(await mgr.delete(a.id, { typedName: "Alpha" }));
+    expect(events).toEqual([{ workspaceId: "ws-a", deletedAt: 5000 }]);
+
+    off();
+    must(await mgr.delete(b.id, { typedName: "Beta" }));
+    expect(events).toEqual([{ workspaceId: "ws-a", deletedAt: 5000 }]);
+  });
+});

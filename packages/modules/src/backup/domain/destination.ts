@@ -9,9 +9,32 @@ export type ManifestEntry = {
   remoteId?: string;
 };
 
+export type Tombstone = {
+  kind: "page" | "workspace";
+  id: string;
+  workspaceId?: string;
+  deletedAt: number;
+  deviceId: string;
+};
+
+export type RemoteRevision = {
+  id: string;
+  createdAt: number;
+  label: string;
+  deviceName?: string;
+};
+
 export type RemoteManifest = {
-  version: 3;
+  version: 3 | 4;
+  /** Mayor formatVersion de espacio presente en el destino; permite pausar equipos viejos sin descargar todo. */
+  maxFormatVersion?: number;
+  /** Identificador de revisión para optimistic locking (hash/commit/rev). */
+  revision?: string;
   updatedAt: number;
+  deviceId?: string;
+  deviceName?: string;
+  summary?: { workspaceCount: number; pageCount: number };
+  tombstones?: Tombstone[];
   files: Record<string, ManifestEntry>;
 };
 
@@ -45,10 +68,37 @@ export interface BackupDestination {
   checkConnection(signal?: AbortSignal): Promise<DestResult<DestinationInfo>>;
   readManifest(signal?: AbortSignal): Promise<DestResult<RemoteManifest | null>>;
   applyChanges(
-    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest },
+    ops: { put: FileChange[]; remove: string[]; nextManifest: RemoteManifest; expectedRevision?: string | null },
     opts?: { signal?: AbortSignal },
   ): Promise<DestResult<SyncReceipt>>;
   downloadAll(opts?: { signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>>;
+  downloadFiles?(
+    paths: string[],
+    opts?: { signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>>;
+  listRevisions?(opts?: { limit?: number; signal?: AbortSignal }): Promise<DestResult<RemoteRevision[]>>;
+  downloadRevision?(
+    revisionId: string,
+    opts?: { signal?: AbortSignal },
+  ): Promise<DestResult<Map<string, Uint8Array>>>;
+}
+
+/** Valida que el manifiesto remoto sea compatible con la versión de formato soportada por este cliente. */
+export function validateRemoteManifest(
+  manifest: RemoteManifest,
+  supportedFormatVersion: number,
+): DestResult<RemoteManifest> {
+  if (manifest.maxFormatVersion !== undefined && manifest.maxFormatVersion > supportedFormatVersion) {
+    return {
+      ok: false,
+      error: {
+        kind: "UNSUPPORTED_VERSION",
+        message: `Versión de formato de respaldo no soportada: ${manifest.maxFormatVersion} (soportada: ${supportedFormatVersion})`,
+        retryable: false,
+      },
+    };
+  }
+  return { ok: true, value: manifest };
 }
 
 export const MANIFEST_PATH = "backup-manifest.json";

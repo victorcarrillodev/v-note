@@ -10,7 +10,7 @@ import type { InstanceLock, SqlStore } from "@vnote/modules/content";
 import type { AssetStore } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
 import type { UpdateInfo, GlobalShortcutService } from "@vnote/modules/settings";
-import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource } from "@vnote/modules/backup";
+import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource, RollbackStore, SyncStateStore } from "@vnote/modules/backup";
 
 /** Servicios del núcleo y de la plataforma que la interfaz necesita; se inyectan desde cada cascarón (web o escritorio). */
 /** Lo que cada cascarón aporta para el respaldo y la restauración (llavero, red, adjuntos y el tic periódico). */
@@ -35,6 +35,10 @@ export type UnifiedBackupRuntime = {
   oauth?: OAuthPort;
   /** Abre la URL de verificación (p. ej. GitHub Device Flow) en el navegador del sistema. */
   openAuthUrl?: (url: string) => void;
+  /** Almacén local persistente del estado base de sincronización bidireccional. */
+  syncState?: SyncStateStore;
+  /** Almacén local de puntos de seguridad previos a restauraciones destructivas. */
+  rollback?: RollbackStore;
 };
 
 /** Recordatorios (RF-11): el notificador de la plataforma y el tic periódico que dispara la revisión. */

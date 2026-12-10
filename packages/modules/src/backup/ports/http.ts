@@ -10,6 +10,7 @@ export type FetchLike = (url: string, init?: { method?: string; headers?: Record
 
 export type BackupErrorKind =
   | "OFFLINE" | "AUTH" | "RATE_LIMIT" | "REPO_FULL" | "NO_PERMISSION" | "REPO_NOT_FOUND"
-  | "REF_CONFLICT" | "INVALID" | "SERVER" | "UNKNOWN" | "TOO_LARGE" | "TREE_TRUNCATED";
+  | "REF_CONFLICT" | "INVALID" | "SERVER" | "UNKNOWN" | "TOO_LARGE" | "TREE_TRUNCATED"
+  | "UNSUPPORTED_VERSION" | "QUOTA_EXCEEDED";
 
 export type BackupError = { kind: BackupErrorKind; message: string; status?: number; retryable: boolean; retryAt?: number };

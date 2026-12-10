@@ -5,7 +5,7 @@ import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
-import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebWorkspaceStorage } from "@vnote/platform-web";
+import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, type DirLike } from "@vnote/platform-web";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
@@ -47,9 +47,14 @@ async function start() {
   };
   const preferences = new LocalStoragePreferences();
   const i18n = await createI18n(preferences.get("language") === "en" ? "en" : undefined);
+  const syncState = new WebSyncStateStore();
+  const rollback = new WebRollbackStore(async () => {
+    const root = await navigator.storage.getDirectory();
+    return root.getDirectoryHandle("vnote-rollbacks", { create: true }) as unknown as DirLike;
+  });
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
-      <App services={{ workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      <App services={{ workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
     </I18nextProvider>,
   );
 }

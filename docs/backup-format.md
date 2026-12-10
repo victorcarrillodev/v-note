@@ -119,3 +119,48 @@ Sin cambios de formato: `formatVersion` **sigue en 1** y no se añade ningún ar
 - **Una aplicación v1 ante un respaldo v2:** rechaza la versión nueva con su aviso (no restaura a medias).
 - **Markdown legible:** debajo del título (el nombre del archivo), la descripción en cursiva. El estilo y el bloqueo no aparecen en el Markdown.
 - **Determinismo:** el mismo estado produce los mismos bytes; un respaldo sin cambios no genera commit.
+
+## Manifiesto unificado v4 (Spec 007)
+
+El respaldo unificado (carpeta multi-espacio en Google Drive, GitHub, Dropbox o carpeta local) evoluciona de `version: 3` a **`version: 4`** en `backup-manifest.json`, manteniendo compatibilidad hacia atrás al leer manifiestos `version: 3` legados.
+
+```json
+{
+  "version": 4,
+  "maxFormatVersion": 2,
+  "revision": "rev-abc123",
+  "updatedAt": 1765280000000,
+  "deviceId": "dev-a1b2c3",
+  "deviceName": "Laptop",
+  "summary": {
+    "workspaceCount": 2,
+    "pageCount": 42
+  },
+  "tombstones": [
+    {
+      "kind": "page",
+      "id": "p-99",
+      "workspaceId": "ws-1",
+      "deletedAt": 1765279000000,
+      "deviceId": "dev-a1b2c3"
+    }
+  ],
+  "files": {
+    "app/workspaces.json": { "sha256": "...", "size": 128, "remoteId": "..." }
+  }
+}
+```
+
+- **`version` (`3 | 4`):** versión del manifiesto unificado. Un cliente v4 lee sin problema manifiestos `version: 3` legados.
+- **`maxFormatVersion` (opcional):** mayor `formatVersion` de espacio presente en el destino. Si un equipo antiguo detecta `maxFormatVersion > SUPPORTED_FORMAT_VERSION`, pausa la sincronización sin sobrescribir el remoto (`UNSUPPORTED_VERSION`) y pide actualizar la aplicación.
+- **`revision` (opcional):** identificador de revisión remota (SHA de commit en GitHub, `rev` en Dropbox, marcador de revisión en Drive/carpeta local) para *optimistic locking* (`REF_CONFLICT` si otro equipo escribió antes).
+- **`deviceId` / `deviceName` (opcionales):** identificador persistente y nombre legible del equipo que generó la revisión, usados en etiquetas de copia de conflicto y trazas.
+- **`summary` (opcional):** `{ workspaceCount, pageCount }` para mostrar el resumen en el diálogo de conexión inicial tras leer únicamente el manifiesto.
+- **`tombstones` (opcional):** lista determinista de lápidas (`{ kind: "page" | "workspace", id, workspaceId?, deletedAt, deviceId }`) ordenada por `(kind, id)` y podada tras 90 días, para propagar borrados definitivos sin resurrecciones; ante edición offline concurrente gana la conservación.
+
+### Política de `app/preferences.json` (Spec 007)
+
+Actualiza la regla previa de ajustes globales (D-5 de la Spec 007):
+- **Se sincronizan en `app/preferences.json`** únicamente las **preferencias portables** en lista blanca (`theme`, `accent`, `lang`, `font`, `density`, `editorPrefs`, `unsplashEnabled`), en formato versionado (`version: 2`) con marca de tiempo y dispositivo por clave (`{ value, updatedAt, deviceId }`) para resolución **Last-Write-Wins (LWW)** determinista con desempate por `deviceId` (se mantiene lectura compatible de `app/preferences.json` plano anterior).
+- **Siguen estrictamente excluidos** (nunca se escriben en el respaldo ni en el destino remoto): credenciales, tokens OAuth, claves API o secretos del llavero, configuración del destino de respaldo (`backup_unified`), rutas absolutas de disco y estado efímero de ventana o sesión (posición, tamaño, pestaña abierta, caché).
+- La serialización individual de cada espacio (`workspace.json`, `data/*.json`) tampoco incluye preferencias ni secretos.

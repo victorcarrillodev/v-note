@@ -76,6 +76,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./backup/testing": "./src/backup/application/testSupport/fakeGithub.ts",
+    "./backup/contract/syncStateStore": "./src/backup/application/testSupport/syncStateStore.contract.ts",
+    "./backup/contract/rollbackStore": "./src/backup/application/testSupport/rollbackStore.contract.ts",
     "./import/testing": "./src/import/application/testSupport/importFixtures.ts",
     "./workspaces/testing": "./src/workspaces/application/testSupport/memoryPorts.ts",
     "./content/testing/*": "./src/content/db/application/testSupport/*.ts",

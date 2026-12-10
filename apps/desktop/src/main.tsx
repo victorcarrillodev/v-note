@@ -14,12 +14,48 @@ import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, BAC
 import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
 import { tauriExportRuntime } from "./tauriExportRuntime";
-import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriWorkspaceStorage } from "@vnote/platform-tauri";
+import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriRollbackStore, TauriSyncStateStore, TauriWorkspaceStorage, type TauriFsPort } from "@vnote/platform-tauri";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);
 const unsplashFetch: UnsplashFetch = (url, init) => fetch(url, init as RequestInit);
+
+const toB64 = (b: Uint8Array) => {
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** Almacén local de archivos de estado/rollback en el escritorio (con respaldo en memoria si el almacenamiento falla). */
+function createDesktopFsPort(prefix = "vnote:syncfs:"): TauriFsPort {
+  const mem = new Map<string, Uint8Array>();
+  return {
+    async readFile(path) {
+      try {
+        const raw = localStorage.getItem(prefix + path);
+        if (raw !== null) return fromB64(raw);
+      } catch { /* fallback memoria */ }
+      const hit = mem.get(path);
+      return hit ? new Uint8Array(hit) : null;
+    },
+    async writeFile(path, bytes) {
+      const copy = new Uint8Array(bytes);
+      mem.set(path, copy);
+      try { localStorage.setItem(prefix + path, toB64(copy)); } catch { /* cuota/modo privado */ }
+    },
+    async renameFile(from, to) {
+      const existing = await this.readFile(from);
+      if (existing) await this.writeFile(to, existing);
+      await this.removeFile(from);
+    },
+    async removeFile(path) {
+      mem.delete(path);
+      try { localStorage.removeItem(prefix + path); } catch { /* ignorar */ }
+    },
+  };
+}
 
 /** Un solo worker de respaldo por aplicación; si el entorno no soporta workers, el servicio trabaja en el hilo principal. */
 let backupWorker: BackupWorkerClient | undefined;
@@ -100,9 +136,12 @@ async function start() {
     return () => void off.then((fn) => fn());
   };
   setBackupPath(await invoke<string>("default_backup_folder", { name: BACKUP_DIR_NAME }).catch(() => null));
+  const desktopFs = createDesktopFsPort();
+  const syncState = new TauriSyncStateStore(desktopFs);
+  const rollback = new TauriRollbackStore(desktopFs);
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
-      <App services={{ workspaces, clock: systemClock, codeRunner: new TauriCodeRunner(invoke, createBrowserRunner()), backup, unifiedBackup: { keychain, fetch: fetchLike, folderPort: (path: string) => new TauriFolderPort(invoke, path), pickFolder: () => invoke<string | null>("pick_backup_folder"), restoreFolder: (path: string) => invoke<boolean>("restore_backup_folder", { path }).catch(() => false), oauth: new TauriOAuthPort(invoke), openAuthUrl: (url: string) => void invoke("open_oauth_url", { url }).catch(() => {}) }, unsplash: { platform: "desktop", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: tauriExportRuntime(invoke) }, reminders: { notifier: new TauriNotifier(), onTick }, updates: { check: async () => { const r = await checkForUpdate({ fetch: fetchLike as never, repo: brand.updateRepo, current: await getVersion() }); return r.ok ? r.value : { available: false as const }; }, openDownload: (url) => void invoke("open_release_url", { url }).catch(() => {}) }, pickFolder: async () => { const r = await openDialog({ directory: true, multiple: false }); return typeof r === "string" ? r : null; }, openExternal: (url) => void invoke("open_unsplash_url", { url }).catch(() => {}), revealLocation: (location) => void invoke("reveal_path", { path: location }).catch(() => {}), globalShortcut, onCaptured, onOpenTask: (cb) => { const off = listen<{ workspaceId: string; pageId: string }>("vnote://open-task", (e) => cb(e.payload)); return () => void off.then((f) => f()); } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      <App services={{ workspaces, clock: systemClock, codeRunner: new TauriCodeRunner(invoke, createBrowserRunner()), backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback, folderPort: (path: string) => new TauriFolderPort(invoke, path), pickFolder: () => invoke<string | null>("pick_backup_folder"), restoreFolder: (path: string) => invoke<boolean>("restore_backup_folder", { path }).catch(() => false), oauth: new TauriOAuthPort(invoke), openAuthUrl: (url: string) => void invoke("open_oauth_url", { url }).catch(() => {}) }, unsplash: { platform: "desktop", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: tauriExportRuntime(invoke) }, reminders: { notifier: new TauriNotifier(), onTick }, updates: { check: async () => { const r = await checkForUpdate({ fetch: fetchLike as never, repo: brand.updateRepo, current: await getVersion() }); return r.ok ? r.value : { available: false as const }; }, openDownload: (url) => void invoke("open_release_url", { url }).catch(() => {}) }, pickFolder: async () => { const r = await openDialog({ directory: true, multiple: false }); return typeof r === "string" ? r : null; }, openExternal: (url) => void invoke("open_unsplash_url", { url }).catch(() => {}), revealLocation: (location) => void invoke("reveal_path", { path: location }).catch(() => {}), globalShortcut, onCaptured, onOpenTask: (cb) => { const off = listen<{ workspaceId: string; pageId: string }>("vnote://open-task", (e) => cb(e.payload)); return () => void off.then((f) => f()); } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
     </I18nextProvider>,
   );
 }

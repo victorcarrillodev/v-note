@@ -1,6 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { FakeClock, ok, err, stableJson } from "@vnote/shared";
+import { MemoryAssetStore, PageService } from "@vnote/modules/content";
+import { WorkspaceManager } from "@vnote/modules/workspaces";
+import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
+import { sha256Hex, type BackupDestination, type RemoteManifest, type SyncOutcome } from "../domain/destination";
+import { AppBackupService } from "./appBackupService";
+import { applyRemoteSync } from "./applyRemoteSync";
+import { MemorySyncStateStore } from "./testSupport/memorySyncStateStore";
 import { UnifiedBackupController } from "./unifiedBackupController";
-import type { SyncOutcome } from "../domain/destination";
 
 const clock = { now: () => 0 } as never;
 const okDest = () => Promise.resolve({ ok: true as const, value: {} as never });
@@ -122,5 +129,364 @@ describe("UnifiedBackupController", () => {
     expect(c.status().state).toBe("error");
     expect(c.status().message).toBe("sin red");
     c.dispose();
+  });
+});
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function createInMemoryRemoteDest(initial?: {
+  files?: Record<string, Uint8Array>;
+  manifest?: RemoteManifest | null;
+}) {
+  const store = new Map<string, Uint8Array>(Object.entries(initial?.files ?? {}));
+  let manifest: RemoteManifest | null = initial?.manifest ?? null;
+  let revCounter = 1;
+
+  const dest: BackupDestination & {
+    store: Map<string, Uint8Array>;
+    setRemoteState(m: RemoteManifest | null, files?: Record<string, Uint8Array>): void;
+    readManifestCalls: number;
+    downloadFilesCalls: string[][];
+    applyCalls: { expectedRevision?: string | null | undefined; putCount: number; removeCount: number }[];
+    failNextApplyWith?: "REF_CONFLICT";
+  } = {
+    kind: "github",
+    store,
+    readManifestCalls: 0,
+    downloadFilesCalls: [],
+    applyCalls: [],
+    setRemoteState(m, files) {
+      manifest = m;
+      if (files) {
+        store.clear();
+        for (const [k, v] of Object.entries(files)) store.set(k, v);
+      }
+    },
+    async checkConnection() {
+      return ok({ kind: "github", label: "vic/notes", writable: true });
+    },
+    async readManifest() {
+      dest.readManifestCalls++;
+      return ok(manifest);
+    },
+    async downloadFiles(paths) {
+      dest.downloadFilesCalls.push([...paths]);
+      const out = new Map<string, Uint8Array>();
+      for (const p of paths) {
+        const b = store.get(p);
+        if (b) out.set(p, b);
+      }
+      return ok(out);
+    },
+    async downloadAll() {
+      return ok(new Map(store));
+    },
+    async applyChanges(ops) {
+      dest.applyCalls.push({
+        expectedRevision: ops.expectedRevision,
+        putCount: ops.put.length,
+        removeCount: ops.remove.length,
+      });
+      if (dest.failNextApplyWith === "REF_CONFLICT") {
+        dest.failNextApplyWith = undefined;
+        return err({ kind: "REF_CONFLICT", message: "El respaldo remoto cambió", retryable: true });
+      }
+      if (ops.expectedRevision !== undefined && ops.expectedRevision !== (manifest?.revision ?? null)) {
+        return err({ kind: "REF_CONFLICT", message: "El respaldo remoto cambió", retryable: true });
+      }
+      for (const f of ops.put) store.set(f.path, f.bytes);
+      for (const r of ops.remove) store.delete(r);
+      const nextRev = `rev-${++revCounter}`;
+      manifest = { ...ops.nextManifest, revision: nextRev };
+      return ok({ manifest, uploaded: ops.put.length, updated: 0, removed: ops.remove.length });
+    },
+  };
+  return dest;
+}
+
+async function makeSyncHarness(opts: {
+  deviceId?: string;
+  deviceName?: string;
+  dest?: BackupDestination;
+  debounceMs?: number;
+  maxWaitMs?: number;
+  focusCooldownMs?: number;
+  pollIntervalMs?: number | null;
+  backoffDelaysMs?: readonly number[];
+} = {}) {
+  const clock = new FakeClock(10_000);
+  const mgr = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+  const assets = new MemoryAssetStore();
+  let prefs: Record<string, unknown> = { theme: "light", lang: "es-MX" };
+  const syncState = new MemorySyncStateStore({
+    deviceId: opts.deviceId ?? "dev-a",
+    deviceName: opts.deviceName ?? "Laptop",
+    destinationFingerprint: "github:vic/notes",
+    baseManifest: null,
+    tombstones: [],
+    pendingConflicts: [],
+    lastSyncAt: null,
+  });
+
+  const service = new AppBackupService({
+    workspaces: mgr,
+    assetsFor: () => assets,
+    clock,
+    device: { deviceId: opts.deviceId ?? "dev-a", deviceName: opts.deviceName ?? "Laptop" },
+    portablePreferences: () => prefs,
+  });
+
+  const dest = opts.dest ?? createInMemoryRemoteDest();
+  const controller = new UnifiedBackupController({
+    service,
+    destination: async () => ok(dest),
+    clock,
+    ...(opts.debounceMs !== undefined ? { debounceMs: opts.debounceMs } : {}),
+    ...(opts.maxWaitMs !== undefined ? { maxWaitMs: opts.maxWaitMs } : {}),
+    ...(opts.focusCooldownMs !== undefined ? { focusCooldownMs: opts.focusCooldownMs } : {}),
+    ...(opts.pollIntervalMs !== undefined ? { pollIntervalMs: opts.pollIntervalMs } : {}),
+    ...(opts.backoffDelaysMs !== undefined ? { backoffDelaysMs: opts.backoffDelaysMs } : {}),
+    bidirectional: {
+      syncState,
+      buildLocalState: (o) => service.buildLocalState(o),
+      buildManifestV4: (f, p, o) => service.buildManifestV4(f, p, o),
+      applyRemote: async (plan) => {
+        const res = await applyRemoteSync(
+          {
+            workspaces: mgr,
+            assetsFor: () => assets,
+            onPreferencesApplied: (next) => {
+              prefs = { ...prefs, ...next };
+            },
+          },
+          plan,
+        );
+        if (!res.ok) throw new Error(res.error.message);
+        return res.value;
+      },
+    },
+  });
+
+  return {
+    clock,
+    mgr,
+    assets,
+    syncState,
+    service,
+    dest,
+    controller,
+    getPrefs: () => prefs,
+    setPrefs: (next: Record<string, unknown>) => { prefs = next; },
+  };
+}
+
+describe("UnifiedBackupController bidireccional (T-051 a T-054)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("T-051: ejecuta ciclo bidireccional completo con mutex single-flight, descarga incremental y persistencia en SyncStateStore", async () => {
+    const dest = createInMemoryRemoteDest();
+    const h = await makeSyncHarness({ dest, pollIntervalMs: null });
+    const w = await h.mgr.create({ name: "Estudio", id: "ws-1" });
+    if (!w.ok) throw new Error("create");
+    const open = await h.mgr.open("ws-1");
+    if (!open.ok) throw new Error("open");
+    await new PageService(open.value.store, h.clock).create({ title: "Nota inicial" });
+
+    // Dos llamadas concurrentes comparten inFlight
+    const [r1, r2] = await Promise.all([h.controller.runBidirectionalSync(), h.controller.runBidirectionalSync()]);
+    expect(r1.status).toBe("success");
+    expect(r2.status).toBe("success");
+    expect(dest.applyCalls).toHaveLength(1);
+    expect(h.controller.status().state).toBe("ok");
+
+    const savedState = await h.syncState.load();
+    expect(savedState?.baseManifest?.version).toBe(4);
+    expect(savedState?.baseManifest?.revision).toBe("rev-2");
+    expect(savedState?.lastSyncAt).toBe(10_000);
+
+    // Simular un segundo equipo actualizando preferencias en remoto
+    const remotePrefs = enc.encode(stableJson({
+      version: 2,
+      entries: {
+        theme: { value: "forest", updatedAt: 15_000, deviceId: "dev-b" },
+        lang: { value: "en", updatedAt: 15_000, deviceId: "dev-b" },
+      },
+    }));
+    const currentManifest = savedState!.baseManifest!;
+    const nextRemoteManifest: RemoteManifest = {
+      ...currentManifest,
+      revision: "rev-3",
+      updatedAt: 15_000,
+      deviceId: "dev-b",
+      deviceName: "Desktop",
+      files: {
+        ...currentManifest.files,
+        "app/preferences.json": { sha256: await sha256Hex(remotePrefs), size: remotePrefs.byteLength },
+      },
+    };
+    dest.setRemoteState(nextRemoteManifest, {
+      ...Object.fromEntries(dest.store),
+      "app/preferences.json": remotePrefs,
+    });
+
+    h.clock.advance(6_000);
+    const r3 = await h.controller.runBidirectionalSync();
+    expect(r3.status).toBe("unchanged");
+    // Solo descargó el archivo cambiado (app/preferences.json)
+    expect(dest.downloadFilesCalls).toEqual([["app/preferences.json"]]);
+    expect(h.getPrefs().theme).toBe("forest");
+    expect(h.getPrefs().lang).toBe("en");
+    h.controller.dispose();
+  });
+
+  it("T-052: reintenta automáticamente hasta 3 veces ante REF_CONFLICT releyendo y fusionando sin pisar cambios remotos", async () => {
+    const dest = createInMemoryRemoteDest();
+    const h = await makeSyncHarness({ dest, pollIntervalMs: null });
+    const w = await h.mgr.create({ name: "Estudio", id: "ws-1" });
+    if (!w.ok) throw new Error("create");
+
+    // Primer applyChanges falla con REF_CONFLICT (simulando subida concurrente de otro equipo)
+    dest.failNextApplyWith = "REF_CONFLICT";
+    const r1 = await h.controller.runBidirectionalSync();
+    expect(r1.status).toBe("success");
+    expect(dest.applyCalls).toHaveLength(2);
+    expect(dest.readManifestCalls).toBe(2);
+
+    // Si falla 3 veces seguidas con REF_CONFLICT, devuelve failed
+    const alwaysConflictDest: BackupDestination = {
+      kind: "github",
+      async checkConnection() { return ok({ kind: "github", label: "x", writable: true }); },
+      async readManifest() { return ok(null); },
+      async downloadAll() { return ok(new Map()); },
+      async applyChanges() {
+        return err({ kind: "REF_CONFLICT", message: "conflicto persistente", retryable: true });
+      },
+    };
+    const h2 = await makeSyncHarness({ dest: alwaysConflictDest, pollIntervalMs: null });
+    await h2.mgr.create({ name: "Uno", id: "ws-1" });
+    const applySpy = vi.spyOn(alwaysConflictDest, "applyChanges");
+    const r2 = await h2.controller.runBidirectionalSync();
+    expect(r2.status).toBe("failed");
+    expect(applySpy).toHaveBeenCalledTimes(3);
+
+    h.controller.dispose();
+    h2.controller.dispose();
+  });
+
+  it("T-053: disparadores onAppStart, onWindowFocus (enfriamiento 30 s), notifyPreferencesChange y sondeo periódico ligero", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    const dest = createInMemoryRemoteDest();
+    const h = await makeSyncHarness({
+      dest,
+      debounceMs: 50,
+      maxWaitMs: 100,
+      focusCooldownMs: 30_000,
+      pollIntervalMs: 150_000,
+    });
+    const w = await h.mgr.create({ name: "Estudio", id: "ws-1" });
+    if (!w.ok) throw new Error("create");
+
+    // onAppStart no corre si continuous está apagado
+    expect(await h.controller.onAppStart()).toBeNull();
+    expect(dest.readManifestCalls).toBe(0);
+
+    h.controller.setContinuous(true);
+    await h.controller.onAppStart();
+    expect(dest.readManifestCalls).toBe(1);
+    expect(dest.applyCalls).toHaveLength(1);
+
+    // onWindowFocus dentro de los 30 s -> ignorado por cooldown
+    h.clock.advance(10_000);
+    expect(await h.controller.onWindowFocus()).toBeNull();
+    expect(dest.readManifestCalls).toBe(1);
+
+    // onWindowFocus tras >= 30 s -> ejecuta sync
+    h.clock.advance(25_000);
+    await h.controller.onWindowFocus();
+    expect(dest.readManifestCalls).toBe(2);
+
+    // notifyPreferencesChange agenda por debounce
+    h.setPrefs({ theme: "dark", lang: "en" });
+    h.controller.notifyPreferencesChange();
+    await vi.advanceTimersByTimeAsync(70);
+    await vi.waitFor(() => {
+      expect(dest.applyCalls).toHaveLength(2);
+    });
+    expect(dec.decode(dest.store.get("app/preferences.json")!)).toContain('"dark"');
+
+    // Sondeo periódico ligero: solo llama readManifest sin descargar ni subir si no hubo cambios
+    const dlBefore = dest.downloadFilesCalls.length;
+    const applyBefore = dest.applyCalls.length;
+    const readsBefore = dest.readManifestCalls;
+    await vi.advanceTimersByTimeAsync(150_000);
+    await vi.waitFor(() => {
+      expect(dest.readManifestCalls).toBeGreaterThan(readsBefore);
+    });
+    expect(dest.downloadFilesCalls.length).toBe(dlBefore);
+    expect(dest.applyCalls.length).toBe(applyBefore);
+
+    h.controller.dispose();
+  });
+
+  it("T-054: transiciones de estado para OFFLINE/RATE_LIMIT (offline_pending + backoff/Retry-After), AUTH, QUOTA_EXCEEDED y UNSUPPORTED_VERSION", async () => {
+    vi.useFakeTimers();
+
+    // 1. OFFLINE -> offline_pending con backoff exponencial
+    let mode: "offline" | "rate_limit" | "auth" | "quota" | "version" | "ok" = "offline";
+    const errDest: BackupDestination = {
+      kind: "google-drive",
+      async checkConnection() { return ok({ kind: "google-drive", label: "Drive", writable: true }); },
+      async readManifest() {
+        if (mode === "offline") return err({ kind: "OFFLINE", message: "Sin internet", retryable: true });
+        if (mode === "rate_limit") return err({ kind: "RATE_LIMIT", message: "Espera", retryable: true, retryAt: 15_000 });
+        if (mode === "auth") return err({ kind: "AUTH", message: "Sesión expirada", retryable: false });
+        if (mode === "quota") return err({ kind: "QUOTA_EXCEEDED", message: "Cuota llena", retryable: false });
+        if (mode === "version") return ok({ version: 4, maxFormatVersion: 99, updatedAt: 1000, files: {} });
+        return ok(null);
+      },
+      async applyChanges(ops) {
+        return ok({ manifest: ops.nextManifest, uploaded: ops.put.length, updated: 0, removed: 0 });
+      },
+      async downloadAll() { return ok(new Map()); },
+    };
+
+    const h = await makeSyncHarness({
+      dest: errDest,
+      pollIntervalMs: null,
+      backoffDelaysMs: [1000, 2000, 4000],
+    });
+    h.controller.setContinuous(true);
+
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("offline_pending");
+    expect(h.controller.status().retryAt).toBe(11_000);
+
+    // Al vencer el primer backoff reintenta y pasa a rate_limit con Retry-After exacto (15_000)
+    mode = "rate_limit";
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.controller.status().state).toBe("offline_pending");
+    expect(h.controller.status().retryAt).toBe(15_000);
+
+    // AUTH -> paused_auth
+    mode = "auth";
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("paused_auth");
+
+    // QUOTA_EXCEEDED -> paused_quota
+    mode = "quota";
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("paused_quota");
+
+    // UNSUPPORTED_VERSION -> paused_version sin escribir en remoto
+    const applySpy = vi.spyOn(errDest, "applyChanges");
+    mode = "version";
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("paused_version");
+    expect(applySpy).not.toHaveBeenCalled();
+
+    h.controller.dispose();
   });
 });
