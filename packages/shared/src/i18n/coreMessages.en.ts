@@ -197,6 +197,8 @@ export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
   ["La página no existe o está en la papelera", "The page does not exist or is in the trash"],
   ["La página ya está en esta base de datos", "The page is already in this database"],
   ["La repetición no es válida", "The repetition is not valid"],
+  ["El paquete ${bundleName} está dañado: ${e instanceof Error ? e.message : String(e)}", "The package {0} is corrupted: {1}"],
+  ["La revisión solicitada está dañada: ${e instanceof Error ? e.message : String(e)}", "The requested revision is corrupted: {0}"],
   ["La revisión solicitada ya no está disponible en Google Drive", "The requested revision is no longer available in Google Drive"],
   ["La versión del paquete de respaldo no es compatible", "The backup package version is not supported"],
   ["La respuesta no corresponde a esta solicitud", "The response does not belong to this request"],

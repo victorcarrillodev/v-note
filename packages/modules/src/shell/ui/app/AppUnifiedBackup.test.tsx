@@ -13,8 +13,10 @@ import {
   BackupService,
   GitHubTokenStore,
   LocalFolderDestination,
+  PackedDestination,
   RestoreSource,
   UnifiedBackupController,
+  type FileChange,
   type FolderSyncPort,
   type LocalSyncState,
   type RemoteManifest,
@@ -56,6 +58,24 @@ function createMemorySyncStateStore(initial?: Partial<LocalSyncState>): SyncStat
   };
 }
 
+function packedForDisk(disk: Map<string, Uint8Array>): PackedDestination {
+  return new PackedDestination(
+    new LocalFolderDestination({
+      label: "/disk",
+      readFile: async (p) => disk.get(p) ?? null,
+      writeFile: async (p, b) => { disk.set(p, b); },
+      removeFile: async (p) => { disk.delete(p); },
+      listFiles: async () => [...disk.keys()],
+    }),
+  );
+}
+
+async function readRemoteFiles(disk: Map<string, Uint8Array>): Promise<Map<string, Uint8Array>> {
+  const res = await packedForDisk(disk).downloadAll();
+  if (!res.ok) throw new Error(res.error.message);
+  return res.value;
+}
+
 async function putRemoteFiles(
   disk: Map<string, Uint8Array>,
   opts: {
@@ -70,13 +90,14 @@ async function putRemoteFiles(
   },
 ): Promise<RemoteManifest> {
   const nextFiles: RemoteManifest["files"] = { ...(opts.base?.files ?? {}) };
+  const put: FileChange[] = [];
   for (const path of opts.deletes ?? []) {
-    disk.delete(path);
     delete nextFiles[path];
   }
   for (const [path, bytes] of Object.entries(opts.updates ?? {})) {
-    disk.set(path, bytes);
-    nextFiles[path] = { sha256: await sha256Hex(bytes), size: bytes.byteLength };
+    const sha256 = await sha256Hex(bytes);
+    nextFiles[path] = { sha256, size: bytes.byteLength };
+    put.push({ path, bytes, sha256, size: bytes.byteLength });
   }
   const manifest: RemoteManifest = {
     version: 4,
@@ -88,8 +109,13 @@ async function putRemoteFiles(
     tombstones: opts.tombstones ?? opts.base?.tombstones ?? [],
     files: nextFiles,
   };
-  disk.set("backup-manifest.json", enc.encode(stableJson(manifest)));
-  return manifest;
+  const applied = await packedForDisk(disk).applyChanges({
+    put,
+    remove: opts.deletes ?? [],
+    nextManifest: manifest,
+  });
+  if (!applied.ok) throw new Error(applied.error.message);
+  return applied.value.manifest;
 }
 
 async function mount(opts: {
@@ -172,9 +198,11 @@ describe("respaldo unificado en la aplicación", () => {
     await screen.findAllByText("/respaldo");
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    expect(disk.size).toBeLessThanOrEqual(3);
     const ids = (await workspaces.list()) as { ok: true; value: { id: string }[] };
-    for (const w of ids.value) expect([...disk.keys()].some((k) => k.startsWith(`workspaces/${w.id}/`))).toBe(true);
-    expect(disk.has("app/workspaces.json")).toBe(true);
+    const packedFiles = await readRemoteFiles(disk);
+    for (const w of ids.value) expect([...packedFiles.keys()].some((k) => k.startsWith(`workspaces/${w.id}/`))).toBe(true);
+    expect(packedFiles.has("app/workspaces.json")).toBe(true);
 
     // El segundo respaldo cuenta solo si de verdad terminó: con el reloj adelantado cambia la hora del último respaldo.
     await waitFor(() => expect(screen.getByRole("button", { name: "Respaldar ahora" })).toBeEnabled(), { timeout: 15_000 });
@@ -373,10 +401,14 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     expect(notifySpy.mock.calls.length).toBeGreaterThanOrEqual(3);
     await user.keyboard("{Escape}");
 
-    // Sincronizar ahora escribe app/preferences.json con las preferencias portables
+    // Sincronizar ahora escribe app/preferences.json dentro del paquete con las preferencias portables
     await user.click(await screen.findByRole("button", { name: "Sync now" }));
-    await waitFor(() => expect(disk.has("app/preferences.json")).toBe(true), { timeout: 15_000 });
-    const savedPrefs = JSON.parse(dec.decode(disk.get("app/preferences.json")!)) as {
+    await waitFor(async () => {
+      const files = await readRemoteFiles(disk);
+      expect(files.has("app/preferences.json")).toBe(true);
+    }, { timeout: 15_000 });
+    const remoteFiles = await readRemoteFiles(disk);
+    const savedPrefs = JSON.parse(dec.decode(remoteFiles.get("app/preferences.json")!)) as {
       version: number;
       entries: Record<string, { value: unknown }>;
     };
@@ -480,8 +512,9 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
     const wsId = list.value[0]!.id;
-    const pagePath = [...disk.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
-    const remoteJson = JSON.parse(dec.decode(disk.get(pagePath)!)) as Record<string, unknown>;
+    const remoteFiles = await readRemoteFiles(disk);
+    const pagePath = [...remoteFiles.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
+    const remoteJson = JSON.parse(dec.decode(remoteFiles.get(pagePath)!)) as Record<string, unknown>;
 
     // Otro equipo modifica la misma página en remoto
     clock.advance(20_000);
@@ -623,8 +656,9 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
     const wsId = list.value[0]!.id;
-    const pagePath = [...disk.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
-    const remoteJson = JSON.parse(dec.decode(disk.get(pagePath)!)) as Record<string, unknown>;
+    const remoteFiles = await readRemoteFiles(disk);
+    const pagePath = [...remoteFiles.keys()].find((k) => k.startsWith(`workspaces/${wsId}/data/`) && k.endsWith(".json"))!;
+    const remoteJson = JSON.parse(dec.decode(remoteFiles.get(pagePath)!)) as Record<string, unknown>;
 
     // Cambio remoto
     clock.advance(10_000);

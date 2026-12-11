@@ -973,7 +973,7 @@ function Main({
   }, [unifiedBackup, applySnapshot, refreshLatestRollback]);
 
   const syncBadge = useMemo(() => unified ? (
-    <div className="border-t border-[var(--c-border)] px-2 py-1.5">
+    <div className="flex shrink-0 items-center">
       <SyncStatusBadge
         status={syncStatus}
         onSyncNow={() => void unified.syncNow()}
@@ -998,7 +998,6 @@ function Main({
             <Sidebar controller={opened.controller} onPageOpened={() => setView("page")} onSearch={() => setPaletteOpen(true)} searchCombo={searchCombo} rowHeight={rowHeightFor(density)} />
             </WorkspaceAssetsContext.Provider>
           </div>
-          {syncBadge}
           <SidebarLinks
             groups={[[
               { id: "capture", label: t("capture.open"), icon: "inbox", onClick: () => setCaptureOpen(true) },
@@ -1019,15 +1018,26 @@ function Main({
       ) : (
         <div className="flex flex-col gap-2 p-2">
           <button type="button" onClick={() => setView("workspaces")}>{t("workspace.title")}</button>
-          {syncBadge}
         </div>
       ),
-    [opened, t, view, workspaces, openWorkspace, backup, unified, center, density, searchCombo, workspacesVersion, syncBadge],
+    [opened, t, view, workspaces, openWorkspace, backup, unified, center, density, searchCombo, workspacesVersion],
   );
+
+  const header = opened && view === "page" ? (
+    <>
+      <AppHeader controller={opened.controller} now={() => clock.now()} onNavigate={(id) => { void opened.controller.select(id); setView("page"); }} />
+      {syncBadge}
+    </>
+  ) : syncBadge ? (
+    <>
+      <div className="flex-1" />
+      {syncBadge}
+    </>
+  ) : undefined;
 
   return (
     <GlobalShortcutProvider value={shortcutState}>
-    <AppShell sidebar={sidebar} preferences={preferences} header={opened && view === "page" ? <AppHeader controller={opened.controller} now={() => clock.now()} onNavigate={(id) => { void opened.controller.select(id); setView("page"); }} /> : undefined}>
+    <AppShell sidebar={sidebar} preferences={preferences} header={header}>
       {updates && <UpdateNotice check={updates.check} onDownload={updates.openDownload} />}
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       {syncNotice && (

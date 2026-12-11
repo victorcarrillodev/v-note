@@ -222,7 +222,11 @@ export class DropboxDestination implements BackupDestination {
     if (!mRes.ok) return mRes;
     const manifest = mRes.value;
     if (!manifest) return ok(new Map());
-    return this.downloadPaths(Object.keys(manifest.files), false, opts?.signal);
+    const keys =
+      manifest.bundleFiles && Object.keys(manifest.bundleFiles).length > 0
+        ? Object.keys(manifest.bundleFiles)
+        : Object.keys(manifest.files);
+    return this.downloadPaths(keys, false, opts?.signal);
   }
 
   async downloadFiles(paths: readonly string[], opts?: { manifest?: RemoteManifest; signal?: AbortSignal }): Promise<DestResult<Map<string, Uint8Array>>> {

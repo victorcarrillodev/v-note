@@ -693,9 +693,21 @@ export function UnifiedBackupPanel({
         ? { tone: "error", label: t("backupAll.statusError") }
         : status.state === "retrying"
           ? { tone: "warning", label: t("backupAll.statusRetrying") }
-          : status.lastSyncAt !== null
-            ? { tone: "success", label: t("backupAll.statusSynced") }
-            : { tone: "neutral", label: t("backupAll.statusIdle") };
+          : status.state === "offline_pending"
+            ? { tone: "warning", label: t("sync.status.offline_pending", { defaultValue: "Pendiente sin conexión" }) }
+            : status.state === "conflict"
+              ? { tone: "warning", label: t("sync.status.conflict", { defaultValue: "Con conflictos" }) }
+              : status.state === "paused_auth"
+                ? { tone: "warning", label: t("sync.status.paused_auth", { defaultValue: "Sesión caducada" }) }
+                : status.state === "paused_quota"
+                  ? { tone: "error", label: t("sync.status.paused_quota", { defaultValue: "Espacio lleno" }) }
+                  : status.state === "paused_version"
+                    ? { tone: "error", label: t("sync.status.paused_version", { defaultValue: "Requiere actualizar" }) }
+                    : status.state === "disconnected"
+                      ? { tone: "neutral", label: t("sync.status.disconnected", { defaultValue: "Sin destino" }) }
+                      : status.lastSyncAt !== null
+                        ? { tone: "success", label: t("backupAll.statusSynced") }
+                        : { tone: "neutral", label: t("backupAll.statusIdle") };
 
   const DETAILS = "rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)]/40 p-3";
   const SUMMARY = "cursor-pointer text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)] hover:text-[var(--c-text)]";

@@ -24,6 +24,7 @@ export type { RollbackMeta, RollbackStore } from "./ports/rollbackPort";
 export * from "./application/appBackupService";
 export * from "./application/idleScheduler";
 export * from "./application/destinations/localFolderDestination";
+export * from "./application/destinations/packedDestination";
 export * from "./application/destinations/dropboxDestination";
 export * from "./application/destinations/githubDestination";
 export * from "./application/restoreAll";

@@ -2,6 +2,7 @@ import { err, ok } from "@vnote/shared";
 import type { BackupError, FetchLike } from "./githubClient";
 import {
   MANIFEST_PATH,
+  sha256Hex,
   type BackupDestination,
   type DestinationInfo,
   type DestResult,
@@ -32,6 +33,7 @@ export class GoogleDriveDestination implements BackupDestination {
   readonly kind = "google-drive" as const;
   private manifestFileId: string | null = null;
   private prevFiles: RemoteManifest["files"] = {};
+  private prevBundleFiles: RemoteManifest["files"] = {};
 
   constructor(
     private d: {
@@ -79,6 +81,7 @@ export class GoogleDriveDestination implements BackupDestination {
       if (!id) {
         this.manifestFileId = null;
         this.prevFiles = {};
+        this.prevBundleFiles = {};
         return ok(null);
       }
       this.manifestFileId = id;
@@ -87,9 +90,12 @@ export class GoogleDriveDestination implements BackupDestination {
         ...(signal ? { signal } : {}),
       });
       if (dl.status < 200 || dl.status >= 300) return err(mapDriveError(dl.status, await dl.text()));
-      const manifest = (await dl.json()) as RemoteManifest;
+      const rawText = await dl.text();
+      const manifest = JSON.parse(rawText) as RemoteManifest;
+      const revision = manifest.revision ?? (await sha256Hex(enc.encode(rawText)));
       this.prevFiles = manifest.files ?? {};
-      return ok(manifest);
+      this.prevBundleFiles = manifest.bundleFiles ?? {};
+      return ok({ ...manifest, revision });
     } catch (e) {
       return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
     }
@@ -139,7 +145,7 @@ export class GoogleDriveDestination implements BackupDestination {
     if (ops.expectedRevision !== undefined) {
       const cur = await this.readManifest(opts?.signal);
       if (!cur.ok) return cur;
-      const currentRev = cur.value ? (cur.value.revision ?? "__no_rev__") : null;
+      const currentRev = cur.value?.revision ?? null;
       if (ops.expectedRevision !== currentRev) {
         return err({ kind: "REF_CONFLICT", message: "El respaldo remoto cambió desde la última sincronización", retryable: true });
       }
@@ -148,6 +154,7 @@ export class GoogleDriveDestination implements BackupDestination {
     const updatedManifest: RemoteManifest = {
       ...ops.nextManifest,
       files: { ...ops.nextManifest.files },
+      ...(ops.nextManifest.bundleFiles ? { bundleFiles: { ...ops.nextManifest.bundleFiles } } : {}),
     };
     let uploaded = 0;
     let updated = 0;
@@ -155,33 +162,40 @@ export class GoogleDriveDestination implements BackupDestination {
     try {
       for (const f of ops.put) {
         if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
-        const existingId = f.remoteId ?? this.prevFiles[f.path]?.remoteId;
+        const existingId = f.remoteId ?? this.prevFiles[f.path]?.remoteId ?? this.prevBundleFiles[f.path]?.remoteId;
         const up = await this.upsertFile(f.path, f.bytes, existingId, opts?.signal);
         if (!up.ok) return up;
-        updatedManifest.files[f.path] = { ...updatedManifest.files[f.path]!, remoteId: up.value };
+        if (updatedManifest.files[f.path]) {
+          updatedManifest.files[f.path] = { ...updatedManifest.files[f.path]!, remoteId: up.value };
+        } else if (updatedManifest.bundleFiles?.[f.path]) {
+          updatedManifest.bundleFiles[f.path] = { ...updatedManifest.bundleFiles[f.path]!, remoteId: up.value };
+        }
         if (existingId) updated++;
         else uploaded++;
       }
 
       for (const p of ops.remove) {
         if (opts?.signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
-        const rid = this.prevFiles[p]?.remoteId;
+        const rid = this.prevFiles[p]?.remoteId ?? this.prevBundleFiles[p]?.remoteId;
         if (!rid) continue;
         const del = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rid)}`, {
           method: "DELETE",
           headers,
           ...(opts?.signal ? { signal: opts.signal } : {}),
         });
+        if (del.status === 404 || del.status === 410) continue;
         if (del.status < 200 || del.status >= 300) return err(mapDriveError(del.status, await del.text()));
       }
 
       const manifestBytes = enc.encode(JSON.stringify(updatedManifest, null, 2));
+      const savedRevision = updatedManifest.revision ?? (await sha256Hex(manifestBytes));
       const mUp = await this.upsertFile(MANIFEST_PATH, manifestBytes, this.manifestFileId ?? undefined, opts?.signal);
       if (!mUp.ok) return mUp;
       this.manifestFileId = mUp.value;
       this.prevFiles = updatedManifest.files;
+      this.prevBundleFiles = updatedManifest.bundleFiles ?? {};
 
-      return ok({ manifest: updatedManifest, uploaded, updated, removed: ops.remove.length });
+      return ok({ manifest: { ...updatedManifest, revision: savedRevision }, uploaded, updated, removed: ops.remove.length });
     } catch (e) {
       return err({ kind: "OFFLINE", message: e instanceof Error ? e.message : String(e), retryable: true });
     }
@@ -248,7 +262,8 @@ export class GoogleDriveDestination implements BackupDestination {
     if (!manifest) return ok(new Map());
 
     const entries: [string, string][] = [];
-    for (const [path, entry] of Object.entries(manifest.files)) {
+    const source = manifest.bundleFiles && Object.keys(manifest.bundleFiles).length > 0 ? manifest.bundleFiles : manifest.files;
+    for (const [path, entry] of Object.entries(source)) {
       if (entry.remoteId) entries.push([path, entry.remoteId]);
     }
     return this.downloadByEntries(entries, opts?.signal);
@@ -267,7 +282,7 @@ export class GoogleDriveDestination implements BackupDestination {
 
     const entries: [string, string][] = [];
     for (const path of paths) {
-      const rid = manifest.files[path]?.remoteId;
+      const rid = manifest.files[path]?.remoteId ?? manifest.bundleFiles?.[path]?.remoteId;
       if (rid) entries.push([path, rid]);
     }
     return this.downloadByEntries(entries, opts?.signal);
@@ -340,7 +355,8 @@ export class GoogleDriveDestination implements BackupDestination {
     }
 
     const entries: [string, string][] = [];
-    for (const [path, entry] of Object.entries(manifest.files ?? {})) {
+    const source = manifest.bundleFiles && Object.keys(manifest.bundleFiles).length > 0 ? manifest.bundleFiles : (manifest.files ?? {});
+    for (const [path, entry] of Object.entries(source)) {
       if (entry.remoteId) entries.push([path, entry.remoteId]);
     }
     return this.downloadByEntries(entries, opts?.signal, { purgedOnMissing: true });

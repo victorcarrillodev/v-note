@@ -36,6 +36,8 @@ export type RemoteManifest = {
   summary?: { workspaceCount: number; pageCount: number };
   tombstones?: Tombstone[];
   files: Record<string, ManifestEntry>;
+  /** Paquetes físicos empaquetados (p. ej. datos y adjuntos) cuando el destino agrupa el respaldo. */
+  bundleFiles?: Record<string, ManifestEntry>;
 };
 
 export type FileChange = {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { syncWithDestination } from "../../domain/destination";
 import { GoogleDriveDestination } from "./googleDriveDestination";
+import { DATA_BUNDLE_NAME, PackedDestination } from "./packedDestination";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -211,5 +212,58 @@ describe("GoogleDriveDestination (T-032, T-033, T-034)", () => {
       expect(purged.error.kind).toBe("INVALID");
       expect(purged.error.retryable).toBe(false);
     }
+  });
+
+  it("no entra en loop REF_CONFLICT ante un manifiesto v3 previo sin revision y actualiza el paquete in-place", async () => {
+    const fake = makeFakeDrive();
+    const rawDrive = new GoogleDriveDestination({ fetch: fake.fetch, getAccessToken: async () => "tok", folderId: "folder-1" });
+
+    // Simula un respaldo v3 existente en Drive sin campo `revision`
+    await syncWithDestination(rawDrive, new Map([["app/workspaces.json", enc.encode('{"version":3,"workspaces":[]}')]]), 100);
+
+    const packed = new PackedDestination(rawDrive);
+    const m1 = await packed.readManifest();
+    expect(m1.ok && m1.value !== null).toBe(true);
+    if (!m1.ok || !m1.value) throw new Error("missing manifest");
+    expect(m1.value.revision).toBeTruthy();
+
+    // Primera escritura empaquetada usando expectedRevision leída
+    const w1 = await packed.applyChanges({
+      put: [{ path: "workspaces/ws1/data/p1.json", bytes: enc.encode('{"v":1}'), sha256: "s1", size: 7 }],
+      remove: [],
+      nextManifest: {
+        version: 4,
+        updatedAt: 200,
+        files: {
+          "app/workspaces.json": { sha256: "w1", size: 29 },
+          "workspaces/ws1/data/p1.json": { sha256: "s1", size: 7 },
+        },
+      },
+      expectedRevision: m1.value.revision!,
+    });
+    expect(w1.ok).toBe(true);
+    if (!w1.ok) throw new Error(w1.error.message);
+    expect(w1.value.manifest.revision).toBeTruthy();
+    expect(w1.value.manifest.revision).not.toBe(m1.value.revision);
+
+    // Segunda escritura consecutiva usando la nueva revision -> actualiza el paquete con PATCH in-place (sin duplicados)
+    const w2 = await packed.applyChanges({
+      put: [{ path: "workspaces/ws1/data/p1.json", bytes: enc.encode('{"v":2}'), sha256: "s2", size: 7 }],
+      remove: [],
+      nextManifest: {
+        version: 4,
+        updatedAt: 300,
+        files: {
+          "app/workspaces.json": { sha256: "w1", size: 29 },
+          "workspaces/ws1/data/p1.json": { sha256: "s2", size: 7 },
+        },
+      },
+      expectedRevision: w1.value.manifest.revision!,
+    });
+    expect(w2.ok).toBe(true);
+
+    // Solo debe existir un archivo de datos empaquetado en Drive (actualizado por PATCH, nunca duplicado)
+    const dataFilesInDrive = [...fake.files.values()].filter((f) => f.name === DATA_BUNDLE_NAME);
+    expect(dataFilesInDrive).toHaveLength(1);
   });
 });

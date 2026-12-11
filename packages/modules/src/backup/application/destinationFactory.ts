@@ -6,6 +6,7 @@ import { GitHubDestination } from "./destinations/githubDestination";
 import { GoogleDriveDestination } from "./destinations/googleDriveDestination";
 import type { FetchLike } from "./destinations/githubClient";
 import { LocalFolderDestination, type FolderSyncPort } from "./destinations/localFolderDestination";
+import { PackedDestination } from "./destinations/packedDestination";
 import { OAuthTokenStore, type OAuthProviderId } from "./oauthPkce";
 import type { Keychain } from "@vnote/shared";
 
@@ -56,25 +57,25 @@ export async function createDestination(cfg: DestinationConfig, d: DestinationDe
   switch (cfg.kind) {
     case "local-folder": {
       const port = d.folderPort();
-      return port ? ok(new LocalFolderDestination(port)) : bad("Elige primero una carpeta de destino");
+      return port ? ok(new PackedDestination(new LocalFolderDestination(port))) : bad("Elige primero una carpeta de destino");
     }
     case "google-drive": {
       const clientId = resolveOAuthClientId("google-drive", cfg.clientId);
       if (!clientId || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
       const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId, ...oauthSecretOf("google-drive", clientId) });
-      return ok(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), folderId: cfg.folderId.trim() }));
+      return ok(new PackedDestination(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), folderId: cfg.folderId.trim() })));
     }
     case "dropbox": {
       const clientId = resolveOAuthClientId("dropbox", cfg.clientId);
       if (!clientId) return bad("Falta el client ID de Dropbox");
       const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId, ...oauthSecretOf("dropbox", clientId) });
-      return ok(new DropboxDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) }));
+      return ok(new PackedDestination(new DropboxDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) })));
     }
     case "github": {
       if (!NAME.test(cfg.owner.trim()) || !NAME.test(cfg.repo.trim())) return bad("El propietario o el repositorio de GitHub no son válidos");
       const token = await d.keychain.get(GITHUB_BACKUP_ACCOUNT);
       if (!token) return err({ kind: "AUTH", message: "Falta el token de GitHub", retryable: false });
-      return ok(new GitHubDestination({ fetch: d.fetch, token, owner: cfg.owner.trim(), repo: cfg.repo.trim(), ...(cfg.branch ? { branch: cfg.branch } : {}) }));
+      return ok(new PackedDestination(new GitHubDestination({ fetch: d.fetch, token, owner: cfg.owner.trim(), repo: cfg.repo.trim(), ...(cfg.branch ? { branch: cfg.branch } : {}) })));
     }
   }
 }

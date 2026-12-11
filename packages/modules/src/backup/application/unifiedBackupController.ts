@@ -557,7 +557,6 @@ export class UnifiedBackupController {
       if (needsUpload) {
         const nextManifest = await bi.buildManifestV4(finalFiles, remoteManifest, {
           nowMs,
-          ...(remoteManifest?.revision !== undefined ? { revision: remoteManifest.revision } : {}),
           deviceId: localState.deviceId,
           deviceName: localState.deviceName,
           summary,
