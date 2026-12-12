@@ -1,3 +1,4 @@
+import { SpellField } from "@vnote/modules/spellcheck/ui";
 import { ExternalLink } from "@vnote/shared/design";
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePageZoom } from "./zoom/zoomContext";
@@ -227,7 +228,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
   );
 
   const titleField = (onCover: boolean) => (
-    <textarea
+    <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs}
       ref={titleRef} rows={1} readOnly={locked} data-page-title=""
       aria-label={t("page.titleLabel")} placeholder={t("page.titlePlaceholder")}
       value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onTitleKey}

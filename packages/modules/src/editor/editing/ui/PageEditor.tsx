@@ -39,7 +39,7 @@ import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
 import { spellExtension } from "./spellExtension";
 import { createSpellSession, onSpellSettingsChanged } from "@vnote/modules/spellcheck";
-import { SpellMenu, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
+import { SpellMenu, SpellReviewHost, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
 import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
@@ -273,6 +273,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
       {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
       {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}
     </BlockNoteView>
+    {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} />}
     {spellMenu && speller && (
       <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y}
         onReplace={(w) => { const v = editor.prosemirrorView; if (v) v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); }}

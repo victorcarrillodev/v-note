@@ -2,7 +2,7 @@
 export const spellcheckEsMX = {
   spell: {
     menu: { label: "Corrector ortográfico: {{word}}", none: "Sin sugerencias", add: "Agregar al diccionario", ignore: "Ignorar", ignoreAll: "Ignorar todas en la página" },
-    panel: { title: "Revisión ortográfica", empty: "No hay errores ortográficos.", count_one: "{{count}} error", count_other: "{{count}} errores", next: "Siguiente error", prev: "Error anterior", goTo: "Ir al error «{{word}}»" },
+    panel: { close: "Cerrar", open: "Revisar la ortografía de la página", title: "Revisión ortográfica", empty: "No hay errores ortográficos.", count_one: "{{count}} error", count_other: "{{count}} errores", next: "Siguiente error", prev: "Error anterior", goTo: "Ir al error «{{word}}»" },
     settings: { title: "Corrector ortográfico", enabled: "Activar el corrector ortográfico", languages: "Idiomas de corrección", atLeastOne: "Debe quedar al menos un idioma." },
     lang: { esMX: "Español (México)", esES: "Español (España)", enUS: "Inglés (EE. UU.)", enGB: "Inglés (Reino Unido)" },
     page: { label: "Idioma del corrector en esta página", global: "Usar el ajuste global", es: "Español", en: "Inglés", both: "Español e inglés" },

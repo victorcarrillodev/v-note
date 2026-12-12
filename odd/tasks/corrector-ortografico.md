@@ -84,8 +84,8 @@ Cada tarea es pequeña y su primer paso es escribir la prueba (que falla); luego
 - [x] T-23 (S12) Test de paridad de claves es/en → i18n. Risk: none
 - [x] T-24 (S12) Sección en la guía de bienvenida y prueba de que existe. Risk: none
 - [ ] T-25 E2E en Chrome real (`tests-e2e/spellcheck.e2e.test.ts`): escribir mezcla es/en, ver subrayado, agregar al diccionario, que desaparezca. ESCRITO, NO EJECUTADO (ver L9). Risk: none
-- [ ] T-27 (S8) Corrección en títulos de página, celdas de bases de datos y comentarios (inputs): capa espejo con subrayado. Risk: accesibilidad y alineado de texto
-- [ ] T-26 `tests/architecture.test.ts` en verde sin tocar `architecture.legacy.json`; `bun run typecheck && bun run test`. Risk: none
+- [x] T-27 (S8) Corrección en títulos de página, celdas de texto de bases de datos y comentarios: `SpellField` (capa espejo `aria-hidden` con subrayado, menú con clic derecho). Risk: accesibilidad y alineado de texto
+- [x] T-26 `tests/architecture.test.ts` en verde sin tocar `architecture.legacy.json`; `bun run typecheck && bun run test`. Risk: none
 
 ## Evidencia
 | Tarea | Comando / comprobación | Resultado observado | Fecha |
@@ -110,6 +110,7 @@ Cada tarea es pequeña y su primer paso es escribir la prueba (que falla); luego
 - L7: (en su mayor parte resuelto en L8; ver L11 para lo que falta).
 - L8: cableado hecho: `spellExtension` en `PageEditor`, menú contextual, `SpellcheckProvider` en `apps/web` y `apps/desktop` (worker propio, `TauriPersonalDictionaryStore` sobre el mismo almacén local que el estado de sync), sección «Corrector ortográfico» en Ajustes, CSS en `editor.css`, respaldo/sync/restauración del diccionario en `App.tsx`. `apps/desktop` ahora depende de `@vnote/platform-web` solo para el motor (nspell + diccionarios), que es código de WebView común.
 - L9: el E2E y los existentes (p. ej. `underline.e2e.test.ts`) no se pueden correr en este entorno: Chrome headless se queda en `about:blank` y nunca llega a `http://localhost`. No es un fallo del corrector; correrlo en tu equipo con `bun run test:e2e tests-e2e/spellcheck.e2e.test.ts`.
+- L12: `SpellField` coloca la capa espejo con `offsetLeft/Top` y copia la tipografía del campo; solo campos controlados. Los campos de descripción de página, números, enlaces, correos y teléfonos no se corrigen a propósito.
 - L10: la unión del diccionario en sync no propaga borrados cuando los dos equipos editaron a la vez (comentario `shortcut:` en `syncMerge.ts`). Si solo un lado cambió, sí se propaga.
-- L11: no está cableado en el panel «Revisión ortográfica» (`ReviewPanel`) ni el selector por página (`PageSpellSelect`) dentro de la UI de página; los componentes existen y tienen pruebas pero faltan de montar. Tampoco se verificó nada a mano en la app.
+- L11: montados: `PageSpellSelect` y «Revisar la ortografía de la página» en Opciones de la página (`PageOptionsMenu`), `SpellReviewHost` (panel) en `PageEditor`, y `SpellField` en el título de página, las celdas de tipo texto y los comentarios. Sigue sin verificarse a mano en la app.
 - L4: (resuelto en L8) el Worker real y su cableado en `apps/*` ya existen.

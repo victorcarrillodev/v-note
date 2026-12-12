@@ -1,3 +1,4 @@
+import { SpellField } from "@vnote/modules/spellcheck/ui";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,7 @@ function Composer({ placeholder, onSend, onCancel }: { placeholder: string; onSe
   const send = () => { if (text.trim()) { onSend(text.trim()); setText(""); } };
   return (
     <div className="flex flex-col gap-1">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} rows={2} autoFocus={!!onCancel}
+      <SpellField as="textarea" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} rows={2} autoFocus={!!onCancel}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } if (e.key === "Escape") onCancel?.(); }}
         className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-transparent p-2 text-[length:var(--text-ui-size)]" />
       <div className="flex justify-end gap-1">

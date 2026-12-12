@@ -1,3 +1,4 @@
+import { SpellField } from "@vnote/modules/spellcheck/ui";
 import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -194,10 +195,11 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
     }
     case "files":
       return <FilesCell prop={prop} value={value} onCommit={commit} error={error} />;
-    default: // texto, número, enlace, correo, teléfono
+    default: { // texto, número, enlace, correo, teléfono; solo el texto libre se corrige
+      const Field = prop.type === "text" ? SpellField : "input";
       return (
         <>
-          <input
+          <Field
             ref={inputRef}
             type="text"
             inputMode={prop.type === "number" ? "decimal" : undefined}
@@ -212,5 +214,6 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
           <ErrorNote message={error} />
         </>
       );
+    }
   }
 }

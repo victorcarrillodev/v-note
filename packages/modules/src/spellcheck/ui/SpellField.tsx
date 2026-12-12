@@ -1,0 +1,115 @@
+/**
+ * Campo de texto (`input` o `textarea`) con corrección ortográfica. Un campo no admite decoraciones, así que una capa
+ * espejo (misma tipografía, texto transparente, `aria-hidden`) se coloca encima y solo dibuja el subrayado ondulado.
+ * Sin el servicio del corrector es exactamente el campo de siempre.
+ * shortcut: solo campos controlados (`value`); en varias líneas con scroll largo el espejo puede desfasarse unos píxeles.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type CSSProperties, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type Ref } from "react";
+import { createSpellSession } from "../application/spellSession";
+import { onSpellSettingsChanged } from "../application/spellPrefs";
+import type { Misspelling } from "../application/checkText";
+import { SpellMenu } from "./SpellMenu";
+import { useSpellcheckServices } from "./SpellcheckContext";
+
+/* Los manejadores aceptan eventos de `input` o de `textarea` según `as`. */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Handlers = { onChange?: (e: ChangeEvent<any>) => void; onKeyDown?: (e: KeyboardEvent<any>) => void; onInput?: (e: FormEvent<any>) => void; onBlur?: (e: FocusEvent<any>) => void; onFocus?: (e: FocusEvent<any>) => void };
+type FieldProps = Omit<ComponentPropsWithoutRef<"input">, keyof Handlers | "ref"> & Handlers & { as?: "input" | "textarea"; pageId?: string; override?: readonly string[] | undefined; rows?: number; ref?: Ref<any> };
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+const MIRROR_COPY = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight", "textIndent", "textTransform", "textAlign", "wordSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing"] as const;
+const DEBOUNCE_MS = 300;
+
+export function SpellField(props: FieldProps) {
+  const services = useSpellcheckServices();
+  if (!services || typeof props.value !== "string") return <FieldTag {...props} />;
+  return <Checked {...props} />;
+}
+
+function FieldTag({ as = "input", pageId: _p, override: _o, ...rest }: FieldProps): ReactNode {
+  return as === "textarea" ? <textarea {...(rest as object)} /> : <input {...rest} />;
+}
+
+function Checked(props: FieldProps) {
+  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, ...rest } = props;
+  const value = props.value as string;
+  const services = useSpellcheckServices()!;
+  const speller = useMemo(() => createSpellSession(services, () => ({ pageId, override })), [services, pageId, override]);
+  const field = useRef<(HTMLInputElement & HTMLTextAreaElement) | null>(null);
+  const mirror = useRef<HTMLDivElement>(null);
+  const [errors, setErrors] = useState<Misspelling[]>([]);
+  const [tick, setTick] = useState(0);
+  const [menu, setMenu] = useState<{ hit: Misspelling; x: number; y: number; suggestions: string[] } | null>(null);
+
+  useEffect(() => onSpellSettingsChanged(() => setTick((n) => n + 1)), []);
+  useEffect(() => {
+    let alive = true;
+    const id = setTimeout(() => { void speller.check(value).then((m) => { if (alive) setErrors(m); }).catch(() => { if (alive) setErrors([]); }); }, DEBOUNCE_MS);
+    return () => { alive = false; clearTimeout(id); };
+  }, [speller, value, tick]);
+
+  // El espejo copia tipografía y caja del campo y se coloca exactamente encima (mismo bloque contenedor).
+  const place = () => {
+    const f = field.current, m = mirror.current;
+    if (!f || !m) return;
+    const cs = getComputedStyle(f);
+    for (const k of MIRROR_COPY) (m.style as unknown as Record<string, string>)[k] = cs[k];
+    Object.assign(m.style, { left: `${f.offsetLeft}px`, top: `${f.offsetTop}px`, width: `${f.offsetWidth}px`, height: `${f.offsetHeight}px` });
+    m.scrollLeft = f.scrollLeft; m.scrollTop = f.scrollTop;
+  };
+  useLayoutEffect(place);
+  useEffect(() => {
+    const f = field.current;
+    if (!f || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(place);
+    ro.observe(f);
+    return () => ro.disconnect();
+  }, []);
+
+  const setRefs = (el: (HTMLInputElement & HTMLTextAreaElement) | null) => {
+    field.current = el;
+    if (typeof outerRef === "function") outerRef(el); else if (outerRef) (outerRef as { current: unknown }).current = el;
+  };
+  const respell = () => setTick((n) => n + 1);
+
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const e of errors) {
+    if (e.start < at || e.end > value.length) continue;
+    parts.push(value.slice(at, e.start), <span key={e.start} className="vn-misspelled">{value.slice(e.start, e.end)}</span>);
+    at = e.end;
+  }
+  parts.push(value.slice(at));
+
+  const mirrorStyle: CSSProperties = { position: "absolute", pointerEvents: "none", overflow: "hidden", color: "transparent", whiteSpace: as === "textarea" ? "pre-wrap" : "pre", overflowWrap: "break-word", border: "solid transparent" };
+  const Tag = as;
+  return (
+    <>
+      <Tag {...(rest as object)} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
+        onContextMenu={((e: ReactMouseEvent<HTMLElement>) => {
+          (onContextMenu as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e);
+          const idx = field.current?.selectionStart ?? -1;
+          const hit = errors.find((m) => idx >= m.start && idx <= m.end);
+          if (!hit) return;
+          e.preventDefault();
+          const { clientX: x, clientY: y } = e;
+          void speller.suggest(hit.text).then((suggestions) => setMenu({ hit, x, y, suggestions }));
+        }) as never} />
+      <div ref={mirror} className="vn-spellfield-mirror" aria-hidden="true" style={mirrorStyle}>{parts}</div>
+      {menu && (
+        <SpellMenu word={menu.hit.text} suggestions={menu.suggestions} x={menu.x} y={menu.y}
+          onReplace={(w) => {
+            const f = field.current;
+            if (!f) return;
+            const next = value.slice(0, menu.hit.start) + w + value.slice(menu.hit.end);
+            Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f), "value")!.set!.call(f, next); // dispara el onChange de React
+            f.dispatchEvent(new Event("input", { bubbles: true }));
+          }}
+          onAdd={() => void speller.add(menu.hit.text).then(respell)}
+          onIgnore={() => { speller.ignoreOnce(menu.hit.text); respell(); }}
+          onIgnoreAll={() => { speller.ignoreInPage(menu.hit.text); respell(); }}
+          onClose={() => setMenu(null)} />
+      )}
+    </>
+  );
+}

@@ -33,3 +33,6 @@ export function createSpellSession(services: SpellServices, page: () => PageSpel
   };
 }
 export type SpellSession = ReturnType<typeof createSpellSession>;
+
+/** Evento de ventana que pide abrir el panel de revisión ortográfica de la página abierta. */
+export const SPELL_REVIEW_EVENT = "vnote:spell-review";

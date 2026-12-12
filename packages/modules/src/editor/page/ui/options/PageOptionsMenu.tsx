@@ -1,3 +1,5 @@
+import { SPELL_REVIEW_EVENT } from "@vnote/modules/spellcheck";
+import { PageSpellSelect, useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
 import type { CustomAccent } from "@vnote/modules/content";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,6 +45,7 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
   const snap = useWorkspace(controller);
   const announce = useUndoToast();
   const toasts = useToasts();
+  const spell = useSpellcheckServices();
   const [open, setOpen] = useState(false);
   const [stats, setStats] = useState<PageStats | null>(null);
   // Al pasar a otro panel (selector o ajustes de la portada) el foco no vuelve a este botón: lo recibe el panel nuevo.
@@ -136,6 +139,12 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
         <Section id="page" title={t("pageOptions.sections.page")}>
           <Switch label={t("pageOptions.page.lock")} checked={page.locked} onChange={(v) => void controller.setPageProps(page.id, { locked: v }).then((r) => { if (r.ok) undoToast(); })} />
           <AccentPicker value={style.accent} onChange={(v) => change({ accent: v })} />
+          {spell && (
+            <>
+              <PageSpellSelect value={style.spellLangs} globalLangs={spell.settings().langs} onChange={(langs) => change({ spellLangs: langs })} />
+              <Button size="sm" onClick={() => { setOpen(false); window.dispatchEvent(new Event(SPELL_REVIEW_EVENT)); }}>{t("spell.panel.open")}</Button>
+            </>
+          )}
           <dl aria-label={t("pageOptions.page.stats")} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[length:var(--text-ui-small-size)]">
             <dt className="text-[var(--c-text-muted)]">{t("pageOptions.page.words")}</dt><dd data-stat="words">{stats ? nf.format(stats.words) : "…"}</dd>
             <dt className="text-[var(--c-text-muted)]">{t("pageOptions.page.characters")}</dt><dd data-stat="characters">{stats ? nf.format(stats.characters) : "…"}</dd>
