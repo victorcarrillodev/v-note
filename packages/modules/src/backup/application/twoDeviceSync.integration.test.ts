@@ -1,3 +1,5 @@
+import { PersonalDictionary } from "@vnote/modules/spellcheck";
+import { MemoryPersonalStore } from "@vnote/modules/spellcheck/testing";
 import { describe, it, expect, vi } from "vitest";
 import { FakeClock, ok, err } from "@vnote/shared";
 import {
@@ -178,6 +180,7 @@ async function createDevice(opts: {
     return a;
   };
 
+  const dictionary = new PersonalDictionary(new MemoryPersonalStore());
   let prefs: Record<string, unknown> = { ...(opts.initialPrefs ?? {}) };
   let activeWorkspaceId: string | null = null;
   let editorGuard: ActiveEditorGuard | undefined;
@@ -217,6 +220,7 @@ async function createDevice(opts: {
     clock,
     device: { deviceId: opts.deviceId, deviceName: opts.deviceName },
     portablePreferences: () => prefs,
+    personalDictionary: () => dictionary.list(),
   });
 
   const controller = new UnifiedBackupController({
@@ -238,6 +242,7 @@ async function createDevice(opts: {
             onPreferencesApplied: (next) => {
               prefs = { ...prefs, ...next };
             },
+            onPersonalDictionaryApplied: (words) => dictionary.replaceAll(words),
           },
           plan,
         );
@@ -251,6 +256,7 @@ async function createDevice(opts: {
   return {
     deviceId: opts.deviceId,
     deviceName: opts.deviceName,
+    dictionary,
     clock,
     mgr,
     assetsFor,
@@ -666,5 +672,39 @@ describe("twoDeviceSync integration (T-057, T-058, T-059)", () => {
 
     devA.controller.dispose();
     devB.controller.dispose();
+  });
+
+  it("T-060: el diccionario personal viaja entre dos equipos: unión al conectar y propagación en cada sincronización", async () => {
+    const cloud = createSharedCloudDestination();
+    const devA = await createDevice({ deviceId: "dev-a", deviceName: "Laptop A", dest: cloud, startMs: 10_000 });
+    const ws = await devA.mgr.create({ id: "ws-d", name: "Diccionario" });
+    if (!ws.ok) throw new Error(ws.error.message);
+    await devA.dictionary.add("alfa");
+    expect((await devA.controller.runBidirectionalSync()).status).toBe("success");
+
+    const devB = await createDevice({ deviceId: "dev-b", deviceName: "Desktop B", dest: cloud, startMs: 12_000 });
+    await devB.dictionary.add("beta");
+    const merged = await resolveInitialSync(
+      {
+        dest: cloud, service: devB.service, workspaces: devB.mgr, assetsFor: devB.assetsFor, rollbackStore: devB.rollbackStore,
+        syncStateStore: devB.syncState, clock: devB.clock, device: { deviceId: devB.deviceId, deviceName: devB.deviceName },
+        onPersonalDictionaryApplied: (w) => devB.dictionary.replaceAll(w),
+      },
+      "merge",
+    );
+    expect(merged.ok).toBe(true);
+    expect(devB.dictionary.list()).toEqual(["alfa", "beta"]);
+
+    devA.clock.advance(5_000);
+    expect(["success", "unchanged"]).toContain((await devA.controller.runBidirectionalSync()).status); // solo descarga
+    expect(devA.dictionary.list()).toEqual(["alfa", "beta"]);
+
+    // Una palabra nueva en A llega a B; sin cambios no se vuelve a subir nada.
+    await devA.dictionary.add("gamma");
+    devA.clock.advance(5_000);
+    await devA.controller.runBidirectionalSync();
+    devB.clock.advance(20_000);
+    await devB.controller.runBidirectionalSync();
+    expect(devB.dictionary.list()).toEqual(["alfa", "beta", "gamma"]);
   });
 });

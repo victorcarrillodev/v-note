@@ -42,6 +42,7 @@ async function seedWorkspaceEnv(
   clock: FakeClock,
   entries: { id?: string; name: string; pages: { id?: string; title: string }[] }[],
   prefs: Record<string, unknown> = { theme: "bosque" },
+  words: string[] = [],
 ) {
   const storage = new MemoryWorkspaceStorage();
   const mgr = new WorkspaceManager(new MemoryConfigStore(), storage, clock);
@@ -72,6 +73,7 @@ async function seedWorkspaceEnv(
     assetsFor: (loc) => assetsFor(loc),
     clock,
     preferences: () => prefs,
+    ...(words.length ? { personalDictionary: () => words } : {}),
     device: { deviceId: "dev-local", deviceName: "Equipo Local" },
   });
 
@@ -342,5 +344,50 @@ describe("syncOnboarding (T-047, T-048, T-049)", () => {
     expect(removes).toEqual([]);
     expect(await rollbackStore.latest()).toBeNull();
     expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it("diccionario personal: pull_replace entrega al callback las palabras del destino", async () => {
+    const remoteClock = new FakeClock(1_000);
+    const remoteEnv = await seedWorkspaceEnv(remoteClock, [{ id: "ws-remote", name: "Remoto", pages: [{ title: "N" }] }], { theme: "ambar" }, ["vite", "tauri"]);
+    const { dest } = makeMemoryDest();
+    await remoteEnv.service.syncTo(dest);
+
+    const localClock = new FakeClock(2_000);
+    const localEnv = await seedWorkspaceEnv(localClock, [{ id: "ws-local", name: "Local", pages: [{ title: "L" }] }]);
+    let applied: string[] | null = null;
+    const res = await resolveInitialSync(
+      {
+        dest, service: localEnv.service, workspaces: localEnv.mgr, assetsFor: localEnv.assetsFor,
+        rollbackStore: new MemoryRollbackStore(), syncStateStore: new MemorySyncStateStore(), clock: localClock,
+        device: { deviceId: "dev-local", deviceName: "Equipo Local" }, destinationFingerprint: "folder:nube",
+        onPersonalDictionaryApplied: (w) => { applied = w; },
+      },
+      "pull_replace",
+    );
+    expect(res.ok).toBe(true);
+    expect(applied).toEqual(["tauri", "vite"]);
+  });
+
+  it("diccionario personal: merge une las palabras locales y remotas", async () => {
+    const remoteClock = new FakeClock(1_000);
+    const remoteEnv = await seedWorkspaceEnv(remoteClock, [{ id: "ws-remote", name: "Remoto", pages: [{ title: "N" }] }], { theme: "ambar" }, ["vite"]);
+    const { dest, disk } = makeMemoryDest();
+    await remoteEnv.service.syncTo(dest);
+
+    const localClock = new FakeClock(2_000);
+    const localEnv = await seedWorkspaceEnv(localClock, [{ id: "ws-local", name: "Local", pages: [{ title: "L" }] }], { theme: "bosque" }, ["tauri"]);
+    let applied: string[] | null = null;
+    const res = await resolveInitialSync(
+      {
+        dest, service: localEnv.service, workspaces: localEnv.mgr, assetsFor: localEnv.assetsFor,
+        rollbackStore: new MemoryRollbackStore(), syncStateStore: new MemorySyncStateStore(), clock: localClock,
+        device: { deviceId: "dev-local", deviceName: "Equipo Local" }, destinationFingerprint: "folder:nube",
+        onPersonalDictionaryApplied: (w) => { applied = w; },
+      },
+      "merge",
+    );
+    expect(res.ok).toBe(true);
+    expect(applied).toEqual(["tauri", "vite"]);
+    expect(dec.decode(disk.get("app/personal-dictionary.txt"))).toBe("tauri\nvite\n");
   });
 });

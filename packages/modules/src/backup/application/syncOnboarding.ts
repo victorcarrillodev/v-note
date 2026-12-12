@@ -56,6 +56,7 @@ export type InitialSyncDeps = {
   activeWorkspaceId?: string | null;
   editorGuard?: ActiveEditorGuard;
   onPreferencesApplied?: (prefs: Partial<Record<PortablePreferenceKey, unknown>>) => void | Promise<void>;
+  onPersonalDictionaryApplied?: (words: string[]) => void | Promise<void>;
   supportedFormatVersion?: number;
   maxAssetBytes?: number;
   signal?: AbortSignal;
@@ -228,6 +229,7 @@ export async function resolveInitialSync(
     ...(deps.activeWorkspaceId !== undefined ? { activeWorkspaceId: deps.activeWorkspaceId } : {}),
     ...(deps.editorGuard ? { editorGuard: deps.editorGuard } : {}),
     ...(deps.onPreferencesApplied ? { onPreferencesApplied: deps.onPreferencesApplied } : {}),
+    ...(deps.onPersonalDictionaryApplied ? { onPersonalDictionaryApplied: deps.onPersonalDictionaryApplied } : {}),
   };
 
   if (strategy === "pull_replace") {
