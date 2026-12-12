@@ -301,17 +301,20 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
     >
       {dropping && <p role="status" className="rounded-[var(--radius-md)] bg-[var(--chip-info-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-info-fg)]">{t("cover.dropHint")}</p>}
 
-      {imp.busy && (
-        <div role="status" className="inline-flex items-center gap-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
-          <Icon name="loading" size={14} className="animate-spin motion-reduce:animate-none" />{imp.stage === "download" ? t("unsplash.downloading") : t("cover.processing")}
-        </div>
-      )}
-      {(imp.lowRes || (imp.error && !pickerOpen)) && (
-        <div data-testid="cover-alerts" className="relative z-30 flex flex-col gap-2 shadow-[var(--shadow-md,0_4px_12px_rgb(0_0_0/0.35))]">
-        {imp.lowRes && <InlineAlert tone="warning" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t("cover.lowRes")}</InlineAlert>}
-        {imp.error && !pickerOpen && <InlineAlert tone="error" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t(({ empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" } as const)[imp.error])}</InlineAlert>}
-        </div>
-      )}
+      {/* Flotan sobre la portada: no ocupan sitio ni la empujan hacia abajo. */}
+      <div className="pointer-events-none absolute inset-x-0 top-6 z-30 flex flex-col gap-2">
+        {imp.busy && (
+          <div role="status" className="pointer-events-auto inline-flex items-center gap-2 self-start rounded-[var(--radius-md)] bg-[var(--c-card)] px-2 py-1 shadow-[var(--elevation-2)] text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
+            <Icon name="loading" size={14} className="animate-spin motion-reduce:animate-none" />{imp.stage === "download" ? t("unsplash.downloading") : t("cover.processing")}
+          </div>
+        )}
+        {(imp.lowRes || (imp.error && !pickerOpen)) && (
+          <div data-testid="cover-alerts" className="pointer-events-auto relative z-30 flex flex-col gap-2 shadow-[var(--shadow-md,0_4px_12px_rgb(0_0_0/0.35))]">
+          {imp.lowRes && <InlineAlert tone="warning" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t("cover.lowRes")}</InlineAlert>}
+          {imp.error && !pickerOpen && <InlineAlert tone="error" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t(({ empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" } as const)[imp.error])}</InlineAlert>}
+          </div>
+        )}
+      </div>
 
       {locked && (
         <button type="button" data-testid="lock-indicator" onClick={() => void controller.setPageProps(page.id, { locked: false })} aria-label={t("pageHeader.unlock")} title={t("pageHeader.unlock")}

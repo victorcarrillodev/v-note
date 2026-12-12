@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent } from "@dnd-kit/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
-import { isUntitled, type PageNode } from "@vnote/modules/content";
+import { isUntitled, parseIcon, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
 import { ContextMenu, Icon, type ContextMenuItem } from "@vnote/shared/design";
@@ -132,6 +132,15 @@ export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMo
 }
 
 
+/** Ícono de la fila: el emoji que eligió el usuario o, si no hay, el del tipo (página, subpágina, base de datos o tablero). */
+function RowIcon({ r }: { r: TreeRow }) {
+  const { kind, icon } = r.node.page;
+  const custom = parseIcon(icon);
+  if (custom?.kind === "emoji") return <span data-row-icon aria-hidden="true" className="w-4 shrink-0 text-center text-sm leading-none">{custom.text}</span>;
+  const name = kind === "database" ? "database" : kind === "board" ? "board" : r.depth > 0 ? "subpage" : "note";
+  return <span data-row-icon aria-hidden="true" className="flex w-4 shrink-0 items-center justify-center text-[var(--c-text-muted)]"><Icon name={name} size={14} /></span>;
+}
+
 function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZone, onSelect, onToggle, toggleLabel, onCreateChild, createLabel }: {
   menu: readonly ContextMenuItem[]; row: TreeRow; label: string; selected: boolean; rowHeight: number; top: number; draggable: boolean; hintZone: Zone | null;
   onSelect: () => void; onToggle: () => void; toggleLabel: string; onCreateChild?: () => void; createLabel?: string;
@@ -164,6 +173,7 @@ function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZon
       ) : (
         <span className="w-5 shrink-0" aria-hidden="true" />
       )}
+      <RowIcon r={r} />
       <span data-row-title className="truncate" title={label} aria-hidden="true">{label}</span>
       {onCreateChild && (
         <span className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover:opacity-100">

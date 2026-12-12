@@ -6,7 +6,7 @@ import { Icon } from "../Icon";
 export interface ChoiceOption { value: string; label: string; disabled?: boolean }
 
 /** Estilo único de todos los desplegables de elección de la app (el menú de «Ajuste» de la galería es la referencia). */
-const TRIGGER = "inline-flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] font-[family-name:var(--font-sans)] text-[var(--c-text)] outline-none hover:bg-[var(--c-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:bg-[var(--c-raised)]";
+const TRIGGER = "inline-flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] font-[family-name:var(--font-sans)] text-[var(--c-text)] outline-none hover:bg-[var(--c-raised)] disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:bg-[var(--c-raised)]";
 const SIZE = { md: "h-8 min-w-32 px-2.5 text-[length:var(--text-ui-size)]", sm: "h-6 min-w-20 px-2 text-[length:var(--text-note-size)]" } as const;
 
 /** Menú desplegable para elegir una opción (reemplaza al `<select>` nativo): mismo estilo y fuente de la interfaz, con teclado completo. */

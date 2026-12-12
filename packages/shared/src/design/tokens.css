@@ -424,20 +424,12 @@
 :root[data-font="serif"] { --font-content: var(--font-serif); }
 :root[data-font="mono"] { --font-content: var(--font-mono); }
 
-/* Foco: anillo doble (2 px de acento + 2 px de separación con la superficie), visible en ambos temas. */
-:focus-visible {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--c-canvas);
-}
+/* Foco sin resaltado: ningún componente dibuja contorno ni anillo (decisión del usuario, 2026-12-10). El contraste forzado del sistema sí lo muestra. */
+*:focus, *:focus-visible { outline: none; }
+* { -webkit-tap-highlight-color: transparent; }
 
-/* Foco con ratón o dedo: sin anillo azul (el detector de entrada fija data-input). El anillo de arriba se mantiene con teclado y por defecto. */
-:root[data-input="pointer"] :focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-/* Campos de texto con foco de ratón: borde de control reforzado y neutro, para saber dónde se escribe (el editor no lleva ninguno). */
-:root[data-input="pointer"] :is(input, textarea, select):focus-visible {
+/* Campos de texto con foco: borde de control reforzado y neutro, para saber dónde se escribe (el editor no lleva ninguno). */
+:is(input, textarea, select):focus-visible {
   border-color: var(--c-text-muted);
 }
 

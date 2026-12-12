@@ -44,6 +44,21 @@ export class GoogleDriveDestination implements BackupDestination {
     },
   ) {}
 
+  private resolvedFolder: string | null = null;
+
+  /** Carpeta donde se guarda todo: si no se eligió una (raíz), se usa o crea «v-note-backup» para no dejar archivos sueltos en el Drive. */
+  private async folder(): Promise<DestResult<string>> {
+    const id = this.d.folderId.trim();
+    if (id && id !== "root") return ok(id);
+    if (this.resolvedFolder) return ok(this.resolvedFolder);
+    const token = await this.d.getAccessToken();
+    if (!token) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+    const ensured = await ensureDriveBackupFolder(this.d.fetch, token);
+    if (!ensured.ok) return ensured;
+    this.resolvedFolder = ensured.value.id;
+    return ok(ensured.value.id);
+  }
+
   private async authHeaders(extra: Record<string, string> = {}): Promise<Record<string, string> | null> {
     const token = await this.d.getAccessToken();
     if (!token) return null;
@@ -53,8 +68,10 @@ export class GoogleDriveDestination implements BackupDestination {
   async checkConnection(signal?: AbortSignal): Promise<DestResult<DestinationInfo>> {
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+    const folder = await this.folder();
+    if (!folder.ok) return folder;
     try {
-      const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(this.d.folderId)}?fields=id,name`, {
+      const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folder.value)}?fields=id,name`, {
         headers,
         ...(signal ? { signal } : {}),
       });
@@ -69,8 +86,10 @@ export class GoogleDriveDestination implements BackupDestination {
   async readManifest(signal?: AbortSignal): Promise<DestResult<RemoteManifest | null>> {
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+    const folder = await this.folder();
+    if (!folder.ok) return folder;
     try {
-      const q = encodeURIComponent(`'${this.d.folderId}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
+      const q = encodeURIComponent(`'${folder.value}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
       const listRes = await this.d.fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
         headers,
         ...(signal ? { signal } : {}),
@@ -116,8 +135,10 @@ export class GoogleDriveDestination implements BackupDestination {
       return ok(existingId);
     }
 
+    const folder = await this.folder();
+    if (!folder.ok) return folder;
     const boundary = "vnote_drive_boundary";
-    const metaPart = JSON.stringify({ name, parents: [this.d.folderId] });
+    const metaPart = JSON.stringify({ name, parents: [folder.value] });
     const head = enc.encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metaPart}\r\n--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`);
     const tail = enc.encode(`\r\n--${boundary}--`);
     const payload = new Uint8Array(head.length + bytes.length + tail.length);
@@ -238,8 +259,10 @@ export class GoogleDriveDestination implements BackupDestination {
     if (this.manifestFileId) return ok(this.manifestFileId);
     const headers = await this.authHeaders();
     if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
+    const folder = await this.folder();
+    if (!folder.ok) return folder;
     try {
-      const q = encodeURIComponent(`'${this.d.folderId}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
+      const q = encodeURIComponent(`'${folder.value}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
       const listRes = await this.d.fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
         headers,
         ...(signal ? { signal } : {}),

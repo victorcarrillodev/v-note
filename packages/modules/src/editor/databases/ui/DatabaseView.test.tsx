@@ -72,6 +72,7 @@ describe("tabla (T-266)", () => {
     await waitFor(() => expect(c.getSnapshot().properties[0]!.name).toBe("Nuevo"));
     await user.click(screen.getByRole("button", { name: "Opciones de la propiedad Nuevo" }));
     await user.click(await screen.findByRole("button", { name: "Eliminar propiedad" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar propiedad" }));
     await waitFor(() => expect(c.getSnapshot().properties).toEqual([]));
   });
 });
@@ -113,8 +114,8 @@ describe("editores de celda de cada tipo (T-268)", () => {
       must(await dbs.addProperty(id, { name: "Etq", type: "multi_select", config: { options: [{ id: "x", name: "X" }, { id: "y", name: "Y" }] } })); must(await dbs.addRow(id, { title: "F" }));
     });
     const p = c.getSnapshot().properties[0]!;
-    const box = within(cell("F", p.id));
-    await user.click(box.getByRole("checkbox", { name: "X" })); await user.click(box.getByRole("checkbox", { name: "Y" }));
+    await user.click(within(cell("F", p.id)).getByRole("button", { name: "Elegir Etq" }));
+    await user.click(screen.getByRole("checkbox", { name: "X" })); await user.click(screen.getByRole("checkbox", { name: "Y" }));
     await waitFor(() => expect(c.getSnapshot().result!.rows[0]!.values[p.id]).toEqual(["x", "y"]));
   });
   it("fecha", async () => {

@@ -5,6 +5,7 @@ export const settingsEsMX = {
     hiddenCrumbs: "Mostrar migas ocultas",
     saved: "Guardado",
     saving: "Guardando…",
+    save: "Guardar",
     saveFailed: "No se guardó",
     retry: "Reintentar",
     edited: { now: "Editado ahora", minutes: "Editado hace {{count}} min", hours: "Editado hace {{count}} h", days: "Editado hace {{count}} d" },

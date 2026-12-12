@@ -124,15 +124,18 @@ describe("filas del estándar (RF-4.2, RF-4.3, CL-1, CL-7)", () => {
     expect(sel.className).toContain("bg-[var(--c-raised)]");
     expect(screen.getByRole("treeitem", { name: "A" }).className).not.toContain("border-[var(--c-accent)]");
   });
-  it("la fila muestra solo el título: ni ícono de tipo ni el emoji o imagen de la página", async () => {
+  it("cada fila lleva a la izquierda el ícono de su tipo, o el emoji de la página", async () => {
     const db = { ...node("d", "Base"), page: { ...page("d", "Base"), kind: "database" as const } };
+    const board = { ...node("t", "Tablero"), page: { ...page("t", "Tablero"), kind: "board" as const } };
     const withIcon = { ...node("e", "Con ícono"), page: { ...page("e", "Con ícono"), icon: "📁" } };
-    await renderWithI18n(<PageTree nodes={[node("a", "Nota"), db, withIcon]} expanded={new Set()} selectedId={null} onSelect={() => {}} onToggle={() => {}} />);
-    for (const name of ["Nota", "Base", "Con ícono"]) {
-      const row = screen.getByRole("treeitem", { name });
-      expect(row.querySelector("svg"), name).toBeNull();
-      expect(row.textContent, name).toBe(name);
-    }
+    const parent = { ...node("p", "Padre"), children: [node("h", "Hija")] };
+    await renderWithI18n(<PageTree nodes={[node("a", "Nota"), db, board, withIcon, parent]} expanded={new Set(["p"])} selectedId={null} onSelect={() => {}} onToggle={() => {}} height={900} />);
+    const icon = (name: string) => screen.getByRole("treeitem", { name }).querySelector("[data-row-icon]")!;
+    for (const name of ["Nota", "Base", "Tablero", "Hija"]) expect(icon(name).querySelector("svg"), name).not.toBeNull();
+    expect(icon("Con ícono").textContent).toBe("📁");
+    expect(icon("Nota").innerHTML).not.toBe(icon("Base").innerHTML);
+    expect(icon("Nota").innerHTML).not.toBe(icon("Hija").innerHTML);
+    expect(screen.getByRole("treeitem", { name: "Nota" }).querySelector("[data-row-title]")!.textContent).toBe("Nota");
   });
   it("sangría de 16 px por nivel con tope a 6 niveles (10 niveles sangran como 6)", async () => {
     await renderWithI18n(<PageTree nodes={[deep(10)]} expanded={open(Array.from({ length: 11 }, (_, i) => `n${i}`))} selectedId={null} onSelect={() => {}} onToggle={() => {}} height={900} />);

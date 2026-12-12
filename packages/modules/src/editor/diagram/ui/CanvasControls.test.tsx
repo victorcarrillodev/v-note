@@ -42,7 +42,7 @@ describe("estados (G-069)", () => {
   it("los estados normal, hover, foco, activo y deshabilitado tienen estilo propio", async () => {
     await setup();
     const cls = screen.getByRole("button", { name: "Acercar" }).className;
-    for (const token of ["hover:", "disabled:", "focus-visible:", "active:"]) expect(cls, token).toContain(token);
+    for (const token of ["hover:", "disabled:", "active:"]) expect(cls, token).toContain(token);
   });
 });
 

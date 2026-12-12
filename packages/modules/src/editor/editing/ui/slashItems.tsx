@@ -26,7 +26,20 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
       editor.insertBlocks(rest as never, inserted as never, "after");
     },
   });
+  /** Inserta una fila de columnas en el lugar del bloque vacío y deja el cursor en la primera. */
+  const columns = (count: 2 | 3): Item => mk(t(`columns.slash${count}`), t(`columns.hint${count}`), ["columnas", "columns", `${count}`, "layout"], "board", () => {
+    const e = editor as BlockNoteEditor<any, any, any>;
+    const current = e.getTextCursorPosition().block;
+    const [list] = e.insertBlocks([{ type: "columnList", children: Array.from({ length: count }, () => ({ type: "column", children: [{ type: "paragraph" }] })) }] as never, current, "after");
+    const text = Array.isArray(current.content) ? current.content.map((c: { text?: string }) => c.text ?? "x").join("") : "x";
+    if (text === "" || text === "/") e.removeBlocks([current]);
+    const first = (list as { children: { children: { id: string }[] }[] }).children[0]?.children[0];
+    if (first) e.setTextCursorPosition(first.id, "start");
+  });
+  // Dentro de una columna no se ofrecen más columnas (no se anidan).
+  const nested = () => { try { return (editor as BlockNoteEditor<any, any, any>).getParentBlock((editor as BlockNoteEditor<any, any, any>).getTextCursorPosition().block)?.type === "column"; } catch { return false; } };
   return [
+    ...(nested() ? [] : [columns(2), columns(3)]),
     mk(t("study.equation.slash"), t("study.equation.hint"), ["ecuacion", "ecuación", "formula", "fórmula", "latex", "katex", "math"], "equation", at("equation")),
     mk(t("study.math.slash"), t("study.math.hint"), ["ecuacion en linea", "ecuación en línea", "inline", "formula en linea", "latex", "$"], "equation", () => (editor as BlockNoteEditor<any, any, any>).insertInlineContent([{ type: "math", props: { formula: "" } }, " "] as never)),
     mk(t("study.cards.slash"), t("study.cards.hint"), ["generar tarjetas", "tarjetas", "flashcards", "anki", "repaso"], "flashcard", () => { window.dispatchEvent(new Event(GENERATE_CARDS_EVENT)); }),

@@ -76,21 +76,16 @@ describe("clases de utilidad de cursor (R-023, RF-4)", () => {
   });
 });
 
-describe("foco: anillo solo con teclado (R-026, RF-5)", () => {
-  it("el anillo doble sigue siendo la regla base", () => {
-    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--c-accent\)[^}]*outline-offset:\s*2px[^}]*box-shadow:\s*0 0 0 2px var\(--c-canvas\)/s);
-  });
-  it("con ratón o dedo se quita el anillo azul y la sombra de separación", () => {
-    expect(css).toMatch(/:root\[data-input="pointer"\]\s+:focus-visible\s*\{[^}]*outline:\s*none[^}]*box-shadow:\s*none/s);
-  });
-  it("con teclado no hay ninguna regla que lo quite", () => {
-    expect(css).not.toMatch(/data-input="keyboard"\][^{]*\{[^}]*outline:\s*none/);
+describe("foco sin resaltado (decisión del usuario, 2026-12-10)", () => {
+  it("ningún elemento dibuja contorno al enfocarse", () => {
+    expect(css).toMatch(/\*:focus,\s*\*:focus-visible\s*\{\s*outline:\s*none/);
+    expect(css).not.toMatch(/outline:\s*2px solid var\(--c-accent\)/);
   });
 });
 
 describe("campos de texto con foco de ratón (R-027, RF-5)", () => {
   it("borde de control reforzado y neutro, no el de acento", () => {
-    const m = /:root\[data-input="pointer"\]\s+:is\(input[^{]*\):focus-visible\s*\{([^}]*)\}/s.exec(css);
+    const m = /:is\(input[^{]*\):focus-visible\s*\{([^}]*)\}/s.exec(css);
     expect(m, "falta la regla de campos de texto con foco de ratón").not.toBeNull();
     expect(m![1]).toMatch(/border-color:\s*var\(--c-text-muted\)/);
     expect(m![1]).not.toMatch(/--c-accent/);

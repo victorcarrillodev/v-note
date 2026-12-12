@@ -169,6 +169,8 @@ function renderOne(b: Block, ctx: RenderContext): string {
       const anchor = ctx.toc?.byBlock.get(b.id);
       return `<h${l}${anchor ? ` id="${esc(anchor)}"` : ""}${alignAttr(b)}>${inner}</h${l}>${kids}`;
     }
+    case "columnList": return `<div style="display:flex;flex-wrap:wrap;gap:1rem">${kids}</div>`;
+    case "column": return `<div style="flex:1 1 12rem;min-width:0">${kids}</div>`;
     case "toc": return tocHtml(ctx.toc?.entries ?? []);
     case "quote": return `<blockquote>${inner}</blockquote>${kids}`;
     case "divider": return "<hr>";
@@ -194,7 +196,10 @@ function renderOne(b: Block, ctx: RenderContext): string {
         src = a.dataUri;
       } else src = safeHref(url) && /^https?:/i.test(url.trim()) ? url.trim() : null;
       if (!src) return missing(ctx, name || url, url);
-      return `<figure><img src="${esc(src)}" alt="${esc(caption || name)}">${caption ? `<figcaption>${esc(caption)}</figcaption>` : ""}</figure>`;
+      const side = b.props.wrap === "left" ? "left" : b.props.wrap === "right" ? "right" : null;
+      const width = Math.round(Number(b.props.previewWidth)) || 300;
+      const float = side ? ` style="float:${side};width:${width}px;max-width:60%;margin:0 ${side === "left" ? "1rem .5rem 0" : "0 .5rem 1rem"}"` : "";
+      return `<figure${float}><img src="${esc(src)}" alt="${esc(caption || name)}">${caption ? `<figcaption>${esc(caption)}</figcaption>` : ""}</figure>`;
     }
     case "gallery": {
       const imgs = parseGallery(b.props.images);

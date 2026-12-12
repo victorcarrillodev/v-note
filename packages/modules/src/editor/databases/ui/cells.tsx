@@ -2,8 +2,11 @@ import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Result } from "@vnote/shared";
-import { COMPUTED_TYPES, type CellValue, type DateValue, type ErrorValue, type Property } from "@vnote/modules/content";
-import { Checkbox } from "@vnote/shared/design";
+import { COMPUTED_TYPES, type CellValue, type DateValue, type ErrorValue, type FileRef, type Property, type SelectOption } from "@vnote/modules/content";
+import { Checkbox, Chip, Icon, Popover, type ChipTone } from "@vnote/shared/design";
+import { blobBytes } from "../../page/ui/cover/encode";
+import { useDatabaseAssets } from "./AssetsContext";
+import { NewOption, toneOf } from "./OptionsEditor";
 import { Dropdown } from "@vnote/shared/design";
 import { DateInput } from "../../page/ui/DateInput";
 import { INPUT } from "@vnote/shared/design";
@@ -13,6 +16,11 @@ export type CellProps = {
   value: CellValue | ErrorValue | null | undefined;
   /** Devuelve el resultado de guardar (con el error del núcleo si el valor no es válido). */
   onCommit: (raw: unknown) => Promise<Result<unknown>>;
+  /** Guarda la lista de opciones de la columna (permite crearlas desde la celda). */
+  onOptions?: (options: SelectOption[]) => Promise<Result<unknown>>;
+  /** Filas de la base relacionada y cómo vincularlas (solo en columnas de relación). */
+  relatedRows?: { pageId: string; title: string }[];
+  onLink?: (pageId: string, linked: boolean) => Promise<Result<unknown>>;
 };
 
 const isError = (v: unknown): v is ErrorValue => typeof v === "object" && v !== null && "error" in v;
@@ -38,8 +46,66 @@ function ErrorNote({ message }: { message: string | null }) {
   return message ? <span role="alert" className="block text-xs text-[var(--c-danger)]">{message}</span> : null;
 }
 
+const CELL_BTN = "flex min-h-6 w-full items-center gap-1 overflow-hidden rounded px-1 text-left hover:bg-[var(--c-raised)]";
+const CHIP_BG: Record<ChipTone, string> = { neutral: "", info: "bg-[var(--chip-info-bg)] text-[var(--chip-info-fg)]", success: "bg-[var(--chip-success-bg)] text-[var(--chip-success-fg)]", warning: "bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]", error: "bg-[var(--chip-error-bg)] text-[var(--chip-error-fg)]" };
+
+function RelationCell({ prop, value, rows, onLink }: { prop: Property; value: CellProps["value"]; rows: { pageId: string; title: string }[]; onLink: NonNullable<CellProps["onLink"]> }) {
+  const { t } = useTranslation();
+  const [error, setError] = useState<string | null>(null);
+  const current = Array.isArray(value) ? (value as string[]) : [];
+  const title = (r: { title: string }) => (r.title.trim() === "" ? t("databases.untitled") : r.title);
+  return (
+    <>
+      <Popover trigger={
+        <button type="button" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
+          {current.length === 0 ? t("databases.noValue") : rows.filter((r) => current.includes(r.pageId)).map((r) => <Chip key={r.pageId}>{title(r)}</Chip>)}
+        </button>
+      }>
+        <div role="group" aria-label={prop.name} className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+          {rows.length === 0 && <p>{t("databases.noRelatedRows")}</p>}
+          {rows.map((r) => <Checkbox key={r.pageId} label={title(r)} checked={current.includes(r.pageId)} onChange={(v) => void onLink(r.pageId, v).then((x) => setError(x.ok ? null : coreText((x.error as { message: string }).message)))} />)}
+        </div>
+      </Popover>
+      <ErrorNote message={error} />
+    </>
+  );
+}
+
+function FilesCell({ prop, value, onCommit, error }: { prop: Property; value: CellProps["value"]; onCommit: (raw: unknown) => Promise<boolean>; error: string | null }) {
+  const { t } = useTranslation();
+  const assets = useDatabaseAssets();
+  const [failed, setFailed] = useState(false);
+  const files = Array.isArray(value) ? (value as FileRef[]) : [];
+  const attach = async (list: File[]) => {
+    if (!assets) return;
+    try {
+      const added: FileRef[] = [];
+      for (const f of list) {
+        const bytes = await blobBytes(f);
+        added.push({ hash: (await assets.put(bytes)).hash, name: f.name, size: bytes.length });
+      }
+      setFailed(false);
+      await onCommit([...files, ...added]);
+    } catch { setFailed(true); }
+  };
+  return (
+    <>
+      <div className="flex items-center gap-1 overflow-hidden">
+        {files.map((f) => <Chip key={`${f.hash}:${f.name}`} onRemove={() => void onCommit(files.filter((x) => x !== f))} removeLabel={t("databases.removeFile", { name: f.name })}>{f.name}</Chip>)}
+        {assets && (
+          <label className="shrink-0 cursor-pointer rounded px-1 text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
+            <Icon name="create" size={14} />
+            <input type="file" multiple className="sr-only" aria-label={t("databases.attach", { name: prop.name })} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; void attach(list); }} />
+          </label>
+        )}
+      </div>
+      <ErrorNote message={failed ? t("databases.attachFailed") : error} />
+    </>
+  );
+}
+
 /** Editor de una celda según el tipo de la propiedad (RF-22). Las propiedades calculadas son de solo lectura. */
-export function CellEditor({ prop, value, onCommit }: CellProps) {
+export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLink }: CellProps) {
   const { t } = useTranslation();
   const format = useFormatValue();
   const [draft, setDraft] = useState<string>(typeof value === "number" || typeof value === "string" ? String(value) : "");
@@ -54,6 +120,8 @@ export function CellEditor({ prop, value, onCommit }: CellProps) {
     return r.ok;
   };
 
+  if (prop.type === "relation" && relatedRows && onLink) return <RelationCell prop={prop} value={value} rows={relatedRows} onLink={onLink} />;
+
   if (COMPUTED_TYPES.has(prop.type)) {
     return <span className={isError(value) ? "text-[var(--c-danger)]" : ""} title={isError(value) ? coreText(value.error.message) : undefined}>{format(prop, value)}</span>;
   }
@@ -63,9 +131,17 @@ export function CellEditor({ prop, value, onCommit }: CellProps) {
       return <Checkbox ariaLabel={prop.name} checked={value === true} onChange={(v) => void commit(v)} />;
     case "select":
     case "status":
+      // Sin opciones todavía: se crea la primera aquí mismo
+      if (prop.type === "select" && onOptions && (prop.config.options ?? []).length === 0) {
+        return (
+          <Popover trigger={<button type="button" className={CELL_BTN}>{t("databases.addOption")}</button>}>
+            <NewOption options={[]} onCreate={(o) => void onOptions([o]).then((r) => { if (r.ok) void commit(o.id); })} />
+          </Popover>
+        );
+      }
       return (
         <>
-          <Dropdown aria-label={prop.name} value={typeof value === "string" ? value : ""} onChange={(e) => void commit(e.target.value === "" ? null : e.target.value)} className="w-full">
+          <Dropdown aria-label={prop.name} value={typeof value === "string" ? value : ""} onChange={(e) => void commit(e.target.value === "" ? null : e.target.value)} className={`w-full ${CHIP_BG[toneOf((prop.config.options ?? []).find((o) => o.id === value))]}`}>
             <option value="">{t("databases.noValue")}</option>
             {(prop.config.options ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </Dropdown>
@@ -73,13 +149,24 @@ export function CellEditor({ prop, value, onCommit }: CellProps) {
         </>
       );
     case "multi_select": {
+      const options = prop.config.options ?? [];
       const current = Array.isArray(value) ? (value as string[]) : [];
       return (
-        <div role="group" aria-label={prop.name} className="flex flex-wrap gap-2">
-          {(prop.config.options ?? []).map((o) => (
-            <Checkbox key={o.id} className="text-sm" label={o.name} checked={current.includes(o.id)} onChange={(v) => void commit(v ? [...current, o.id] : current.filter((x) => x !== o.id))} />
-          ))}
-        </div>
+        <>
+          <Popover trigger={
+            <button type="button" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
+              {current.length === 0 ? t("databases.noValue") : current.map((id) => { const o = options.find((x) => x.id === id); return <Chip key={id} tone={toneOf(o)}>{o?.name ?? id}</Chip>; })}
+            </button>
+          }>
+            <div role="group" aria-label={prop.name} className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+              {options.map((o) => (
+                <Checkbox key={o.id} label={o.name} checked={current.includes(o.id)} onChange={(v) => void commit(v ? [...current, o.id] : current.filter((x) => x !== o.id))} />
+              ))}
+              {onOptions && <NewOption options={options} onCreate={(o) => void onOptions([...options, o]).then((r) => { if (r.ok) void commit([...current, o.id]); })} />}
+            </div>
+          </Popover>
+          <ErrorNote message={error} />
+        </>
       );
     }
     case "date": {
@@ -106,7 +193,7 @@ export function CellEditor({ prop, value, onCommit }: CellProps) {
       );
     }
     case "files":
-      return <span>{format(prop, value)}</span>;
+      return <FilesCell prop={prop} value={value} onCommit={commit} error={error} />;
     default: // texto, número, enlace, correo, teléfono
       return (
         <>

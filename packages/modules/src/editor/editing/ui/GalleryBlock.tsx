@@ -24,7 +24,7 @@ function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove }: {
   const { t } = useTranslation();
   return (
     <D.Root modal={false}>
-      <D.Trigger aria-label={t("gallery.imageOptions", { name: label })} className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--c-card)] text-[var(--c-text)] shadow outline-none hover:bg-[var(--c-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]">
+      <D.Trigger aria-label={t("gallery.imageOptions", { name: label })} className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--c-card)] text-[var(--c-text)] shadow outline-none hover:bg-[var(--c-raised)]">
         <Icon name="more" />
       </D.Trigger>
       <D.Portal>

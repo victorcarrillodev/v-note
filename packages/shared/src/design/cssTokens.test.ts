@@ -67,9 +67,8 @@ describe("densidad compacta (RF-10.4)", () => {
 });
 
 describe("reglas globales", () => {
-  it("anillo de foco doble: 2 px de acento más 2 px de separación (RF-14.3)", () => {
-    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--c-accent\)[^}]*outline-offset:\s*2px/s);
-    expect(css).toContain("box-shadow: 0 0 0 2px var(--c-canvas)");
+  it("sin anillo de foco azul", () => {
+    expect(css).not.toMatch(/outline:\s*2px solid var\(--c-accent\)/);
   });
   it("«reducir movimiento» elimina animaciones y transiciones largas (RF-14.8)", () => {
     const m = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";

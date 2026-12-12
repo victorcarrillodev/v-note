@@ -18,7 +18,7 @@ export function HeaderBar({ crumbs, onNavigate, status, onRetry, lastEditedAt, n
   const editedText = edited ? t(`header.edited.${edited.key}`, { count: edited.count }) : undefined;
 
   return (
-    <>
+    <div className="flex items-center gap-2 min-w-0 w-full">
       <nav aria-label={t("header.route")} className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-1 text-[length:var(--text-ui-small-size)]">
           {parts.map((p, i) => {
@@ -52,6 +52,6 @@ export function HeaderBar({ crumbs, onNavigate, status, onRetry, lastEditedAt, n
           <span>{status.kind === "saving" ? t("header.saving") : t("header.saved")}</span>
         </div>
       )}
-    </>
+    </div>
   );
 }

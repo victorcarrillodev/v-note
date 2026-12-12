@@ -1,6 +1,6 @@
 // Conversor PURO (sin React, DOM ni BlockNote): documento Yjs de una página -> bloques canónicos.
 import * as Y from "yjs";
-import type { Block, Inline, InlineText, Styles, TableContent } from "./types";
+import { LAYOUT_TYPES, type Block, type Inline, type InlineText, type Styles, type TableContent } from "./types";
 
 const MENTION = "mention";
 const MATH = "math";
@@ -69,7 +69,10 @@ function tableContent(table: Y.XmlElement): TableContent {
   };
 }
 
+const isBlock = (k: unknown): k is Y.XmlElement => k instanceof Y.XmlElement && (k.nodeName === "blockContainer" || LAYOUT_TYPES.has(k.nodeName));
+
 function container(c: Y.XmlElement): Block {
+  if (LAYOUT_TYPES.has(c.nodeName)) return { id: String(c.getAttribute("id")), type: c.nodeName, props: {}, content: undefined, children: c.toArray().filter(isBlock).map(container) };
   const kids = c.toArray();
   const contentNode = kids.find((k) => k instanceof Y.XmlElement && !isElement(k, "blockGroup")) as Y.XmlElement | undefined;
   const group = kids.find((k) => isElement(k, "blockGroup")) as Y.XmlElement | undefined;
@@ -79,7 +82,7 @@ function container(c: Y.XmlElement): Block {
     type: contentNode?.nodeName ?? "paragraph",
     props: cleanProps((contentNode?.getAttributes() as Record<string, unknown>) ?? {}),
     content: contentNode && isElement(contentNode, "table") ? tableContent(contentNode) : hasInline && contentNode ? inlineOf(contentNode) : undefined,
-    children: group ? group.toArray().filter((k): k is Y.XmlElement => isElement(k, "blockContainer")).map(container) : [],
+    children: group ? group.toArray().filter(isBlock).map(container) : [],
   };
 }
 
@@ -87,5 +90,5 @@ function container(c: Y.XmlElement): Block {
 export function fromYjs(fragment: Y.XmlFragment): Block[] {
   const group = fragment.toArray().find((k) => isElement(k, "blockGroup")) as Y.XmlElement | undefined;
   if (!group) return [];
-  return group.toArray().filter((k): k is Y.XmlElement => isElement(k, "blockContainer")).map(container);
+  return group.toArray().filter(isBlock).map(container);
 }

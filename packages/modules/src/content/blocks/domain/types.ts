@@ -5,6 +5,9 @@ export const BLOCK_TYPES = [
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
+/** Bloques de maquetación: sin contenido propio, solo hijos (`columnList` > `column` > bloques). En Yjs no llevan `blockContainer`. */
+export const LAYOUT_TYPES: ReadonlySet<string> = new Set(["columnList", "column"]);
+
 export type Styles = Record<string, true | string>;
 export type InlineText = { type: "text"; text: string; styles: Styles };
 export type InlineLink = { type: "link"; href: string; content: InlineText[] };
@@ -38,7 +41,7 @@ const DEFAULTS: Record<BlockType, Record<string, unknown>> = {
   quote: { textColor: "default", backgroundColor: "default" },
   divider: {},
   codeBlock: { language: "text" },
-  image: { caption: "", url: "", name: "", textAlignment: "left", showPreview: true, backgroundColor: "default" },
+  image: { caption: "", url: "", name: "", textAlignment: "left", showPreview: true, backgroundColor: "default", wrap: "none" },
   file: { name: "", caption: "", url: "", backgroundColor: "default" },
   table: { textColor: "default" },
 };

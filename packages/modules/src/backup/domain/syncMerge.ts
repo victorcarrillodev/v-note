@@ -351,6 +351,14 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
     input.nowMs,
   );
 
+  /**
+   * Cuando el remoto está vacío (primera vinculación o carpeta borrada en Drive),
+   * nunca interpretamos la ausencia de un archivo en remoto como una orden de
+   * borrarlo localmente. Solo subimos lo local; no aplicamos cambios remotos
+   * inexistentes.
+   */
+  const remoteIsEmpty = Object.keys(input.remoteManifest.files).length === 0;
+
   // 1. Evaluar lápidas de espacios de trabajo
   const handledWorkspaces = new Set<string>();
   const deletedWorkspaceIds = new Set<string>();
@@ -526,7 +534,11 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
     // Solo cambió remoto
     if (!localChanged && remoteChanged) {
       if (remoteSha === undefined) {
-        if (localBytes !== undefined) pushUnique(toDeleteLocally, path);
+        // El archivo no existe en remoto. Si el remoto está vacío (primera sync o
+        // carpeta borrada en Drive), no borramos localmente: solo se subirá lo local.
+        if (localBytes !== undefined && !remoteIsEmpty) {
+          pushUnique(toDeleteLocally, path);
+        }
       } else if (remoteBytes !== undefined) {
         if (path.endsWith(".json")) {
           const parsed = tryParseJsonObject(remoteBytes);

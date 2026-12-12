@@ -18,12 +18,11 @@ import { GalleryView, ListView } from "./ListGalleryViews";
 import { TimelineView } from "./TimelineView";
 import { dateProperty } from "./viewHelpers";
 import { TableView } from "./TableView";
+import { RelationFields, RollupFields, type RelationDraft, type RollupDraft } from "./RelationFields";
 import { useDatabase } from "./useDatabase";
 import { useFormatValue } from "./cells";
 import { Dropdown } from "@vnote/shared/design";
 import { INPUT } from "@vnote/shared/design";
-
-const CREATABLE: PropertyType[] = PROPERTY_TYPES.filter((t) => t !== "relation" && t !== "rollup");
 
 export function DatabaseView({ controller, onOpenRow, showTitle = true, today }: { controller: DatabaseController; onOpenRow?: (pageId: string) => void; showTitle?: boolean; today?: string }) {
   const { t } = useTranslation();
@@ -34,6 +33,8 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
   const [name, setName] = useState("");
   const [type, setType] = useState<PropertyType>("text");
   const [expression, setExpression] = useState("");
+  const [relation, setRelation] = useState<RelationDraft>({ targetDatabaseId: "", pairedName: "" });
+  const [rollup, setRollup] = useState<RollupDraft>({ relationPropertyId: "", fn: "count", targetPropertyId: "" });
   const [error, setError] = useState<string | null>(null);
   const [newViewType, setNewViewType] = useState<ViewType>("list");
   const format = useFormatValue();
@@ -57,9 +58,12 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = type === "formula" ? await controller.addFormula(name, expression) : await controller.addProperty({ name, type });
+    const r = type === "formula" ? await controller.addFormula(name, expression)
+      : type === "relation" ? await controller.addRelation({ name, ...relation })
+      : type === "rollup" ? await controller.addRollup({ name, relationPropertyId: rollup.relationPropertyId, fn: rollup.fn, ...(rollup.fn !== "count" && rollup.targetPropertyId ? { targetPropertyId: rollup.targetPropertyId } : {}) })
+      : await controller.addProperty({ name, type });
     if (!r.ok) { setError(coreText(r.error.message)); return; }
-    setError(null); setName(""); setExpression(""); setAdding(false);
+    setError(null); setName(""); setExpression(""); setRelation({ targetDatabaseId: "", pairedName: "" }); setAdding(false);
   };
   const active = snap.views.find((v) => v.id === snap.activeViewId);
   const activeName = active ? active.name || t(`databases.view.${active.type}`) : "";
@@ -97,9 +101,11 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
           </label>
           <label className="flex flex-col gap-1 text-sm">{t("databases.propertyType")}
             <Dropdown aria-label={t("databases.propertyType")} value={type} onChange={(e) => setType(e.target.value as PropertyType)}>
-              {CREATABLE.map((p) => <option key={p} value={p}>{t(`databases.type.${p}`)}</option>)}
+              {PROPERTY_TYPES.map((p) => <option key={p} value={p}>{t(`databases.type.${p}`)}</option>)}
             </Dropdown>
           </label>
+          {type === "relation" && <RelationFields controller={controller} draft={relation} onChange={setRelation} />}
+          {type === "rollup" && <RollupFields controller={controller} draft={rollup} onChange={setRollup} />}
           {type === "formula" && (
             <label className="flex flex-col gap-1 text-sm">{t("databases.formula")}
               <input aria-label={t("databases.formula")} value={expression} onChange={(e) => setExpression(e.target.value)} className="min-w-64 rounded border px-2 py-1 font-mono" />

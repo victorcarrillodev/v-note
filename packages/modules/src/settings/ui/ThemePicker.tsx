@@ -62,7 +62,7 @@ export function ThemePicker() {
                   <label
                     key={id}
                     data-selected={selected ? "true" : "false"}
-                    className={`relative flex min-h-11 cursor-pointer flex-col gap-1 rounded-md border-2 p-1.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--c-accent)] ${selected ? "border-[var(--c-accent)]" : "border-[var(--c-border)]"}`}
+                    className={`relative flex min-h-11 cursor-pointer flex-col gap-1 rounded-md border-2 p-1.5 ${selected ? "border-[var(--c-accent)]" : "border-[var(--c-border)]"}`}
                   >
                     <input type="radio" name="theme" value={id} checked={selected} aria-label={labelOf(id)} onChange={() => choose(id as ThemeMode)} className="peer sr-only" />
                     <span className="relative block h-14 w-full">

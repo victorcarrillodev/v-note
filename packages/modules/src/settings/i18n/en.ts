@@ -5,6 +5,7 @@ export const settingsEn = {
     hiddenCrumbs: "Show hidden breadcrumbs",
     saved: "Saved",
     saving: "Saving…",
+    save: "Save",
     saveFailed: "Not saved",
     retry: "Retry",
     edited: { now: "Edited just now", minutes: "Edited {{count}} min ago", hours: "Edited {{count}} h ago", days: "Edited {{count}} d ago" },

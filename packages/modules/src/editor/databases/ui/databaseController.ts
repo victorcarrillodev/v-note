@@ -1,4 +1,4 @@
-import { appError, err, type Clock, type Result } from "@vnote/shared";
+import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { BoardService, DatabaseService, PageService, TaskService, ViewService, type DatabaseInfo, type Property, type PropertyType, type View, type ViewConfig, type ViewResult, type ViewType } from "@vnote/modules/content";
 import { moveCardWithUndo } from "@vnote/modules/undo";
@@ -15,6 +15,8 @@ export type DatabaseSnapshot = {
   result: ViewResult | null;
   /** Palabra clave de la barra: filtra por título y texto sin tocar la configuración guardada de la vista. */
   keyword: string;
+  /** Filas de cada base relacionada (por id de base), para los selectores de relación. */
+  related: Record<string, { pageId: string; title: string }[]>;
 };
 
 /** Lógica de interfaz de una base de datos: mantiene el estado visible y delega TODO el dominio en el núcleo. */
@@ -25,7 +27,7 @@ export class DatabaseController {
   private tasks: TaskService;
   private pages: PageService;
   private listeners = new Set<() => void>();
-  private snapshot: DatabaseSnapshot = { database: null, properties: [], views: [], activeViewId: null, result: null, keyword: "" };
+  private snapshot: DatabaseSnapshot = { database: null, properties: [], views: [], activeViewId: null, result: null, keyword: "", related: {} };
   private seq = 0;
 
   constructor(private store: SqlStore, clock: Clock, private dbId: string) {
@@ -73,8 +75,11 @@ export class DatabaseController {
     const active = views.find((v) => v.id === this.snapshot.activeViewId)?.id ?? views[0]?.id ?? null;
     const run = active ? await this.views.run(this.dbs, active) : null;
     if (mine !== this.seq) return;
+    const targets = [...new Set(properties.filter((p) => p.type === "relation").map((p) => String(p.config.targetDatabaseId)))];
+    const related = Object.fromEntries(await Promise.all(targets.map(async (id) => [id, await this.dbs.listRowTitles(id)] as const)));
+    if (mine !== this.seq) return;
     const result = run && run.ok ? withKeyword(run.value, this.snapshot.keyword) : null;
-    this.set({ database: database.ok ? database.value : null, properties, views, activeViewId: active, result });
+    this.set({ database: database.ok ? database.value : null, properties, views, activeViewId: active, result, related });
   }
 
   /** Tras cada cambio: se relee el estado y se mantiene al día el índice de tareas de esta base (tarjetas y filas con fecha). */
@@ -103,6 +108,27 @@ export class DatabaseController {
   async renameProperty(id: string, name: string) { return this.after(await this.dbs.renameProperty(id, name)); }
   async deleteProperty(id: string) { return this.after(await this.dbs.deleteProperty(id)); }
   async updatePropertyConfig(id: string, config: Property["config"]) { return this.after(await this.dbs.updatePropertyConfig(id, config)); }
+
+  listDatabases() { return this.dbs.listDatabases(); }
+  propertiesOf(dbId: string) { return this.dbs.listProperties(dbId); }
+  async addRelation(input: { name: string; targetDatabaseId: string; pairedName: string }) { return this.after(await this.dbs.addRelation(this.dbId, input)); }
+  async addRollup(input: Parameters<DatabaseService["addRollup"]>[1]) { return this.after(await this.dbs.addRollup(this.dbId, input)); }
+  async setLink(propId: string, fromPage: string, toPage: string, linked: boolean) {
+    return this.after(await (linked ? this.dbs.linkRows(propId, fromPage, toPage) : this.dbs.unlinkRows(propId, fromPage, toPage)));
+  }
+  /** Mueve una columna un lugar. Si la vista activa fija su propio orden, se cambia también ahí. */
+  async shiftProperty(id: string, step: -1 | 1) {
+    const ids = this.snapshot.properties.map((p) => p.id);
+    const view = this.snapshot.views.find((v) => v.id === this.snapshot.activeViewId);
+    const shown = view?.config.visibleProperties;
+    const order = (shown ?? ids).filter((x) => ids.includes(x));
+    const other = order[order.indexOf(id) + step];
+    if (!order.includes(id) || other === undefined) return ok(undefined);
+    const rest = ids.filter((x) => x !== id);
+    const moved = await this.dbs.moveProperty(id, step === 1 ? other : (rest[rest.indexOf(other) - 1] ?? null));
+    if (moved.ok && shown) await this.updateViewConfig({ visibleProperties: shown.map((x) => (x === id ? other : x === other ? id : x)) });
+    return this.after(moved);
+  }
 
   async createView(type: ViewType, name: string) { return this.after(await this.views.create(this.dbId, { name, type })); }
   async deleteView(id: string) {

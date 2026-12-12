@@ -7,7 +7,7 @@ import { cx } from "@vnote/shared/design";
 const BTN = cx(
   "inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] transition-colors duration-100 hover:text-[var(--c-text)]",
   "[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
-  "hover:bg-[var(--c-raised)] active:bg-[var(--c-border)] focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]",
+  "hover:bg-[var(--c-raised)] active:bg-[var(--c-border)]",
   "disabled:cursor-not-allowed disabled:text-[var(--c-text-disabled)]",
 );
 

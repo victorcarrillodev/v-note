@@ -9,8 +9,11 @@ import { BlockSideMenu } from "./BlockDragMenu";
 import { InlineAlert } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../../session/ui/useController";
-import { FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";
+import { BasicTextStyleButton, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";
 import { UnderlineButton } from "./UnderlineButton";
+import { ColorsButton } from "./ColorsButton";
+import { CommentButton } from "./comments/CommentButton";
+import { CommentsPanel } from "./comments/CommentsPanel";
 import { UnderlineShortcut } from "./UnderlineShortcut";
 import { schema } from "./schema";
 import { DatabaseEmbedProvider } from "../../databases/ui/EmbeddedDatabase";
@@ -37,6 +40,7 @@ import { codeExtension } from "./code/codeExtension";
 import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
+import { ImageWrapButtons } from "./ImageWrapButtons";
 import "./underline.css";
 
 function findPage(tree: readonly PageNode[], id: string): Page | null {
@@ -239,12 +243,13 @@ function Editor({ session, locked, handlers, findPages }: { session: DocSession;
   }, [generateCards]);
   const items = async (query: string) => buildSlashItems(editor, t, query);
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
-  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton"), <UnderlineButton key="styledUnderlineButton" />], [editor, t]);
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />], [editor, t]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
   return (
     <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
+      <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
       {!locked && <BlockSideMenu />}
       {!locked && <FormattingToolbarController formattingToolbar={() => <FormattingToolbar>{formattingItems}</FormattingToolbar>} />}

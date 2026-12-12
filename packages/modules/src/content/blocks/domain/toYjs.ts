@@ -1,6 +1,6 @@
 // Conversor inverso: bloques canónicos -> estructura Yjs idéntica a la que escribe BlockNote (para restaurar e importar).
 import * as Y from "yjs";
-import type { Block, Inline, TableContent } from "./types";
+import { LAYOUT_TYPES, type Block, type Inline, type TableContent } from "./types";
 
 const UNDEFINED_ATTRS: Record<string, string[]> = { numberedListItem: ["start"], image: ["previewWidth"] };
 
@@ -67,6 +67,12 @@ function tableElement(content: TableContent): Y.XmlElement[] {
 }
 
 function container(b: Block): Y.XmlElement {
+  if (LAYOUT_TYPES.has(b.type)) {
+    const layout = new Y.XmlElement(b.type);
+    layout.setAttribute("id", b.id);
+    layout.insert(0, b.children.map(container));
+    return layout;
+  }
   const c = new Y.XmlElement("blockContainer");
   c.setAttribute("id", b.id);
   const node = new Y.XmlElement(b.type);

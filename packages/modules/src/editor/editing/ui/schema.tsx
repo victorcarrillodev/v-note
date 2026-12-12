@@ -19,6 +19,8 @@ import { useToc } from "./TocContext";
 import { GalleryView } from "./GalleryBlock";
 import { Dropdown } from "@vnote/shared/design";
 import { underlineStyle } from "./underlineStyle";
+import { commentStyle } from "./comments/commentStyle";
+import { columnBlock, columnListBlock, imageBlock } from "./layoutBlocks";
 
 export const CALLOUT_VARIANTS = ["info", "success", "warning", "danger"] as const;
 type Variant = (typeof CALLOUT_VARIANTS)[number];
@@ -232,6 +234,6 @@ export const flashcardBlock = createReactBlockSpec(
 
 export const schema = BlockNoteSchema.create({
   inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, math: mathInline },
-  styleSpecs: { ...defaultStyleSpecs, underlineStyle },
-  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock() },
+  styleSpecs: { ...defaultStyleSpecs, underlineStyle, comment: commentStyle },
+  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
 });

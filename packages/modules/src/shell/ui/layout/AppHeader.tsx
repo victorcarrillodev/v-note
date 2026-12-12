@@ -2,8 +2,10 @@ import { useSyncExternalStore } from "react";
 import type { Page, PageNode } from "@vnote/modules/content";
 import type { WorkspaceController } from "@vnote/modules/editor/ui";
 import { useWorkspace } from "@vnote/modules/editor/ui";
+import { useTranslation } from "react-i18next";
 import { HeaderBar } from "@vnote/modules/settings/ui";
 import { saveStatusStore } from "@vnote/modules/settings/ui";
+import { Button } from "@vnote/shared/design";
 import { PageOptionsMenu } from "@vnote/modules/editor/ui";
 
 function find(tree: readonly PageNode[], id: string): Page | null {
@@ -12,16 +14,28 @@ function find(tree: readonly PageNode[], id: string): Page | null {
   return null;
 }
 
-/** Cabecera del marco para la página abierta: ruta de ancestros + página actual, y estado de guardado. */
+/** Cabecera del marco para la página abierta: ruta de ancestros, estado de guardado y opciones de página. */
 export function AppHeader({ controller, onNavigate, now }: { controller: WorkspaceController; onNavigate: (id: string) => void; now: () => number }) {
   const snap = useWorkspace(controller);
   const status = useSyncExternalStore(saveStatusStore.subscribe, saveStatusStore.getSnapshot);
+  const { t } = useTranslation();
   const current = snap.selectedId ? find(snap.tree, snap.selectedId) : null;
   const crumbs = current ? [...snap.breadcrumbs, current].map((p) => ({ id: p.id, title: p.title })) : [];
   return (
-    <>
-      <HeaderBar crumbs={crumbs} onNavigate={onNavigate} status={status} onRetry={() => saveStatusStore.retry()} {...(current ? { lastEditedAt: current.updatedAt, now: now() } : {})} />
-      {current && <PageOptionsMenu controller={controller} pageId={current.id} />}
-    </>
+    <div className="flex items-center justify-between w-full min-w-0 gap-2">
+      {/* Izquierda: migas de pan + estado de guardado (en línea) */}
+      <div className="flex items-center gap-2 min-w-0">
+        <HeaderBar crumbs={crumbs} onNavigate={onNavigate} status={status} onRetry={() => saveStatusStore.retry()} {...(current ? { lastEditedAt: current.updatedAt, now: now() } : {})} />
+      </div>
+      {/* Derecha: botón Guardar y engranaje (último elemento, a la derecha del todo) */}
+      <div className="flex items-center gap-2 shrink-0">
+        {current && (
+          <>
+            <Button size="sm" onClick={() => saveStatusStore.retry()}>{t("header.save")}</Button>
+            <PageOptionsMenu controller={controller} pageId={current.id} />
+          </>
+        )}
+      </div>
+    </div>
   );
 }

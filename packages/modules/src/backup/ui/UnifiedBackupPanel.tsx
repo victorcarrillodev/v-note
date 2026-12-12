@@ -349,12 +349,30 @@ export function UnifiedBackupPanel({
         setForm((f) => ({ ...f, token: "" }));
         if (form.token.trim()) void loadGitHubState(next);
       } else if (kind === "google-drive") {
+        let folderId = form.folderId.trim() || ("folderId" in d ? d.folderId : "") || "root";
+        let folderName = ("folderName" in d ? d.folderName : undefined);
+        // Sin carpeta explícita: usa (o crea) la carpeta dedicada «v-note-backup» en la raíz
+        // de Google Drive para no esparcir los respaldos por toda la unidad.
+        if (!folderId || folderId === "root") {
+          try {
+            const store = makeTokenStore("google-drive", form.clientId.trim() || clientIdOf(d));
+            const tok = await store.getAccessToken();
+            if (tok) {
+              const ensured = await ensureDriveBackupFolder(fetch, tok);
+              if (ensured.ok) {
+                folderId = ensured.value.id;
+                folderName = ensured.value.name;
+              }
+            }
+          } catch { /* mejor esfuerzo: si no hay token/red, se resuelve al conectar */ }
+        }
         commit({
           ...cfg,
           destination: {
             kind,
             clientId: form.clientId.trim() || clientIdOf(d),
-            folderId: form.folderId.trim() || ("folderId" in d ? d.folderId : "") || "root",
+            folderId,
+            ...(folderName ? { folderName } : {}),
             ...(accountLabelOf(d) ? { accountLabel: accountLabelOf(d) } : {}),
           },
         });
@@ -755,7 +773,7 @@ export function UnifiedBackupPanel({
                   aria-checked={selected}
                   onClick={() => chooseKind(o.value)}
                   className={cx(
-                    "relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border p-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--c-accent)]",
+                    "relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border p-2 text-center transition-colors",
                     selected
                       ? "border-[var(--c-accent)] bg-[var(--c-accent)]/10 text-[var(--c-text)]"
                       : "border-[var(--c-border)] bg-[var(--c-card)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]",

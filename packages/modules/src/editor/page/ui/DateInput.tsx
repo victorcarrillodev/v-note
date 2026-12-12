@@ -11,8 +11,8 @@ type Kind = "date" | "datetime-local" | "time";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => { const v = String(i).padStart(2, "0"); return { value: v, label: v }; });
 const MINUTES = Array.from({ length: 12 }, (_, i) => { const v = String(i * 5).padStart(2, "0"); return { value: v, label: v }; });
-const FIELD = "h-8 min-w-0 border border-[var(--c-border-control)] bg-[var(--c-card)] px-2 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] disabled:cursor-not-allowed disabled:opacity-60";
-const BUTTON = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-r-[var(--radius-md)] border border-l-0 border-[var(--c-border-control)] bg-[var(--c-card)] text-[var(--c-text-muted)] outline-none hover:bg-[var(--c-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] disabled:cursor-not-allowed disabled:opacity-60";
+const FIELD = "h-8 min-w-0 border border-[var(--c-border-control)] bg-[var(--c-card)] px-2 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none disabled:cursor-not-allowed disabled:opacity-60";
+const BUTTON = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-r-[var(--radius-md)] border border-l-0 border-[var(--c-border-control)] bg-[var(--c-card)] text-[var(--c-text-muted)] outline-none hover:bg-[var(--c-raised)] disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Fecha y hora en que se parte un valor `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm` o `HH:mm`. */
 function split(kind: Kind, value: string): { date: string; time: string } {

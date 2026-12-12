@@ -11,6 +11,7 @@ export * from "./pages/domain/cover";
 export * from "./pages/domain/coverImage";
 export * from "./pages/domain/icon";
 export * from "./blocks/domain/underline";
+export * from "./blocks/domain/comments";
 export * from "./blocks/domain/underlineCss";
 export * from "./pages/domain/pageDefaults";
 export * from "./pages/domain/pageProps";

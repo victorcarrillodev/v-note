@@ -14,7 +14,7 @@ export function Checkbox({ label, ariaLabel, checked, onChange, disabled = false
     <label htmlFor={id} className={cx("inline-flex min-h-6 items-center gap-2 text-[length:var(--text-ui-size)] [@media(pointer:coarse)]:min-h-11", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className)}>
       <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">
         <input id={id} type="checkbox" aria-label={label === undefined ? ariaLabel : undefined} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
-        <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded border transition-colors duration-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--c-accent)]", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
+        <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded border transition-colors duration-100", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
           {checked && <Icon name="check" size={14} />}
         </span>
       </span>
@@ -30,7 +30,7 @@ export function Radio({ name, checked, onChange, disabled = false, ariaLabel }: 
   return (
     <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">
       <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} {...(ariaLabel ? { "aria-label": ariaLabel } : {})} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
-      <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded-full border transition-colors duration-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--c-accent)]", checked ? "border-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
+      <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded-full border transition-colors duration-100", checked ? "border-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
         {checked && <span className="size-2 rounded-full bg-[var(--c-accent)]" />}
       </span>
     </span>
@@ -53,12 +53,12 @@ export function ColorInput({ label, value, onChange, className }: { label: strin
     <span className={cx("relative inline-block size-8 shrink-0 [@media(pointer:coarse)]:size-11", className)}>
       <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} tabIndex={-1} className="sr-only" />
       <Popover open={open} onOpenChange={setOpen} align="start" trigger={
-        <button type="button" title={label} aria-label={t("color.open", { label })} aria-haspopup="dialog" className="peer block h-full w-full cursor-pointer rounded-full outline-none ring-offset-0 transition-shadow duration-100 hover:ring-2 hover:ring-[var(--c-border-control)] focus-visible:ring-2 focus-visible:ring-[var(--c-accent)]" style={{ background: value }} />
+        <button type="button" title={label} aria-label={t("color.open", { label })} aria-haspopup="dialog" className="peer block h-full w-full cursor-pointer rounded-full outline-none ring-offset-0 transition-shadow duration-100 hover:ring-2 hover:ring-[var(--c-border-control)]" style={{ background: value }} />
       }>
         <div className="flex w-48 flex-col gap-2">
           <div role="group" aria-label={label} className="grid grid-cols-8 gap-1">
             {colorPresets.map((c) => (
-              <button key={c} type="button" aria-label={c} aria-pressed={c.toLowerCase() === value.toLowerCase()} onClick={() => apply(c)} style={{ background: c }} className="size-5 rounded-full border border-[var(--c-border)] outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--c-accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--c-accent)]" />
+              <button key={c} type="button" aria-label={c} aria-pressed={c.toLowerCase() === value.toLowerCase()} onClick={() => apply(c)} style={{ background: c }} className="size-5 rounded-full border border-[var(--c-border)] outline-none hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-[var(--c-accent)]" />
             ))}
           </div>
           <input
@@ -66,7 +66,7 @@ export function ColorInput({ label, value, onChange, className }: { label: strin
             value={text}
             spellCheck={false}
             onChange={(e) => { setText(e.target.value); if (HEX6.test(e.target.value)) onChange(e.target.value); }}
-            className="h-8 w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-size)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
+            className="h-8 w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-size)] outline-none"
           />
         </div>
       </Popover>

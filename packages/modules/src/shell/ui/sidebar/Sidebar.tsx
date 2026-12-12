@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@vnote/shared/feedback";
 import type { PageNode } from "@vnote/modules/content";
@@ -26,6 +27,15 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
   const announce = useUndoToast();
   const snap = useWorkspace(controller);
   const { closeOverlay } = useShell();
+  // El árbol está virtualizado y necesita un alto en píxeles: se mide el hueco disponible para no dejar espacio vacío debajo.
+  const [treeBox, setTreeBox] = useState<HTMLDivElement | null>(null);
+  const [measured, setMeasured] = useState(0);
+  useEffect(() => {
+    if (!treeBox || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setMeasured(treeBox.clientHeight));
+    observer.observe(treeBox);
+    return () => observer.disconnect();
+  }, [treeBox]);
 
   const open = (id: string) => { void controller.select(id).then(() => { onPageOpened?.(id); closeOverlay(); }); };
   const create = async (parentId: string | null) => {
@@ -58,9 +68,9 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
       )}
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="ghost" onClick={() => void create(null)}><Icon name="create" />{t("sidebar.newPage")}</Button>
+        <Button size="sm" variant="ghost" disabled={!snap.selectedId} onClick={() => void create(snap.selectedId)}><Icon name="create" />{t("sidebar.newSubpage")}</Button>
         <Button size="sm" variant="ghost" onClick={() => void controller.createDatabase(null).then((r) => { if (r.ok) { onPageOpened?.(r.value.id); closeOverlay(); } })}><Icon name="database" />{t("sidebar.newDatabase")}</Button>
         <Button size="sm" variant="ghost" onClick={() => void controller.createDatabase(null, "board").then((r) => { if (r.ok) { onPageOpened?.(r.value.id); closeOverlay(); } })}><Icon name="board" />{t("sidebar.newBoard")}</Button>
-        <Button size="sm" variant="ghost" disabled={!snap.selectedId} onClick={() => void create(snap.selectedId)}><Icon name="create" />{t("sidebar.newSubpage")}</Button>
       </div>
 
       {snap.notice === "MOVE_TO_DESCENDANT" && (
@@ -82,11 +92,11 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
         </section>
       )}
 
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div ref={setTreeBox} className="min-h-0 flex-1 overflow-hidden">
         {snap.tree.length === 0 ? (
           <EmptyState illustration="pages" title={t("sidebar.empty")} />
         ) : (
-          <PageTree nodes={snap.tree} expanded={snap.expanded} selectedId={snap.selectedId} onSelect={open} onToggle={controller.toggleExpanded} onCreateChild={(id) => void create(id)} contextItems={contextItems} onMove={(id, tg) => void controller.movePageUndoable(id, tg.parentId, tg.afterId === undefined ? {} : { afterId: tg.afterId }).then((r) => { if (r.ok) announce("move-page", t("toast.moved"), r.value.undo); })} height={height} {...(rowHeight ? { rowHeight } : {})} />
+          <PageTree nodes={snap.tree} expanded={snap.expanded} selectedId={snap.selectedId} onSelect={open} onToggle={controller.toggleExpanded} onCreateChild={(id) => void create(id)} contextItems={contextItems} onMove={(id, tg) => void controller.movePageUndoable(id, tg.parentId, tg.afterId === undefined ? {} : { afterId: tg.afterId }).then((r) => { if (r.ok) announce("move-page", t("toast.moved"), r.value.undo); })} height={measured || height} {...(rowHeight ? { rowHeight } : {})} />
         )}
       </div>
 

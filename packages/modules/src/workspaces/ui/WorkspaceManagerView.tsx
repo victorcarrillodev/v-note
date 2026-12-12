@@ -71,7 +71,7 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
                     type="button"
                     aria-label={t("workspace.colorItem", { name: w.name })}
                     title={t("workspace.colorItem", { name: w.name })}
-                    className="inline-flex shrink-0 cursor-pointer rounded-[var(--radius-md)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--c-accent)]"
+                    className="inline-flex shrink-0 cursor-pointer rounded-[var(--radius-md)]"
                   >
                     <WorkspaceAvatar name={w.name} color={colors.get(w.id)} size={28} />
                   </button>

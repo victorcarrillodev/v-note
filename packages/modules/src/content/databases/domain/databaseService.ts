@@ -89,6 +89,16 @@ export class DatabaseService {
 
   // ---- Propiedades ----
 
+  /** Bases del espacio (sin las que están en la papelera), para elegir con cuál relacionar. */
+  async listDatabases(): Promise<{ id: string; name: string }[]> {
+    return this.db.query<{ id: string; name: string }>("SELECT d.id AS id, COALESCE(p.title, d.name) AS name FROM databases d LEFT JOIN pages p ON p.id = d.page_id WHERE p.deleted_at IS NULL ORDER BY d.created_at, d.id");
+  }
+
+  /** Solo id y título de las filas visibles: lo que necesita un selector de relación. */
+  async listRowTitles(dbId: string): Promise<{ pageId: string; title: string }[]> {
+    return this.db.query<{ pageId: string; title: string }>("SELECT r.page_id AS pageId, p.title AS title FROM db_rows r JOIN pages p ON p.id = r.page_id WHERE r.database_id = ? AND p.deleted_at IS NULL ORDER BY r.position", [dbId]);
+  }
+
   async listProperties(dbId: string): Promise<Property[]> {
     return (await this.db.query<PropRow>("SELECT * FROM properties WHERE database_id = ? ORDER BY position", [dbId])).map(toProp);
   }

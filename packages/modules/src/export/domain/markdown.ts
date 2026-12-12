@@ -40,6 +40,12 @@ function render(blocks: Block[], indent: string, toc: readonly TocEntry[]): stri
   let prev: string | null = null;
   for (const b of blocks) {
     n = b.type === "numberedListItem" ? n + 1 : 0;
+    // Las columnas no existen en Markdown: su contenido sale seguido, al mismo nivel.
+    if (b.type === "columnList" || b.type === "column") {
+      const inner = render(b.children, indent, toc);
+      if (inner.length) { if (prev !== null) out.push(""); out.push(...inner); prev = b.type; }
+      continue;
+    }
     const lines: string[] = [];
     switch (b.type) {
       // Bloque «Índice» (RF-7.4): lista anidada de enlaces a los encabezados; sin encabezados no escribe nada.
