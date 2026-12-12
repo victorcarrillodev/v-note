@@ -6,7 +6,11 @@
   "main": "src/index.ts",
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
+    "@vnote/modules": "workspace:*",
     "@vnote/shared": "workspace:*",
-    "@vnote/modules": "workspace:*"
+    "nspell": "^2.1.5"
+  },
+  "devDependencies": {
+    "@types/nspell": "^2.1.6"
   }
 }

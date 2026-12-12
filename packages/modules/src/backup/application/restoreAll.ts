@@ -1,6 +1,8 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
 import type { AssetStore } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
+import { parseWordList } from "@vnote/modules/spellcheck";
+import { DICTIONARY_PATH } from "../domain/syncMerge";
 import { overwriteFromFiles, validateBackup } from "./restore";
 import { restoreAsNewWorkspace } from "./restoreFlows";
 import type { UnifiedAppMetadata, UnifiedWorkspaceMeta } from "./appBackupService";
@@ -10,6 +12,8 @@ const dec = new TextDecoder();
 export type SplitBackup = {
   workspaces: { meta: UnifiedWorkspaceMeta; files: Map<string, Uint8Array> }[];
   preferences: Record<string, unknown>;
+  /** Palabras del diccionario personal guardadas en el respaldo ([] si no hay). */
+  personalDictionary: string[];
 };
 
 /** Separa un respaldo unificado en un mapa por espacio (sin el prefijo `workspaces/<id>/`) y las preferencias globales. */
@@ -28,13 +32,18 @@ export function splitUnifiedBackup(files: Map<string, Uint8Array>): Result<Split
   if (rawPrefs) {
     try { preferences = JSON.parse(dec.decode(rawPrefs)) as Record<string, unknown>; } catch { /* las preferencias son opcionales */ }
   }
+  let personalDictionary: string[] = [];
+  const rawWords = files.get(DICTIONARY_PATH);
+  if (rawWords) {
+    try { personalDictionary = parseWordList(dec.decode(rawWords)); } catch { /* el diccionario es opcional */ }
+  }
   const workspaces = meta.workspaces.map((m) => {
     const prefix = `workspaces/${m.id}/`;
     const own = new Map<string, Uint8Array>();
     for (const [p, b] of files) if (p.startsWith(prefix)) own.set(p.slice(prefix.length), b);
     return { meta: m, files: own };
   });
-  return ok({ workspaces, preferences });
+  return ok({ workspaces, preferences, personalDictionary });
 }
 
 async function isWorkspaceEmpty(mgr: WorkspaceManager, id: string): Promise<boolean> {
@@ -59,7 +68,7 @@ export async function restoreAllFromBackup(
   mgr: WorkspaceManager,
   assetsFor: (location: string) => AssetStore,
   files: Map<string, Uint8Array>,
-): Promise<Result<{ restored: Workspace[]; failed: { name: string; message: string }[]; preferences: Record<string, unknown> }>> {
+): Promise<Result<{ restored: Workspace[]; failed: { name: string; message: string }[]; preferences: Record<string, unknown>; personalDictionary: string[] }>> {
   const split = splitUnifiedBackup(files);
   if (!split.ok) return split;
 
@@ -136,6 +145,6 @@ export async function restoreAllFromBackup(
     const finalListRes = await mgr.list();
     const byId = new Map((finalListRes.ok ? finalListRes.value : []).map((x) => [x.id, x]));
     const restored = restoredIds.map((id) => byId.get(id)).filter((x): x is Workspace => x !== undefined);
-    return ok({ restored, failed, preferences: split.value.preferences });
+    return ok({ restored, failed, preferences: split.value.preferences, personalDictionary: split.value.personalDictionary });
   });
 }

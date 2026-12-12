@@ -285,4 +285,20 @@ describe("applyRemoteSync (T-042 a T-046)", () => {
     expect(res.value.preferencesApplied).toBe(true);
     expect(appliedPrefs).toEqual({ theme: "forest", lang: "en" });
   });
+
+  it("T-21: aplica el diccionario personal remoto vía callback", async () => {
+    let applied: string[] | null = null;
+    const res = await applyRemoteSync(
+      { workspaces: mgr, assetsFor, onPersonalDictionaryApplied: (w) => { applied = w; } },
+      emptyPlan({ toApplyLocally: new Map([["app/personal-dictionary.txt", enc.encode("beta\nalfa\n")]]) }),
+    );
+    expect(res.ok).toBe(true);
+    expect(applied).toEqual(["alfa", "beta"]);
+  });
+
+  it("T-21: sin diccionario en el plan no llama al callback", async () => {
+    let called = false;
+    await applyRemoteSync({ workspaces: mgr, assetsFor, onPersonalDictionaryApplied: () => { called = true; } }, emptyPlan());
+    expect(called).toBe(false);
+  });
 });

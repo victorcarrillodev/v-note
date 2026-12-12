@@ -10,6 +10,7 @@ import { appEsMX } from "@vnote/shared/i18n";
 import { importEsMX } from "@vnote/modules/import";
 import { feedbackEsMX } from "@vnote/shared/feedback";
 import { tagsEsMX } from "@vnote/modules/tags";
+import { spellcheckEsMX } from "@vnote/modules/spellcheck";
 import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
@@ -43,6 +44,7 @@ export const esMX = {
   color: { open: "Abrir selector de color: {{label}}", hex: "Color en hexadecimal" },
   ...backupEsMX,
   ...tagsEsMX,
+  ...spellcheckEsMX,
   shortcuts: {
     title: "Atajos de teclado",
     action: "Acción",

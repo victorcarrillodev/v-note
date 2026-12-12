@@ -81,6 +81,8 @@
     "./import/testing": "./src/import/application/testSupport/importFixtures.ts",
     "./workspaces/testing": "./src/workspaces/application/testSupport/memoryPorts.ts",
     "./content/testing/*": "./src/content/db/application/testSupport/*.ts",
+    "./spellcheck/contract/spellEngine": "./src/spellcheck/ports/spellEngine.contract.ts",
+    "./spellcheck/contract/personalDictionaryStore": "./src/spellcheck/ports/personalDictionaryStore.contract.ts",
     "./content/contract/sqlStore": "./src/content/db/ports/sqlStore.contract.ts",
     "./content/contract/assetStore": "./src/content/assets/application/assetStore.contract.ts",
     "./editor/testing/renderWithI18n": "./src/editor/session/ui/testSupport/renderWithI18n.tsx",

@@ -23,6 +23,8 @@ import {
   type SqlStore,
 } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
+import { parseWordList } from "@vnote/modules/spellcheck";
+import { DICTIONARY_PATH } from "../domain/syncMerge";
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
 import { insertDatabases, validateDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { parsePortablePreferences, toFlatPortablePreferences, type PortablePreferenceKey } from "../domain/portablePrefs";
@@ -43,6 +45,8 @@ export type ApplyRemoteSyncDeps = {
   activeWorkspaceId?: string | null;
   editorGuard?: ActiveEditorGuard;
   onPreferencesApplied?: (prefs: Partial<Record<PortablePreferenceKey, unknown>>) => void | Promise<void>;
+  /** Recibe la lista completa del diccionario personal que llegó del destino (ya fusionada). */
+  onPersonalDictionaryApplied?: (words: string[]) => void | Promise<void>;
 };
 
 export type DeferredRemotePage = {
@@ -624,6 +628,12 @@ export async function applyRemoteSync(
     } catch {
       // Archivo de preferencias dañado: se ignora sin abortar
     }
+  }
+
+  // 6. Aplicar el diccionario personal
+  const dictBytes = plan.toApplyLocally.get(DICTIONARY_PATH);
+  if (dictBytes) {
+    try { await deps.onPersonalDictionaryApplied?.(parseWordList(new TextDecoder("utf-8", { fatal: true }).decode(dictBytes))); } catch { /* ilegible: se ignora sin abortar */ }
   }
 
   return ok({

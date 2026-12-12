@@ -21,6 +21,8 @@ import {
 } from "../domain/portablePrefs";
 import { FORMAT_VERSION, serializeWorkspace } from "../domain/serialize";
 import { mergeTombstones } from "../domain/tombstones";
+import { DICTIONARY_PATH } from "../domain/syncMerge";
+import { serializeWordList } from "@vnote/modules/spellcheck";
 import { restoreAsNewWorkspace } from "./restoreFlows";
 import type { Skipped } from "./runBackup";
 import { applyWorkspacePatch, parsePageFile, saveConflictCopyPage } from "./workspacePatch";
@@ -70,7 +72,7 @@ function filterPortablePreferences(prefs: Record<string, unknown>): Record<strin
  * Rutas canónicas necesarias para reconstruir/sincronizar SQLite (omite `.md` y `trash.json` derivados).
  */
 function isCanonicalSyncPath(path: string): boolean {
-  if (path === "app/workspaces.json" || path === "app/preferences.json") return true;
+  if (path === "app/workspaces.json" || path === "app/preferences.json" || path === DICTIONARY_PATH) return true;
   if (!path.startsWith("workspaces/")) return false;
   const slash = path.indexOf("/", "workspaces/".length);
   if (slash === -1) return false;
@@ -161,6 +163,8 @@ export class AppBackupService {
       assetsFor: (location: string) => AssetStore;
       clock: Clock;
       preferences?: () => Record<string, unknown>;
+      /** Palabras del diccionario personal (global del usuario); sin esto o vacío no se escribe el archivo. */
+      personalDictionary?: () => readonly string[];
       portablePreferences?: () => PortablePreferencesPayload | Record<string, unknown>;
       onRemotePreferences?: (preferences: Record<string, unknown>) => void;
       manifestStore?: BaseManifestStore;
@@ -276,6 +280,9 @@ export class AppBackupService {
     if (prefsBytes) {
       files.set("app/preferences.json", prefsBytes);
     }
+
+    const words = this.d.personalDictionary?.() ?? [];
+    if (words.length > 0) files.set(DICTIONARY_PATH, enc.encode(serializeWordList(words)));
 
     const activeIds = new Set(workspaces.map((w) => w.id));
     for (const cachedId of this.workspaceCache.keys()) {

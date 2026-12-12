@@ -189,3 +189,11 @@
 
 /* Títulos con interlineado propio: el cursor de escritura (y el de una línea vacía) sigue el tamaño del texto en vez del interlineado del cuerpo. */
 .bn-container .bn-block-content[data-content-type="heading"] .bn-inline-content { line-height: 1.2; }
+
+/* Corrector ortográfico: subrayado ondulado (decoración, no cambia el documento) y su menú. */
+.vn-misspelled { text-decoration: underline wavy var(--c-danger); text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.vn-spell-menu { z-index: 60; display: flex; min-width: 12rem; flex-direction: column; padding: 0.25rem; border: 1px solid var(--c-border); border-radius: 0.5rem; background: var(--c-raised); box-shadow: var(--elevation-3); }
+.vn-spell-menu button { padding: 0.35rem 0.6rem; border-radius: 0.25rem; text-align: left; }
+.vn-spell-menu button:hover:not(:disabled), .vn-spell-menu button:focus-visible { background: var(--bn-hover-bg, var(--c-border)); }
+.vn-spell-menu button:disabled { opacity: 0.6; }
+.vn-spell-menu hr { margin: 0.25rem 0; border: 0; border-top: 1px solid var(--c-border); }

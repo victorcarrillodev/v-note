@@ -14,7 +14,10 @@ import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, BAC
 import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
 import { tauriExportRuntime } from "./tauriExportRuntime";
-import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriRollbackStore, TauriSyncStateStore, TauriWorkspaceStorage, type TauriFsPort } from "@vnote/platform-tauri";
+import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriPersonalDictionaryStore, TauriRollbackStore, TauriSyncStateStore, TauriWorkspaceStorage, type TauriFsPort } from "@vnote/platform-tauri";
+import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
+import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
+import { createRemoteSpellEngine } from "@vnote/platform-web";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
@@ -55,6 +58,17 @@ function createDesktopFsPort(prefix = "vnote:syncfs:"): TauriFsPort {
       try { localStorage.removeItem(prefix + path); } catch { /* ignorar */ }
     },
   };
+}
+
+/** Corrector ortográfico: motor en un worker y diccionario personal en un archivo local. Sin worker no hay corrector. */
+async function spellServices(fs: TauriFsPort, prefs: { get(k: string): string | null }): Promise<SpellServices | null> {
+  if (typeof Worker === "undefined") return null;
+  try {
+    const personal = new PersonalDictionary(new TauriPersonalDictionaryStore(fs));
+    await personal.load();
+    const engine = createRemoteSpellEngine(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
+    return { engine, personal, settings: () => loadSpellSettings({ get: (k) => prefs.get(k), set: () => {} }) };
+  } catch { return null; }
 }
 
 /** Un solo worker de respaldo por aplicación; si el entorno no soporta workers, el servicio trabaja en el hilo principal. */
@@ -139,9 +153,12 @@ async function start() {
   const desktopFs = createDesktopFsPort();
   const syncState = new TauriSyncStateStore(desktopFs);
   const rollback = new TauriRollbackStore(desktopFs);
+  const spell = await spellServices(desktopFs, preferences);
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
+      <SpellcheckProvider value={spell}>
       <App services={{ workspaces, clock: systemClock, codeRunner: new TauriCodeRunner(invoke, createBrowserRunner()), backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback, folderPort: (path: string) => new TauriFolderPort(invoke, path), pickFolder: () => invoke<string | null>("pick_backup_folder"), restoreFolder: (path: string) => invoke<boolean>("restore_backup_folder", { path }).catch(() => false), oauth: new TauriOAuthPort(invoke), openAuthUrl: (url: string) => void invoke("open_oauth_url", { url }).catch(() => {}) }, unsplash: { platform: "desktop", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: tauriExportRuntime(invoke) }, reminders: { notifier: new TauriNotifier(), onTick }, updates: { check: async () => { const r = await checkForUpdate({ fetch: fetchLike as never, repo: brand.updateRepo, current: await getVersion() }); return r.ok ? r.value : { available: false as const }; }, openDownload: (url) => void invoke("open_release_url", { url }).catch(() => {}) }, pickFolder: async () => { const r = await openDialog({ directory: true, multiple: false }); return typeof r === "string" ? r : null; }, openExternal: (url) => void invoke("open_unsplash_url", { url }).catch(() => {}), revealLocation: (location) => void invoke("reveal_path", { path: location }).catch(() => {}), globalShortcut, onCaptured, onOpenTask: (cb) => { const off = listen<{ workspaceId: string; pageId: string }>("vnote://open-task", (e) => cb(e.payload)); return () => void off.then((f) => f()); } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      </SpellcheckProvider>
     </I18nextProvider>,
   );
 }

@@ -1,0 +1,48 @@
+// T-16 (S10): panel de revisión de todo el documento.
+import { describe, it, expect, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderWithDictionaries } from "@vnote/shared/testing";
+import { spellcheckEsMX } from "../i18n/es-MX";
+import { spellcheckEn } from "../i18n/en";
+import { ReviewPanel } from "./ReviewPanel";
+
+const render = (ui: React.ReactElement) => renderWithDictionaries(ui, { "es-MX": spellcheckEsMX, en: spellcheckEn });
+const errors = [{ text: "uno", from: 1, to: 4 }, { text: "dos", from: 10, to: 13 }, { text: "tres", from: 20, to: 24 }];
+
+describe("ReviewPanel", () => {
+  it("muestra el conteo y la lista de errores", async () => {
+    render(<ReviewPanel errors={errors} onJump={() => {}} />);
+    expect(await screen.findByText("3 errores")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Ir al error/ })).toHaveLength(3);
+  });
+  it("sin errores lo dice", async () => {
+    render(<ReviewPanel errors={[]} onJump={() => {}} />);
+    expect(await screen.findByText("No hay errores ortográficos.")).toBeInTheDocument();
+  });
+  it("un solo error usa el singular", async () => {
+    render(<ReviewPanel errors={errors.slice(0, 1)} onJump={() => {}} />);
+    expect(await screen.findByText("1 error")).toBeInTheDocument();
+  });
+  it("clic en un error salta a él", async () => {
+    const onJump = vi.fn();
+    render(<ReviewPanel errors={errors} onJump={onJump} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ir al error «dos»" }));
+    expect(onJump).toHaveBeenCalledWith(errors[1]);
+  });
+  it("siguiente y anterior recorren los errores de forma circular", async () => {
+    const onJump = vi.fn(); const user = userEvent.setup();
+    render(<ReviewPanel errors={errors} onJump={onJump} />);
+    const next = await screen.findByRole("button", { name: "Siguiente error" });
+    await user.click(next); await user.click(next);
+    expect(onJump.mock.calls.map((c) => c[0].text)).toEqual(["uno", "dos"]);
+    await user.click(screen.getByRole("button", { name: "Error anterior" }));
+    expect(onJump).toHaveBeenLastCalledWith(errors[0]);
+    await user.click(screen.getByRole("button", { name: "Error anterior" })); // desde el primero, vuelve al último
+    expect(onJump).toHaveBeenLastCalledWith(errors[2]);
+  });
+  it("con la lista vacía los botones de navegación están deshabilitados", async () => {
+    render(<ReviewPanel errors={[]} onJump={() => {}} />);
+    expect(await screen.findByRole("button", { name: "Siguiente error" })).toBeDisabled();
+  });
+});

@@ -21,6 +21,9 @@ export const LEADINGS = ["compact", "normal", "relaxed"] as const;
 export type Leading = (typeof LEADINGS)[number];
 export const TOC_LEVELS = [1, 2, 3] as const;
 export type TocLevel = (typeof TOC_LEVELS)[number];
+/** Idiomas de corrección ortográfica de la página: los mismos códigos que `spellcheck`, sin importarlo (otro módulo). */
+export const SPELL_LANG_IDS = ["es-MX", "es-ES", "en-US", "en-GB"] as const;
+export type SpellLangId = (typeof SPELL_LANG_IDS)[number];
 
 /** Rangos numéricos y valores predeterminados (plan §4.1 y DP-16). */
 export const LIMITS = {
@@ -51,6 +54,8 @@ export type PageStyle = {
   spacing?: { width?: ContentWidth; textSize?: TextSize; leading?: Leading };
   toc?: { floating?: boolean; maxLevel?: TocLevel };
   accent?: AccentId | CustomAccent;
+  /** Idiomas del corrector solo para esta página; ausente = el ajuste global. */
+  spellLangs?: SpellLangId[];
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -115,6 +120,13 @@ function sanitizeCover(raw: unknown): PageStyle["cover"] {
   }));
 }
 
+/** En el orden del catálogo y sin repetidos; vacío o inválido → undefined. */
+function sanitizeSpellLangs(v: unknown): SpellLangId[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const list = SPELL_LANG_IDS.filter((id) => v.includes(id));
+  return list.length ? list : undefined;
+}
+
 function sanitizeStyle(raw: Record<string, unknown>): PageStyle {
   const typo = isRecord(raw.typography) ? raw.typography : {};
   const spacing = isRecord(raw.spacing) ? raw.spacing : {};
@@ -126,6 +138,7 @@ function sanitizeStyle(raw: Record<string, unknown>): PageStyle {
     spacing: nonEmpty(defined({ width: oneOf(CONTENT_WIDTHS, spacing.width), textSize: oneOf(TEXT_SIZES, spacing.textSize), leading: oneOf(LEADINGS, spacing.leading) })),
     toc: nonEmpty(defined({ floating: bool(toc.floating), maxLevel: oneOf(TOC_LEVELS, toc.maxLevel) })),
     accent: oneOf(ACCENT_IDS, raw.accent) ?? parseCustomAccent(raw.accent),
+    spellLangs: sanitizeSpellLangs(raw.spellLangs),
   });
 }
 
@@ -159,6 +172,7 @@ export function normalizeStyle(style: PageStyle): PageStyle | null {
     spacing: s.spacing,
     toc: withoutDefaults(s.toc, DEFAULTS.toc),
     accent: s.accent,
+    spellLangs: s.spellLangs,
   });
   return Object.keys(out).length ? out : null;
 }

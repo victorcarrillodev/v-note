@@ -1,3 +1,4 @@
+import { parseWordList, serializeWordList } from "@vnote/modules/spellcheck";
 import { ok, stableJson } from "@vnote/shared";
 import {
   sha256Hex,
@@ -471,7 +472,7 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
   const sortedPaths = [...allPaths].sort(compareStrings);
 
   for (const path of sortedPaths) {
-    if (path === "app/preferences.json" || path === "app/workspaces.json") continue;
+    if (path === "app/preferences.json" || path === "app/workspaces.json" || path === DICTIONARY_PATH) continue;
 
     const wsMatch = WS_PREFIX_RE.exec(path);
     if (wsMatch && handledWorkspaces.has(wsMatch[1]!)) continue;
@@ -686,6 +687,9 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
     warnings,
   });
 
+  // 3b. Fusionar el diccionario personal (unión de palabras)
+  mergeDictionaryPath({ input, localSha: localShas.get(DICTIONARY_PATH), toApplyLocally, toUpload });
+
   // 4. Fusionar app/workspaces.json (T-017 + T-018 + T-019)
   await mergeWorkspacesPath({
     input,
@@ -706,6 +710,45 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
     conflicts,
     warnings,
   });
+}
+
+export const DICTIONARY_PATH = "app/personal-dictionary.txt";
+const canonicalWords = (b: Uint8Array | undefined): string => (b ? serializeWordList(parseWordList(utf8Decoder.decode(b))) : "");
+
+/**
+ * Diccionario personal: si solo un lado cambió, gana ese; si cambiaron los dos, se une (sin duplicados).
+ * shortcut: la unión no propaga borrados cuando ambos lados editaron a la vez; revisar si se piden bajas sincronizadas.
+ */
+function mergeDictionaryPath(params: {
+  input: MergeInput;
+  localSha: string | undefined;
+  toApplyLocally: Map<string, Uint8Array>;
+  toUpload: Map<string, Uint8Array>;
+}): void {
+  const { input, localSha, toApplyLocally, toUpload } = params;
+  const baseSha = input.base?.files[DICTIONARY_PATH]?.sha256;
+  const remoteSha = input.remoteManifest.files[DICTIONARY_PATH]?.sha256;
+  if (localSha === remoteSha) return;
+  const localBytes = input.localFiles.get(DICTIONARY_PATH);
+  const remoteBytes = input.remoteFiles.get(DICTIONARY_PATH);
+  const localChanged = localSha !== baseSha;
+  const remoteChanged = remoteSha !== baseSha;
+  const local = canonicalWords(localBytes);
+  let remote: string;
+  try { remote = canonicalWords(remoteBytes); } catch { return; } // remoto ilegible: no se toca
+  if (remoteChanged && remoteBytes === undefined) return; // eliminado o no descargado: no se borra nada local
+  if (local === remote) return;
+  if (localBytes === undefined || (remoteChanged && !localChanged)) {
+    if (remoteBytes !== undefined) toApplyLocally.set(DICTIONARY_PATH, enc.encode(remote));
+    return;
+  }
+  if (!remoteChanged || remoteBytes === undefined) {
+    toUpload.set(DICTIONARY_PATH, enc.encode(local));
+    return;
+  }
+  const merged = serializeWordList(parseWordList(`${local}\n${remote}`));
+  if (merged !== local) toApplyLocally.set(DICTIONARY_PATH, enc.encode(merged));
+  if (merged !== remote) toUpload.set(DICTIONARY_PATH, enc.encode(merged));
 }
 
 async function mergePreferencesPath(params: {

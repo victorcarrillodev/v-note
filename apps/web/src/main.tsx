@@ -5,7 +5,9 @@ import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
-import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, type DirLike } from "@vnote/platform-web";
+import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, createRemoteSpellEngine, type DirLike } from "@vnote/platform-web";
+import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
+import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
@@ -28,6 +30,17 @@ const assetsFor = (location: string) =>
     return new OpfsAssetStore(dir as unknown as ConstructorParameters<typeof OpfsAssetStore>[0]);
   });
 
+/** Corrector ortográfico: motor en un worker y diccionario personal en el navegador. Sin worker no hay corrector. */
+async function spellServices(prefs: { get(k: string): string | null }): Promise<SpellServices | null> {
+  if (typeof Worker === "undefined") return null;
+  try {
+    const personal = new PersonalDictionary(new WebPersonalDictionaryStore());
+    await personal.load();
+    const engine = createRemoteSpellEngine(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
+    return { engine, personal, settings: () => loadSpellSettings({ get: (k) => prefs.get(k), set: () => {} }) };
+  } catch { return null; }
+}
+
 // El tic es de un minuto; `?vnote-tick=<ms>` solo lo acelera para las pruebas automáticas.
 const tickMs = (() => { const v = Number(new URLSearchParams(location.search).get("vnote-tick")); return Number.isFinite(v) && v >= 100 ? v : 60_000; })();
 
@@ -46,6 +59,7 @@ async function start() {
     onTick: (cb: () => void) => { const t = setInterval(cb, 60_000); return () => clearInterval(t); },
   };
   const preferences = new LocalStoragePreferences();
+  const spell = await spellServices(preferences);
   const i18n = await createI18n(preferences.get("language") === "en" ? "en" : undefined);
   const syncState = new WebSyncStateStore();
   const rollback = new WebRollbackStore(async () => {
@@ -54,7 +68,9 @@ async function start() {
   });
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
+      <SpellcheckProvider value={spell}>
       <App services={{ workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      </SpellcheckProvider>
     </I18nextProvider>,
   );
 }

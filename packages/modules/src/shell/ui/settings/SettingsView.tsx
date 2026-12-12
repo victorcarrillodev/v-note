@@ -6,6 +6,7 @@ import { ThemePicker } from "@vnote/modules/settings/ui";
 import { displayCombo, loadBindings, saveBindings } from "@vnote/modules/settings/ui";
 import { useGlobalShortcutState } from "@vnote/modules/capture/ui";
 import { AppearancePanel } from "@vnote/modules/settings/ui";
+import { SpellcheckSettings } from "@vnote/modules/spellcheck/ui";
 import { UnsplashPanel } from "@vnote/modules/unsplash/ui";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
@@ -70,6 +71,7 @@ export function SettingsContent({ preferences }: { preferences: PreferenceStore 
       </ViewSection>
 
       <AppearancePanel preferences={preferences} />
+      <SpellcheckSettings preferences={preferences} />
 
       <UnsplashPanel />
 

@@ -37,6 +37,9 @@ import { handlePaste } from "./pasteHandler";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
+import { spellExtension } from "./spellExtension";
+import { createSpellSession, onSpellSettingsChanged } from "@vnote/modules/spellcheck";
+import { SpellMenu, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
 import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
@@ -191,7 +194,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <button type="button" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</button>
         </p>
       ))}
-      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>
@@ -206,7 +209,7 @@ function isLongPage(editor: { prosemirrorState?: { doc: { firstChild: { childCou
   return (editor.prosemirrorState?.doc.firstChild?.childCount ?? 0) >= LONG_PAGE_BLOCKS;
 }
 
-function Editor({ session, locked, handlers, findPages }: { session: DocSession; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
+function Editor({ session, pageId, spellOverride, locked, handlers, findPages }: { session: DocSession; pageId: string; spellOverride: readonly string[] | undefined; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
   const { i18n, t } = useTranslation();
   const { resolved } = useTheme();
   const collaboration = useMemo(
@@ -214,10 +217,22 @@ function Editor({ session, locked, handlers, findPages }: { session: DocSession;
     [session],
   );
   const collabOptions = useMemo(() => withCollaboration({ collaboration }), [collaboration]);
+  // Corrector ortográfico: solo si la app aporta el servicio. La sesión lee la página y los ajustes en cada revisión.
+  const spellServices = useSpellcheckServices();
+  const spellInfo = useRef({ pageId, override: spellOverride });
+  spellInfo.current = { pageId, override: spellOverride };
+  const speller = useMemo(() => (spellServices ? createSpellSession(spellServices, () => spellInfo.current) : null), [spellServices]);
+  const [spellMenu, setSpellMenu] = useState<{ hit: SpellHit; suggestions: string[] } | null>(null);
   const editor = useCreateBlockNote(
-    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions"))], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: handlePaste, ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })))] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: handlePaste, ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
+  const respell = useCallback(() => { const v = editor.prosemirrorView; if (v) refreshSpell(v); }, [editor]);
+  // Cambiar los ajustes o el idioma de la página vuelve a revisar el texto ya escrito.
+  useEffect(() => onSpellSettingsChanged(respell), [respell]);
+  const overrideKey = spellOverride?.join(",") ?? "";
+  useEffect(() => { respell(); }, [respell, overrideKey]);
+  const spellAct = (run: () => void | Promise<void>) => async () => { await run(); respell(); };
   /** Menú de menciones (`@` o `[[`): páginas que coinciden con lo escrito. */
   const mentionItems = async (query: string) => {
     const found = await findPages(query);
@@ -248,6 +263,7 @@ function Editor({ session, locked, handlers, findPages }: { session: DocSession;
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
   return (
+    <>
     <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
       <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
@@ -257,5 +273,14 @@ function Editor({ session, locked, handlers, findPages }: { session: DocSession;
       {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
       {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}
     </BlockNoteView>
+    {spellMenu && speller && (
+      <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y}
+        onReplace={(w) => { const v = editor.prosemirrorView; if (v) v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); }}
+        onAdd={spellAct(() => speller.add(spellMenu.hit.text))}
+        onIgnore={spellAct(() => speller.ignoreOnce(spellMenu.hit.text))}
+        onIgnoreAll={spellAct(() => speller.ignoreInPage(spellMenu.hit.text))}
+        onClose={() => setSpellMenu(null)} />
+    )}
+    </>
   );
 }

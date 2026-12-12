@@ -5,3 +5,8 @@ export * from "./workspaces/webInstanceLock";
 export * from "./workspaces/webWorkspaceStorage";
 export * from "./backup/webSyncStateStore";
 export * from "./backup/webRollbackStore";
+export * from "./spellcheck/nspellEngine";
+export * from "./spellcheck/spellWorker";
+export * from "./spellcheck/dictionaryLoader";
+export * from "./spellcheck/webDictionaryLoader";
+export * from "./spellcheck/webPersonalDictionaryStore";

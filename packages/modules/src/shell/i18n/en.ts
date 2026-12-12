@@ -3,6 +3,7 @@ import { paletteEn } from "@vnote/modules/palette";
 import { graphEn } from "@vnote/modules/graph";
 import { flashcardsReviewEn } from "@vnote/modules/flashcards";
 import { tagsEn } from "@vnote/modules/tags";
+import { spellcheckEn } from "@vnote/modules/spellcheck";
 import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
@@ -47,6 +48,7 @@ export const en: Widen<typeof esMX> = {
   color: { open: "Open color picker: {{label}}", hex: "Hex color" },
   ...backupEn,
   ...tagsEn,
+  ...spellcheckEn,
   shortcuts: {
     title: "Keyboard shortcuts",
     action: "Action",

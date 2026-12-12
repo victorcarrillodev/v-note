@@ -88,4 +88,10 @@ describe("restablecer estilo (E-050)", () => {
     expect(await db.query("SELECT style FROM pages WHERE id = ?", [p.id])).toEqual([{ style: null }]);
     expect(propsOf(must((await hist.undo(p.id))!)).style).toEqual({ accent: "red", spacing: { width: "wide" } });
   });
+  it("conserva el idioma de corrección ortográfica de la página (no es apariencia)", async () => {
+    const p = must(await repo.create({ title: "A" }));
+    await hist.set(p.id, { style: { accent: "red", spellLangs: ["en-US"] } });
+    const after = must(await hist.resetStyle(p.id));
+    expect(propsOf(after).style).toEqual({ spellLangs: ["en-US"] });
+  });
 });

@@ -75,6 +75,7 @@ import { PageHeader } from "@vnote/modules/editor/ui";
 import { ExportDialog } from "@vnote/modules/editor/ui";
 import { TrashView } from "@vnote/modules/content/ui";
 import { TagsView } from "@vnote/modules/tags/ui";
+import { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
 import { EmptyState } from "@vnote/shared/feedback";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
@@ -187,6 +188,8 @@ function Main({
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { workspaces, clock, backup, unifiedBackup, updates, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
+  const spell = useSpellcheckServices();
+  const personalDictionaryHooks = useMemo(() => (spell ? { onPersonalDictionaryApplied: (words: string[]) => spell.personal.replaceAll(words) } : {}), [spell]);
   const [view, setView] = useState<View>("loading");
   // La pantalla de carga se quita solo cuando la app ya puede usarse (sale de "loading").
   useEffect(() => { if (view !== "loading") hideSplash(); }, [view]);
@@ -339,9 +342,10 @@ function Main({
       clock,
       manifestStore,
       portablePreferences: () => readPortablePreferences(preferences),
+      ...(spell ? { personalDictionary: () => spell.personal.list() } : {}),
       onRemotePreferences: (prefs) => applyRemotePreferencesRef.current(prefs),
     });
-  }, [unifiedBackup, backup, workspaces, clock, preferences]);
+  }, [unifiedBackup, backup, workspaces, clock, preferences, spell]);
 
   const unified = useMemo(() => {
     if (!unifiedBackup || !backup || !appBackupService) return null;
@@ -364,6 +368,7 @@ function Main({
                     activeWorkspaceId: openedRef.current?.workspace.id ?? null,
                     editorGuard,
                     onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
+                    ...personalDictionaryHooks,
                   },
                   plan,
                 );
@@ -445,6 +450,7 @@ function Main({
     if (!files.ok) return { error: coreText(files.error.message) };
     const r = await restoreAllFromBackup(workspaces, backup.assetsFor, files.value);
     if (!r.ok) return { error: coreText(r.error.message) };
+    if (spell && r.value.personalDictionary.length > 0) await spell.personal.importText(r.value.personalDictionary.join("\n")); // se une a lo local
     setWorkspacesVersion((v) => v + 1);
     const cur = openedRef.current;
     if (cur) {
@@ -819,6 +825,7 @@ function Main({
         assetsFor: backup.assetsFor,
         activeWorkspaceId: openedRef.current?.workspace.id ?? null,
         onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
+                    ...personalDictionaryHooks,
       },
       {
         toApplyLocally: files,
@@ -862,6 +869,7 @@ function Main({
         activeWorkspaceId: openedRef.current?.workspace.id ?? null,
         editorGuard,
         onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
+                    ...personalDictionaryHooks,
       },
       strategy,
     );

@@ -5,3 +5,4 @@ export * from "./backup/tauriKeychain";
 export * from "./backup/tauriBackupPorts";
 export * from "./backup/tauriSyncStateStore";
 export * from "./backup/tauriRollbackStore";
+export * from "./spellcheck/tauriPersonalDictionaryStore";

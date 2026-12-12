@@ -1,0 +1,49 @@
+// T-6 (S2,S8): comprobar un texto devuelve rangos de errores; las sugerencias se piden aparte.
+import { describe, it, expect, beforeEach } from "vitest";
+import { checkText, suggestFor } from "./checkText";
+import { PersonalDictionary } from "./personalDictionary";
+import { FakeEngine, MemoryPersonalStore } from "./testSupport/fakes";
+
+const dicts = { "es-MX": ["hola", "mundo", "casa"], "en-US": ["hello", "world", "house"] };
+let engine: FakeEngine, personal: PersonalDictionary;
+beforeEach(async () => {
+  engine = new FakeEngine(dicts, { "es-MX:cassa": ["casa"], "en-US:cassa": ["case", "casa"] });
+  await engine.load("es-MX"); await engine.load("en-US");
+  personal = new PersonalDictionary(new MemoryPersonalStore()); await personal.load();
+});
+
+describe("checkText", () => {
+  it("devuelve rango exacto de cada palabra desconocida", async () => {
+    const text = "hola cassa mundo";
+    const [e] = await checkText(text, { engine, personal, langs: ["es-MX"], pageId: "p" });
+    expect(e!.text).toBe("cassa");
+    expect(text.slice(e!.start, e!.end)).toBe("cassa");
+  });
+  it("con ambos idiomas acepta palabras de cualquiera", async () => {
+    const r = await checkText("hola world", { engine, personal, langs: ["es-MX", "en-US"], pageId: "p" });
+    expect(r).toEqual([]);
+  });
+  it("no marca URLs, identificadores ni siglas", async () => {
+    const r = await checkText("https://x.io miVariable API hola", { engine, personal, langs: ["es-MX"], pageId: "p" });
+    expect(r).toEqual([]);
+  });
+  it("respeta el diccionario personal y los «ignorar»", async () => {
+    await personal.add("tauri");
+    personal.ignoreInPage("p", "foo");
+    const r = await checkText("tauri foo bar", { engine, personal, langs: ["es-MX"], pageId: "p" });
+    expect(r.map((x) => x.text)).toEqual(["bar"]);
+    expect((await checkText("foo", { engine, personal, langs: ["es-MX"], pageId: "otra" })).map((x) => x.text)).toEqual(["foo"]);
+  });
+  it("sin idiomas activos no marca nada", async () => {
+    expect(await checkText("asdf", { engine, personal, langs: [], pageId: "p" })).toEqual([]);
+  });
+});
+
+describe("suggestFor", () => {
+  it("une sugerencias de los idiomas activos sin repetir y limita a 5", async () => {
+    expect(await suggestFor("cassa", ["es-MX", "en-US"], engine)).toEqual(["casa", "case"]);
+    const many = new FakeEngine({}, { "es-MX:x": ["1", "2", "3", "4", "5", "6", "7"] });
+    await many.load("es-MX");
+    expect(await suggestFor("x", ["es-MX"], many)).toHaveLength(5);
+  });
+});

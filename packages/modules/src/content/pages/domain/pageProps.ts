@@ -31,9 +31,12 @@ export class PagePropsHistory {
     return after;
   }
 
-  /** «Restablecer estilo» (RF-8.4): todo el estilo a predeterminado en una entrada; no toca portada, descripción ni bloqueo. */
-  resetStyle(pageId: string): Promise<Result<Page>> {
-    return this.set(pageId, { style: {} });
+  /** «Restablecer estilo» (RF-8.4): todo el estilo a predeterminado en una entrada; no toca portada, descripción, bloqueo ni el idioma del corrector. */
+  async resetStyle(pageId: string): Promise<Result<Page>> {
+    const page = await this.repo.get(pageId);
+    if (!page.ok) return page;
+    const spellLangs = page.value.style.spellLangs; // el idioma del corrector no es apariencia: no se restablece
+    return this.set(pageId, { style: spellLangs ? { spellLangs } : {} });
   }
 
   /** Vuelve al estado anterior; `null` si no hay nada que deshacer. */

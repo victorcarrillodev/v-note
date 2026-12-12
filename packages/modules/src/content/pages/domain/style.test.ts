@@ -180,3 +180,19 @@ describe("color del cuadro del ícono", () => {
     expect(parseStyle(JSON.stringify({ header: { iconColor: "rojo" } }))).toEqual({});
   });
 });
+
+describe("idioma de corrección por página (spellcheck T-18)", () => {
+  it("conserva idiomas válidos, sin repetir y en el orden del catálogo", () => {
+    expect(parseStyle(JSON.stringify({ spellLangs: ["en-US", "es-MX", "en-US"] })).spellLangs).toEqual(["es-MX", "en-US"]);
+  });
+  it("descarta idiomas desconocidos y listas vacías o mal formadas", () => {
+    expect(parseStyle(JSON.stringify({ spellLangs: ["fr-FR", 3] })).spellLangs).toBeUndefined();
+    expect(parseStyle(JSON.stringify({ spellLangs: [] })).spellLangs).toBeUndefined();
+    expect(parseStyle(JSON.stringify({ spellLangs: "es-MX" })).spellLangs).toBeUndefined();
+  });
+  it("se guarda y se parchea como el resto del estilo", () => {
+    expect(styleToText({ spellLangs: ["en-GB"] })).toBe('{"spellLangs":["en-GB"]}');
+    expect(applyStylePatch({}, { spellLangs: ["es-ES", "en-US"] }).spellLangs).toEqual(["es-ES", "en-US"]);
+    expect(applyStylePatch({ spellLangs: ["es-ES"] }, { spellLangs: undefined })).toEqual({});
+  });
+});
