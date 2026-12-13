@@ -1,5 +1,4 @@
-import { readTokens, shade, GRAPH_NODE_COLORS, GRAPH_TOKENS } from "@vnote/shared/design";
-import { Button } from "@vnote/shared/design";
+import { readTokens, shade, GRAPH_NODE_COLORS, GRAPH_TOKENS, Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { ViewLayout } from "@vnote/shared/design";
 import { INPUT } from "@vnote/shared/design";
@@ -235,7 +234,7 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
         {/* Alternativa accesible: la misma información como lista operable con teclado */}
         <ul aria-label={t("graph.nodeList")} className="sr-only">
           {(data?.nodes ?? []).slice(0, 300).map((n) => (
-            <li key={n.id}><button type="button" onClick={() => setSelected(n.id)}>{n.title.trim() || t("app.untitled")}</button></li>
+            <li key={n.id}><Button variant="ghost" size="sm" onClick={() => setSelected(n.id)}>{n.title.trim() || t("app.untitled")}</Button></li>
           ))}
         </ul>
       </div>

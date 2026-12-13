@@ -1,12 +1,11 @@
 import { useState, type ClipboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Checkbox, Select } from "@vnote/shared/design";
+import { Button, Checkbox, FilePicker, IconButton, Input, Select } from "@vnote/shared/design";
 import { previewCsv, tableFromPreview, type CsvPreview } from "../application/importCsv";
 import { cellFromText, addColumn, addRow, parsePaste, pasteInto, removeColumn, removeRow, setCell, setHeader } from "../domain/table";
 import { checkLimits, type ChartSpec, type Table } from "../domain/spec";
 import { withTable } from "../domain/updateSpec";
 
-const INPUT = "h-7 w-full min-w-[4.5rem] rounded border border-transparent bg-transparent px-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] hover:border-[var(--c-border)] focus:border-[var(--c-accent)] focus:outline-none";
 
 const readText = (f: Blob): Promise<string> => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result ?? "")); r.onerror = () => fail(r.error); r.readAsText(f); });
 
@@ -47,8 +46,8 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
               {table.columns.map((name, c) => (
                 <th key={c} scope="col" className="border-b border-[var(--c-border)] p-0 text-left">
                   <div className="flex items-center">
-                    <input className={`${INPUT} font-semibold`} aria-label={t("charts.data.header", { n: c + 1 })} value={name} disabled={readOnly} onChange={(e) => commit(setHeader(table, c, e.target.value))} />
-                    {!readOnly && table.columns.length > 1 && <button type="button" aria-label={t("charts.data.removeColumn", { name })} className="px-1 text-[var(--c-text-muted)]" onClick={() => commit(removeColumn(table, c))}>×</button>}
+                    <Input inline className="font-semibold" aria-label={t("charts.data.header", { n: c + 1 })} value={name} disabled={readOnly} onChange={(e) => commit(setHeader(table, c, e.target.value))} />
+                    {!readOnly && table.columns.length > 1 && <IconButton icon="close" label={t("charts.data.removeColumn", { name })} onClick={() => commit(removeColumn(table, c))} />}
                   </div>
                 </th>
               ))}
@@ -62,7 +61,7 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
                   const k = `${r}:${c}`;
                   return (
                     <td key={c} className="p-0">
-                      <input className={INPUT} aria-label={t("charts.data.cell", { row: r + 1, column: table.columns[c] ?? "" })} disabled={readOnly}
+                      <Input inline aria-label={t("charts.data.cell", { row: r + 1, column: table.columns[c] ?? "" })} disabled={readOnly}
                         value={drafts[k] ?? (cell === null ? "" : String(cell))}
                         onChange={(e) => { setDrafts((d) => ({ ...d, [k]: e.target.value })); commit(setCell(table, r, c, cellFromText(e.target.value))); }}
                         onBlur={() => setDrafts((d) => { const { [k]: _x, ...rest } = d; return rest; })}
@@ -70,7 +69,7 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
                     </td>
                   );
                 })}
-                <td className="p-0">{!readOnly && <button type="button" aria-label={t("charts.data.removeRow", { n: r + 1 })} className="px-1 text-[var(--c-text-muted)]" onClick={() => commit(removeRow(table, r))}>×</button>}</td>
+                <td className="p-0">{!readOnly && <IconButton icon="close" label={t("charts.data.removeRow", { n: r + 1 })} onClick={() => commit(removeRow(table, r))} />}</td>
               </tr>
             ))}
           </tbody>
@@ -80,10 +79,7 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => commit(addRow(table))}>{t("charts.data.addRow")}</Button>
           <Button size="sm" onClick={() => commit(addColumn(table))}>{t("charts.data.addColumn")}</Button>
-          <label className="inline-flex h-7 cursor-pointer items-center rounded bg-[var(--c-raised)] px-3 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-border)]">
-            {t("charts.data.importCsv")}
-            <input type="file" accept=".csv,.tsv,.txt,text/csv" className="vn-chart-sr" aria-label={t("charts.data.importCsv")} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
+          <FilePicker size="sm" label={t("charts.data.importCsv")} accept=".csv,.tsv,.txt,text/csv" onFiles={(fs) => void onFile(fs[0])} />
         </div>
       )}
       {csv && (

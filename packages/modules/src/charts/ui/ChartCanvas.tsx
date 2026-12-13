@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChartSvg } from "@vnote/shared/design";
+import { ChartSvg, PlainButton } from "@vnote/shared/design";
 import type { Dataset, Warning } from "../domain/dataset";
 import { buildScene } from "../domain/buildScene";
 import type { Formatter } from "../domain/format";
@@ -114,10 +114,10 @@ export function ChartCanvas({ spec, dataset, width, fmt, desc, hidden, onToggle,
         </ChartSvg>
       )}
       {!needs && scene.shapes.filter((x): x is Extract<Shape, { k: "legend" }> => x.k === "legend").map((l) => (
-        <button key={l.index} type="button" className="vn-legend-item" aria-pressed={!l.hidden} aria-label={l.name} style={{ left: l.x, top: l.y }} onClick={() => onToggle(l.index)}>
+        <PlainButton key={l.index} className="vn-legend-item" aria-pressed={!l.hidden} aria-label={l.name} style={{ left: l.x, top: l.y }} onClick={() => onToggle(l.index)}>
           <span className="vn-legend-swatch" aria-hidden="true" style={{ background: l.hidden ? "transparent" : l.color, borderColor: l.color }} />
           <span aria-hidden="true" className={l.hidden ? "line-through" : undefined}>{l.name}</span>
-        </button>
+        </PlainButton>
       ))}
       {tip && <div role="tooltip" className="vn-chart-tip" style={{ left: Math.min(Math.max(0, tip.x + 10), Math.max(0, scene.w - 140)), top: Math.max(0, tip.y - 34) }}>{label(tip.datum)}</div>}
       <div className="vn-chart-sr" role="status" aria-live="polite">{active !== null && items[active]?.datum ? label(items[active]!.datum!) : ""}</div>

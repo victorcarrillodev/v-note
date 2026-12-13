@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ChartSvg } from "@vnote/shared/design";
+import { ChartSvg, PlainButton } from "@vnote/shared/design";
 import { buildScene } from "../domain/buildScene";
 import { FAMILIES, typesOf } from "../domain/chartTypes";
 import { buildDataset } from "../domain/dataset";
@@ -31,11 +31,11 @@ export function TypeGallery({ value, onPick }: { value: ChartType | null; onPick
           <h3 className="mb-1 text-[length:var(--text-note-size)] font-semibold text-[var(--c-text-muted)]">{t(`charts.families.${f}`)}</h3>
           <div className="grid grid-cols-2 gap-2">
             {typesOf(f).map((type) => (
-              <button key={type} type="button" aria-pressed={value === type} data-chart-type={type}
+              <PlainButton key={type} aria-pressed={value === type} data-chart-type={type}
                 onClick={() => onPick(type)} className={`flex flex-col items-center gap-1 rounded border p-1 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)] ${value === type ? "border-[var(--c-accent)] bg-[var(--c-raised)]" : "border-[var(--c-border)]"}`}>
                 <Thumb type={type} />
                 <span>{t(`charts.types.${type}`)}</span>
-              </button>
+              </PlainButton>
             ))}
           </div>
         </section>

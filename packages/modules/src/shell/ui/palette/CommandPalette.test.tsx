@@ -161,7 +161,7 @@ describe("marco de la paleta (RF-9.1)", () => {
     const dlg = screen.getByRole("dialog");
     expect(dlg.className).toContain("w-[var(--size-palette-width)]");
     expect(dlg.className).toContain("top-[12%]");
-    expect(dlg.className).toContain("rounded-lg");
+    expect(dlg.className).toContain("rounded-[var(--radius-lg)]");
     expect(document.querySelector("[cmdk-overlay]")).not.toBeNull();
     expect(input()).toHaveFocus();
   });

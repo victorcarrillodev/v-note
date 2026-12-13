@@ -177,3 +177,6 @@ Cada componente existe una sola vez y cubre sus estados (reposo, hover, foco, ac
 Toda excepción (un valor suelto, un componente propio que no usa el catálogo) debe registrarse aquí con su motivo y quién la aprobó. La prueba «sin valores sueltos» admite excepciones solo mediante `looseValues.baseline.json`, que únicamente puede encogerse.
 
 Excepciones vigentes: ninguna nueva. La lista base contiene el código anterior al rediseño y se retira por pantallas hasta quedar vacía (tarea de cierre del Hito 4).
+
+- `reminders/ui/reminders/ReminderPopup.tsx` (`role="alertdialog"`, regla `ownOverlay`): es el contenido de una ventana del sistema propia, no una capa sobre la app; no hay nada que superponer ni foco que atrapar, y el rol lo usan la prueba unitaria y la e2e de la ventana de recordatorios. Aprobación: spec 011, T-016.
+- Piezas de sistema añadidas para cerrar la migración (spec 011, T-016): `Input`/`AreaInput` (campo sin etiqueta propia; `inline` para celdas, `bare` solo para envolturas como `SpellField`), `FilePicker`, `Slider` y `PlainButton` (botón sin estilo propio para miniaturas, muestras, píldoras y filas de árbol; si parece un botón normal, usa `Button`). `SCRIM` exporta el velo de los modales para superficies de terceros (paleta de comandos).

@@ -5,6 +5,7 @@
  * shortcut: solo campos controlados (`value`); en varias líneas con scroll largo el espejo puede desfasarse unos píxeles.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type CSSProperties, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type Ref } from "react";
+import { AreaInput, Input } from "@vnote/shared/design";
 import { createSpellSession } from "../application/spellSession";
 import { onSpellSettingsChanged } from "../application/spellPrefs";
 import type { Misspelling } from "../application/checkText";
@@ -27,7 +28,7 @@ export function SpellField(props: FieldProps) {
 }
 
 function FieldTag({ as = "input", pageId: _p, override: _o, ...rest }: FieldProps): ReactNode {
-  return as === "textarea" ? <textarea {...(rest as object)} /> : <input {...rest} />;
+  return as === "textarea" ? <AreaInput bare {...(rest as object)} /> : <Input bare {...rest} />;
 }
 
 function Checked(props: FieldProps) {

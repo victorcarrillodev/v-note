@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { AssetNotesService, type AssetNote, type AssetStore, type NoteRect } from "@vnote/modules/content";
-import { Button } from "@vnote/shared/design";
+import { AreaInput, Button } from "@vnote/shared/design";
 import { Dialog } from "@vnote/shared/design";
 import type { PageAttachment } from "./attachments";
 import type { PdfDocument } from "./pdf";
@@ -130,7 +130,7 @@ export function AttachmentViewer({ attachment, assets, store, clock, onClose }: 
         {url && <img src={url} alt={name} draggable={false} className="block h-auto w-full" />}
         {doc && <PdfPage doc={doc} page={page} />}
         {here.map((n, i) => (
-          <span key={n.id} aria-hidden="true" title={n.text} style={pct(n.rect)} className="pointer-events-none absolute border-2 border-[var(--c-warning)]">
+          <span key={n.id} aria-hidden="true" style={pct(n.rect)} className="pointer-events-none absolute border-2 border-[var(--c-warning)]">
             <span className="absolute left-0 top-0 bg-[var(--chip-warning-bg)] px-1 text-[length:var(--text-note-size)] text-[var(--chip-warning-fg)]">{i + 1}</span>
           </span>
         ))}
@@ -140,7 +140,7 @@ export function AttachmentViewer({ attachment, assets, store, clock, onClose }: 
       <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label className="flex flex-col gap-1">
           <span>{rect ? t("attachments.noteForArea") : t("attachments.noteForPage")}</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} className="w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] p-2" />
+          <AreaInput value={text} onChange={(e) => setText(e.target.value)} rows={2} />
         </label>
         <div><Button type="submit" variant="primary" disabled={text.trim() === ""}>{t("attachments.add")}</Button></div>
       </form>
@@ -149,7 +149,7 @@ export function AttachmentViewer({ attachment, assets, store, clock, onClose }: 
           {here.map((n) => (
             <li key={n.id}>
               <span className="whitespace-pre-wrap">{n.text}</span>{" "}
-              <button type="button" className="underline" onClick={() => void service.remove(n.id).then(reload)}>{t("attachments.remove")}</button>
+              <Button variant="ghost" size="sm" className="underline" onClick={() => void service.remove(n.id).then(reload)}>{t("attachments.remove")}</Button>
             </li>
           ))}
         </ol>

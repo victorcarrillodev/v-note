@@ -1,6 +1,6 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@vnote/shared/design";
+import { AreaInput, Button } from "@vnote/shared/design";
 import { ClipperHelp } from "./ClipperHelp";
 import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/shared";
@@ -15,7 +15,7 @@ type State =
   | { phase: "ready"; workspace: Workspace };
 
 /** Ventana mínima de captura rápida (RF-13): escribe, guarda el borrador sin parar y confirma en la Bandeja del espacio predeterminado. */
-export function QuickCaptureView({ manager, clock, onSaved, onClose }: { manager: WorkspaceManager; clock: Clock; onSaved?: (workspaceId: string) => void; onClose?: () => void }) {
+export function QuickCaptureView({ manager, clock, onSaved, onClose, embedded = false }: { manager: WorkspaceManager; clock: Clock; onSaved?: (workspaceId: string) => void; onClose?: () => void; /** Dentro de un `Dialog` que ya pone el título y el margen. */ embedded?: boolean }) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ phase: "loading" });
   const [text, setText] = useState("");
@@ -71,12 +71,14 @@ export function QuickCaptureView({ manager, clock, onSaved, onClose }: { manager
   const cancel = async () => { await flush(); onClose?.(); };
   const discard = async () => { clearTimeout(timer.current); pending.current = null; await cap.current?.discardDraft(); setText(""); setRecovered(false); setMessage(null); area.current?.focus(); };
 
+  const pad = embedded ? "" : "p-6";
+  const heading = (cls = "") => !embedded && <h1 className={`text-[length:var(--text-dialog-title-size)] font-semibold ${cls}`}>{t("capture.title")}</h1>;
   if (state.phase === "loading") return <p role="status" className="p-6 text-[var(--c-text-muted)]">{t("app.loading")}</p>;
   if (state.phase === "empty") return <p role="status" className="p-6">{error ?? t("capture.noWorkspaces")}</p>;
   if (state.phase === "choose") {
     return (
-      <section aria-label={t("capture.title")} className="flex flex-col gap-3 p-6">
-        <h1 className="text-[length:var(--text-dialog-title-size)] font-semibold">{t("capture.title")}</h1>
+      <section aria-label={t("capture.title")} className={`flex flex-col gap-3 ${pad}`}>
+        {heading()}
         <p className="text-[var(--c-text-muted)]">{t("capture.chooseWorkspace")}</p>
         <ul className="flex flex-col gap-2">
           {state.workspaces.map((w) => (
@@ -87,16 +89,16 @@ export function QuickCaptureView({ manager, clock, onSaved, onClose }: { manager
     );
   }
   return (
-    <section aria-label={t("capture.title")} className="flex flex-col gap-3 p-6">
+    <section aria-label={t("capture.title")} className={`flex flex-col gap-3 ${pad}`}>
       <div>
-        <h1 className="text-[length:var(--text-dialog-title-size)] font-semibold">{t("capture.title")}</h1>
-        <p className="mt-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("capture.destination", { space: state.workspace.name })}</p>
+        {heading()}
+        <p className={`${embedded ? "" : "mt-1 "}text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]`}>{t("capture.destination", { space: state.workspace.name })}</p>
       </div>
-      {recovered && <p role="status" className="rounded-md bg-[var(--chip-warning-bg)] px-3 py-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-warning-fg)]">{t("capture.recovered")}</p>}
-      {message && <p role="status" className="rounded-md bg-[var(--chip-success-bg)] px-3 py-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-success-fg)]">{message}</p>}
+      {recovered && <p role="status" className="rounded-[var(--radius-md)] bg-[var(--chip-warning-bg)] px-3 py-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-warning-fg)]">{t("capture.recovered")}</p>}
+      {message && <p role="status" className="rounded-[var(--radius-md)] bg-[var(--chip-success-bg)] px-3 py-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-success-fg)]">{message}</p>}
       {error && <p role="alert" className="text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{error}</p>}
-      <textarea
-        ref={area} aria-label={t("capture.noteLabel")} value={text} rows={6} className="w-full resize-y rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] p-3 text-[length:var(--text-reading-size)] leading-[var(--text-reading-line)] placeholder:text-[var(--c-text-placeholder)]"
+      <AreaInput
+        ref={area} aria-label={t("capture.noteLabel")} value={text} rows={6} className="p-3 text-[length:var(--text-reading-size)] leading-[var(--text-reading-line)]"
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void confirm(); }

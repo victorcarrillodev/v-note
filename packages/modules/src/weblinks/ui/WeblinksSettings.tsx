@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { loadLinkSettings, saveLinkSettings, type PrefsLike } from "../application/linkPrefs";
 
@@ -10,10 +11,7 @@ export function WeblinksSettings({ preferences }: { preferences: PrefsLike }) {
   return (
     <section aria-label={t("weblinks.settings.title")}>
       <h3>{t("weblinks.settings.title")}</h3>
-      <label>
-        <input type="checkbox" role="switch" checked={settings.fetchPreview} onChange={toggle} aria-describedby="weblinks-hint" />
-        {t("weblinks.settings.fetchPreview")}
-      </label>
+      <Switch label={t("weblinks.settings.fetchPreview")} checked={settings.fetchPreview} onChange={toggle} describedBy="weblinks-hint" />
       <p id="weblinks-hint">{t("weblinks.settings.hint")}</p>
     </section>
   );

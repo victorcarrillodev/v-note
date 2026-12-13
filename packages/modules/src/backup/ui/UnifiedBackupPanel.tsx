@@ -30,7 +30,8 @@ import {
   type SyncStateStore,
   type UnifiedBackupController,
 } from "@vnote/modules/backup";
-import { Button } from "@vnote/shared/design";
+import { Button, PlainButton } from "@vnote/shared/design";
+import { FilePicker, Input } from "@vnote/shared/design";
 import { Chip, type ChipTone } from "@vnote/shared/design";
 import { Dropdown } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
@@ -157,7 +158,6 @@ export function UnifiedBackupPanel({
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyRevisions, setHistoryRevisions] = useState<RemoteRevision[]>([]);
   const [confirmRollback, setConfirmRollback] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => controller.onStatus(setStatus), [controller]);
   useEffect(() => {
@@ -671,13 +671,8 @@ export function UnifiedBackupPanel({
     }
   };
 
-  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const inputEl = e.currentTarget;
-    const file = inputEl.files?.[0];
-    if (!file || !onImportSnapshot) {
-      inputEl.value = "";
-      return;
-    }
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file || !onImportSnapshot) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -686,7 +681,6 @@ export function UnifiedBackupPanel({
     } catch (err) {
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
-      inputEl.value = "";
       setBusy(false);
     }
   };
@@ -752,7 +746,7 @@ export function UnifiedBackupPanel({
   return (
     <ViewLayout title={t("backupAll.title")} description={t("backupAll.hint")}>
       {platform === "web" && (
-        <div role="note" className="flex items-start gap-2 rounded-md bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
+        <div role="note" className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
           <span className="mt-0.5 shrink-0"><Icon name="info" size={20} /></span>
           <div>
             <p>{t("backup.webNotice")}</p>
@@ -766,9 +760,8 @@ export function UnifiedBackupPanel({
             {options.map((o) => {
               const selected = kind === o.value;
               return (
-                <button
+                <PlainButton
                   key={o.value}
-                  type="button"
                   role="radio"
                   aria-checked={selected}
                   onClick={() => chooseKind(o.value)}
@@ -788,7 +781,7 @@ export function UnifiedBackupPanel({
                       <Icon name="check" size={14} />
                     </span>
                   )}
-                </button>
+                </PlainButton>
               );
             })}
           </div>
@@ -910,11 +903,11 @@ export function UnifiedBackupPanel({
                 <summary className={SUMMARY}>{t("backupAll.advanced")}</summary>
                 <form onSubmit={(e) => void saveDestination(e)} className="mt-3 flex flex-col gap-3">
                   <label className={FIELD}>{t("backupAll.clientId")}
-                    <input value={form.clientId || clientIdOf(d)} onChange={(e) => setForm({ ...form, clientId: e.target.value })} className={INPUT} />
+                    <Input value={form.clientId || clientIdOf(d)} onChange={(e) => setForm({ ...form, clientId: e.target.value })} />
                   </label>
                   {kind === "google-drive" && (
                     <label className={FIELD}>{t("backupAll.driveFolder")}
-                      <input value={form.folderId || ("folderId" in d ? d.folderId : "")} onChange={(e) => setForm({ ...form, folderId: e.target.value })} className={INPUT} />
+                      <Input value={form.folderId || ("folderId" in d ? d.folderId : "")} onChange={(e) => setForm({ ...form, folderId: e.target.value })} />
                     </label>
                   )}
                   <div>
@@ -948,7 +941,7 @@ export function UnifiedBackupPanel({
                 <div className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] p-3">
                   <p className="text-[length:var(--text-ui-size)]">{t("backupAll.githubDevicePrompt")}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] px-2.5 py-1 font-mono text-base font-semibold tracking-wider text-[var(--c-text)]">{ghDevice.userCode}</code>
+                    <code className="rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] px-2.5 py-1 font-mono text-[length:var(--text-ui-size)] font-semibold tracking-wider text-[var(--c-text)]">{ghDevice.userCode}</code>
                     <Button size="sm" variant="primary" onClick={() => void copyAndOpenGitHub()}>{t("backupAll.githubCopyAndOpen")}</Button>
                     <Button size="sm" onClick={() => { ghAbort.current?.abort(); setGhDevice(null); }}>{t("backupAll.cancel")}</Button>
                   </div>
@@ -995,11 +988,11 @@ export function UnifiedBackupPanel({
                     </div>
                   )}
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
+                    <Input
                       value={newRepoName}
                       onChange={(e) => setNewRepoName(e.target.value)}
                       placeholder={t("backupAll.githubNewRepoPlaceholder")}
-                      className={`min-w-0 flex-1 ${INPUT}`}
+                      className="min-w-0 flex-1"
                     />
                     <Button size="sm" disabled={busy || !newRepoName.trim()} onClick={() => void createPrivateRepo()}>{t("backupAll.githubCreateRepo")}</Button>
                   </div>
@@ -1011,16 +1004,16 @@ export function UnifiedBackupPanel({
                 <summary className={SUMMARY}>{t("backupAll.githubManualToken")}</summary>
                 <form onSubmit={(e) => void saveDestination(e)} className="mt-3 flex flex-col gap-3">
                   <label className={FIELD}>{t("backup.token")}
-                    <input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} className={INPUT} />
+                    <Input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} />
                   </label>
                   <label className={FIELD}>{t("backup.owner")}
-                    <input value={form.owner || ("owner" in d ? d.owner : "")} onChange={(e) => setForm({ ...form, owner: e.target.value })} className={INPUT} />
+                    <Input value={form.owner || ("owner" in d ? d.owner : "")} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
                   </label>
                   <label className={FIELD}>{t("backup.repo")}
-                    <input value={form.repo || ("repo" in d ? d.repo : "")} onChange={(e) => setForm({ ...form, repo: e.target.value })} className={INPUT} />
+                    <Input value={form.repo || ("repo" in d ? d.repo : "")} onChange={(e) => setForm({ ...form, repo: e.target.value })} />
                   </label>
                   <label className={FIELD}>{t("backupAll.githubClientId")}
-                    <input value={form.ghClientId} onChange={(e) => setForm({ ...form, ghClientId: e.target.value })} className={INPUT} />
+                    <Input value={form.ghClientId} onChange={(e) => setForm({ ...form, ghClientId: e.target.value })} />
                   </label>
                   <p className={MUTED}>{t("backup.connectHint")}</p>
                   <div>
@@ -1043,11 +1036,10 @@ export function UnifiedBackupPanel({
           <form onSubmit={(e) => void saveDeviceName(e)} className="flex flex-wrap items-end gap-2">
             <label className={`min-w-0 flex-1 ${FIELD}`}>
               {t("sync.device.label")}
-              <input
+              <Input
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
                 placeholder={t("sync.device.placeholder")}
-                className={INPUT}
               />
             </label>
             <Button type="submit" size="sm" disabled={savingDevice || !deviceName.trim()}>
@@ -1067,17 +1059,7 @@ export function UnifiedBackupPanel({
             )}
             {onImportSnapshot && (
               <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  aria-label={t("sync.manual.importSnapshot")}
-                  className="sr-only"
-                  onChange={(e) => void handleImportFile(e)}
-                />
-                <Button size="sm" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-                  {t("sync.manual.importSnapshot")}
-                </Button>
+                <FilePicker size="sm" label={t("sync.manual.importSnapshot")} accept="application/json,.json" disabled={busy} onFiles={(fs) => void handleImportFile(fs[0])} />
               </>
             )}
             {latestRollback && onRevertRollback && (

@@ -40,7 +40,8 @@ describe("migas de pan (RF-3.4)", () => {
     await renderWithI18n(<HeaderBar crumbs={[{ id: "a", title: long }]} onNavigate={() => {}} status={{ kind: "saved" }} onRetry={() => {}} />);
     const el = screen.getByText(long);
     expect(el.className).toContain("truncate");
-    expect(el).toHaveAttribute("title", long);
+    await userEvent.hover(el);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(long);
   });
 });
 
@@ -65,7 +66,8 @@ describe("estado de guardado (RF-3.4, RF-11.2)", () => {
   it("el tooltip del indicador muestra la última edición", async () => {
     const now = 10 * 60_000;
     await renderWithI18n(<HeaderBar crumbs={[]} onNavigate={() => {}} status={{ kind: "saved" }} onRetry={() => {}} lastEditedAt={now - 2 * 60_000} now={now} />);
-    expect(screen.getByRole("status")).toHaveAttribute("title", "Editado hace 2 min");
+    await userEvent.hover(screen.getByRole("status"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Editado hace 2 min");
   });
 });
 

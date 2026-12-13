@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Radio } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { Language } from "../domain/languages";
 import { choiceOf, langsForChoice, type PageChoice } from "../domain/pageChoice";
@@ -20,7 +21,7 @@ export function PageSpellSelect({ value, globalLangs, onChange }: PageSpellSelec
       <legend>{t("spell.page.label")}</legend>
       {CHOICES.map((c) => (
         <label key={c}>
-          <input type="radio" name={name} checked={current === c} onChange={() => onChange(langsForChoice(c, globalLangs))} />
+          <Radio name={name} checked={current === c} onChange={() => onChange(langsForChoice(c, globalLangs))} />
           {t(`spell.page.${c}`)}
         </label>
       ))}

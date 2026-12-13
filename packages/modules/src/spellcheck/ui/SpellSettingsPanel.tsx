@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Checkbox, Switch } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, type Language } from "../domain/languages";
 import { validLangs, type SpellSettings } from "../domain/spellSettings";
@@ -18,14 +19,11 @@ export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSett
   return (
     <section aria-label={t("spell.settings.title")}>
       <h3>{t("spell.settings.title")}</h3>
-      <label>
-        <input type="checkbox" role="switch" checked={settings.enabled} onChange={() => onChange({ ...settings, enabled: !settings.enabled })} />
-        {t("spell.settings.enabled")}
-      </label>
+      <Switch label={t("spell.settings.enabled")} checked={settings.enabled} onChange={() => onChange({ ...settings, enabled: !settings.enabled })} />
       <fieldset disabled={!settings.enabled}>
         <legend>{t("spell.settings.languages")}</legend>
         {LANGUAGES.map((l) => (
-          <label key={l}><input type="checkbox" checked={settings.langs.includes(l)} onChange={() => toggle(l)} />{t(LABEL[l])}</label>
+          <Checkbox key={l} label={t(LABEL[l])} checked={settings.langs.includes(l)} onChange={() => toggle(l)} />
         ))}
         {warn && <p role="alert">{t("spell.settings.atLeastOne")}</p>}
       </fieldset>

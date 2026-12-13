@@ -148,7 +148,8 @@ describe("filas del estándar (RF-4.2, RF-4.3, CL-1, CL-7)", () => {
     const long = "T".repeat(150);
     await renderWithI18n(<PageTree nodes={[node("a", long)]} expanded={new Set()} selectedId={null} onSelect={() => {}} onToggle={() => {}} />);
     const row = screen.getByRole("treeitem");
-    expect(row.querySelector("[data-row-title]")).toHaveAttribute("title", long);
+    await userEvent.hover(row.querySelector("[data-row-title]")!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(long);
     expect(row.querySelector("[data-row-title]")!.className).toContain("truncate");
   });
   it("las acciones de la fila aparecen al pasar el cursor o con foco, sin desplazar el texto (posición absoluta)", async () => {

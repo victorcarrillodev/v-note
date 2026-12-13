@@ -4,7 +4,7 @@ import { iconMap, type IconName } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
-import { TextField, TextArea, Select } from "@vnote/shared/design";
+import { TextField, TextArea, Select, Input, AreaInput, FilePicker, Slider, PlainButton } from "@vnote/shared/design";
 import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
 import { Chip, ChipList } from "@vnote/shared/design";
 import { Tabs } from "@vnote/shared/design";
@@ -23,7 +23,7 @@ import { ToastViewport } from "@vnote/shared/feedback";
 
 /** Superficie con el tema indicado: muestra el mismo contenido en claro y en oscuro (los selectores de tema también aplican a elementos anidados). */
 function Surface({ theme, children }: { theme: (typeof themes)[number]; children: ReactNode }) {
-  return <div data-theme={theme} className="rounded-md border border-[var(--c-border)] bg-[var(--c-canvas)] p-4 text-[var(--c-text)]"><p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase text-[var(--c-text-muted)]">{theme === "light" ? "Claro" : "Oscuro"}</p>{children}</div>;
+  return <div data-theme={theme} className="rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-canvas)] p-4 text-[var(--c-text)]"><p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase text-[var(--c-text-muted)]">{theme === "light" ? "Claro" : "Oscuro"}</p>{children}</div>;
 }
 function Both({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -143,6 +143,10 @@ export function Catalog() {
         <Both name="Botón de ícono"><div className="flex gap-2"><IconButton icon="settings" label="Ajustes" /><IconButton icon="delete" label="Eliminar" disabled /></div></Both>
         <Both name="Campo de texto"><div className="flex flex-col gap-2"><TextField label="Nombre" value={text} onChange={setText} /><TextField label="Con error" value="x" onChange={() => {}} error="Este campo no es válido" /></div></Both>
         <Both name="Área de texto"><TextArea label="Notas" value="" onChange={() => {}} /></Both>
+        <Both name="Campo sin etiqueta"><div className="flex flex-col gap-2"><Input aria-label="Buscar" placeholder="Buscar…" value="" onChange={() => {}} /><Input inline aria-label="Celda" value="En celda" onChange={() => {}} /><AreaInput aria-label="Nota rápida" rows={2} value="" onChange={() => {}} /></div></Both>
+        <Both name="Selector de archivo"><FilePicker label="Elegir archivo" accept=".txt" onFiles={() => {}} /></Both>
+        <Both name="Deslizador"><Slider ariaLabel="Altura" min={0} max={100} value={40} onChange={() => {}} /></Both>
+        <Both name="Botón sin estilo"><PlainButton className="rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] px-3 py-1">Miniatura clicable</PlainButton></Both>
         <Both name="Selector"><Select label="Tipo" value="a" onChange={() => {}} options={[{ value: "a", label: "Uno" }, { value: "b", label: "Dos" }]} /></Both>
         <Both name="Casilla"><div className="flex flex-col gap-1"><Checkbox label="Marcada" checked onChange={() => {}} /><Checkbox label="Sin marcar" checked={false} onChange={() => {}} /></div></Both>
         <Both name="Interruptor"><Switch label="Ancho completo" checked={on} onChange={setOn} /></Both>

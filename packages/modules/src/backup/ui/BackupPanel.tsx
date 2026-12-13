@@ -1,12 +1,12 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { InlineAlert } from "@vnote/shared/design";
+import { ConfirmDialog, InlineAlert } from "@vnote/shared/design";
+import { Input } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { Chip } from "@vnote/shared/design";
 import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
 import { FIELD, INPUT, MUTED } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import type { BackupService, BackupSettings, BackupStatus } from "@vnote/modules/backup";
 import { Dropdown } from "@vnote/shared/design";
@@ -48,16 +48,12 @@ export function BackupPanel({ service, platform = "desktop" }: { service: Backup
 
   if (!settings || !status) return <p role="status">{t("app.loading")}</p>;
 
-  const DIALOG = "fixed left-1/2 top-1/3 z-[var(--z-dialog)] w-[var(--size-modal-s)] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] p-6 shadow-[var(--elevation-4)]";
-  const SCRIM = "fixed inset-0 z-[var(--z-scrim)] bg-[var(--c-scrim)]";
-  const DIALOG_TITLE = "text-[length:var(--text-dialog-title-size)] font-semibold text-[var(--c-text)]";
-  const DIALOG_BODY = "mt-2 text-[length:var(--text-ui-size)] text-[var(--c-text-muted)]";
   const statusTone = (st: string) => (st === "success" ? "success" : st === "failed" ? "error" : st === "needs_decision" ? "warning" : "neutral") as "success" | "error" | "warning" | "neutral";
 
   return (
     <ViewLayout title={t("backup.title")} description={t("backup.hint")}>
       {platform === "web" && (
-        <div role="note" className="flex items-start gap-2 rounded-md bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
+        <div role="note" className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
           <span className="mt-0.5 shrink-0"><Icon name="info" size={20} /></span>
           <div>
             <p>{t("backup.webNotice")}</p>
@@ -70,13 +66,13 @@ export function BackupPanel({ service, platform = "desktop" }: { service: Backup
         <ViewSection title={t("backup.connectSection")} hint={t("backup.connectHint")}>
           <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3">
             <label className={FIELD}>{t("backup.token")}
-              <input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} className={INPUT} />
+              <Input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} />
             </label>
             <label className={FIELD}>{t("backup.owner")}
-              <input value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} className={INPUT} />
+              <Input value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
             </label>
             <label className={FIELD}>{t("backup.repo")}
-              <input value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })} className={INPUT} />
+              <Input value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })} />
             </label>
             {connectError && <InlineAlert tone="error">{connectError}</InlineAlert>}
             <Button type="submit" variant="primary" disabled={busy} className="mt-1 self-start">{t("backup.connect")}</Button>
@@ -139,33 +135,27 @@ export function BackupPanel({ service, platform = "desktop" }: { service: Backup
         </>
       )}
 
-      <AlertDialog.Root open={askPublic} onOpenChange={(o) => !o && setAskPublic(false)}>
-        <AlertDialog.Portal>
-          <AlertDialog.Overlay className={SCRIM} />
-          <AlertDialog.Content className={DIALOG}>
-            <AlertDialog.Title className={DIALOG_TITLE}>{t("backup.publicRepo.title")}</AlertDialog.Title>
-            <AlertDialog.Description className={DIALOG_BODY}>{t("backup.publicRepo.body")}</AlertDialog.Description>
-            <div className="mt-6 flex justify-end gap-2">
-              <AlertDialog.Cancel asChild><Button>{t("backup.publicRepo.cancel")}</Button></AlertDialog.Cancel>
-              <Button variant="danger" onClick={() => void connect(true)}>{t("backup.publicRepo.confirm")}</Button>
-            </div>
-          </AlertDialog.Content>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <ConfirmDialog
+        open={askPublic}
+        onOpenChange={(o) => !o && setAskPublic(false)}
+        title={t("backup.publicRepo.title")}
+        description={t("backup.publicRepo.body")}
+        confirmLabel={t("backup.publicRepo.confirm")}
+        cancelLabel={t("backup.publicRepo.cancel")}
+        onConfirm={() => void connect(true)}
+      />
 
-      <AlertDialog.Root open={status.alert?.type === "needs_decision"}>
-        <AlertDialog.Portal>
-          <AlertDialog.Overlay className={SCRIM} />
-          <AlertDialog.Content className={DIALOG}>
-            <AlertDialog.Title className={DIALOG_TITLE}>{t("backup.decision.title")}</AlertDialog.Title>
-            <AlertDialog.Description className={DIALOG_BODY}>{t("backup.decision.body")}</AlertDialog.Description>
-            <div className="mt-6 flex justify-end gap-2">
-              <Button onClick={() => void service.resolveExternalChange("cancel")}>{t("backup.decision.cancel")}</Button>
-              <Button variant="primary" onClick={() => void service.resolveExternalChange("continue")}>{t("backup.decision.continue")}</Button>
-            </div>
-          </AlertDialog.Content>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <ConfirmDialog
+        open={status.alert?.type === "needs_decision"}
+        onOpenChange={(o) => { if (!o) void service.resolveExternalChange("cancel"); }}
+        title={t("backup.decision.title")}
+        description={t("backup.decision.body")}
+        confirmLabel={t("backup.decision.continue")}
+        cancelLabel={t("backup.decision.cancel")}
+        tone="primary"
+        closeOnConfirm={false}
+        onConfirm={() => void service.resolveExternalChange("continue")}
+      />
     </ViewLayout>
   );
 }

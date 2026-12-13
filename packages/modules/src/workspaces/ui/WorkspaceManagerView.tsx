@@ -1,13 +1,14 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { InlineAlert } from "@vnote/shared/design";
+import { InlineAlert, PlainButton, Tooltip } from "@vnote/shared/design";
+import { Input } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { Chip } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
 import { Popover } from "@vnote/shared/design";
-import { INPUT, MUTED } from "@vnote/shared/design";
+import { MUTED } from "@vnote/shared/design";
 import { AccentPicker } from "@vnote/modules/content/ui";
 import { WorkspaceAvatar } from "./WorkspaceAvatar";
 import { assignWorkspaceColors } from "./workspaceColors";
@@ -67,14 +68,12 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
               <Popover
                 wide
                 trigger={(
-                  <button
-                    type="button"
+                  <PlainButton
                     aria-label={t("workspace.colorItem", { name: w.name })}
-                    title={t("workspace.colorItem", { name: w.name })}
                     className="inline-flex shrink-0 cursor-pointer rounded-[var(--radius-md)]"
                   >
                     <WorkspaceAvatar name={w.name} color={colors.get(w.id)} size={28} />
-                  </button>
+                  </PlainButton>
                 )}
               >
                 <AccentPicker
@@ -89,22 +88,21 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
               </Popover>
               <div className="flex min-w-0 flex-1 flex-col">
                 {renaming === w.id ? (
-                  <input
+                  <Input
                     autoFocus
                     aria-label={t("workspace.newName", { name: w.name })}
                     defaultValue={w.name}
-                    className={INPUT}
                     onKeyDown={async (e) => {
                       if (e.key === "Enter") { await manager.rename(w.id, e.currentTarget.value); setRenaming(null); await reload(); onUpdated?.(); }
                       if (e.key === "Escape") setRenaming(null);
                     }}
                   />
                 ) : (
-                  <button type="button" aria-label={t("workspace.open", { name: w.name })} aria-current={w.id === activeId ? "true" : undefined} onClick={() => onOpen(w.id)} className="truncate rounded text-left font-medium hover:underline">
+                  <PlainButton aria-label={t("workspace.open", { name: w.name })} aria-current={w.id === activeId ? "true" : undefined} onClick={() => onOpen(w.id)} className="truncate rounded text-left font-medium hover:underline">
                     {w.name}
-                  </button>
+                  </PlainButton>
                 )}
-                {onRevealLocation && <code className={`truncate ${MUTED}`} title={w.location}>{w.location}</code>}
+                {onRevealLocation && <Tooltip label={w.location}><code className={`truncate ${MUTED}`}>{w.location}</code></Tooltip>}
               </div>
               {w.id === activeId && <Chip tone="info">{t("workspace.current")}</Chip>}
               {w.isCaptureDefault && <Chip>{t("capture.isDefault")}</Chip>}
@@ -121,7 +119,7 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
 
       <ViewSection title={t("workspace.newSection")}>
         <div className="flex flex-wrap items-center gap-2">
-          <input aria-label={t("workspace.namePlaceholder")} placeholder={t("workspace.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} className={`${INPUT} max-w-xs`} />
+          <Input aria-label={t("workspace.namePlaceholder")} placeholder={t("workspace.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void create()} className="max-w-xs" />
           {pickFolder && <Button onClick={() => void pickFolder().then((f) => { if (f) setFolder(f); }).catch(() => {})}>{t("workspace.pickFolder")}</Button>}
           <Button variant="primary" onClick={() => void create()}>{t("workspace.create")}</Button>
           {folder && <span className={`w-full truncate ${MUTED}`}>{folder}</span>}
@@ -141,7 +139,7 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
       >
         <label className="flex flex-col gap-1">
           <span>{t("workspace.typeNameToDelete", { name: deleting?.name ?? "" })}</span>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} className={INPUT} />
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} />
         </label>
         {deleteError && <p role="alert" className="text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{deleteError}</p>}
       </ConfirmDialog>

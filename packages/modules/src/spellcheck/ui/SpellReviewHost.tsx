@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
@@ -25,7 +26,7 @@ export function SpellReviewHost({ getView }: { getView: () => EditorView | null 
   return (
     <div className="vn-spell-review">
       <ReviewPanel errors={errors} onJump={jump} />
-      <button onClick={() => setErrors(null)}>{t("spell.panel.close")}</button>
+      <Button onClick={() => setErrors(null)}>{t("spell.panel.close")}</Button>
     </div>
   );
 }

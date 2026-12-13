@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button, Icon, cx, type IconName } from "@vnote/shared/design";
+import { Button, Icon, Tooltip, cx, type IconName } from "@vnote/shared/design";
 import type { UnifiedBackupState, UnifiedBackupStatus } from "../application/unifiedBackupController";
 
 type StateMeta = {
@@ -137,10 +137,9 @@ export function SyncStatusBadge({
 
   return (
     <div className={cx("inline-flex flex-wrap items-center gap-2", className)}>
-      <span
+      <Tooltip label={status.message ?? label}><span
         role="status"
         aria-live="polite"
-        title={status.message}
         className={cx(
           "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[length:var(--text-ui-small-size)] font-medium",
           meta.toneClass,
@@ -148,7 +147,7 @@ export function SyncStatusBadge({
       >
         <Icon name={meta.icon} size={14} className={meta.spin ? "animate-spin" : undefined} />
         <span>{label}</span>
-      </span>
+      </span></Tooltip>
       {action && (
         <Button size="sm" variant="ghost" onClick={action.onClick}>
           {action.label}

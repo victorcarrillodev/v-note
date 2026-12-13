@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { InlineAlert } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { ViewLayout, ViewSection } from "@vnote/shared/design";
-import { FIELD, INPUT, MUTED } from "@vnote/shared/design";
+import { FIELD, FilePicker, Input, MUTED } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { type Clock } from "@vnote/shared";
@@ -79,16 +79,18 @@ export function ImportView({ store, assets, clock, onOpen, parentId }: { store: 
             </Dropdown>
           </label>
           {isZip ? (
-            <label className={FIELD}>{t("import.zip")}
-              <input type="file" accept=".zip,application/zip" disabled={working} onChange={(e) => setPicked([...(e.target.files ?? [])])} className={FILE} />
-            </label>
+            <div className="flex items-center gap-2">
+              <FilePicker label={t("import.zip")} accept=".zip,application/zip" disabled={working} onFiles={setPicked} />
+              <span className={FILE}>{picked[0]?.name}</span>
+            </div>
           ) : (
-            <label className={FIELD}>{t("import.folder")}
-              <input type="file" multiple disabled={working} {...({ webkitdirectory: "" } as Record<string, string>)} onChange={(e) => setPicked([...(e.target.files ?? [])])} className={FILE} />
-            </label>
+            <div className="flex items-center gap-2">
+              <FilePicker label={t("import.folder")} directory disabled={working} onFiles={setPicked} />
+              <span className={FILE}>{picked.length > 0 ? String(picked.length) : ""}</span>
+            </div>
           )}
           <label className={FIELD}>{t("import.containerName")}
-            <input value={name} disabled={working} placeholder={t("import.defaultName")} onChange={(e) => setName(e.target.value)} className={INPUT} />
+            <Input value={name} disabled={working} placeholder={t("import.defaultName")} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <Button variant="primary" disabled={working || picked.length === 0} onClick={() => void start()}><Icon name="import" />{t("import.start")}</Button>

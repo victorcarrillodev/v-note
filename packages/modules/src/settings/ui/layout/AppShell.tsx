@@ -55,12 +55,12 @@ export function AppShell({ sidebar, header, children, preferences }: { sidebar: 
 
   return (
     <ShellContext.Provider value={ctx}>
-      <div className={`h-screen w-screen bg-[var(--c-canvas)] text-[var(--c-text)] ${mode === "scroll" ? "overflow-x-auto" : "overflow-hidden"}`}>
+      <div className={`relative h-screen w-screen bg-[var(--c-canvas)] text-[var(--c-text)] ${mode === "scroll" ? "overflow-x-auto" : "overflow-hidden"}`}>
         <div className="flex h-full">
           <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[var(--z-skip-link)] focus:rounded focus:bg-[var(--c-card)] focus:px-3 focus:py-2">
             {t("shell.skipToContent")}
           </a>
-          {overlay && visible && <div data-shell-scrim onClick={closeOverlay} className="fixed inset-0 z-[var(--z-sidebar-overlay)] bg-[var(--c-scrim)]" />}
+          {overlay && visible && <div data-shell-scrim onClick={closeOverlay} className="absolute inset-0 z-[var(--z-sidebar-overlay)] bg-[var(--c-scrim)]" />}
           <aside
             id="barra-lateral"
             aria-label={t("shell.sidebar")}

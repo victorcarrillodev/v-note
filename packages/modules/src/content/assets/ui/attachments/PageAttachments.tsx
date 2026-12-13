@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@vnote/shared/design";
 import { systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { fromYjs, type AssetStore, type DocSession } from "@vnote/modules/content";
@@ -35,10 +36,10 @@ export function PageAttachments({ session, assets, store }: { session: DocSessio
   if (items.length === 0) return null;
   return (
     <section aria-label={t("attachments.title")} className="mt-6 border-t pt-3">
-      <h2 className="text-sm font-semibold">{t("attachments.title")}</h2>
-      <ul className="text-sm">
+      <h2 className="text-[length:var(--text-ui-small-size)] font-semibold">{t("attachments.title")}</h2>
+      <ul className="text-[length:var(--text-ui-small-size)]">
         {items.map((a) => (
-          <li key={a.hash}><button type="button" className="underline" onClick={() => setOpen(a)}>{t("attachments.preview", { name: a.name || t("attachments.untitled") })}</button></li>
+          <li key={a.hash}><Button variant="ghost" size="sm" className="underline" onClick={() => setOpen(a)}>{t("attachments.preview", { name: a.name || t("attachments.untitled") })}</Button></li>
         ))}
       </ul>
       {open && <AttachmentViewer attachment={open} assets={assets} store={store} clock={systemClock} onClose={() => setOpen(null)} />}

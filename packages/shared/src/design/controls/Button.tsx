@@ -31,3 +31,8 @@ export function Button({ variant = "secondary", size = "md", loading = false, di
     </button>
   );
 }
+
+/** Botón sin estilo propio para controles de aspecto único (miniatura, muestra de color, píldora, interruptor de árbol): trae `type="button"`; el aspecto lo pones tú con tokens. Si tiene aspecto de botón normal, usa `Button`. */
+export function PlainButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...rest} {...(className ? { className } : {})} />;
+}

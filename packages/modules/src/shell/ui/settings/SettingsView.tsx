@@ -98,7 +98,7 @@ export function SettingsContent({ preferences }: { preferences: PreferenceStore 
 
       <ViewSection title={t("shortcuts.title")} flush actions={<Button size="sm" variant="ghost" onClick={() => commit(defaultBindings())}>{t("shortcuts.reset")}</Button>}>
         {pending && (
-          <div role="alert" className="m-3 rounded-md bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
+          <div role="alert" className="m-3 rounded-[var(--radius-md)] bg-[var(--chip-warning-bg)] p-3 text-[length:var(--text-ui-size)] text-[var(--chip-warning-fg)]">
             <p>{t("shortcuts.conflict", { combo: displayCombo(pending.combo, ""), other: pending.others.map(labelOf).join(", ") })}</p>
             <div className="mt-2 flex gap-2">
               <Button size="sm" onClick={() => {

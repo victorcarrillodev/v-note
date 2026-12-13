@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../cx";
 import { Dropdown } from "./ChoiceMenu";
+import { Button } from "./Button";
+import { INPUT } from "./formStyles";
 
 const CONTROL = "w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 outline-none hover:bg-[var(--c-raised)] text-[length:var(--text-ui-size)] text-[var(--c-text)] placeholder:text-[var(--c-text-placeholder)] disabled:cursor-not-allowed disabled:opacity-60";
 const border = (error?: string) => (error ? "ring-1 ring-[var(--c-danger)]" : "");
@@ -44,5 +46,29 @@ export function Select({ label, value, onChange, options, error }: { label: stri
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Dropdown>
     </Field>
+  );
+}
+
+const INLINE = "h-7 w-full min-w-0 rounded-[var(--radius-xs)] border border-transparent bg-transparent px-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] hover:border-[var(--c-border)] focus:border-[var(--c-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60";
+
+/** Campo de una línea sin etiqueta propia (búsquedas, edición en el sitio, campos dentro de otra etiqueta): mismo estilo que `TextField`; pasa `aria-label` o envuélvelo en un `<label>`. */
+export function Input({ inline = false, bare = false, className, ...rest }: ComponentProps<"input"> & { /** Sin borde en reposo, para editar en celdas o en el sitio. */ inline?: boolean; /** Sin estilo propio: solo para envolturas (corrector ortográfico) que reciben las clases del campo que decoran. */ bare?: boolean }) {
+  return <input {...rest} className={bare ? className : cx(inline ? INLINE : INPUT, className)} />;
+}
+
+/** Área de texto sin etiqueta propia (notas rápidas, comentarios): mismo estilo que `TextArea`; pasa `aria-label`. */
+export function AreaInput({ bare = false, className, ...rest }: ComponentProps<"textarea"> & { /** Sin estilo propio: solo para envolturas que reciben las clases del campo que decoran. */ bare?: boolean }) {
+  return <textarea {...rest} className={bare ? className : cx(CONTROL, "resize-y py-1", className)} />;
+}
+
+/** Botón que abre el selector de archivos del sistema (el `<input type="file">` queda oculto dentro). `onFiles` recibe los archivos elegidos. */
+export function FilePicker({ label, onFiles, accept, multiple, directory, disabled, size, className }: { label: string; onFiles: (files: File[]) => void; accept?: string; multiple?: boolean; directory?: boolean; disabled?: boolean; size?: "md" | "sm"; className?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Button disabled={disabled} {...(size ? { size } : {})} {...(className ? { className } : {})} onClick={() => ref.current?.click()}>{label}</Button>
+      <input ref={ref} type="file" hidden tabIndex={-1} aria-label={label} disabled={disabled} {...(accept ? { accept } : {})} {...(multiple || directory ? { multiple: true } : {})} {...(directory ? ({ webkitdirectory: "" } as Record<string, string>) : {})}
+        onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
+    </>
   );
 }

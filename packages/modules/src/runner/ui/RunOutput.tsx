@@ -1,3 +1,4 @@
+import { Button } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { RunResult } from "./types";
 
@@ -13,14 +14,14 @@ export function RunOutput({ result, onClear }: { result: RunResult; onClear: () 
     : result.error;
   return (
     <div contentEditable={false} data-run-output className="border-t border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2 text-[length:var(--text-ui-small-size)]">
-      {result.html !== undefined && <iframe title={t("editor.run.preview")} sandbox="" srcDoc={result.html} data-run-preview className="h-64 w-full rounded border border-[var(--c-border)] bg-white" />}
+      {result.html !== undefined && <iframe title={t("editor.run.preview")} sandbox="" srcDoc={result.html} data-run-preview className="h-64 w-full rounded border border-[var(--c-border)] [color-scheme:light] bg-[var(--c-card)]" />}
       {result.stdout !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)]">{result.stdout}</pre>}
       {result.stderr !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)] text-[var(--c-warning)]">{result.stderr}</pre>}
       {result.value !== undefined && <p className="m-0 font-[family-name:var(--font-mono)]">{t("editor.run.value")} {result.value}</p>}
       {message && <p role="alert" className="m-0 font-[family-name:var(--font-mono)] text-[var(--c-danger)]">{message}</p>}
       <div className="mt-1 flex items-center justify-between text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
         <span>{t("editor.run.took", { ms: result.ms })}</span>
-        <button type="button" className="underline" onClick={onClear}>{t("editor.run.clear")}</button>
+        <Button variant="ghost" size="sm" className="underline" onClick={onClear}>{t("editor.run.clear")}</Button>
       </div>
     </div>
   );

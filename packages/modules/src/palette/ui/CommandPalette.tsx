@@ -4,7 +4,7 @@ import { Command } from "cmdk";
 import { useTranslation } from "react-i18next";
 import type { PageKind, RecentPage, SearchHit } from "@vnote/modules/content";
 import type { PaletteUiPort } from "../ports/paletteUi";
-import { Icon } from "@vnote/shared/design";
+import { Icon, PlainButton, SCRIM } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { TagFilter } from "@vnote/modules/tags/ui";
 
@@ -42,10 +42,10 @@ const KIND_ICON = { note: "note", board: "board", database: "database" } as cons
 
 function FilterChip({ label, pressed, onClick }: { label: string; pressed: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={pressed} onClick={onClick} className={`inline-flex h-6 items-center gap-1 rounded-full border px-2.5 transition-colors duration-100 text-[length:var(--text-ui-small-size)] ${pressed ? "border-[var(--c-accent)] bg-[var(--chip-info-bg)] font-medium text-[var(--chip-info-fg)]" : "border-[var(--c-border-control)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"}`}>
+    <PlainButton aria-pressed={pressed} onClick={onClick} className={`inline-flex h-6 items-center gap-1 rounded-full border px-2.5 transition-colors duration-100 text-[length:var(--text-ui-small-size)] ${pressed ? "border-[var(--c-accent)] bg-[var(--chip-info-bg)] font-medium text-[var(--chip-info-fg)]" : "border-[var(--c-border-control)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"}`}>
       {pressed && <Icon name="check" size={14} />}
       {label}
-    </button>
+    </PlainButton>
   );
 }
 const ITEM = "flex cursor-pointer items-start gap-2 rounded border-l-2 border-transparent px-2 py-1.5 text-[length:var(--text-ui-size)] data-[selected=true]:border-[var(--c-accent)] data-[selected=true]:bg-[var(--c-raised)]";
@@ -116,8 +116,8 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
       onOpenChange={(o) => { if (!o) onClose(); }}
       label={t("palette.title")}
       shouldFilter={false}
-      overlayClassName="fixed inset-0 z-[var(--z-scrim)] bg-[var(--c-scrim)]"
-      contentClassName="fixed left-1/2 top-[12%] z-[var(--z-dialog)] w-[var(--size-palette-width)] max-w-[calc(100vw-var(--space-12))] max-h-[70vh] -translate-x-1/2 overflow-hidden rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-4)]"
+      overlayClassName={SCRIM}
+      contentClassName="fixed left-1/2 top-[12%] z-[var(--z-dialog)] w-[var(--size-palette-width)] max-w-[calc(100vw-var(--space-12))] max-h-[70vh] -translate-x-1/2 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-4)]"
       className="flex max-h-[70vh] flex-col text-[var(--c-text)]"
     >
       <div className="flex items-center gap-2 border-b border-[var(--c-border)] px-3">
@@ -151,10 +151,10 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
               <Command.Item key={h.pageId} value={`hit-${h.pageId}`} aria-label={`${title(h.title)}${h.trashed ? `, ${t("palette.inTrash")}` : ""}`} onSelect={() => choosePage(h.pageId)} className={ITEM}>
                 <span className="mt-0.5 text-[var(--c-text-muted)]"><Icon name={KIND_ICON[h.kind]} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{h.title === "" ? t("palette.untitled") : highlightWords(h.title, query).map((p, i) => (p.match ? <mark key={i} className="rounded-sm bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]">{p.text}</mark> : <span key={i}>{p.text}</span>))}</span>
+                  <span className="block truncate">{h.title === "" ? t("palette.untitled") : highlightWords(h.title, query).map((p, i) => (p.match ? <mark key={i} className="rounded-[var(--radius-xs)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]">{p.text}</mark> : <span key={i}>{p.text}</span>))}</span>
                   {paths[h.pageId] && <span data-result-path className="block truncate text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{paths[h.pageId]}</span>}
                   <small className="block truncate text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
-                    {h.snippet.map((p, i) => (p.match ? <mark key={i} className="rounded-sm bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]">{p.text}</mark> : <span key={i}>{p.text}</span>))}
+                    {h.snippet.map((p, i) => (p.match ? <mark key={i} className="rounded-[var(--radius-xs)] bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]">{p.text}</mark> : <span key={i}>{p.text}</span>))}
                   </small>
                 </span>
                 {h.trashed && <em className="ml-2 text-[length:var(--text-note-size)] not-italic text-[var(--c-text-muted)]">{t("palette.inTrash")}</em>}
@@ -167,7 +167,7 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
             {shownActions.map((a) => (
               <Command.Item key={a.id} value={`action-${a.id}`} {...(a.ariaShortcut ? { "aria-keyshortcuts": a.ariaShortcut } : {})} onSelect={() => { a.run(); onClose(); }} className={`${ITEM} items-center justify-between`}>
                 <span>{a.label}</span>
-                {a.shortcut && <kbd aria-hidden="true" className="rounded-sm bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{a.shortcut}</kbd>}
+                {a.shortcut && <kbd aria-hidden="true" className="rounded-[var(--radius-xs)] bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{a.shortcut}</kbd>}
               </Command.Item>
             ))}
           </Command.Group>

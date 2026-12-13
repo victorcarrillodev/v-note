@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button, FilePicker, IconButton, Input } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { PersonalDictionary } from "../application/personalDictionary";
 
@@ -35,21 +36,14 @@ export function PersonalDictionaryPanel({ dictionary, onDownload = downloadText 
     <section aria-label={t("spell.dict.title")}>
       <h3>{t("spell.dict.title")}</h3>
       <p>{t("spell.dict.count", { count: total })}</p>
-      <input type="search" aria-label={t("spell.dict.search")} placeholder={t("spell.dict.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <Input type="search" aria-label={t("spell.dict.search")} placeholder={t("spell.dict.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
       {words.length === 0
         ? <p>{total === 0 ? t("spell.dict.empty") : t("spell.dict.noMatch")}</p>
         : <ul>{words.map((w) => (
-            <li key={w}><span>{w}</span> <button aria-label={t("spell.dict.remove", { word: w })} onClick={() => void dictionary.remove(w).then(bump)}>×</button></li>
+            <li key={w}><span>{w}</span> <IconButton icon="close" label={t("spell.dict.remove", { word: w })} onClick={() => void dictionary.remove(w).then(bump)} /></li>
           ))}</ul>}
-      <label>
-        {t("spell.dict.import")}
-        <input type="file" accept=".txt,text/plain" hidden onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void readText(file).then((txt) => dictionary.importText(txt)).then(bump);
-          e.target.value = "";
-        }} />
-      </label>
-      <button onClick={() => onDownload(dictionary.exportText(), EXPORT_NAME)}>{t("spell.dict.export")}</button>
+      <FilePicker label={t("spell.dict.import")} accept=".txt,text/plain" onFiles={(fs) => { if (fs[0]) void readText(fs[0]).then((txt) => dictionary.importText(txt)).then(bump); }} />
+      <Button onClick={() => onDownload(dictionary.exportText(), EXPORT_NAME)}>{t("spell.dict.export")}</Button>
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isUntitled, parseIcon, type PageNode } from "@vnote/modules/content";
 import { flattenTree, type TreeRow } from "./flatten";
 import { dropTarget, zoneAt, type DropTarget, type Zone } from "./dropTarget";
-import { ContextMenu, Icon, type ContextMenuItem } from "@vnote/shared/design";
+import { ContextMenu, Icon, PlainButton, Tooltip, type ContextMenuItem } from "@vnote/shared/design";
 import { treeIndent } from "@vnote/modules/settings/ui";
 
 export type PageTreeProps = {
@@ -136,7 +136,7 @@ export function PageTree({ nodes, expanded, selectedId, onSelect, onToggle, onMo
 function RowIcon({ r }: { r: TreeRow }) {
   const { kind, icon } = r.node.page;
   const custom = parseIcon(icon);
-  if (custom?.kind === "emoji") return <span data-row-icon aria-hidden="true" className="w-4 shrink-0 text-center text-sm leading-none">{custom.text}</span>;
+  if (custom?.kind === "emoji") return <span data-row-icon aria-hidden="true" className="w-4 shrink-0 text-center text-[length:var(--text-ui-small-size)] leading-none">{custom.text}</span>;
   const name = kind === "database" ? "database" : kind === "board" ? "board" : r.depth > 0 ? "subpage" : "note";
   return <span data-row-icon aria-hidden="true" className="flex w-4 shrink-0 items-center justify-center text-[var(--c-text-muted)]"><Icon name={name} size={14} /></span>;
 }
@@ -167,19 +167,19 @@ function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZon
       style={{ position: "absolute", top, left: 0, width: "100%", height: rowHeight, paddingLeft: 6 + treeIndent(r.depth), boxShadow: marker, touchAction: "none" }}
     >
       {r.hasChildren ? (
-        <button type="button" tabIndex={-1} aria-label={toggleLabel} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="flex w-5 shrink-0 items-center justify-center text-[var(--c-text-muted)]">
+        <PlainButton tabIndex={-1} aria-label={toggleLabel} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="flex w-5 shrink-0 items-center justify-center text-[var(--c-text-muted)]">
           <Icon name={r.expanded ? "collapse" : "expand"} size={14} />
-        </button>
+        </PlainButton>
       ) : (
         <span className="w-5 shrink-0" aria-hidden="true" />
       )}
       <RowIcon r={r} />
-      <span data-row-title className="truncate" title={label} aria-hidden="true">{label}</span>
+      <Tooltip label={label}><span data-row-title className="truncate" aria-hidden="true">{label}</span></Tooltip>
       {onCreateChild && (
         <span className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover:opacity-100">
-          <button type="button" aria-label={createLabel} onClick={(e) => { e.stopPropagation(); onCreateChild(); }} className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--c-text-muted)] hover:bg-[var(--c-card)] hover:text-[var(--c-text)]">
+          <PlainButton aria-label={createLabel} onClick={(e) => { e.stopPropagation(); onCreateChild(); }} className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--c-text-muted)] hover:bg-[var(--c-card)] hover:text-[var(--c-text)]">
             <Icon name="create" />
-          </button>
+          </PlainButton>
         </span>
       )}
     </div>

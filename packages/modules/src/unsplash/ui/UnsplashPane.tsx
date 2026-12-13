@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { UnsplashErrorKind, UnsplashPhoto } from "@vnote/modules/unsplash";
 import { Button } from "@vnote/shared/design";
-import { INPUT, MUTED } from "@vnote/shared/design";
+import { Input, MUTED, PlainButton, Tooltip } from "@vnote/shared/design";
 import { useUnsplash } from "./UnsplashContext";
 
 /** Temas para la selección inicial: al abrir la pestaña se carga uno al azar, para no mostrarla vacía. */
@@ -60,7 +60,7 @@ export function UnsplashPane({ onPick, picking, pickError }: { onPick: (photo: U
       <form onSubmit={(e) => void saveKey(e)} className="flex flex-col gap-2">
         <p role={rejected ? "alert" : "status"} className="text-[length:var(--text-ui-small-size)]">{rejected ? t("unsplash.needKeyAgain") : t("unsplash.needKey")}</p>
         <label htmlFor="unsplash-pane-key" className="text-[length:var(--text-ui-small-size)] font-medium">{t("unsplash.keyLabel")}</label>
-        <input id="unsplash-pane-key" type="password" autoComplete="off" spellCheck={false} value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} className={INPUT} />
+        <Input id="unsplash-pane-key" type="password" autoComplete="off" spellCheck={false} value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} />
         <Button type="submit" size="sm" className="self-start" disabled={keyDraft.trim() === ""}>{t("unsplash.saveKey")}</Button>
       </form>
     );
@@ -69,7 +69,7 @@ export function UnsplashPane({ onPick, picking, pickError }: { onPick: (photo: U
   return (
     <div className="flex flex-col gap-2">
       <form role="search" onSubmit={submit} className="flex gap-2">
-        <input type="search" aria-label={t("unsplash.searchLabel")} value={query} onChange={(e) => setQuery(e.target.value)} className={INPUT} />
+        <Input type="search" aria-label={t("unsplash.searchLabel")} value={query} onChange={(e) => setQuery(e.target.value)} />
         <Button type="submit" size="sm" disabled={loading || query.trim() === ""}>{t("unsplash.searchButton")}</Button>
       </form>
       {shownError && <p role="alert" className="text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{t(`unsplash.errors.${shownError}`)}</p>}
@@ -79,10 +79,10 @@ export function UnsplashPane({ onPick, picking, pickError }: { onPick: (photo: U
         <ul aria-label={t("unsplash.results")} className="grid max-h-80 grid-cols-4 gap-1.5 overflow-y-auto">
           {photos.map((p) => (
             <li key={p.id}>
-              <button type="button" disabled={picking} aria-label={t("unsplash.photoOf", { author: p.author })} title={t("unsplash.photoOf", { author: p.author })} onClick={() => onPick(p)}
+              <Tooltip label={t("unsplash.photoOf", { author: p.author })}><PlainButton disabled={picking} aria-label={t("unsplash.photoOf", { author: p.author })} onClick={() => onPick(p)}
                 className="block aspect-[3/2] w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] hover:outline hover:outline-2 hover:outline-[var(--c-accent)] disabled:opacity-60">
                 <img src={p.thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </button>
+              </PlainButton></Tooltip>
             </li>
           ))}
         </ul>

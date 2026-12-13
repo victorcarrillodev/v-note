@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button, IconButton } from "@vnote/shared/design";
 import type { UpdateInfo } from "@vnote/modules/settings";
 
 /** Aviso de versión nueva (RF-19, P-2): informa y ofrece abrir la página de descarga; nunca instala nada por su cuenta. */
@@ -13,10 +14,10 @@ export function UpdateNotice({ check, onDownload }: { check: () => Promise<Updat
   }, [check]);
   if (!info || !info.available) return null;
   return (
-    <div role="status" className="m-2 flex items-center gap-2 rounded border border-[var(--c-accent)] bg-[var(--chip-info-bg)] p-2 text-sm text-[var(--chip-info-fg)]">
+    <div role="status" className="m-2 flex items-center gap-2 rounded border border-[var(--c-accent)] bg-[var(--chip-info-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-info-fg)]">
       <span className="flex-1">{t("update.available", { version: info.version })}</span>
-      <button type="button" onClick={() => onDownload(info.url)}>{t("update.download")}</button>
-      <button type="button" aria-label={t("update.dismiss")} onClick={() => setInfo(null)}>×</button>
+      <Button size="sm" onClick={() => onDownload(info.url)}>{t("update.download")}</Button>
+      <IconButton icon="close" label={t("update.dismiss")} onClick={() => setInfo(null)} />
     </div>
   );
 }

@@ -5,6 +5,7 @@
 |---|---|---|
 | `ActionBar` | Fila de acciones al pie de una tarjeta o bloque: el selector va a la izquierda y `end` (botones) a la derecha. | `controls/ActionBar.tsx` |
 | `Button` | Botón del estándar. | `controls/Button.tsx` |
+| `PlainButton` | Botón sin estilo propio para controles de aspecto único (miniatura, muestra de color, píldora, interruptor de árbol): trae `type="button"`; el aspecto lo pones tú con tokens. | `controls/Button.tsx` |
 | `Card` | Superficie con borde y elevación para agrupar contenido relacionado. | `controls/Card.tsx` |
 | `CountBadge` | Contador numérico pequeño (tope visual «99+») junto a un título o pestaña. | `controls/Card.tsx` |
 | `Progress` | Barra de progreso (valor conocido) o indicador sin valor. | `controls/Card.tsx` |
@@ -37,8 +38,12 @@
 | `Checkbox` | Casilla estándar de la aplicación: ≥ 18 px, foco visible y estado marcado con ícono (forma), no solo con color. | `controls/controls.tsx` |
 | `Radio` | Botón de opción estándar: círculo con punto interior (forma, no solo color), foco visible; el `<input type="radio">` sigue siendo el control real. | `controls/controls.tsx` |
 | `ColorInput` | Selector de color estándar: una muestra redonda que abre un panel con colores predefinidos y un campo hexadecimal, con el mismo estilo que el resto de menús (ya no se abre la ventana de color del sistema). | `controls/controls.tsx` |
+| `Slider` | Deslizador numérico (altura, opacidad, curvatura): valor entero o decimal entre `min` y `max`; teclado con flechas. | `controls/controls.tsx` |
 | `Switch` | — | `controls/controls.tsx` |
 | `Segmented` | Control segmentado (tema, tipografía, densidad): el valor activo se marca con fondo, peso y una marca, además del color. | `controls/controls.tsx` |
 | `TextField` | Campo de texto con etiqueta visible; el error se comunica con borde, `aria-invalid` y un MENSAJE (no solo color). | `controls/fields.tsx` |
 | `TextArea` | — | `controls/fields.tsx` |
 | `Select` | — | `controls/fields.tsx` |
+| `Input` | Campo de una línea sin etiqueta propia (búsquedas, edición en el sitio, campos dentro de otra etiqueta): mismo estilo que `TextField`; pasa `aria-label` o envuélvelo en un `<label>`. | `controls/fields.tsx` |
+| `AreaInput` | Área de texto sin etiqueta propia (notas rápidas, comentarios): mismo estilo que `TextArea`; pasa `aria-label`. | `controls/fields.tsx` |
+| `FilePicker` | Botón que abre el selector de archivos del sistema (el `<input type="file">` queda oculto dentro). | `controls/fields.tsx` |

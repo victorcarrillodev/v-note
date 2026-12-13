@@ -1,9 +1,10 @@
 import { coreText } from "@vnote/shared/i18n";
 import { ConfirmDialog } from "@vnote/shared/design";
+import { Input } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { ViewLayout, ViewSection, VIEW_ROW } from "@vnote/shared/design";
-import { FIELD, INPUT, MUTED } from "@vnote/shared/design";
+import { FIELD, MUTED } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { useEffect, useState, type FormEvent } from "react";
@@ -126,13 +127,13 @@ export function RestoreWizard({ source, workspaces, assetsFor, onDone, onCancel 
         <ViewSection>
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); void connect(); }} className="flex max-w-md flex-col gap-3">
             <label className={FIELD}>{t("backup.token")}
-              <input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} className={INPUT} />
+              <Input type="password" autoComplete="off" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} />
             </label>
             <label className={FIELD}>{t("backup.owner")}
-              <input value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} className={INPUT} />
+              <Input value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
             </label>
             <label className={FIELD}>{t("backup.repo")}
-              <input value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })} className={INPUT} />
+              <Input value={form.repo} onChange={(e) => setForm({ ...form, repo: e.target.value })} />
             </label>
             {askPublic && <InlineAlert tone="warning" action={{ label: t("backup.publicRepo.confirm"), onClick: () => void connect(true) }}>{t("backup.publicRepo.body")}</InlineAlert>}
             <div className="mt-1 flex gap-2">
@@ -175,7 +176,7 @@ export function RestoreWizard({ source, workspaces, assetsFor, onDone, onCancel 
               </label>
               {mode === "new" && (
                 <label className={cx(FIELD, "ml-7 max-w-md")}>{t("restore.newName")}
-                  <input value={newName} onChange={(e) => setNewName(e.target.value)} className={INPUT} />
+                  <Input value={newName} onChange={(e) => setNewName(e.target.value)} />
                 </label>
               )}
               {existing.length > 0 && (
@@ -197,7 +198,7 @@ export function RestoreWizard({ source, workspaces, assetsFor, onDone, onCancel 
                         </>
                       )}
                       <label className={FIELD}>{t("restore.typeName", { name: target?.name ?? "" })}
-                        <input value={typed} onChange={(e) => setTyped(e.target.value)} className={INPUT} />
+                        <Input value={typed} onChange={(e) => setTyped(e.target.value)} />
                       </label>
                     </div>
                   )}
@@ -217,7 +218,7 @@ export function RestoreWizard({ source, workspaces, assetsFor, onDone, onCancel 
       )}
 
       {step === "done" && restored && (
-        <div role="status" className="flex items-center gap-2 rounded-md bg-[var(--chip-success-bg)] p-3 text-[var(--chip-success-fg)]">
+        <div role="status" className="flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--chip-success-bg)] p-3 text-[var(--chip-success-fg)]">
           <Icon name="success" size={20} />{t("restore.done", { name: restored.name })}
         </div>
       )}

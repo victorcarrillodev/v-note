@@ -78,7 +78,7 @@ export function TaskScheduleDialog({ open, onOpenChange, onSave, nowLocal, initi
             </div>
           </div>
         )}
-        <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
+        <Button type="submit" className="sr-only" aria-hidden="true" tabIndex={-1} />
       </form>
     </Dialog>
   );

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { accentOnColor, accentStops, accentSwatch, type CustomAccent } from "@vnote/modules/content";
 import { type TagColor } from "@vnote/modules/tags";
-import { cx } from "@vnote/shared/design";
+import { cx, PlainButton } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 
 /** Estilo de un chip según el NOMBRE de color; el tema decide el valor (RF-2.6). */
@@ -22,15 +22,15 @@ export function TagChip({ name, color, onRemove, removeLabel, onToggle, pressed,
   name: string; color: TagColor; onRemove?: () => void; removeLabel?: string; onToggle?: () => void; pressed?: boolean; children?: ReactNode;
 }) {
   const close = onRemove && (
-    <button type="button" aria-label={removeLabel ?? name} onClick={onRemove} style={{ color: tagSolid(color) }} className="ml-1.5 mr-1 inline-flex size-4 items-center justify-center rounded-full bg-white hover:opacity-80">
+    <PlainButton aria-label={removeLabel ?? name} onClick={onRemove} style={{ color: tagSolid(color) }} className="ml-1.5 mr-1 inline-flex size-4 items-center justify-center rounded-full bg-[var(--c-card)] hover:opacity-80">
       <Icon name="close" size={14} />
-    </button>
+    </PlainButton>
   );
   if (onToggle) {
     return (
-      <button type="button" aria-pressed={pressed === true} onClick={onToggle} data-color={color} style={tagChipStyle(color)} className={cx(BASE, "pr-2.5", pressed ? "outline outline-2 outline-offset-1 outline-[var(--c-text)] font-semibold" : "opacity-80 hover:opacity-100")}>
+      <PlainButton aria-pressed={pressed === true} onClick={onToggle} data-color={color} style={tagChipStyle(color)} className={cx(BASE, "pr-2.5", pressed ? "outline outline-2 outline-offset-1 outline-[var(--c-text)] font-semibold" : "opacity-80 hover:opacity-100")}>
         {pressed && <Icon name="check" size={14} />}{name}{children}
-      </button>
+      </PlainButton>
     );
   }
   return (

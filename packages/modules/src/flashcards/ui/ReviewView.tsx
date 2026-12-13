@@ -89,7 +89,7 @@ export function ReviewView({ controller, now, onOpenPage }: { controller: StudyU
           </div>
           <div className="vn-study">
             <div className="vn-study-head">
-              <button type="button" className="mr-auto truncate underline" onClick={() => onOpenPage(card.pageId)}>{card.pageTitle || t("app.untitled")}</button>
+              <Button variant="ghost" size="sm" className="mr-auto truncate underline" onClick={() => onOpenPage(card.pageId)}>{card.pageTitle || t("app.untitled")}</Button>
               {card.reps === 0 && <span className="vn-study-chip">{t("study.card.new")}</span>}
             </div>
             <div className="flex min-h-56 flex-col justify-center gap-5 p-8 text-center">

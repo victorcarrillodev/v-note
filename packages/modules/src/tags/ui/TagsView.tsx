@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TAG_COLORS, type TagWithUses } from "@vnote/modules/tags";
-import { Button } from "@vnote/shared/design";
+import { Button, Input, PlainButton } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { ViewLayout, ViewSection } from "@vnote/shared/design";
-import { INPUT } from "@vnote/shared/design";
 import { EmptyState } from "@vnote/shared/feedback";
 import type { TagsUiPort } from "../ports/tagsUi";
 import { Popover } from "@vnote/shared/design";
@@ -58,7 +57,7 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
       <div className="mb-3 flex flex-col gap-2">
         {adding ? (
           <div className="flex flex-wrap items-center gap-2">
-            <input autoFocus aria-label={t("tags.newName")} placeholder={t("tags.newName")} value={newName} onChange={(e) => { setNewName(e.target.value); setNewError(null); }} onKeyDown={(e) => { if (e.key === "Enter") void add(); if (e.key === "Escape") closeAdd(); }} aria-invalid={newError !== null} className={`${INPUT} max-w-60`} />
+            <Input autoFocus aria-label={t("tags.newName")} placeholder={t("tags.newName")} value={newName} onChange={(e) => { setNewName(e.target.value); setNewError(null); }} onKeyDown={(e) => { if (e.key === "Enter") void add(); if (e.key === "Escape") closeAdd(); }} aria-invalid={newError !== null} className="max-w-60" />
             <Button size="sm" variant="primary" onClick={() => void add()}>{t("tags.save")}</Button>
             <Button size="sm" onClick={closeAdd}>{t("tags.cancel")}</Button>
           </div>
@@ -75,7 +74,7 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
                 <div className="flex flex-wrap items-center gap-2">
                   {editing === x.id ? (
                     <>
-                      <input autoFocus aria-label={t("tags.rename")} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void save(x); if (e.key === "Escape") { setEditing(null); setError(null); } }} aria-invalid={error !== null} className={`${INPUT} max-w-60`} />
+                      <Input autoFocus aria-label={t("tags.rename")} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void save(x); if (e.key === "Escape") { setEditing(null); setError(null); } }} aria-invalid={error !== null} className="max-w-60" />
                       <Button size="sm" variant="primary" onClick={() => void save(x)}>{t("tags.save")}</Button>
                       <Button size="sm" onClick={() => { setEditing(null); setError(null); }}>{t("tags.cancel")}</Button>
                     </>
@@ -92,14 +91,14 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
                   )}
                 </div>
                 {editing === x.id && error && <p role="alert" className="text-[length:var(--text-note-size)] text-[var(--c-danger)]">{error}</p>}
-                <Popover trigger={<button type="button" aria-label={t("tags.colorOf", { name: x.name })} className="inline-flex h-7 items-center gap-2 self-start rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"><span aria-hidden="true" style={{ background: tagSwatch(x.color) }} className="size-4 rounded-full" />{t("tags.color")}</button>}>
+                <Popover trigger={<PlainButton aria-label={t("tags.colorOf", { name: x.name })} className="inline-flex h-7 items-center gap-2 self-start rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"><span aria-hidden="true" style={{ background: tagSwatch(x.color) }} className="size-4 rounded-full" />{t("tags.color")}</PlainButton>}>
                   <div className="w-80 max-w-full"><AccentPicker label={t("tags.colorOf", { name: x.name })} allowDefault={false} value={x.color as never} onChange={(v) => { if (v) void recolor(x.id, v); }} /></div>
                 </Popover>
                 {open === x.id && (
                   <ul aria-label={t("tags.pagesOf", { name: x.name })} className="flex flex-col gap-0.5">
                     {pages.length === 0 && <li className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("tags.noPages")}</li>}
                     {pages.map((p) => (
-                      <li key={p.id}><button type="button" onClick={() => onOpenPage(p.id)} className="rounded px-2 py-1 text-left text-[length:var(--text-ui-size)] hover:bg-[var(--c-raised)]">{p.title.trim() === "" ? t("app.untitled") : p.title}</button></li>
+                      <li key={p.id}><Button variant="ghost" size="sm" onClick={() => onOpenPage(p.id)} className="justify-start">{p.title.trim() === "" ? t("app.untitled") : p.title}</Button></li>
                     ))}
                   </ul>
                 )}

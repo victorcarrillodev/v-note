@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InitialSyncStrategy } from "@vnote/modules/backup";
-import { Button, ConfirmDialog, Dialog, MUTED, cx } from "@vnote/shared/design";
+import { Button, ConfirmDialog, Dialog, MUTED, cx, PlainButton } from "@vnote/shared/design";
 
 export type SyncOnboardingSummary = {
   workspaceCount: number;
@@ -92,9 +92,8 @@ export function SyncOnboardingDialog({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                disabled={busy}
+              <PlainButton
+                                disabled={busy}
                 className={cx(OPTION_CARD, "border-[var(--c-accent)]")}
                 onClick={() => onSelect("merge")}
               >
@@ -102,11 +101,10 @@ export function SyncOnboardingDialog({
                   {t("sync.onboarding.merge")}
                 </span>
                 <span className={MUTED}>{t("sync.onboarding.mergeDesc")}</span>
-              </button>
+              </PlainButton>
 
-              <button
-                type="button"
-                disabled={busy}
+              <PlainButton
+                                disabled={busy}
                 className={OPTION_CARD}
                 onClick={() => onSelect("pull_replace")}
               >
@@ -114,11 +112,10 @@ export function SyncOnboardingDialog({
                   {t("sync.onboarding.pullReplace")}
                 </span>
                 <span className={MUTED}>{t("sync.onboarding.pullReplaceDesc")}</span>
-              </button>
+              </PlainButton>
 
-              <button
-                type="button"
-                disabled={busy}
+              <PlainButton
+                                disabled={busy}
                 className={cx(OPTION_CARD, "hover:border-[var(--c-danger)]")}
                 onClick={() => setConfirmPush(true)}
               >
@@ -126,7 +123,7 @@ export function SyncOnboardingDialog({
                   {t("sync.onboarding.pushOverwrite")}
                 </span>
                 <span className={MUTED}>{t("sync.onboarding.pushOverwriteDesc")}</span>
-              </button>
+              </PlainButton>
             </div>
           )}
         </div>

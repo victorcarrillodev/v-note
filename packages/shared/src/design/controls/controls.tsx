@@ -74,11 +74,16 @@ export function ColorInput({ label, value, onChange, className }: { label: strin
   );
 }
 
-export function Switch({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+/** Deslizador numérico (altura, opacidad, curvatura): valor entero o decimal entre `min` y `max`; teclado con flechas. Sin `label` visible, pasa `ariaLabel`. */
+export function Slider({ value, onChange, min, max, step = 1, ariaLabel, className }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number; ariaLabel?: string; className?: string }) {
+  return <input type="range" min={min} max={max} step={step} value={value} {...(ariaLabel ? { "aria-label": ariaLabel } : {})} onChange={(e) => onChange(Number(e.target.value))} className={cx("accent-[var(--c-accent)]", className)} />;
+}
+
+export function Switch({ label, checked, onChange, disabled = false, describedBy }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; /** `id` del texto que explica el ajuste. */ describedBy?: string }) {
   const id = useId();
   return (
     <div className="inline-flex min-h-6 items-center gap-2 text-[length:var(--text-ui-size)]">
-      <S.Root id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} className={cx("relative h-5 w-9 rounded-full border disabled:cursor-not-allowed disabled:opacity-50", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-raised)]")}>
+      <S.Root id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} {...(describedBy ? { "aria-describedby": describedBy } : {})} className={cx("relative h-5 w-9 rounded-full border disabled:cursor-not-allowed disabled:opacity-50", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-raised)]")}>
         <S.Thumb className={cx("block h-3.5 w-3.5 rounded-full bg-[var(--c-card)] transition-transform duration-100", checked ? "translate-x-4.5" : "translate-x-0.5")} />
       </S.Root>
       <label htmlFor={id}>{label}</label>

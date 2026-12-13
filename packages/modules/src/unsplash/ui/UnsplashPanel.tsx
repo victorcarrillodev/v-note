@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@vnote/shared/design";
 import { Switch } from "@vnote/shared/design";
 import { ViewSection } from "@vnote/shared/design";
-import { INPUT, MUTED } from "@vnote/shared/design";
+import { Input, MUTED } from "@vnote/shared/design";
 import { ExternalLink } from "@vnote/shared/design";
 import { useUnsplash } from "./UnsplashContext";
 
@@ -42,7 +42,7 @@ export function UnsplashPanel() {
           <div className="flex flex-col gap-1">
             <label htmlFor="unsplash-key" className="text-[length:var(--text-ui-small-size)] font-medium">{t("unsplash.keyLabel")}</label>
             <div className="flex flex-wrap items-center gap-2">
-              <input id="unsplash-key" type="password" autoComplete="off" spellCheck={false} placeholder={hasKey ? "••••••••••••••••" : ""} value={key} onChange={(e) => { setKey(e.target.value); setNote(null); }} className={`${INPUT} max-w-80`} />
+              <Input id="unsplash-key" type="password" autoComplete="off" spellCheck={false} placeholder={hasKey ? "••••••••••••••••" : ""} value={key} onChange={(e) => { setKey(e.target.value); setNote(null); }} className="max-w-80" />
               <Button size="sm" onClick={() => void save()} disabled={key.trim() === ""}>{t("unsplash.saveKey")}</Button>
               <Button size="sm" variant="ghost" disabled={!hasKey} onClick={() => void u.keyStore!.clear().then(() => { setHasKey(false); setNote({ tone: "ok", text: t("unsplash.keyCleared") }); })}>{t("unsplash.clearKey")}</Button>
             </div>

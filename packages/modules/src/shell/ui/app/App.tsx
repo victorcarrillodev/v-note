@@ -1,6 +1,6 @@
 import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
-import { InlineAlert, isPaletteId } from "@vnote/shared/design";
+import { Button, Dialog, InlineAlert, isPaletteId } from "@vnote/shared/design";
 import { ImportView } from "@vnote/modules/import/ui";
 import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
 import { indexPendingPdfs } from "@vnote/modules/content/ui";
@@ -1034,7 +1034,7 @@ function Main({
         <div />
       ) : (
         <div className="flex flex-col gap-2 p-2">
-          <button type="button" onClick={() => setView("workspaces")}>{t("workspace.title")}</button>
+          <Button onClick={() => setView("workspaces")}>{t("workspace.title")}</Button>
         </div>
       ),
     [opened, t, view, workspaces, openWorkspace, backup, unified, center, density, searchCombo, workspacesVersion],
@@ -1084,7 +1084,7 @@ function Main({
       )}
       {view === "workspaces" && !opened && !noWorkspaces && backup && (
         <div className="px-4">
-          <button type="button" onClick={() => { setRestoreSource(backup.createRestoreSource()); setView("restore"); }}>{t("app.restore")}</button>
+          <Button onClick={() => { setRestoreSource(backup.createRestoreSource()); setView("restore"); }}>{t("app.restore")}</Button>
         </div>
       )}
       {view === "locked" && lockedId && (
@@ -1167,12 +1167,10 @@ function Main({
         />
       )}
       {captureOpen && (
-        <div role="dialog" aria-modal="true" aria-label={t("capture.title")} className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-24">
-          <div className="w-[32rem] max-w-full rounded bg-[var(--bg)] shadow">
-            <QuickCaptureView manager={workspaces} clock={clock} onClose={() => setCaptureOpen(false)}
-              onSaved={(id) => { setCaptureOpen(false); if (opened?.workspace.id === id) void opened.controller.refresh(); }} />
-          </div>
-        </div>
+        <Dialog open onOpenChange={(o) => { if (!o) setCaptureOpen(false); }} title={t("capture.title")}>
+          <QuickCaptureView manager={workspaces} clock={clock} embedded onClose={() => setCaptureOpen(false)}
+            onSaved={(id) => { setCaptureOpen(false); if (opened?.workspace.id === id) void opened.controller.refresh(); }} />
+        </Dialog>
       )}
       {view === "page" && opened && <PageZoom preferences={preferences}><PageArea controller={opened.controller} workspace={opened.workspace} renderPageBody={renderPageBody} {...(exporter ? { exporter } : {})} /></PageZoom>}
     </AppShell>

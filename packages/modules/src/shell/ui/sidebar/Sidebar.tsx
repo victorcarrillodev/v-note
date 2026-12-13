@@ -5,7 +5,7 @@ import type { PageNode } from "@vnote/modules/content";
 import { PageTree } from "@vnote/modules/content/ui";
 import type { WorkspaceController } from "@vnote/modules/editor/ui";
 import { useWorkspace } from "@vnote/modules/editor/ui";
-import { Icon, type ContextMenuItem } from "@vnote/shared/design";
+import { Icon, PlainButton, Tooltip, type ContextMenuItem } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { useShell } from "@vnote/modules/settings/ui";
@@ -60,11 +60,11 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
   return (
     <nav aria-label={t("sidebar.pages")} className="flex h-full flex-col gap-2 p-2">
       {onSearch && (
-        <button type="button" onClick={onSearch} className="flex h-8 items-center gap-2 rounded bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
+        <PlainButton onClick={onSearch} className="flex h-8 items-center gap-2 rounded bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
           <Icon name="search" />
           <span className="flex-1">{t("app.search")}</span>
-          {searchCombo && <kbd className="rounded-sm bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{searchCombo}</kbd>}
-        </button>
+          {searchCombo && <kbd className="rounded-[var(--radius-xs)] bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{searchCombo}</kbd>}
+        </PlainButton>
       )}
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="ghost" onClick={() => void create(null)}><Icon name="create" />{t("sidebar.newPage")}</Button>
@@ -83,9 +83,11 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
           <ul>
             {snap.favorites.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => open(p.id)} title={p.title} className="flex h-8 w-full items-center truncate rounded px-2 text-left text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)]">
-                  {p.title.trim() === "" ? t("app.untitled") : p.title}
-                </button>
+                <Tooltip label={p.title.trim() === "" ? t("app.untitled") : p.title}>
+                  <PlainButton onClick={() => open(p.id)} className="flex h-8 w-full items-center truncate rounded px-2 text-left text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)]">
+                    {p.title.trim() === "" ? t("app.untitled") : p.title}
+                  </PlainButton>
+                </Tooltip>
               </li>
             ))}
           </ul>
@@ -100,7 +102,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
         )}
       </div>
 
-      {onOpenTrash && <button type="button" onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</button>}
+      {onOpenTrash && <PlainButton onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</PlainButton>}
     </nav>
   );
 }
