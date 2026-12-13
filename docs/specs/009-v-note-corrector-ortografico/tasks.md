@@ -1,47 +1,9 @@
----
-feature: corrector-ortografico
-status: in-progress
-created: 2026-12-12
-updated: 2026-12-12
-authorized-by: usuario / 2026-12-12 / «haz los grupos de dominio, casos de uso y motor» (T-1 a T-9) y «continúa con los siguientes 3 grupos» (T-10 a T-19) y «continúa con los siguientes 2 grupos» (T-20 a T-26, 2026-12-12)
-delivery: ask-on-risk
-test-runner: bun run typecheck && bun run test
----
-## Specs
-- S1: «agregues un diccionario y corrector ortográfico»
-- S2: soporta inglés, español o ambos a la vez. Con «ambos», una palabra es error solo si no existe en ninguno.
-- S3: variantes seleccionables: es-MX, es-ES, en-US, en-GB.
-- S4: idioma por defecto en ajustes y sobrescribible por página (guardado en las props de la página).
-- S5: diccionarios Hunspell empaquetados en la app (offline desde el primer arranque).
-- S6: diccionario personal **global del usuario**: agregar palabras, «Ignorar» solo en la sesión, «Ignorar todas» en la página, pantalla en ajustes (listar, buscar, borrar), importar/exportar `.txt`.
-- S7: el personal entra en el respaldo/sync como archivo propio, determinista e incremental, fusionado sin duplicados al restaurar.
-- S8: alcance: bloques de texto, títulos de página, celdas de bases de datos y comentarios. En código se revisan solo comentarios y strings.
-- S9: omisión automática: URLs, emails, código inline, @menciones, CamelCase, snake_case, tokens con dígitos y SIGLAS cortas.
-- S10: UI: subrayado ondulado, menú con sugerencias (reemplazar con un clic) y panel de revisión del documento (anterior/siguiente).
-- S11: rendimiento: Web Worker con revisión incremental (solo bloques modificados, con debounce).
-- S12: textos de interfaz en es/en (i18n).
-- Fuera de alcance: autocorrección al escribir, detección de idioma por párrafo, descarga de diccionarios, patrones de exclusión editables.
+# Tareas 009 — Corrector ortográfico
 
-## Plan
-**Módulo** `packages/modules/src/spellcheck/` (`domain/`, `application/`, `ports/`, `ui/`, `i18n/`, `index.ts`). Los módulos `editor`, `settings` y `backup` lo usan solo por su `index.ts`.
+> Deriva de `spec.md` y `plan.md`. TDD: cada tarea empieza por la prueba que falla.
+> Autorizado por: usuario, 2026-12-12 (T-1 a T-26 por grupos). Verificación: `bun run typecheck && bun run test`.
+> **Estado:** 26 de 27 tareas hechas; pendiente T-25 (E2E, ver L9).
 
-**Capas y puertos**
-- `domain/`: tokenizador, heurísticas de omisión (S9), `isMisspelled(word, langs)`, fusión de listas personales. TS puro.
-- `ports/`: `SpellEngine` (cargar idiomas, `check`, `suggest`), `PersonalDictionaryStore` (leer/escribir lista global).
-- `application/`: `checkText` (tokeniza, omite, consulta motor y personal), `addWord`, `ignoreOnce`, `ignoreInPage`, `importWords`, `exportWords`.
-- Adaptadores: motor Hunspell-WASM en worker (`platform-web/src/spellcheck/`, reutilizado por Tauri); almacén personal en `platform-tauri/src/spellcheck/` y `platform-web/src/spellcheck/`.
-- Decoración del editor (subrayado) en `ui/`; el editor monta el plugin importando `@vnote/modules/spellcheck/ui`.
-
-**Decisiones**
-- Un solo motor (nspell/Hunspell-WASM) detrás de `SpellEngine`; cambiarlo no toca el dominio.
-- Dependencia nueva (justificación): motor Hunspell + diccionarios es-MX, es-ES, en-US, en-GB. Sin ellos no hay corrector offline (S5). Verificar licencia (MPL/LGPL/GPL) en T-3.
-- El override por página es una prop nueva `spellLangs` (opcional; ausente = ajuste global), sin migración.
-- Respaldo: archivo `personal-dictionary` con palabras ordenadas y sin duplicados (determinista).
-- Orden: dominio → puertos/casos de uso → adaptadores → UI → respaldo. Cada tarea deja `typecheck` y `test` en verde.
-
-**Riesgos**: peso del instalador (+5-10 MB), licencias, rendimiento en páginas largas, formato del respaldo.
-
-## Tareas
 Cada tarea es pequeña y su primer paso es escribir la prueba (que falla); luego el código mínimo para pasarla.
 
 **Dominio**
