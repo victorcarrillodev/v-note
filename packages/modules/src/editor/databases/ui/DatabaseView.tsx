@@ -6,7 +6,7 @@ import type { DatabaseController } from "./databaseController";
 import { BoardView } from "./BoardView";
 import { CalendarView } from "./CalendarView";
 import { DatabaseHeader, VIEW_ICON } from "./DatabaseHeader";
-import { Tabs } from "@vnote/shared/design";
+import { Tooltip, Tabs } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { DatabaseSearch, DatabaseToolbar } from "./DatabaseToolbar";
@@ -22,7 +22,7 @@ import { RelationFields, RollupFields, type RelationDraft, type RollupDraft } fr
 import { useDatabase } from "./useDatabase";
 import { useFormatValue } from "./cells";
 import { Dropdown } from "@vnote/shared/design";
-import { INPUT } from "@vnote/shared/design";
+import { FIELD, TextField } from "@vnote/shared/design";
 
 export function DatabaseView({ controller, onOpenRow, showTitle = true, today }: { controller: DatabaseController; onOpenRow?: (pageId: string) => void; showTitle?: boolean; today?: string }) {
   const { t } = useTranslation();
@@ -85,7 +85,9 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
           {VIEW_TYPES.map((v) => <option key={v} value={v}>{t(`databases.view.${v}`)}</option>)}
         </Dropdown>
         <Button size="sm" onClick={() => void controller.createView(newViewType, t(`databases.view.${newViewType}`)).then(async (r) => { if (r.ok) await controller.setActiveView(r.value.id); })}>{t("databases.newView")}</Button>
-        <Button size="sm" variant="danger" disabled={snap.views.length <= 1} title={snap.views.length <= 1 ? t("databases.lastView") : undefined} onClick={() => setDeletingView(true)}>{t("databases.deleteView")}</Button>
+        {snap.views.length <= 1
+          ? <Tooltip label={t("databases.lastView")}><span tabIndex={0}><Button size="sm" variant="danger" disabled>{t("databases.deleteView")}</Button></span></Tooltip>
+          : <Button size="sm" variant="danger" onClick={() => setDeletingView(true)}>{t("databases.deleteView")}</Button>}
       </div>
       <ConfirmDialog open={deletingView} onOpenChange={setDeletingView} title={t("databases.deleteViewTitle", { name: activeName })} description={t("databases.deleteViewBody")}
         confirmLabel={t("databases.deleteView")} cancelLabel={t("databases.cancel")} onConfirm={() => { if (active) void controller.deleteView(active.id); setDeletingView(false); }} />
@@ -95,11 +97,9 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
       {showFilters && <FilterPanel controller={controller} />}
 
       {adding && (
-        <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-2 rounded border p-2">
-          <label className="flex flex-col gap-1 text-sm">{t("databases.propertyName")}
-            <input aria-label={t("databases.propertyName")} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">{t("databases.propertyType")}
+        <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-2 rounded-[var(--radius-md)] border border-[var(--c-border)] p-2">
+          <TextField label={t("databases.propertyName")} value={name} onChange={setName} />
+          <label className={FIELD}>{t("databases.propertyType")}
             <Dropdown aria-label={t("databases.propertyType")} value={type} onChange={(e) => setType(e.target.value as PropertyType)}>
               {PROPERTY_TYPES.map((p) => <option key={p} value={p}>{t(`databases.type.${p}`)}</option>)}
             </Dropdown>
@@ -107,23 +107,21 @@ export function DatabaseView({ controller, onOpenRow, showTitle = true, today }:
           {type === "relation" && <RelationFields controller={controller} draft={relation} onChange={setRelation} />}
           {type === "rollup" && <RollupFields controller={controller} draft={rollup} onChange={setRollup} />}
           {type === "formula" && (
-            <label className="flex flex-col gap-1 text-sm">{t("databases.formula")}
-              <input aria-label={t("databases.formula")} value={expression} onChange={(e) => setExpression(e.target.value)} className="min-w-64 rounded border px-2 py-1 font-mono" />
-            </label>
+            <TextField label={t("databases.formula")} value={expression} onChange={setExpression} className="min-w-64 font-mono" />
           )}
           {type === "formula" && preview && (
-            <p role="status" aria-label={t("databases.previewLabel")} className={`w-full text-sm ${preview.isError ? "text-[var(--c-danger)]" : "opacity-80"}`}>
+            <p role="status" aria-label={t("databases.previewLabel")} className={`w-full text-[length:var(--text-ui-small-size)] ${preview.isError ? "text-[var(--c-danger)]" : "opacity-80"}`}>
               {preview.isError ? "⚠ " : `${t("databases.preview")}: `}{preview.text}
             </p>
           )}
-          <button type="submit">{t("databases.addProperty")}</button>
-          <button type="button" onClick={() => { setAdding(false); setError(null); }}>{t("databases.cancel")}</button>
-          {error && <p role="alert" className="w-full text-sm text-[var(--c-danger)]">{error}</p>}
+          <Button type="submit" size="sm" variant="primary">{t("databases.addProperty")}</Button>
+          <Button size="sm" onClick={() => { setAdding(false); setError(null); }}>{t("databases.cancel")}</Button>
+          {error && <p role="alert" className="w-full text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{error}</p>}
         </form>
       )}
 
       {active && (active.type === "calendar" || active.type === "timeline") && snap.properties.some((p) => p.type === "date") && (
-        <label className="flex items-center gap-2 text-sm">{t("databases.dateProperty")}
+        <label className={`${FIELD} !flex-row items-center gap-2`}>{t("databases.dateProperty")}
           <Dropdown aria-label={t("databases.dateProperty")} value={dateProperty(snap)?.id ?? ""} onChange={(e) => void controller.updateViewConfig({ dateProperty: e.target.value })}>
             {snap.properties.filter((p) => p.type === "date").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Dropdown>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { coreText } from "@vnote/shared/i18n";
 import type { Property } from "@vnote/modules/content";
-import { Button, Checkbox, ConfirmDialog, INPUT, Popover } from "@vnote/shared/design";
+import { Button, Checkbox, ConfirmDialog, IconButton, Popover, TextField } from "@vnote/shared/design";
 import type { DatabaseController } from "./databaseController";
 import { OptionsEditor } from "./OptionsEditor";
 
@@ -26,19 +26,15 @@ export function PropertyMenu({ controller, prop, first, last }: { controller: Da
   };
   return (
     <>
-      <Popover align="end" open={open} onOpenChange={show} trigger={<button type="button" aria-label={t("databases.propertyOptions", { name: prop.name })} className="ml-auto opacity-60">⋯</button>}>
+      <Popover align="end" open={open} onOpenChange={show} trigger={<IconButton icon="more" label={t("databases.propertyOptions", { name: prop.name })} className="ml-auto" />}>
         <div className="flex max-h-[60vh] w-72 max-w-full flex-col gap-2 overflow-y-auto font-normal">
-          <label className="flex flex-col gap-1 text-[length:var(--text-ui-small-size)]">{t("databases.newPropertyName")}
-            <input aria-label={t("databases.newPropertyName")} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
-          </label>
+          <TextField label={t("databases.newPropertyName")} value={name} onChange={setName} />
           <Button size="sm" onClick={() => void run(controller.renameProperty(prop.id, name), true)}>{t("databases.rename")}</Button>
           {prop.type === "date" && <Checkbox label={t("databases.useAsTask")} checked={prop.config.asTask === true} onChange={(v) => void run(controller.updatePropertyConfig(prop.id, { asTask: v }))} />}
           {hasOptions && <OptionsEditor prop={prop} onChange={(options) => void run(controller.updatePropertyConfig(prop.id, { options }))} />}
           {prop.type === "formula" && (
             <>
-              <label className="flex flex-col gap-1 text-[length:var(--text-ui-small-size)]">{t("databases.formula")}
-                <input aria-label={t("databases.formula")} value={expression} onChange={(e) => setExpression(e.target.value)} className={`${INPUT} font-mono`} />
-              </label>
+              <TextField label={t("databases.formula")} value={expression} onChange={setExpression} className="font-mono" />
               <Button size="sm" onClick={() => void run(controller.updateFormula(prop.id, expression), true)}>{t("databases.saveFormula")}</Button>
             </>
           )}

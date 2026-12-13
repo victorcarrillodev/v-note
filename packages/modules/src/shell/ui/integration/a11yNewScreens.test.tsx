@@ -19,7 +19,7 @@ describe("accesibilidad de las pantallas nuevas", () => {
     const p = await controller.createPage(null, "Informe");
     if (!p.ok) throw new Error("x");
     await renderWithI18n(<ExportDialog controller={controller} pageId={p.value.id} assets={new MemoryAssetStore()} runtime={{ saveHtml: vi.fn(async () => {}), printHtml: vi.fn(async () => {}) }} onClose={() => {}} />);
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(await violations(dialog)).toEqual([]);
   });
   it("el aviso de versión nueva no tiene infracciones graves", async () => {

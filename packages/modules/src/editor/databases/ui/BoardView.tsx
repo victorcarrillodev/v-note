@@ -1,14 +1,12 @@
 import { useState } from "react";
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragMoveEvent } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import type { DateValue, Group, Property, QueryRow } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 import { cardTags, dueState } from "./boardCard";
-import { Icon } from "@vnote/shared/design";
-import { IconButton } from "@vnote/shared/design";
-import { Menu } from "@vnote/shared/design";
+import { Button, ConfirmDialog, FIELD, Icon, IconButton, Menu } from "@vnote/shared/design";
+import { InlineField } from "../../page/ui/InlineField";
 import { EmptyState } from "@vnote/shared/feedback";
 
 const DOT: Record<string, string> = { todo: "bg-[var(--c-text-muted)]", in_progress: "bg-[var(--c-accent)]", done: "bg-[var(--c-success)]" };
@@ -44,6 +42,9 @@ export function BoardView({ controller, onOpenRow, today = new Date().toISOStrin
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; name: string; count: number } | null>(null);
   const [moveTo, setMoveTo] = useState("");
+  const [newColumnName, setNewColumnName] = useState("");
+  const [renameDraft, setRenameDraft] = useState("");
+  const [newCardTitle, setNewCardTitle] = useState("");
 
   const columnOf = (e: DragMoveEvent): Hint | null => {
     const over = e.over;
@@ -88,16 +89,15 @@ export function BoardView({ controller, onOpenRow, today = new Date().toISOStrin
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         {addingColumn ? (
-          <input
-            autoFocus aria-label={t("databases.board.newColumnName")}
+          <InlineField
+            autoFocus label={t("databases.board.newColumnName")} value={newColumnName} onChange={setNewColumnName}
             onKeyDown={(e) => {
-              if (e.key === "Enter") { const v = e.currentTarget.value; void controller.addColumn(v).then((r) => { if (r.ok) setAddingColumn(false); }); }
+              if (e.key === "Enter") { void controller.addColumn(newColumnName).then((r) => { if (r.ok) { setAddingColumn(false); setNewColumnName(""); } }); }
               if (e.key === "Escape") setAddingColumn(false);
             }}
-            className="rounded border px-2 py-1"
           />
         ) : (
-          <button type="button" onClick={() => setAddingColumn(true)}>{t("databases.board.newColumn")}</button>
+          <Button size="sm" onClick={() => setAddingColumn(true)}>{t("databases.board.newColumn")}</Button>
         )}
       </div>
 
@@ -110,13 +110,12 @@ export function BoardView({ controller, onOpenRow, today = new Date().toISOStrin
               <header className="mb-2 flex items-center gap-2 font-semibold">
                 <span data-status-dot aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[String(g.key)] ?? "bg-[var(--c-border-control)]"}`} />
                 {renaming === String(g.key) ? (
-                  <input
-                    autoFocus defaultValue={g.label} aria-label={t("databases.board.renameColumnInput", { name: g.label })}
+                  <InlineField
+                    autoFocus label={t("databases.board.renameColumnInput", { name: g.label })} value={renameDraft} onChange={setRenameDraft} wrapperClassName="min-w-0 flex-1"
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") { const v = e.currentTarget.value; void controller.renameColumn(String(g.key), v).then((r) => { if (r.ok) setRenaming(null); }); }
+                      if (e.key === "Enter") { void controller.renameColumn(String(g.key), renameDraft).then((r) => { if (r.ok) setRenaming(null); }); }
                       if (e.key === "Escape") setRenaming(null);
                     }}
-                    className="min-w-0 flex-1 rounded bg-[var(--c-raised)] px-1"
                   />
                 ) : (
                   <span className="flex-1 truncate">{g.label}</span>
@@ -124,7 +123,7 @@ export function BoardView({ controller, onOpenRow, today = new Date().toISOStrin
                 <span className="text-[length:var(--text-ui-small-size)] font-normal text-[var(--c-text-muted)]">{g.rows.length}</span>
                 <IconButton icon="create" label={t("databases.board.addCardIn", { name: g.label })} onClick={() => setAddingIn(String(g.key))} />
                 <Menu label={t("databases.board.columnMenu", { name: g.label })} items={[
-                  { label: t("databases.board.renameColumn", { name: g.label }), icon: "edit", onSelect: () => setRenaming(String(g.key)) },
+                  { label: t("databases.board.renameColumn", { name: g.label }), icon: "edit", onSelect: () => { setRenameDraft(g.label ?? String(g.key)); setRenaming(String(g.key)); } },
                   { label: t("databases.board.deleteColumn", { name: g.label }), icon: "delete", danger: true, onSelect: () => void startDelete(g) },
                 ]} />
               </header>
@@ -134,40 +133,30 @@ export function BoardView({ controller, onOpenRow, today = new Date().toISOStrin
                 ))}
               </div>
               {addingIn === String(g.key) ? (
-                <input
-                  autoFocus aria-label={t("databases.board.newCardTitle")}
+                <InlineField
+                  autoFocus label={t("databases.board.newCardTitle")} value={newCardTitle} onChange={setNewCardTitle} wrapperClassName="mt-2"
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") { const v = e.currentTarget.value; void controller.addCard(v, String(g.key)).then((r) => { if (r.ok) setAddingIn(null); }); }
+                    if (e.key === "Enter") { void controller.addCard(newCardTitle, String(g.key)).then((r) => { if (r.ok) { setAddingIn(null); setNewCardTitle(""); } }); }
                     if (e.key === "Escape") setAddingIn(null);
                   }}
-                  className="mt-2 w-full rounded border px-2 py-1"
                 />
               ) : (
-                <button type="button" aria-label={t("databases.board.newCard")} className="mt-2 w-full text-left opacity-70" onClick={() => setAddingIn(String(g.key))}>+ {t("databases.board.newCard")}</button>
+                <Button variant="ghost" size="sm" aria-label={t("databases.board.newCard")} className="mt-2 w-full !justify-start text-[var(--c-text-muted)]" onClick={() => setAddingIn(String(g.key))}>+ {t("databases.board.newCard")}</Button>
               )}
             </Column>
           ))}
         </div>
       </DndContext>
 
-      <AlertDialog.Root open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 bg-black/40" />
-          <AlertDialog.Content className="fixed left-1/2 top-1/2 w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded bg-[var(--bg)] p-4 shadow">
-            <AlertDialog.Title className="font-semibold">{t("databases.board.deleteTitle")}</AlertDialog.Title>
-            <AlertDialog.Description className="my-2 text-sm">{t("databases.board.deleteWithCards", { count: deleting?.count ?? 0 })}</AlertDialog.Description>
-            <label className="mb-3 flex flex-col gap-1 text-sm">{t("databases.board.moveCardsTo")}
-              <Dropdown aria-label={t("databases.board.moveCardsTo")} value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
-                {groups.filter((x) => String(x.key) !== deleting?.id).map((x) => <option key={String(x.key)} value={String(x.key)}>{x.label}</option>)}
-              </Dropdown>
-            </label>
-            <div className="flex justify-end gap-2">
-              <AlertDialog.Cancel asChild><button type="button">{t("databases.cancel")}</button></AlertDialog.Cancel>
-              <button type="button" onClick={() => void confirmDelete()}>{t("databases.board.delete")}</button>
-            </div>
-          </AlertDialog.Content>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <ConfirmDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)} title={t("databases.board.deleteTitle")}
+        description={t("databases.board.deleteWithCards", { count: deleting?.count ?? 0 })}
+        confirmLabel={t("databases.board.delete")} cancelLabel={t("databases.cancel")} closeOnConfirm={false} onConfirm={() => void confirmDelete()}>
+        <label className={FIELD}>{t("databases.board.moveCardsTo")}
+          <Dropdown aria-label={t("databases.board.moveCardsTo")} value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+            {groups.filter((x) => String(x.key) !== deleting?.id).map((x) => <option key={String(x.key)} value={String(x.key)}>{x.label}</option>)}
+          </Dropdown>
+        </label>
+      </ConfirmDialog>
     </div>
   );
 }
@@ -199,12 +188,12 @@ function Card({ row, columns, current, dateProp, props, today, hint, controller,
       ref={(el) => { drag.setNodeRef(el); drop.setNodeRef(el); }}
       aria-label={title}
       {...drag.listeners}
-      className={`rounded border bg-[var(--bg)] p-2 shadow-sm ${drag.isDragging ? "opacity-50" : ""}`}
+      className={`rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-2 shadow-[var(--elevation-1)] ${drag.isDragging ? "opacity-50" : ""}`}
       style={{ boxShadow: mark, touchAction: "none" }}
     >
       <div className="flex items-start gap-1">
         <span className="flex-1 break-words">{title}</span>
-        {onOpenRow && <button type="button" aria-label={t("databases.openRow", { title })} onClick={() => onOpenRow(row.pageId)} onPointerDown={(e) => e.stopPropagation()}>↗</button>}
+        {onOpenRow && <IconButton icon="expand" label={t("databases.openRow", { title })} onClick={() => onOpenRow(row.pageId)} onPointerDown={(e) => e.stopPropagation()} />}
       </div>
       {date && typeof date === "object" && "start" in date && (
         <p className={`mt-1 flex items-center gap-1 text-[length:var(--text-ui-small-size)] ${state === "overdue" ? "text-[var(--c-danger)]" : "text-[var(--c-text-muted)]"}`}>

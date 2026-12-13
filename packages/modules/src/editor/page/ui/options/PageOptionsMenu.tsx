@@ -12,7 +12,7 @@ import { Drawer } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { Switch } from "@vnote/shared/design";
-import { Select } from "@vnote/shared/design";
+import { Select, TextField } from "@vnote/shared/design";
 import { hasCover } from "../cover";
 import { usePageUiStore } from "../pageUiStore";
 import { AccentPicker } from "@vnote/modules/content/ui";
@@ -107,14 +107,9 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
           <Switch label={t("pageOptions.header.description")} checked={header.description === true || (header.description !== false && page.description !== null)} onChange={(v) => change({ header: { description: v } })} />
           <Switch label={t("pageOptions.header.tag")} checked={header.tag === true} onChange={(v) => flag("tag", v)} />
           {header.tag === true && (
-            <label className="flex flex-col gap-1 text-[length:var(--text-ui-small-size)]">
-              {t("pageOptions.header.tagText")}
-              <input
-                value={tagDraft} maxLength={LIMITS.tagText.max} placeholder={t("pageOptions.header.tagTextHint")}
-                onChange={(e) => setTagDraft(e.target.value)} onBlur={commitTag} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-                className="h-8 rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2 text-[length:var(--text-ui-size)]"
-              />
-            </label>
+            <div onBlur={commitTag} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}>
+              <TextField label={t("pageOptions.header.tagText")} value={tagDraft} placeholder={t("pageOptions.header.tagTextHint")} onChange={(v) => setTagDraft(v.slice(0, LIMITS.tagText.max))} />
+            </div>
           )}
           <Switch label={t("pageOptions.header.updated")} checked={header.updated === true} onChange={(v) => flag("updated", v)} />
           <Switch label={t("pageOptions.header.iconOverlap")} disabled={!hasC} checked={header.iconOverlap === true} onChange={(v) => flag("iconOverlap", v)} />

@@ -64,65 +64,8 @@
   "packages/modules/src/editor/canvas/ui/CanvasFrame.tsx": {
     "ownOverlay": 1
   },
-  "packages/modules/src/editor/databases/ui/BoardView.tsx": {
-    "twScale": 5,
-    "rawControl": 8,
-    "ownOverlay": 1
-  },
-  "packages/modules/src/editor/databases/ui/CalendarView.tsx": {
-    "twScale": 2,
-    "rawControl": 8,
-    "inlineVisual": 1
-  },
-  "packages/modules/src/editor/databases/ui/DatabaseHeader.tsx": {
-    "inlineVisual": 1
-  },
-  "packages/modules/src/editor/databases/ui/DatabaseToolbar.tsx": {
-    "rawControl": 3
-  },
-  "packages/modules/src/editor/databases/ui/DatabaseView.tsx": {
-    "twScale": 6,
-    "rawControl": 4
-  },
-  "packages/modules/src/editor/databases/ui/EmbeddedDatabase.tsx": {
-    "twScale": 2,
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/databases/ui/FilterPanel.tsx": {
-    "twScale": 2,
-    "rawControl": 3
-  },
-  "packages/modules/src/editor/databases/ui/ListGalleryViews.tsx": {
-    "rawControl": 2,
-    "titleTooltip": 1
-  },
-  "packages/modules/src/editor/databases/ui/OptionsEditor.tsx": {
-    "rawControl": 3
-  },
-  "packages/modules/src/editor/databases/ui/PropertyMenu.tsx": {
-    "rawControl": 3
-  },
-  "packages/modules/src/editor/databases/ui/RelationFields.tsx": {
-    "twScale": 6,
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/databases/ui/TableView.tsx": {
-    "rawControl": 3,
-    "rawZIndex": 3
-  },
-  "packages/modules/src/editor/databases/ui/TimelineView.tsx": {
-    "twScale": 1,
-    "rawControl": 2,
-    "rawZIndex": 2
-  },
-  "packages/modules/src/editor/databases/ui/WeekGrid.tsx": {
-    "rawControl": 4,
-    "rawZIndex": 2
-  },
   "packages/modules/src/editor/databases/ui/cells.tsx": {
-    "twScale": 2,
-    "rawControl": 4,
-    "titleTooltip": 1
+    "rawControl": 1
   },
   "packages/modules/src/editor/diagram/ui/MindMapEditor.tsx": {
     "rawControl": 1
@@ -152,50 +95,19 @@
     "rawControl": 1
   },
   "packages/modules/src/editor/page/ui/DateInput.tsx": {
-    "rawControl": 5
-  },
-  "packages/modules/src/editor/page/ui/ExportDialog.tsx": {
-    "twScale": 7,
-    "rawControl": 3,
-    "ownOverlay": 1
+    "rawControl": 1
   },
   "packages/modules/src/editor/page/ui/PageHeader.tsx": {
-    "twScale": 19,
-    "rawControl": 17,
-    "ownOverlay": 1,
-    "rawZIndex": 9,
-    "titleTooltip": 1
-  },
-  "packages/modules/src/editor/page/ui/TableOfContents.tsx": {
-    "rawControl": 1,
-    "rawZIndex": 2
+    "twScale": 5
   },
   "packages/modules/src/editor/page/ui/cover/CoverAdjust.tsx": {
     "rawControl": 1
   },
-  "packages/modules/src/editor/page/ui/cover/CoverArt.tsx": {
-    "rawZIndex": 3
-  },
   "packages/modules/src/editor/page/ui/cover/CoverPicker.tsx": {
-    "rawControl": 5,
-    "titleTooltip": 2
+    "rawControl": 1
   },
   "packages/modules/src/editor/page/ui/icon/IconPicker.tsx": {
-    "twScale": 1,
-    "rawControl": 3,
-    "titleTooltip": 1
-  },
-  "packages/modules/src/editor/page/ui/icon/PageIcon.tsx": {
-    "twScale": 1
-  },
-  "packages/modules/src/editor/page/ui/options/FontSelect.tsx": {
     "rawControl": 1
-  },
-  "packages/modules/src/editor/page/ui/options/PageOptionsMenu.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/page/ui/zoom/PageZoom.tsx": {
-    "rawZIndex": 1
   },
   "packages/modules/src/flashcards/ui/ReviewView.tsx": {
     "rawControl": 1

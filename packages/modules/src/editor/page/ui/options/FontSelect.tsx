@@ -1,4 +1,4 @@
-import { Icon } from "@vnote/shared/design";
+import { Button, Icon } from "@vnote/shared/design";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { FONT_IDS, type FontId } from "@vnote/modules/content";
@@ -16,7 +16,7 @@ export function FontSelect({ label, value, onChange }: { label: string; value: V
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const options: { id: Value; text: string; family?: string }[] = [
     { id: DEFAULT_FONT, text: t("pageOptions.default") },
@@ -24,7 +24,7 @@ export function FontSelect({ label, value, onChange }: { label: string; value: V
   ];
   const current = options.find((o) => o.id === value) ?? options[0]!;
   const focusOption = (i: number) => requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>('[role="option"]')[i]?.focus());
-  const close = (back = true) => { setOpen(false); if (back) button.current?.focus(); };
+  const close = (back = true) => { setOpen(false); if (back) box.current?.querySelector("button")?.focus(); };
   const pick = (v: Value) => { onChange(v); close(); };
   const toggle = () => { if (open) close(false); else { setOpen(true); focusOption(options.findIndex((o) => o.id === value)); } };
   const onButtonKey = (e: KeyboardEvent) => {
@@ -41,16 +41,18 @@ export function FontSelect({ label, value, onChange }: { label: string; value: V
     else if (e.key === "Tab") setOpen(false);
   };
   return (
-    <div className="flex flex-col gap-1">
+    <div ref={box} className="flex flex-col gap-1">
       <span id={`${id}-label`} className="text-[length:var(--text-ui-small-size)] font-medium">{label}</span>
-      <button
-        ref={button} type="button" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id}-label ${id}-value`} aria-controls={open ? `${id}-list` : undefined}
+      <Button
+        variant="ghost" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id}-label ${id}-value`} aria-controls={open ? `${id}-list` : undefined}
         onClick={toggle} onKeyDown={onButtonKey}
-        className="flex h-8 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 text-left text-[length:var(--text-ui-size)] outline-none hover:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11"
+        className="border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 text-left font-normal [&>span]:w-full [@media(pointer:coarse)]:h-11"
       >
+        <span className="flex w-full items-center justify-between gap-2">
         <span id={`${id}-value`} style={current.family ? { fontFamily: current.family } : undefined}>{current.text}</span>
         <span aria-hidden="true" className={cx("shrink-0 text-[var(--c-text-muted)] transition-transform", open && "rotate-180")}><Icon name="collapse" size={16} /></span>
-      </button>
+        </span>
+      </Button>
       {open && (
         <div ref={list} id={`${id}-list`} role="listbox" data-handles-escape aria-labelledby={`${id}-label`} onKeyDown={onListKey} className="flex max-h-44 flex-col overflow-y-auto rounded-[var(--radius-md)] border border-[var(--c-border)]">
           {options.map((o) => (

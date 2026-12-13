@@ -2,14 +2,12 @@ import { SpellField } from "@vnote/modules/spellcheck/ui";
 import { ExternalLink } from "@vnote/shared/design";
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePageZoom } from "./zoom/zoomContext";
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageNode, type StylePatch } from "@vnote/modules/content";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { useUndoToast } from "@vnote/shared/feedback";
 import { PageTags } from "@vnote/modules/tags/ui";
-import { Button } from "@vnote/shared/design";
-import { Chip } from "@vnote/shared/design";
+import { Button, Chip, ConfirmDialog, Popover } from "@vnote/shared/design";
 import { useBleedBox } from "./cover/useBleedBox";
 import { InlineAlert } from "@vnote/shared/design";
 import { Tooltip } from "@vnote/shared/design";
@@ -31,10 +29,10 @@ import { Icon } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 
 /** Acciones de la página: discretas (texto atenuado) hasta pasar el puntero, como en un editor de notas. */
-const ACTION = "inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] transition-colors duration-100 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] [@media(pointer:coarse)]:h-11";
-const MENU_ITEM = "flex items-center gap-2 rounded-[var(--radius-base)] px-2 py-1 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text)] hover:bg-[var(--c-raised)] [@media(pointer:coarse)]:py-3";
+const ACTION = "gap-1.5 !text-[var(--c-text-muted)] hover:!text-[var(--c-text)] [@media(pointer:coarse)]:h-11";
+const MENU_ITEM = "w-full justify-start gap-2 [@media(pointer:coarse)]:h-11";
 /** Botón translúcido sobre la portada: visible al pasar el puntero o con foco dentro de la cabecera; siempre en pantallas táctiles (RF-1.7). */
-const COVER_BTN = "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-black/50 px-2.5 text-[length:var(--text-ui-small-size)] text-white opacity-0 backdrop-blur-sm transition-opacity duration-100 hover:bg-black/65 focus-visible:opacity-100 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:opacity-100";
+const COVER_BTN = "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2.5 text-[length:var(--text-ui-small-size)] text-white opacity-0 backdrop-blur-sm transition-opacity duration-100 hover:backdrop-brightness-50 focus-visible:opacity-100 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:opacity-100";
 /** Texto blanco con sombra suave sobre la imagen oscurecida (RF-1.7, DP-16). */
 const ON_COVER = "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]";
 const DEFAULT_ROUNDED_RADIUS = 16;
@@ -68,7 +66,7 @@ function UpdatedLabel({ at, now, onCover }: { at: number; now: number; onCover: 
   const exact = t("pageHeader.updatedExact", { date: new Date(at).toLocaleString(i18n.language, { dateStyle: "long", timeStyle: "short" }) });
   return (
     <Tooltip label={exact}>
-      <time dateTime={new Date(at).toISOString()} tabIndex={0} className={cx("rounded-sm text-[length:var(--text-ui-small-size)]", onCover ? ON_COVER : "text-[var(--c-text-muted)]")}>{t("pageHeader.updated", { when })}</time>
+      <time dateTime={new Date(at).toISOString()} tabIndex={0} className={cx("rounded-[var(--radius-xs)] text-[length:var(--text-ui-small-size)]", onCover ? ON_COVER : "text-[var(--c-text-muted)]")}>{t("pageHeader.updated", { when })}</time>
     </Tooltip>
   );
 }
@@ -206,7 +204,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => { const f = imageFrom(e.clipboardData?.files); if (canDrop && f) { e.preventDefault(); void imp.importFile(f); } };
 
   const changeBtn = (
-    <button type="button" className={COVER_BTN}><Icon name="image" size={14} />{t("cover.change")}</button>
+    <Button variant="ghost" className={COVER_BTN}><Icon name="image" size={14} />{t("cover.change")}</Button>
   );
   const uploadIcon = (file: File) => {
     if (!assets) return;
@@ -242,24 +240,24 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
     const cls = cx("w-full break-words bg-transparent text-left text-[length:var(--text-ui-size)]", onCover ? ON_COVER : "text-[var(--c-text-muted)]", iconOverlap ? "mt-4" : "mt-2");
     // Fuera de edición se corta en dos líneas; al editar se ve completa (CL-4).
     return editingDesc && !locked ? (
-      <textarea
+      <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs}
         autoFocus rows={1} maxLength={280} aria-label={t("pageHeader.description")} placeholder={t("pageHeader.descriptionPlaceholder")}
         value={descDraft} onChange={(e) => setDescDraft(e.target.value)} onBlur={commitDesc} onKeyDown={onDescKey}
         onFocus={(e) => grow(e.currentTarget)} onInput={(e) => grow(e.currentTarget)}
         className={cx(cls, "resize-none overflow-hidden outline-none placeholder:opacity-70")}
       />
     ) : (
-      <button type="button" disabled={locked} aria-label={`${t("pageHeader.description")}: ${page.description ?? t("pageHeader.descriptionPlaceholder")}`} onClick={() => setEditingDesc(true)} onFocus={() => !locked && setEditingDesc(true)}
-        className={cx(cls, "line-clamp-2 cursor-text", !page.description && "opacity-70")}>
+      <Button variant="ghost" disabled={locked} aria-label={`${t("pageHeader.description")}: ${page.description ?? t("pageHeader.descriptionPlaceholder")}`} onClick={() => setEditingDesc(true)} onFocus={() => !locked && setEditingDesc(true)}
+        className={cx(cls, "!h-auto !justify-start !whitespace-normal !px-0 text-left font-normal hover:bg-transparent", "line-clamp-2 cursor-text", !page.description && "opacity-70")}>
         {page.description ?? t("pageHeader.descriptionPlaceholder")}
-      </button>
+      </Button>
     );
   };
 
   const metaRow = (onCover: boolean) => (header.tag || header.updated) ? (
     <div className="flex flex-wrap items-center gap-2">
       {header.tag && tagText && (
-        <span aria-label={t("pageHeader.tagLabel")} className={cx("inline-flex rounded-sm mt-4", onCover && "bg-white/20 backdrop-blur-sm")}>
+        <span aria-label={t("pageHeader.tagLabel")} className={cx("inline-flex rounded-[var(--radius-xs)] mt-4", onCover && "bg-[var(--c-scrim)] backdrop-blur-sm")}>
           <Chip tone="neutral">{tagText}</Chip>
         </span>
       )}
@@ -269,15 +267,15 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
 
   const iconNode = <PageIcon icon={page.icon} assets={assets} size={iconOverlap ? 36 : 32} />;
   const iconBox = page.icon && (
-    <span data-testid="page-icon" style={iconOverlap && header.iconColor ? { background: accentSwatch(header.iconColor) } : undefined} className={cx("shrink-0", iconOverlap && "pointer-events-auto absolute -bottom-10 left-6 z-10 flex h-20 w-20 p-4 items-center justify-center rounded-md bg-[var(--c-card)] shadow-[var(--elevation-2)] overflow-hidden")}>
-      {locked ? iconNode : iconPicker(<button type="button" aria-label={t("page.changeIcon")} className="inline-flex items-center justify-center rounded-[var(--radius-md)] hover:bg-[var(--c-raised)]">{iconNode}</button>)}
+    <span data-testid="page-icon" style={iconOverlap && header.iconColor ? { background: accentSwatch(header.iconColor) } : undefined} className={cx("shrink-0", iconOverlap && "pointer-events-auto absolute -bottom-10 left-6 z-[var(--z-sticky)] flex h-20 w-20 p-4 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-card)] shadow-[var(--elevation-2)] overflow-hidden")}>
+      {locked ? iconNode : iconPicker(<Button variant="ghost" aria-label={t("page.changeIcon")} className="!h-auto px-0">{iconNode}</Button>)}
     </span>
   );
 
   const coverControls = !locked && (
-    <div className="absolute z-10 flex gap-2 transition-[top,right] duration-300 ease-out motion-reduce:transition-none" style={{ top: pad(1, 12), right: pad(1, 12) }}>
+    <div className="absolute z-[var(--z-sticky)] flex gap-2 transition-[top,right] duration-300 ease-out motion-reduce:transition-none" style={{ top: pad(1, 12), right: pad(1, 12) }}>
       {!repositioning && (
-        <CoverAdjust trigger={<button type="button" className={COVER_BTN}><Icon name="settings" size={14} />{t("cover.adjust")}</button>}
+        <CoverAdjust trigger={<Button variant="ghost" className={COVER_BTN}><Icon name="settings" size={14} />{t("cover.adjust")}</Button>}
           open={adjustOpen} onOpenChange={setAdjustOpen} style={page.style} onStyle={setStyle} onPreview={setPreview}
           onReposition={() => setRepositioning({ x: coverStyle.posX ?? 50, y: coverStyle.posY ?? 50 })} />
       )}
@@ -286,8 +284,8 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
   );
 
   const repositionBar = repositioning && (
-    <div className="absolute inset-x-0 bottom-3 z-10 flex flex-col items-center gap-2">
-      <p className="rounded-[var(--radius-md)] bg-black/60 px-2 py-1 text-[length:var(--text-note-size)] text-white">{t("cover.repositionHint")}</p>
+    <div className="absolute inset-x-0 bottom-3 z-[var(--z-sticky)] flex flex-col items-center gap-2">
+      <p className="rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2 py-1 text-[length:var(--text-note-size)] text-white">{t("cover.repositionHint")}</p>
       <div className="flex gap-2">
         <Button variant="primary" size="sm" onClick={saveReposition}>{t("cover.repositionSave")}</Button>
         <Button size="sm" onClick={() => setRepositioning(null)} className="bg-[var(--c-card)]">{t("cover.repositionCancel")}</Button>
@@ -303,14 +301,14 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
       {dropping && <p role="status" className="rounded-[var(--radius-md)] bg-[var(--chip-info-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-info-fg)]">{t("cover.dropHint")}</p>}
 
       {/* Flotan sobre la portada: no ocupan sitio ni la empujan hacia abajo. */}
-      <div className="pointer-events-none absolute inset-x-0 top-6 z-30 flex flex-col gap-2">
+      <div className="pointer-events-none absolute inset-x-0 top-6 z-[var(--z-sidebar-overlay)] flex flex-col gap-2">
         {imp.busy && (
           <div role="status" className="pointer-events-auto inline-flex items-center gap-2 self-start rounded-[var(--radius-md)] bg-[var(--c-card)] px-2 py-1 shadow-[var(--elevation-2)] text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
             <Icon name="loading" size={14} className="animate-spin motion-reduce:animate-none" />{imp.stage === "download" ? t("unsplash.downloading") : t("cover.processing")}
           </div>
         )}
         {(imp.lowRes || (imp.error && !pickerOpen)) && (
-          <div data-testid="cover-alerts" className="pointer-events-auto relative z-30 flex flex-col gap-2 shadow-[var(--shadow-md,0_4px_12px_rgb(0_0_0/0.35))]">
+          <div data-testid="cover-alerts" className="pointer-events-auto relative z-[var(--z-sidebar-overlay)] flex flex-col gap-2 shadow-[var(--shadow-md,0_4px_12px_rgb(0_0_0/0.35))]">
           {imp.lowRes && <InlineAlert tone="warning" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t("cover.lowRes")}</InlineAlert>}
           {imp.error && !pickerOpen && <InlineAlert tone="error" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t(({ empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" } as const)[imp.error])}</InlineAlert>}
           </div>
@@ -318,10 +316,12 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
       </div>
 
       {locked && (
-        <button type="button" data-testid="lock-indicator" onClick={() => void controller.setPageProps(page.id, { locked: false })} aria-label={t("pageHeader.unlock")} title={t("pageHeader.unlock")}
-          className="inline-flex h-7 items-center gap-1.5 self-start rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] hover:bg-[var(--c-border)] [@media(pointer:coarse)]:h-11">
-          <Icon name="lock" size={14} />{t("pageHeader.locked")}
-        </button>
+        <Tooltip label={t("pageHeader.unlock")}>
+          <Button size="sm" data-testid="lock-indicator" onClick={() => void controller.setPageProps(page.id, { locked: false })} aria-label={t("pageHeader.unlock")}
+            className="gap-1.5 self-start [@media(pointer:coarse)]:h-11">
+            <Icon name="lock" size={14} />{t("pageHeader.locked")}
+          </Button>
+        </Tooltip>
       )}
 
       {hasC && (
@@ -335,11 +335,11 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
             {repositioning && (
               <div ref={areaRef} role="group" tabIndex={0} aria-label={t("cover.repositionArea")} data-testid="reposition-area" onKeyDown={onRepositionKey}
                 onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={() => { drag.current = null; }}
-                className="absolute inset-0 z-[5] cursor-grab touch-none active:cursor-grabbing" />
+                className="absolute inset-0 z-[var(--z-sticky)] cursor-grab touch-none active:cursor-grabbing" />
             )}
             {repositionBar}
             {page.coverCredit && page.cover?.startsWith("asset:") && (
-              <p data-testid="cover-credit" style={{ bottom: pad(2, 6), right: pad(2, 12) }} className="absolute bottom-1.5 right-3 z-10 rounded-sm bg-black/50 px-1.5 py-0.5 text-[length:var(--text-note-size)] text-white">
+              <p data-testid="cover-credit" style={{ bottom: pad(2, 6), right: pad(2, 12) }} className="absolute bottom-1.5 right-3 z-[var(--z-sticky)] rounded-[var(--radius-xs)] bg-[var(--c-scrim)] px-1.5 py-0.5 text-[length:var(--text-note-size)] text-white">
                 {t("cover.creditBy")}{" "}
                 <ExternalLink href={page.coverCredit.authorUrl} className="underline">{page.coverCredit.author}</ExternalLink>{" "}
                 {t("cover.creditOn")}{" "}
@@ -357,7 +357,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
               </div>
             )}
           </CoverArt>
-          {iconOverlap && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10"><div className="relative mx-auto w-full max-w-[var(--size-reading-width)]">{iconBox}</div></div>}
+          {iconOverlap && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-sticky)]"><div className="relative mx-auto w-full max-w-[var(--size-reading-width)]">{iconBox}</div></div>}
         </div>
       )}
 
@@ -374,47 +374,35 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
 
       <PageTags controller={controller} pageId={page.id} />
 
-      <div className="-ml-2 flex flex-wrap items-center gap-0.5 text-sm">
+      <div className="-ml-2 flex flex-wrap items-center gap-0.5 text-[length:var(--text-ui-small-size)]">
         {page.icon ? (
-          <button type="button" className={ACTION} onClick={() => void controller.setIcon(page.id, null)}><Icon name="emoji" size={14} />{t("page.removeIcon")}</button>
+          <Button variant="ghost" size="sm" className={ACTION} onClick={() => void controller.setIcon(page.id, null)}><Icon name="emoji" size={14} />{t("page.removeIcon")}</Button>
         ) : (
-          iconPicker(<button type="button" className={ACTION}><Icon name="emoji" size={14} />{t("page.addIcon")}</button>)
+          iconPicker(<Button variant="ghost" size="sm" className={ACTION}><Icon name="emoji" size={14} />{t("page.addIcon")}</Button>)
         )}
 
-        {!hasC && !locked && picker(<button type="button" className={ACTION}><Icon name="image" size={14} />{t("page.addCover")}</button>)}
+        {!hasC && !locked && picker(<Button variant="ghost" size="sm" className={ACTION}><Icon name="image" size={14} />{t("page.addCover")}</Button>)}
 
-        <button type="button" className={cx(ACTION, page.favorite && "text-[var(--c-text)]")} aria-pressed={page.favorite} onClick={() => void controller.toggleFavorite(page.id)}>
+        <Button variant="ghost" size="sm" className={cx(ACTION, page.favorite && "!text-[var(--c-text)]")} aria-pressed={page.favorite} onClick={() => void controller.toggleFavorite(page.id)}>
           <Icon name="favorite" size={14} />{page.favorite ? t("page.unfavorite") : t("page.favorite")}
-        </button>
+        </Button>
 
-        <div className="relative">
-          <button type="button" className={ACTION} aria-haspopup="menu" aria-expanded={dupOpen} onClick={() => setDupOpen((o) => !o)}><Icon name="duplicate" size={14} />{t("page.duplicate")}</button>
-          {dupOpen && (
-            <div role="menu" className="absolute z-10 mt-1 flex min-w-max flex-col rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-3)]">
-              <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { duplicate(page.id, false); setDupOpen(false); }}><Icon name="duplicate" size={14} />{t("page.duplicateOnlyThis")}</button>
-              <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { duplicate(page.id, true); setDupOpen(false); }}><Icon name="folder" size={14} />{t("page.duplicateWithChildren")}</button>
-            </div>
-          )}
-        </div>
+        <Popover open={dupOpen} onOpenChange={setDupOpen}
+          trigger={<Button variant="ghost" size="sm" className={ACTION} aria-haspopup="menu" aria-expanded={dupOpen}><Icon name="duplicate" size={14} />{t("page.duplicate")}</Button>}>
+          <div role="menu" className="flex min-w-max flex-col">
+            <Button variant="ghost" size="sm" role="menuitem" className={MENU_ITEM} onClick={() => { duplicate(page.id, false); setDupOpen(false); }}><Icon name="duplicate" size={14} />{t("page.duplicateOnlyThis")}</Button>
+            <Button variant="ghost" size="sm" role="menuitem" className={MENU_ITEM} onClick={() => { duplicate(page.id, true); setDupOpen(false); }}><Icon name="folder" size={14} />{t("page.duplicateWithChildren")}</Button>
+          </div>
+        </Popover>
 
+        {onExport && <Button variant="ghost" size="sm" className={ACTION} onClick={() => onExport(page.id)}><Icon name="export" size={14} />{t("export.action")}</Button>}
 
-        {onExport && <button type="button" className={ACTION} onClick={() => onExport(page.id)}><Icon name="export" size={14} />{t("export.action")}</button>}
-
-        <button type="button" className={cx(ACTION, "hover:text-[var(--c-danger)]")} onClick={() => void controller.describeRemoval(page.id).then((d) => { if (d.needsWarning) setWarn(d.databases); else trash(page.id); })}><Icon name="delete" size={14} />{t("page.delete")}</button>
-        <AlertDialog.Root open={warn !== null} onOpenChange={(o) => !o && setWarn(null)}>
-          <AlertDialog.Portal>
-            <AlertDialog.Overlay className="fixed inset-0 bg-black/40" />
-            <AlertDialog.Content className="fixed left-1/2 top-1/2 w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded bg-[var(--bg)] p-4 shadow">
-              <AlertDialog.Title className="font-semibold">{t("page.deleteInDatabasesTitle")}</AlertDialog.Title>
-              <AlertDialog.Description className="my-2 text-sm">{t("page.deleteInDatabases", { count: warn?.length ?? 0 })}</AlertDialog.Description>
-              <ul className="mb-3 list-disc pl-5 text-sm">{(warn ?? []).map((d) => <li key={d.id}>{d.name.trim() === "" ? t("app.untitled") : d.name}</li>)}</ul>
-              <div className="flex justify-end gap-2">
-                <AlertDialog.Cancel asChild><button type="button">{t("page.cancel")}</button></AlertDialog.Cancel>
-                <button type="button" onClick={() => { setWarn(null); trash(page.id); }}>{t("page.deleteEverywhere")}</button>
-              </div>
-            </AlertDialog.Content>
-          </AlertDialog.Portal>
-        </AlertDialog.Root>
+        <Button variant="ghost" size="sm" className={cx(ACTION, "hover:!text-[var(--c-danger)]")} onClick={() => void controller.describeRemoval(page.id).then((d) => { if (d.needsWarning) setWarn(d.databases); else trash(page.id); })}><Icon name="delete" size={14} />{t("page.delete")}</Button>
+        <ConfirmDialog open={warn !== null} onOpenChange={(o) => !o && setWarn(null)} title={t("page.deleteInDatabasesTitle")}
+          description={t("page.deleteInDatabases", { count: warn?.length ?? 0 })} confirmLabel={t("page.deleteEverywhere")} cancelLabel={t("page.cancel")}
+          onConfirm={() => { setWarn(null); trash(page.id); }}>
+          <ul className="list-disc pl-5 text-[length:var(--text-ui-small-size)]">{(warn ?? []).map((d) => <li key={d.id}>{d.name.trim() === "" ? t("app.untitled") : d.name}</li>)}</ul>
+        </ConfirmDialog>
       </div>
     </div>
   );

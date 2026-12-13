@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Popover } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
+import { Button, Icon, Popover } from "@vnote/shared/design";
 import { TOC_MIN_VIEWPORT, TOC_WIDTH } from "./tocLayout";
 import { shouldShowToc, type Heading } from "@vnote/modules/content";
 
@@ -114,7 +113,7 @@ export function TableOfContents({ headings, activeId, onJump }: { headings: read
       onPointerLeave={hide}
       onFocus={() => show(side)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}
-      className={`fixed top-1/2 -translate-y-1/2 transition-opacity duration-200 motion-reduce:transition-none ${open === side ? "z-40" : "z-10"} ${covered[side] && open !== side ? "pointer-events-none opacity-0" : ""}`}
+      className={`fixed top-1/2 -translate-y-1/2 transition-opacity duration-200 motion-reduce:transition-none ${open === side ? "z-[var(--z-menu)]" : "z-[var(--z-sticky)]"} ${covered[side] && open !== side ? "pointer-events-none opacity-0" : ""}`}
     >
       <div aria-hidden="true" className={`flex max-h-[min(60vh,32rem)] flex-col gap-2.5 overflow-hidden px-1 py-2 ${side === "right" ? "items-end" : "items-start"}`}>
         {headings.map((h) => (
@@ -131,7 +130,7 @@ export function TableOfContents({ headings, activeId, onJump }: { headings: read
   );
   if (wide) return <><span ref={anchor} hidden />{createPortal(<>{rail("left")}{rail("right")}</>, document.body)}</>;
   return (
-    <Popover trigger={<button type="button" className="inline-flex items-center gap-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]"><Icon name="toc" size={16} />{label}</button>}>
+    <Popover trigger={<Button variant="ghost" size="sm" className="gap-1 text-[var(--c-text-muted)]"><Icon name="toc" size={16} />{label}</Button>}>
       {list("toc-list")}
     </Popover>
   );

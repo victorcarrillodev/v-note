@@ -149,7 +149,7 @@ describe("ícono que sobresale (E-101)", () => {
     expect(icon.className).toContain("absolute");
     expect(icon.className).toContain("-bottom-10"); // la mitad de su alto: centrado en el borde
     expect(icon.className).toContain("p-4");
-    expect(icon.className).toContain("rounded-md");
+    expect(icon.className).toContain("rounded-[var(--radius-md)]");
     expect(icon.className).toContain("bg-[var(--c-card)]");
     expect(icon.className).toContain("h-20");
     expect(icon.parentElement).not.toBe(screen.getByTestId("cover")); // fuera del recorte de la portada

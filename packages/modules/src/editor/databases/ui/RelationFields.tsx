@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ROLLUP_FUNCTIONS, type Property, type RollupFunction } from "@vnote/modules/content";
-import { Dropdown, INPUT } from "@vnote/shared/design";
+import { Dropdown, FIELD, MUTED, TextField } from "@vnote/shared/design";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
 
@@ -14,15 +14,13 @@ export function RelationFields({ controller, draft, onChange }: { controller: Da
   useEffect(() => { void controller.listDatabases().then(setDatabases); }, [controller]);
   return (
     <>
-      <label className="flex flex-col gap-1 text-sm">{t("databases.relatedDatabase")}
+      <label className={FIELD}>{t("databases.relatedDatabase")}
         <Dropdown aria-label={t("databases.relatedDatabase")} value={draft.targetDatabaseId} onChange={(e) => onChange({ ...draft, targetDatabaseId: e.target.value })}>
           <option value="">{t("databases.noValue")}</option>
           {databases.map((d) => <option key={d.id} value={d.id}>{d.name.trim() === "" ? t("databases.untitled") : d.name}</option>)}
         </Dropdown>
       </label>
-      <label className="flex flex-col gap-1 text-sm">{t("databases.pairedName")}
-        <input aria-label={t("databases.pairedName")} value={draft.pairedName} onChange={(e) => onChange({ ...draft, pairedName: e.target.value })} className={INPUT} />
-      </label>
+      <TextField label={t("databases.pairedName")} value={draft.pairedName} onChange={(v) => onChange({ ...draft, pairedName: v })} />
     </>
   );
 }
@@ -38,21 +36,21 @@ export function RollupFields({ controller, draft, onChange }: { controller: Data
   useEffect(() => { if (target) void controller.propertiesOf(target).then((all) => setTargets(all.filter((p) => NUMERIC.has(p.type)))); else setTargets([]); }, [controller, target]);
   // Con una sola relación no hay nada que elegir
   useEffect(() => { if (!relation && relations[0]) onChange({ ...draft, relationPropertyId: relations[0].id }); });
-  if (relations.length === 0) return <p className="text-sm">{t("databases.needRelation")}</p>;
+  if (relations.length === 0) return <p className={MUTED}>{t("databases.needRelation")}</p>;
   return (
     <>
-      <label className="flex flex-col gap-1 text-sm">{t("databases.rollupRelation")}
+      <label className={FIELD}>{t("databases.rollupRelation")}
         <Dropdown aria-label={t("databases.rollupRelation")} value={draft.relationPropertyId} onChange={(e) => onChange({ ...draft, relationPropertyId: e.target.value, targetPropertyId: "" })}>
           {relations.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Dropdown>
       </label>
-      <label className="flex flex-col gap-1 text-sm">{t("databases.rollupFunction")}
+      <label className={FIELD}>{t("databases.rollupFunction")}
         <Dropdown aria-label={t("databases.rollupFunction")} value={draft.fn} onChange={(e) => onChange({ ...draft, fn: e.target.value as RollupFunction })}>
           {ROLLUP_FUNCTIONS.map((f) => <option key={f} value={f}>{t(`databases.fn.${f}`)}</option>)}
         </Dropdown>
       </label>
       {draft.fn !== "count" && (
-        <label className="flex flex-col gap-1 text-sm">{t("databases.rollupTarget")}
+        <label className={FIELD}>{t("databases.rollupTarget")}
           <Dropdown aria-label={t("databases.rollupTarget")} value={draft.targetPropertyId} onChange={(e) => onChange({ ...draft, targetPropertyId: e.target.value })}>
             <option value="">{t("databases.noValue")}</option>
             {targets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

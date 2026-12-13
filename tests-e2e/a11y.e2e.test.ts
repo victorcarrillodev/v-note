@@ -81,7 +81,7 @@ describe("accesibilidad (T-145, RNF-9)", () => {
     await clickText(p, "Nuevo tablero"); await p.waitFor("document.body.innerText.includes('Por hacer')", 20000);
     expect(await audit(p, "tablero")).toEqual([]);
 
-    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=alertdialog]')");
+    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=dialog]')");
     expect(await audit(p, "exportar", true)).toEqual([]);
     await p.key("Escape", "Escape", 27);
 
@@ -116,7 +116,7 @@ describe("accesibilidad (T-145, RNF-9)", () => {
     await p.typeText("Texto para la auditoría"); await sleep(500);
     for (const t of ["light", "dark"] as const) { await theme(t); expect(await audit(p, `editor ${t}`)).toEqual([]); }
 
-    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=alertdialog]')");
+    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=dialog]')");
     for (const t of ["light", "dark"] as const) { await theme(t); expect(await audit(p, `exportar ${t}`, true)).toEqual([]); }
     await p.key("Escape", "Escape", 27);
     await p.close();

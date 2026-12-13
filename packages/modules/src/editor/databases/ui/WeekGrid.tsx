@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groupCrowded, nowPosition, placeWeek, type PlanEvent } from "@vnote/modules/content";
-import { Popover } from "@vnote/shared/design";
+import { Button, Popover } from "@vnote/shared/design";
 
 /** Altura de una hora en la rejilla; el contenedor mide 24 × este valor. */
 export const HOUR_PX = 48;
@@ -37,7 +37,7 @@ export function WeekGrid({ events, weekStart, now, offsetMinutes, onOpen, onCrea
         <div role="rowheader" className="px-1 py-1 text-[var(--c-text-muted)]">{t("calendar.allDay")}</div>
         <div role="gridcell" className="col-span-7"><div role="group" aria-label={t("calendar.allDay")} className="grid grid-cols-7 gap-y-0.5 py-0.5">
           {placement.allDay.map((b) => (
-            <button key={b.id} type="button" onClick={() => onOpen(b.id)} style={{ gridColumn: `${b.startDay + 1} / span ${b.endDay - b.startDay + 1}` }} className="mx-0.5 truncate rounded bg-[var(--chip-info-bg)] px-2 text-left text-[var(--chip-info-fg)]">{title.get(b.id)}</button>
+            <Button key={b.id} variant="ghost" size="sm" onClick={() => onOpen(b.id)} style={{ gridColumn: `${b.startDay + 1} / span ${b.endDay - b.startDay + 1}` }} className="mx-0.5 !h-auto justify-start truncate bg-[var(--chip-info-bg)] px-2 text-[var(--chip-info-fg)] hover:bg-[var(--chip-info-bg)] hover:brightness-95">{title.get(b.id)}</Button>
           ))}
         </div></div>
       </div>
@@ -54,19 +54,19 @@ export function WeekGrid({ events, weekStart, now, offsetMinutes, onOpen, onCrea
               <div key={`${s.id}:${i}`} data-event data-start-min={s.startMin} data-end-min={s.endMin} data-lanes={s.lanes} data-continues-before={s.continuesBefore} data-continues-after={s.continuesAfter}
                 className={`absolute overflow-hidden border border-[var(--c-card)] bg-[var(--chip-info-bg)] px-1 text-[var(--chip-info-fg)] ${s.continuesBefore ? "rounded-t-none" : "rounded-t"} ${s.continuesAfter ? "rounded-b-none" : "rounded-b"}`}
                 style={{ top: `${(s.startMin / 1440) * 100}%`, height: `${((s.endMin - s.startMin) / 1440) * 100}%`, left: `${(s.lane / s.lanes) * 100}%`, width: `${100 / s.lanes}%` }}>
-                <button type="button" onClick={() => onOpen(s.id)} className="block w-full truncate text-left" aria-label={`${title.get(s.id)} ${hhmm(s.startMin)}–${hhmm(s.endMin)}`}>{title.get(s.id)}</button>
+                <Button variant="ghost" size="sm" onClick={() => onOpen(s.id)} className="!h-auto w-full justify-start truncate px-0 text-[var(--chip-info-fg)] hover:bg-transparent" aria-label={`${title.get(s.id)} ${hhmm(s.startMin)}–${hhmm(s.endMin)}`}>{title.get(s.id)}</Button>
               </div>
             ))}
             {groups.filter((g) => g.day === d).map((g, i) => (
-              <div key={i} className="absolute right-0 z-[1]" style={{ top: `${(g.startMin / 1440) * 100}%` }}>
-                <Popover trigger={<button type="button" className="rounded bg-[var(--c-raised)] px-1 text-[var(--c-accent)]">{t("calendar.moreSimultaneous", { count: g.ids.length })}</button>}>
+              <div key={i} className="absolute right-0 z-[var(--z-content)]" style={{ top: `${(g.startMin / 1440) * 100}%` }}>
+                <Popover trigger={<Button size="sm" className="!h-auto px-1 text-[var(--c-accent)]">{t("calendar.moreSimultaneous", { count: g.ids.length })}</Button>}>
                   <ul aria-label={t("calendar.simultaneous")} className="flex flex-col gap-1">
-                    {g.ids.map((id) => <li key={id}><button type="button" className="w-full truncate text-left" onClick={() => onOpen(id)}>{title.get(id)}</button></li>)}
+                    {g.ids.map((id) => <li key={id}><Button variant="ghost" size="sm" className="w-full justify-start truncate" onClick={() => onOpen(id)}>{title.get(id)}</Button></li>)}
                   </ul>
                 </Popover>
               </div>
             ))}
-            {line && line.day === d && <div data-now-line data-day={line.day} data-minute={line.minute} aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[2] h-0.5 bg-[var(--c-accent)]" style={{ top: `${(line.minute / 1440) * 100}%` }} />}
+            {line && line.day === d && <div data-now-line data-day={line.day} data-minute={line.minute} aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[var(--z-sticky)] h-0.5 bg-[var(--c-accent)]" style={{ top: `${(line.minute / 1440) * 100}%` }} />}
           </div>
         ))}
       </div>

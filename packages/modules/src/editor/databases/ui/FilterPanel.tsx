@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { Condition, Filter, Property, Sort } from "@vnote/modules/content";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
-import { Dropdown } from "@vnote/shared/design";
-import { Button } from "@vnote/shared/design";
-import { INPUT_INLINE } from "@vnote/shared/design";
+import { Button, Dropdown, IconButton } from "@vnote/shared/design";
 import { DateInput } from "../../page/ui/DateInput";
+import { InlineField } from "../../page/ui/InlineField";
 
 const TEXT_OPS = ["is", "is_not", "contains", "not_contains", "starts_with", "ends_with", "is_empty", "is_not_empty"];
 const NUMBER_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"];
@@ -83,8 +82,8 @@ export function FilterPanel({ controller }: { controller: DatabaseController }) 
   );
 
   return (
-    <section role="region" aria-label={t("databases.filters")} className="flex flex-col gap-3 rounded border p-3 text-sm">
-      {advanced && <p className="text-xs opacity-70">{t("databases.advancedFilter")}</p>}
+    <section role="region" aria-label={t("databases.filters")} className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--c-border)] p-3 text-[length:var(--text-ui-small-size)]">
+      {advanced && <p className="text-[length:var(--text-note-size)] opacity-70">{t("databases.advancedFilter")}</p>}
       <div className="flex flex-col gap-2">
         {drafts.length > 1 && (
           <label className="flex items-center gap-2">{t("databases.combine")}
@@ -114,10 +113,10 @@ export function FilterPanel({ controller }: { controller: DatabaseController }) 
                 ) : (
                   (type === "date" || type === "created_time" || type === "last_edited_time"
                     ? <DateInput type="date" aria-label={t("databases.filterValue", { n: i + 1 })} value={d.value} onChange={(e) => setDraft(i, { value: e.target.value })} className="min-w-0 flex-1 basis-40" />
-                    : <input aria-label={t("databases.filterValue", { n: i + 1 })} type="text" value={d.value} onChange={(e) => setDraft(i, { value: e.target.value })} className={INPUT_INLINE} />)
+                    : <InlineField label={t("databases.filterValue", { n: i + 1 })} value={d.value} onChange={(v) => setDraft(i, { value: v })} wrapperClassName="min-w-0 flex-1 basis-40" />)
                 )
               )}
-              <button type="button" aria-label={t("databases.removeFilter", { n: i + 1 })} onClick={() => { const next = drafts.filter((_, j) => j !== i); setDrafts(next); apply(next, combine); }}>✕</button>
+              <IconButton icon="close" label={t("databases.removeFilter", { n: i + 1 })} onClick={() => { const next = drafts.filter((_, j) => j !== i); setDrafts(next); apply(next, combine); }} />
             </div>
           );
         })}
@@ -131,7 +130,7 @@ export function FilterPanel({ controller }: { controller: DatabaseController }) 
             <Dropdown aria-label={t("databases.sortDirection", { n: i + 1 })} value={s.direction} onChange={(e) => setSorts(sorts.map((x, j) => (j === i ? { ...x, direction: e.target.value as Sort["direction"] } : x)))}>
               <option value="asc">{t("databases.asc")}</option><option value="desc">{t("databases.desc")}</option>
             </Dropdown>
-            <button type="button" aria-label={t("databases.removeSort", { n: i + 1 })} onClick={() => setSorts(sorts.filter((_, j) => j !== i))}>✕</button>
+            <IconButton icon="close" label={t("databases.removeSort", { n: i + 1 })} onClick={() => setSorts(sorts.filter((_, j) => j !== i))} />
           </div>
         ))}
         <Button size="sm" className="self-start" onClick={() => setSorts([...sorts, { property: props[0]?.id ?? "title", direction: "asc" }])}>{t("databases.addSort")}</Button>

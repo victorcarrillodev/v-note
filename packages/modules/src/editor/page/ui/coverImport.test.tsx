@@ -54,7 +54,7 @@ describe("aviso de baja resolución (E-080)", () => {
     const aviso = await screen.findByText("La imagen es pequeña y puede verse borrosa.");
     expect(aviso).toBeInTheDocument();
     // la portada sube con margen negativo: el aviso debe apilarse por encima para no quedar tapado por ella
-    expect(aviso.closest("[data-testid=cover-alerts]")?.className).toMatch(/\brelative\b.*\bz-30\b/);
+    expect(aviso.closest("[data-testid=cover-alerts]")?.className).toMatch(/\brelative\b.*z-\[var\(--z-sidebar-overlay\)\]/);
     expect(page().cover).toMatch(/^asset:/);
   });
   it("una imagen grande no avisa", async () => {

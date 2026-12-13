@@ -3,14 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { drawMermaidForExport } from "../../editing/ui/study/MermaidBlock";
 import { ProgressIndicator } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
-import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useTranslation } from "react-i18next";
 import type { AssetStore } from "@vnote/modules/content";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { useOptionalTheme } from "@vnote/modules/settings/ui";
 import { exportPaletteFor } from "./exportPalette";
-import { Checkbox, Radio } from "@vnote/shared/design";
-import { Dropdown } from "@vnote/shared/design";
+import { Button, Checkbox, Dialog, Dropdown, FIELD, MUTED, Radio } from "@vnote/shared/design";
 
 /** Lo que cada plataforma aporta para entregar la exportación: guardar el HTML o abrir el diálogo de impresión (para guardar como PDF). */
 export type ExportRuntime = {
@@ -75,23 +73,25 @@ export function ExportDialog({ controller, pageId, assets, runtime, onClose }: {
 
   const running = phase === "running";
   return (
-    <AlertDialog.Root open onOpenChange={(o) => { if (!o && !running) onClose(); }}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 bg-black/40" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded bg-[var(--bg)] p-4 shadow">
-          <AlertDialog.Title className="font-semibold">{t("export.title")}</AlertDialog.Title>
-          <AlertDialog.Description className="my-2 text-sm">{t("export.description")}</AlertDialog.Description>
-
+    <Dialog open onOpenChange={(o) => { if (!o && !running) onClose(); }} title={t("export.title")} description={t("export.description")}
+      footer={running ? (
+        <Button onClick={() => ac.current?.abort()}>{t("export.cancel")}</Button>
+      ) : (
+        <>
+          {phase !== "done" && <Button onClick={onClose}>{t("page.cancel")}</Button>}
+          {phase !== "done" && <Button variant="primary" onClick={() => void run()}>{t("export.run")}</Button>}
+        </>
+      )}>
           <fieldset className="mb-2 flex gap-4" disabled={running}>
             <legend className="sr-only">{t("export.format")}</legend>
             <label className="flex items-center gap-1"><Radio name="export-format" checked={format === "html"} onChange={() => setFormat("html")} /> HTML</label>
             <label className="flex items-center gap-1"><Radio name="export-format" checked={format === "pdf"} onChange={() => setFormat("pdf")} /> PDF</label>
           </fieldset>
-          {format === "pdf" && <p className="mb-2 text-sm opacity-80">{t("export.pdfHint")}</p>}
+          {format === "pdf" && <p className={`mb-2 ${MUTED}`}>{t("export.pdfHint")}</p>}
 
           {theme && (
             <fieldset className="mb-2 flex flex-wrap gap-4" disabled={running}>
-              <legend className="mb-1 text-sm font-medium">{t("export.look")}</legend>
+              <legend className="mb-1 text-[length:var(--text-ui-small-size)] font-medium">{t("export.look")}</legend>
               <label className="flex items-center gap-1"><Radio name="export-look" checked={look === "standard"} onChange={() => setLook("standard")} /> {t("export.lookStandard")}</label>
               <label className="flex items-center gap-1"><Radio name="export-look" checked={look === "theme"} onChange={() => setLook("theme")} /> {t("export.lookTheme", { name: t(`theme.${theme.mode}`) })}</label>
             </fieldset>
@@ -100,7 +100,7 @@ export function ExportDialog({ controller, pageId, assets, runtime, onClose }: {
           <Checkbox className="mb-2" label={t("export.withChildren")} checked={withChildren} disabled={running} onChange={setWithChildren} />
 
           {views.length > 1 && (
-            <label className="mb-2 flex flex-col gap-1 text-sm">
+            <label className={`mb-2 ${FIELD}`}>
               {t("export.view")}
               <Dropdown value={viewId} disabled={running} onChange={(e) => setViewId(e.target.value)}>
                 {views.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
@@ -113,22 +113,9 @@ export function ExportDialog({ controller, pageId, assets, runtime, onClose }: {
               <ProgressIndicator label={t("export.progress")} done={progress.done} total={progress.total} cancelLabel={t("export.cancel")} />
             </div>
           )}
-          {notice && <p role="status" className="mb-2 text-sm">{notice}</p>}
+          {notice && <p role="status" className="mb-2 text-[length:var(--text-ui-small-size)]">{notice}</p>}
           {warning && <div className="mb-2"><InlineAlert tone="warning">{warning}</InlineAlert></div>}
           {error && <InlineAlert tone="error">{t("export.failed", { message: error })}</InlineAlert>}
-
-          <div className="flex justify-end gap-2">
-            {running ? (
-              <button type="button" onClick={() => ac.current?.abort()}>{t("export.cancel")}</button>
-            ) : (
-              <>
-                <button type="button" onClick={onClose}>{phase === "done" ? t("export.close") : t("page.cancel")}</button>
-                {phase !== "done" && <button type="button" onClick={() => void run()}>{t("export.run")}</button>}
-              </>
-            )}
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+    </Dialog>
   );
 }

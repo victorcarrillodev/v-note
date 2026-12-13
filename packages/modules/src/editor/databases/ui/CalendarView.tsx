@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { layoutMonth, type PlanEvent, type Property, type QueryRow } from "@vnote/modules/content";
 import { TaskScheduleDialog } from "@vnote/modules/content/ui";
 import { WeekGrid } from "./WeekGrid";
-import { Popover } from "@vnote/shared/design";
+import { Button, Popover } from "@vnote/shared/design";
 import type { DatabaseController } from "./databaseController";
 import { addDaysIso, dayOf, daysBetween, monthMatrix, shiftRange } from "./dateUtils";
 import { dateOf, dateProperty, titleOf } from "./viewHelpers";
@@ -61,13 +61,13 @@ export function CalendarView({ controller, today, onOpenRow, now = () => Date.no
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <button type="button" aria-label={t(mode === "month" ? "databases.prevMonth" : "databases.prevWeek")} onClick={() => step(-1)}>‹</button>
-        <h2 className="min-w-40 text-center text-lg font-semibold capitalize-first">{monthTitle}</h2>
-        <button type="button" aria-label={t(mode === "month" ? "databases.nextMonth" : "databases.nextWeek")} onClick={() => step(1)}>›</button>
-        <button type="button" onClick={() => setAnchor(today)}>{t("databases.today")}</button>
+        <Button variant="ghost" size="sm" aria-label={t(mode === "month" ? "databases.prevMonth" : "databases.prevWeek")} onClick={() => step(-1)}>‹</Button>
+        <h2 className="min-w-40 text-center text-[length:var(--text-h3-size)] font-semibold capitalize-first">{monthTitle}</h2>
+        <Button variant="ghost" size="sm" aria-label={t(mode === "month" ? "databases.nextMonth" : "databases.nextWeek")} onClick={() => step(1)}>›</Button>
+        <Button size="sm" onClick={() => setAnchor(today)}>{t("databases.today")}</Button>
         <span className="flex-1" />
-        <div role="group" aria-label={t("calendar.mode")} className="inline-flex overflow-hidden rounded-md bg-[var(--c-raised)]">
-          {(["month", "week"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`px-3 py-1 ${mode === m ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : ""}`}>{t(`calendar.${m}`)}</button>)}
+        <div role="group" aria-label={t("calendar.mode")} className="inline-flex overflow-hidden rounded-[var(--radius-md)] bg-[var(--c-raised)]">
+          {(["month", "week"] as const).map((m) => <Button key={m} size="sm" variant={mode === m ? "primary" : "ghost"} aria-pressed={mode === m} onClick={() => setMode(m)} className="rounded-none">{t(`calendar.${m}`)}</Button>)}
         </div>
       </div>
       {rows.length === 0 && <EmptyState illustration="table" title={t("databases.empty")} />}
@@ -89,9 +89,9 @@ export function CalendarView({ controller, today, onOpenRow, now = () => Date.no
                       <Day key={d} iso={d} label={dayLabel(d)} inMonth={Number(d.slice(5, 7)) === cursor.m} isToday={d === today} barRows={barRows}>
                         {(cellData?.shown ?? []).map((e) => { const r = rowById.get(e.id)!; return <Chip key={e.id} row={r} prop={prop} title={e.title} controller={controller} onMove={move} {...(onOpenRow ? { onOpenRow } : {})} />; })}
                         {cellData && cellData.more > 0 && (
-                          <Popover trigger={<button type="button" className="text-left text-[length:var(--text-ui-small-size)] text-[var(--c-accent)]">{t("databases.moreEvents", { count: cellData.more })}</button>}>
+                          <Popover trigger={<Button variant="ghost" size="sm" className="!h-auto justify-start px-0 text-[var(--c-accent)]">{t("databases.moreEvents", { count: cellData.more })}</Button>}>
                             <ul aria-label={t("databases.eventsOf", { day: dayLabel(d) })} className="flex flex-col gap-1">
-                              {cellData.all.map((e) => <li key={e.id}><button type="button" className="w-full truncate text-left" onClick={() => onOpenRow?.(e.id)}>{e.title}</button></li>)}
+                              {cellData.all.map((e) => <li key={e.id}><Button variant="ghost" size="sm" className="w-full justify-start truncate" onClick={() => onOpenRow?.(e.id)}>{e.title}</Button></li>)}
                             </ul>
                           </Popover>
                         )}
@@ -106,7 +106,7 @@ export function CalendarView({ controller, today, onOpenRow, now = () => Date.no
                       const e = events.find((x) => x.id === b.id)!;
                       return (
                         <div key={`${b.id}:${b.week}`} data-bar data-continues-before={b.continuesBefore} data-continues-after={b.continuesAfter} style={{ gridColumn: `${b.startCol + 1} / span ${b.endCol - b.startCol + 1}`, gridRow: b.row + 1 }} className={`pointer-events-auto mx-0.5 truncate bg-[var(--chip-info-bg)] px-2 text-[var(--chip-info-fg)] ${b.continuesBefore ? "rounded-l-none" : "rounded-l"} ${b.continuesAfter ? "rounded-r-none" : "rounded-r"}`}>
-                          <button type="button" className="w-full truncate text-left" onClick={() => onOpenRow?.(b.id)}>{e.title}</button>
+                          <Button variant="ghost" size="sm" className="!h-auto w-full justify-start truncate px-0" onClick={() => onOpenRow?.(b.id)}>{e.title}</Button>
                         </div>
                       );
                     })}
@@ -138,7 +138,7 @@ export function CalendarView({ controller, today, onOpenRow, now = () => Date.no
 function Day({ iso, label, inMonth, isToday, barRows, children }: { iso: string; label: string; inMonth: boolean; isToday: boolean; barRows: number; children: React.ReactNode }) {
   const drop = useDroppable({ id: `day:${iso}` });
   return (
-    <div ref={drop.setNodeRef} role="gridcell" aria-label={label} {...(isToday ? { "aria-current": "date" as const } : {})} {...(inMonth ? {} : { "data-outside": "true" })} className={`min-h-24 border-b border-r border-[var(--c-border)] p-1 ${inMonth ? "" : "bg-[var(--c-raised)] text-[var(--c-text-muted)]"} ${drop.isOver ? "bg-[var(--c-raised)]" : ""}`} style={{ paddingBottom: 4 }}>
+    <div ref={drop.setNodeRef} role="gridcell" aria-label={label} {...(isToday ? { "aria-current": "date" as const } : {})} {...(inMonth ? {} : { "data-outside": "true" })} className={`min-h-24 border-b border-r border-[var(--c-border)] p-1 ${inMonth ? "" : "bg-[var(--c-raised)] text-[var(--c-text-muted)]"} ${drop.isOver ? "bg-[var(--c-raised)]" : ""}`}>
       <div aria-hidden="true" className="mb-0.5 flex h-5 items-center"><span className={isToday ? "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--c-accent)] px-1 font-semibold text-[var(--c-on-accent)]" : "text-[var(--c-text-muted)]"}>{Number(iso.slice(8, 10))}</span></div>
       <div className="flex flex-col gap-1" style={{ marginTop: barRows * 22 }}>{children}</div>
     </div>
@@ -152,7 +152,7 @@ function Chip({ row, prop, title, controller, onMove, onOpenRow }: { row: QueryR
   const cur = dateOf(row, prop);
   return (
     <div ref={drag.setNodeRef} {...drag.listeners} className={`flex items-center gap-1 rounded bg-[var(--selected)] px-1 ${drag.isDragging ? "opacity-50" : ""}`} style={{ touchAction: "none" }}>
-      <button type="button" className="min-w-0 flex-1 truncate text-left" onClick={() => onOpenRow?.(row.pageId)}>{title}</button>
+      <Button variant="ghost" size="sm" className="!h-auto min-w-0 flex-1 justify-start truncate px-0" onClick={() => onOpenRow?.(row.pageId)}>{title}</Button>
       <DateInput type="date" aria-label={t("databases.changeDate", { title })} value={cur ? dayOf(cur.start) : ""} onPointerDown={(e) => e.stopPropagation()} onChange={(e) => e.target.value && onMove(row, e.target.value)} compact className="shrink-0" />
     </div>
   );

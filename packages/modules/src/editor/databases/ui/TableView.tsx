@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { EmptyState } from "@vnote/shared/feedback";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import type { Property } from "@vnote/modules/content";
-import { Icon } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
+import { InlineField } from "../../page/ui/InlineField";
 import { CellEditor } from "./cells";
 import type { DatabaseController } from "./databaseController";
 import { useDatabase } from "./useDatabase";
@@ -43,8 +44,8 @@ export function TableView({ controller, height = 480, onOpenRow, onNewProperty }
     <div className="text-[length:var(--text-ui-size)]">
       <div ref={ref} data-table-scroll role="presentation" className="max-w-full" style={{ height, overflow: "auto", position: "relative" }}>
         <div role="table" aria-label={t("databases.table", { name: snap.database?.name ?? "" })} aria-rowcount={rows.length + 1} style={{ width: `${width}px`, minWidth: "100%" }}>
-          <div role="row" className="sticky top-0 z-10 grid border-b border-[var(--c-border)] bg-[var(--c-canvas)] font-semibold" style={{ gridTemplateColumns: template }}>
-            <div role="columnheader" className="sticky left-0 z-10 bg-[var(--c-canvas)] px-2 py-2">{t("databases.name")}</div>
+          <div role="row" className="sticky top-0 z-[var(--z-sticky)] grid border-b border-[var(--c-border)] bg-[var(--c-canvas)] font-semibold" style={{ gridTemplateColumns: template }}>
+            <div role="columnheader" className="sticky left-0 z-[var(--z-sticky)] bg-[var(--c-canvas)] px-2 py-2">{t("databases.name")}</div>
             {props.map((p, i) => (
               <div key={p.id} role="columnheader" className="relative flex items-center gap-1 px-2 py-2">
                 <span className="truncate">{p.name}</span>
@@ -52,7 +53,7 @@ export function TableView({ controller, height = 480, onOpenRow, onNewProperty }
               </div>
             ))}
             <div role="columnheader" className="flex items-center justify-center">
-              <button type="button" aria-label={t("databases.newColumn")} onClick={() => onNewProperty?.()} className="rounded p-1 text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"><Icon name="create" size={16} /></button>
+              <IconButton icon="create" label={t("databases.newColumn")} onClick={() => onNewProperty?.()} />
             </div>
           </div>
           <div role="rowgroup" style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
@@ -61,18 +62,9 @@ export function TableView({ controller, height = 480, onOpenRow, onNewProperty }
               const title = r.title.trim() === "" ? t("databases.untitled") : r.title;
               return (
                 <div key={r.pageId} role="row" aria-label={title} aria-rowindex={v.index + 2} className="group grid items-center border-b border-[var(--c-border)] hover:bg-[var(--c-raised)]" style={{ position: "absolute", top: v.start, left: 0, width: "100%", height: ROW_H, gridTemplateColumns: template }}>
-                  <div role="cell" data-col="title" className="sticky left-0 z-[1] flex items-center gap-1 bg-[var(--c-canvas)] px-2 group-hover:bg-[var(--c-raised)]">
-                    <input
-                      aria-label={t("databases.rowTitle", { title: r.title })}
-                      defaultValue={r.title}
-                      key={`${r.pageId}:${r.title}`}
-                      placeholder={t("databases.untitled")}
-                      readOnly={r.locked === true}
-                      onBlur={(e) => { if (r.locked !== true && e.target.value !== r.title) void controller.setTitle(r.pageId, e.target.value); }}
-                      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                      className="min-w-0 flex-1 bg-transparent"
-                    />
-                    {onOpenRow && <button type="button" aria-label={t("databases.openRow", { title })} onClick={() => onOpenRow(r.pageId)} className="opacity-60">↗</button>}
+                  <div role="cell" data-col="title" className="sticky left-0 flex items-center gap-1 bg-[var(--c-canvas)] px-2 group-hover:bg-[var(--c-raised)]">
+                    <RowTitle key={`${r.pageId}:${r.title}`} row={r} onCommit={(v) => void controller.setTitle(r.pageId, v)} />
+                    {onOpenRow && <IconButton icon="expand" label={t("databases.openRow", { title })} onClick={() => onOpenRow(r.pageId)} />}
                   </div>
                   {props.map((p) => (
                     <div key={p.id} role="cell" data-col={p.id} className="px-2">
@@ -90,5 +82,18 @@ export function TableView({ controller, height = 480, onOpenRow, onNewProperty }
       {rows.length === 0 && <EmptyState illustration="table" title={t("databases.empty")} />}
       <p role="status" aria-label={t("databases.rowCountLabel")} className="px-2 py-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("databases.rowCount", { count: rows.length })}</p>
     </div>
+  );
+}
+
+/** Título editable de una fila: se guarda al salir del campo o con Enter (las filas bloqueadas no se editan). */
+function RowTitle({ row, onCommit }: { row: { title: string; locked?: boolean }; onCommit: (title: string) => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState(row.title);
+  const locked = row.locked === true;
+  return (
+    <InlineField readOnly={locked} label={t("databases.rowTitle", { title: row.title })} placeholder={t("databases.untitled")} value={draft} wrapperClassName="min-w-0 flex-1"
+      onChange={(v) => { if (!locked) setDraft(v); }}
+      onBlur={() => { if (!locked && draft !== row.title) onCommit(draft); }}
+      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
   );
 }

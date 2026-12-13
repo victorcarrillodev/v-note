@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover } from "@vnote/shared/design";
 import { Tabs } from "@vnote/shared/design";
-import { Button } from "@vnote/shared/design";
-import { ColorInput, Segmented } from "@vnote/shared/design";
+import { Button, ColorInput, Segmented, TextField, Tooltip } from "@vnote/shared/design";
+import { InlineField } from "../InlineField";
 import { blockColors, coverEditor } from "@vnote/shared/design";
 import { COVER_NAMES } from "../cover";
 import type { CoverImportError } from "./importCoverImage";
@@ -14,7 +14,7 @@ import { UnsplashPane } from "@vnote/modules/unsplash/ui";
 const HEX = /^#[0-9a-f]{6}$/i;
 const ANGLES = [0, 45, 90, 135, 180];
 export type CoverApply = { cover: string | null; coverCredit: null };
-const SWATCH = "h-8 w-8 rounded-[var(--radius-md)] border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
+const SWATCH = "!h-8 !w-8 !px-0 border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 hover:brightness-100 [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
 const ERROR_KEY: Record<CoverImportError, string> = { empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" };
 
 /** Paleta de la aplicación para portadas de color plano: los tonos de los colores de bloque (RF-2.7). */
@@ -79,11 +79,10 @@ function ColorsPane({ onPick }: { onPick: (hex: string) => void }) {
   return (
     <div className="flex flex-col gap-2">
       <div role="group" aria-label={t("cover.palette")} className="flex flex-wrap gap-1.5">
-        {PALETTE.map((c) => <button key={c.id} type="button" aria-label={t(`diagram.colors.${c.id}`, { defaultValue: c.id })} title={c.hex} data-swatch={c.hex} className={SWATCH} style={{ background: c.hex }} onClick={() => onPick(c.hex)} />)}
+        {PALETTE.map((c) => <Tooltip key={c.id} label={c.hex}><Button variant="ghost" aria-label={t(`diagram.colors.${c.id}`, { defaultValue: c.id })} data-swatch={c.hex} className={SWATCH} style={{ background: c.hex }} onClick={() => onPick(c.hex)} /></Tooltip>)}
       </div>
       <div className="flex items-center gap-1.5">
-        <input aria-label={t("cover.customHex")} placeholder="#RRGGBB" value={text} aria-invalid={text !== "" && !valid} onChange={(e) => setText(e.target.value.trim())}
-          className="h-8 w-28 rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2 text-[length:var(--text-ui-small-size)]" />
+        <InlineField label={t("cover.customHex")} placeholder="#RRGGBB" value={text} onChange={(v) => setText(v.trim())} wrapperClassName="w-28" />
         <ColorInput label={t("cover.customColor")} value={valid ? text : coverEditor.neutral} onChange={setText} />
         <Button size="sm" disabled={!valid} onClick={() => onPick(text.toLowerCase())}>{t("cover.customColor")}</Button>
       </div>
@@ -101,7 +100,7 @@ function GradientsPane({ onPick }: { onPick: (cover: string) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label={t("cover.gradientsPresets")} className="flex flex-wrap gap-1.5">
-        {COVER_NAMES.map((n) => <button key={n} type="button" aria-label={t(`cover.gradientNames.${n}`)} title={t(`cover.gradientNames.${n}`)} className={SWATCH} style={{ background: `var(--cover-${n})` }} onClick={() => onPick(`gradient:${n}`)} />)}
+        {COVER_NAMES.map((n) => <Tooltip key={n} label={t(`cover.gradientNames.${n}`)}><Button variant="ghost" aria-label={t(`cover.gradientNames.${n}`)} className={SWATCH} style={{ background: `var(--cover-${n})` }} onClick={() => onPick(`gradient:${n}`)} /></Tooltip>)}
       </div>
       <div role="group" aria-label={t("cover.gradientEditor")} className="flex flex-col gap-2">
         <div role="group" aria-label={t("cover.gradientColors")} className="flex flex-wrap items-center gap-1.5">
@@ -113,11 +112,9 @@ function GradientsPane({ onPick }: { onPick: (cover: string) => void }) {
             : <Button size="sm" variant="ghost" onClick={() => setColors((cs) => cs.slice(0, 2))}>{t("cover.removeStop")}</Button>}
         </div>
         <Segmented label={t("cover.angle")} value={String(ANGLES.includes(angle) ? angle : "")} onChange={(v) => setAngle(Number(v))} options={ANGLES.map((a) => ({ value: String(a), label: `${a}°` }))} />
-        <label className="flex items-center gap-2 text-[length:var(--text-ui-small-size)]">
-          {t("cover.angleFine")}
-          <input type="number" min={0} max={359} value={angle} onChange={(e) => setAngle(Math.min(359, Math.max(0, Math.round(Number(e.target.value) || 0))))}
-            className="h-8 w-20 rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2" />
-        </label>
+        <div className="w-28">
+          <TextField label={t("cover.angleFine")} type="number" value={String(angle)} onChange={(v) => setAngle(Math.min(359, Math.max(0, Math.round(Number(v) || 0))))} />
+        </div>
         <div aria-hidden="true" data-testid="gradient-preview" className="h-8 rounded-[var(--radius-md)] border border-[var(--c-border)]" style={{ background: `linear-gradient(${angle}deg, ${colors.join(", ")})` }} />
         <Button disabled={!valid} onClick={() => onPick(`lgrad:${angle}:${colors.map((c) => c.toLowerCase()).join(",")}`)}>{t("cover.gradientEditor")}</Button>
       </div>

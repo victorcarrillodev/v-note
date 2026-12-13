@@ -4,9 +4,7 @@ import { parseIcon, type Property, type QueryRow } from "@vnote/modules/content"
 import { TAG_COLORS } from "@vnote/modules/tags";
 import { PageIcon } from "../../page/ui/icon/PageIcon";
 import { EmptyState } from "@vnote/shared/feedback";
-import { IconButton } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
-import { cx } from "@vnote/shared/design";
+import { Button, Icon, IconButton, Tooltip, cx } from "@vnote/shared/design";
 import { coverBackground, coverImageHash } from "../../page/ui/cover";
 import { useCoverImage } from "../../page/ui/cover/useCoverImage";
 import { useDatabaseAssets } from "./AssetsContext";
@@ -51,7 +49,7 @@ function ValueChips({ row, props, className }: { row: QueryRow; props: Property[
   return (
     <div className={cx("flex flex-wrap items-center gap-1", className)}>
       {items.map((i) => (
-        <span key={i.key} title={i.name} style={i.style} className={cx("inline-flex h-5 max-w-full items-center truncate rounded-full px-2 text-[length:var(--text-ui-small-size)]", !i.style && "bg-[var(--c-raised)] text-[var(--c-text-muted)]")}>{i.text}</span>
+        <Tooltip key={i.key} label={i.name}><span style={i.style} className={cx("inline-flex h-5 max-w-full items-center truncate rounded-full px-2 text-[length:var(--text-ui-small-size)]", !i.style && "bg-[var(--c-raised)] text-[var(--c-text-muted)]")}>{i.text}</span></Tooltip>
       ))}
     </div>
   );
@@ -82,7 +80,7 @@ export function ListView({ controller, onOpenRow }: Props) {
           );
         })}
       </ul>
-      <button type="button" onClick={() => void controller.addRow("")} className="flex h-9 w-full items-center gap-2 rounded-[var(--radius-md)] px-2 text-left text-[length:var(--text-ui-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"><Icon name="create" size={16} />{t("databases.newRow")}</button>
+      <Button variant="ghost" onClick={() => void controller.addRow("")} className="h-9 w-full !justify-start gap-2 px-2 text-[var(--c-text-muted)]"><Icon name="create" size={16} />{t("databases.newRow")}</Button>
     </div>
   );
 }
@@ -135,9 +133,9 @@ export function GalleryView({ controller, onOpenRow }: Props) {
           </article>
         );
       })}
-      <button type="button" onClick={() => void controller.addRow("")} className="flex min-h-48 items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-[var(--c-border-control)] text-[length:var(--text-ui-size)] text-[var(--c-text-muted)] transition-colors duration-150 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]">
+      <Button variant="ghost" onClick={() => void controller.addRow("")} className="min-h-48 gap-2 rounded-[var(--radius-lg)] border border-dashed border-[var(--c-border-control)] text-[var(--c-text-muted)] hover:text-[var(--c-text)]">
         <Icon name="create" size={16} />{t("databases.newRow")}
-      </button>
+      </Button>
     </div>
   );
 }

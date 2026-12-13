@@ -64,10 +64,10 @@ describe("privacidad (T-223, RNF-5)", () => {
     expect(await p.eval<string>("document.documentElement.getAttribute('data-palette')")).toBe("ambar");
     await p.eval("document.querySelector('[role=treeitem]').click()");
     await p.waitFor("document.querySelector('.bn-editor[contenteditable=true]')");
-    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=alertdialog]')");
-    await p.eval("[...document.querySelectorAll('[role=alertdialog] input[name=export-look]')][1].click()");
-    await p.eval("[...document.querySelectorAll('[role=alertdialog] button')].find(b => b.innerText.trim() === 'Exportar').click()");
-    await p.waitFor("!document.querySelector('[role=alertdialog]')", 20000); // la exportación terminó y el diálogo se cerró
+    await clickText(p, "Exportar"); await p.waitFor("document.querySelector('[role=dialog]')");
+    await p.eval("[...document.querySelectorAll('[role=dialog] input[name=export-look]')][1].click()");
+    await p.eval("[...document.querySelectorAll('[role=dialog] button')].find(b => b.innerText.trim() === 'Exportar').click()");
+    await p.waitFor("!document.querySelector('[role=dialog]')", 20000); // la exportación terminó y el diálogo se cerró
     expect(p.requests.length).toBeGreaterThan(0);
     expect(hosts(p)).toEqual([ORIGIN]);
     await p.close();

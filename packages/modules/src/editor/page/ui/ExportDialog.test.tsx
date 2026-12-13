@@ -26,7 +26,7 @@ async function setup(opts: { children?: boolean } = {}) {
 describe("diálogo de exportar (T-412)", () => {
   it("ofrece HTML o PDF y la opción de incluir páginas hijas", async () => {
     await setup();
-    const dlg = screen.getByRole("alertdialog", { name: /exportar/i });
+    const dlg = screen.getByRole("dialog", { name: /exportar/i });
     expect(within(dlg).getByRole("radio", { name: "HTML" })).toBeChecked();
     expect(within(dlg).getByRole("radio", { name: "PDF" })).not.toBeChecked();
     expect(within(dlg).getByRole("checkbox", { name: /páginas hijas/i })).not.toBeChecked();

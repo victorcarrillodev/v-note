@@ -1,13 +1,12 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Popover } from "@vnote/shared/design";
-import { Tabs } from "@vnote/shared/design";
-import { Button } from "@vnote/shared/design";
+import { Button, Popover, Tabs, Tooltip } from "@vnote/shared/design";
+import { InlineField } from "../InlineField";
 import { EMOJIS, randomEmoji, searchEmojis, type EmojiEntry } from "./emojiData";
 import { loadRecentEmojis, rememberEmoji } from "./recentEmojis";
 import type { IconImportError } from "./importIconImage";
 
-const CELL = "inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-xl leading-none hover:bg-[var(--c-raised)] focus-visible:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
+const CELL = "!h-8 !w-8 !px-0 text-[length:var(--text-h3-size)] leading-none [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
 const ERROR_KEY: Record<IconImportError, string> = { empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" };
 
 /**
@@ -43,14 +42,13 @@ function EmojiPane({ onPick }: { onPick: (emoji: string) => void }) {
   const recent = useMemo(() => loadRecentEmojis(), []);
   const found = query.trim() ? searchEmojis(query) : null;
   const grid = (items: { char: string; words: string }[]) => items.map((e) => (
-    <button key={e.char} type="button" className={CELL} aria-label={`${e.char} ${e.words.split(" ")[0]}`} title={e.words.split(" ")[0] ?? ""} onClick={() => onPick(e.char)}>{e.char}</button>
+    <Button key={e.char} variant="ghost" className={CELL} aria-label={`${e.char} ${e.words.split(" ")[0]}`} onClick={() => onPick(e.char)}>{e.char}</Button>
   ));
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1.5">
-        <input autoFocus type="search" aria-label={t("iconPicker.search")} placeholder={t("iconPicker.search")} value={query} onChange={(e) => setQuery(e.target.value)}
-          className="h-8 min-w-0 flex-1 rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2 text-[length:var(--text-ui-size)]" />
-        <Button size="sm" variant="ghost" aria-label={t("iconPicker.random")} title={t("iconPicker.random")} onClick={() => onPick(randomEmoji())}>🎲</Button>
+        <InlineField autoFocus type="search" label={t("iconPicker.search")} placeholder={t("iconPicker.search")} value={query} onChange={setQuery} wrapperClassName="min-w-0 flex-1" />
+        <Tooltip label={t("iconPicker.random")}><Button size="sm" variant="ghost" aria-label={t("iconPicker.random")} onClick={() => onPick(randomEmoji())}>🎲</Button></Tooltip>
       </div>
       <div className="max-h-72 overflow-y-auto pr-1">
         {found ? (

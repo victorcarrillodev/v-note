@@ -52,10 +52,10 @@ export function CoverArt({ cover, style, assets, grow = false, darken, positionO
       style={{ [grow ? "minHeight" : "height"]: height, borderRadius: radiusCss(c.radius), ...(rounded ? { clipPath: `inset(0 round ${radiusCss(c.radius)})` } : {}) }}
     >
       <div aria-hidden="true" data-testid="cover-paint" data-cover-layer="" {...(showOverlay ? { "data-overlay": overlay } : {})}
-        className="pointer-events-none absolute inset-0 -z-10" style={{ background: base }} />
-      {showOverlay && <div aria-hidden="true" data-testid="cover-shade" className="pointer-events-none absolute inset-0 -z-10" style={{ background: overlayCss(overlay) }} />}
+        className="pointer-events-none absolute inset-0 z-[calc(var(--z-content)_-_1)]" style={{ background: base }} />
+      {showOverlay && <div aria-hidden="true" data-testid="cover-shade" className="pointer-events-none absolute inset-0 z-[calc(var(--z-content)_-_1)]" style={{ background: overlayCss(overlay) }} />}
       {/* La imagen no se ve (la pinta la capa de arriba): da el tamaño natural para reposicionar y confirma que cargó. */}
-      {hash && src && <img alt="" src={src} draggable={false} className="invisible absolute inset-0 -z-20 h-full w-full select-none object-cover" style={{ objectPosition: `${pos.x}% ${pos.y}%` }} />}
+      {hash && src && <img alt="" src={src} draggable={false} className="invisible absolute inset-0 z-[calc(var(--z-content)_-_2)] h-full w-full select-none object-cover" style={{ objectPosition: `${pos.x}% ${pos.y}%` }} />}
       {children}
     </div>
   );

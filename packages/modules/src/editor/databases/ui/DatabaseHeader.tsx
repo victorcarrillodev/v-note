@@ -25,7 +25,7 @@ export function DatabaseHeader({ name, showTitle, onNewRow, onNewProperty, tools
         <IconButton icon="create" label={t("databases.newProperty")} onClick={onNewProperty} />
         <span className="ml-1 inline-flex items-center">
           <Button variant="primary" size="sm" onClick={onNewRow} className="rounded-r-none">{t("databases.newRow")}</Button>
-          <span aria-hidden="true" className="h-7 w-px bg-[var(--c-on-accent)] opacity-30" style={{ background: "var(--c-accent)", boxShadow: "inset 1px 0 0 rgb(255 255 255 / 0.3)" }} />
+          <span aria-hidden="true" className="h-7 w-px bg-[var(--c-accent)] shadow-[inset_1px_0_0_color-mix(in_srgb,var(--c-on-accent)_30%,transparent)]" />
           <Menu label={t("databases.moreNew")} icon="collapse" triggerClassName="!h-7 !w-7 rounded-l-none !bg-[var(--c-accent)] !text-[var(--c-on-accent)] hover:brightness-95" items={[
             { label: t("databases.newRow"), icon: "create", onSelect: onNewRow },
             { label: t("databases.newProperty"), icon: "tag", onSelect: onNewProperty },

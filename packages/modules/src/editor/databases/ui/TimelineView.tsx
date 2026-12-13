@@ -39,8 +39,8 @@ export function TimelineView({ controller, onOpenRow, today = new Date().toISOSt
       {dated.length === 0 ? <p className="opacity-70">{t("databases.noDates")}</p> : (
         <div className="overflow-x-auto rounded border">
           <div style={{ width: LABEL_W + total * DAY_W }} className="relative">
-            {todayX !== null && <div data-today-line aria-hidden="true" className="pointer-events-none absolute top-0 z-[1] h-full w-0.5 bg-[var(--c-accent)]" style={{ left: LABEL_W + todayX }} />}
-            <div className="sticky top-0 z-10 flex border-b border-[var(--c-border)] bg-[var(--c-canvas)] text-[length:var(--text-ui-small-size)]" style={{ height: 28 }}>
+            {todayX !== null && <div data-today-line aria-hidden="true" className="pointer-events-none absolute top-0 z-[var(--z-content)] h-full w-0.5 bg-[var(--c-accent)]" style={{ left: LABEL_W + todayX }} />}
+            <div className="sticky top-0 z-[var(--z-sticky)] flex border-b border-[var(--c-border)] bg-[var(--c-canvas)] text-[length:var(--text-ui-small-size)]" style={{ height: 28 }}>
               <div style={{ width: LABEL_W }} className="shrink-0 px-2 py-1 font-semibold">{prop.name}</div>
               {days.map((d) => <div key={d} style={{ width: DAY_W }} className={`shrink-0 border-l text-center ${d.endsWith("-01") ? "font-bold" : "opacity-70"}`}>{d.endsWith("-01") ? d.slice(5, 7) + "/" : ""}{Number(d.slice(8, 10))}</div>)}
             </div>
@@ -107,22 +107,22 @@ function Row({ row, date, origin, prop, controller, title, onOpenRow, onSelect }
   const label = date.end ? `${title}: ${date.start} → ${date.end}` : `${title}: ${date.start}`;
   return (
     <div className="flex items-center border-b border-[var(--c-border)]" style={{ height: ROW_H }}>
-      <div style={{ width: LABEL_W }} className="flex shrink-0 flex-col gap-0.5 px-2 text-xs">
-        <button type="button" className="truncate text-left font-medium" onClick={() => onOpenRow?.(row.pageId)}>{title}</button>
+      <div style={{ width: LABEL_W }} className="flex shrink-0 flex-col gap-0.5 px-2 text-[length:var(--text-note-size)]">
+        <Button variant="ghost" size="sm" className="!h-auto justify-start truncate px-0 font-medium" onClick={() => onOpenRow?.(row.pageId)}>{title}</Button>
         <span className="flex gap-1">
           <DateInput type="date" aria-label={t("databases.startOf", { title })} value={start} onChange={(e) => e.target.value && void controller.setCell(row.pageId, prop.id, { ...date, start: e.target.value, ...(date.end && date.end < e.target.value ? { end: e.target.value } : {}) })} compact size="sm" />
           <DateInput type="date" aria-label={t("databases.endOf", { title })} value={date.end ? end : ""} onChange={(e) => void controller.setCell(row.pageId, prop.id, e.target.value ? { ...date, end: e.target.value } : { start: date.start })} compact size="sm" />
         </span>
       </div>
       <div className="relative h-full flex-1">
-        <button
-          type="button" aria-label={label} onPointerDown={begin("move")} onClick={(e) => { if (dragged.current) { dragged.current = false; return; } e.currentTarget.focus(); onSelect(); }}
-          className="vn-grab absolute top-2 flex h-7 items-center overflow-hidden rounded bg-[var(--c-accent)] px-1 text-[length:var(--text-ui-small-size)] text-[var(--c-on-accent)]"
+        <Button
+          variant="primary" aria-label={label} onPointerDown={begin("move")} onClick={(e) => { if (dragged.current) { dragged.current = false; return; } e.currentTarget.focus(); onSelect(); }}
+          className="vn-grab !absolute top-2 justify-start overflow-hidden rounded px-1"
           style={{ left: liveLeft, width: liveWidth, touchAction: "none" }}
         >
           <span className="truncate">{title}</span>
           <span data-resize aria-hidden="true" onPointerDown={begin("resize")} className="absolute right-0 top-0 h-full w-2 cursor-ew-resize bg-[var(--c-scrim)]" />
-        </button>
+        </Button>
       </div>
     </div>
   );

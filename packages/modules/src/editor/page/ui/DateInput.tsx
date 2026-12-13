@@ -1,10 +1,7 @@
-import { useState, type PointerEventHandler } from "react";
+import { useState, type PointerEventHandler, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { monthGrid } from "@vnote/modules/content";
-import { Icon } from "@vnote/shared/design";
-import { cx } from "@vnote/shared/design";
-import { ChoiceMenu } from "@vnote/shared/design";
-import { Popover } from "@vnote/shared/design";
+import { Button, ChoiceMenu, Icon, Popover, Tooltip, cx } from "@vnote/shared/design";
 import "./dateInput.css";
 
 type Kind = "date" | "datetime-local" | "time";
@@ -12,7 +9,7 @@ type Kind = "date" | "datetime-local" | "time";
 const HOURS = Array.from({ length: 24 }, (_, i) => { const v = String(i).padStart(2, "0"); return { value: v, label: v }; });
 const MINUTES = Array.from({ length: 12 }, (_, i) => { const v = String(i * 5).padStart(2, "0"); return { value: v, label: v }; });
 const FIELD = "h-8 min-w-0 border border-[var(--c-border-control)] bg-[var(--c-card)] px-2 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none disabled:cursor-not-allowed disabled:opacity-60";
-const BUTTON = "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-r-[var(--radius-md)] border border-l-0 border-[var(--c-border-control)] bg-[var(--c-card)] text-[var(--c-text-muted)] outline-none hover:bg-[var(--c-raised)] disabled:cursor-not-allowed disabled:opacity-60";
+const BUTTON = "!w-8 shrink-0 !rounded-l-none !rounded-r-[var(--radius-md)] border border-l-0 border-[var(--c-border-control)] bg-[var(--c-card)] !px-0 text-[var(--c-text-muted)]";
 
 /** Fecha y hora en que se parte un valor `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm` o `HH:mm`. */
 function split(kind: Kind, value: string): { date: string; time: string } {
@@ -44,6 +41,7 @@ export function DateInput({ type, value, onChange, "aria-label": ariaLabel, disa
   const emit = (d: string, h: string, m: string) => set(type === "time" ? `${h}:${m}` : type === "date" ? d : d ? `${d}T${h}:${m}` : "");
   const step = (n: number) => { const [y, m] = month.split("-").map(Number) as [number, number]; const t0 = m - 1 + n; setMonth(`${y + Math.floor(t0 / 12)}-${String(((t0 % 12) + 12) % 12 + 1).padStart(2, "0")}`); };
   const fmt = (iso: string) => new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${iso}T00:00:00Z`));
+  const withTip = (n: ReactElement) => (ariaLabel ? <Tooltip label={ariaLabel}>{n}</Tooltip> : n);
   const pickLabel = type === "time" ? t("schedule.pickTime") : t("schedule.pickDate");
 
   return (
@@ -57,29 +55,29 @@ export function DateInput({ type, value, onChange, "aria-label": ariaLabel, disa
         onChange={(e) => set(e.target.value)}
         className={cx(FIELD, "rounded-l-[var(--radius-md)]", size === "sm" && "h-6 min-w-0 flex-1 px-1 text-[length:var(--text-note-size)]", compact && "sr-only")}
       />
-      <Popover open={open} onOpenChange={setOpen} align="end" trigger={
-        <button type="button" disabled={disabled} aria-label={pickLabel} {...(ariaLabel ? { title: ariaLabel } : {})} className={cx(BUTTON, size === "sm" && "h-6 w-6", compact && "rounded-[var(--radius-md)] border-l")}>
+      <Popover open={open} onOpenChange={setOpen} align="end" trigger={withTip(
+        <Button variant="ghost" disabled={disabled} aria-label={pickLabel} className={cx(BUTTON, size === "sm" && "!h-6 !w-6", compact && "!rounded-[var(--radius-md)] border-l")}>
           <Icon name={type === "time" ? "time" : "calendar"} size={16} />
-        </button>
-      }>
+        </Button>,
+      )}>
         <div className="flex flex-col gap-2">
           {type !== "time" && (
             <div>
               <div className="flex items-center justify-between pb-2">
-                <button type="button" aria-label={t("databases.prevMonth")} onClick={() => step(-1)} className="vn-date-nav">‹</button>
+                <Button variant="ghost" size="sm" aria-label={t("databases.prevMonth")} onClick={() => step(-1)} className="vn-date-nav">‹</Button>
                 <span className="inline-block font-semibold first-letter:uppercase">{new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${month}-01T00:00:00Z`))}</span>
-                <button type="button" aria-label={t("databases.nextMonth")} onClick={() => step(1)} className="vn-date-nav">›</button>
+                <Button variant="ghost" size="sm" aria-label={t("databases.nextMonth")} onClick={() => step(1)} className="vn-date-nav">›</Button>
               </div>
               <div className="grid grid-cols-7 gap-0.5">
                 {monthGrid(month).flat().map((d) => (
-                  <button
+                  <Button
                     key={d.date}
-                    type="button"
+                    variant={d.date === date ? "primary" : "ghost"}
                     aria-label={fmt(d.date)}
                     aria-pressed={d.date === date}
                     onClick={() => { emit(d.date, hh, mm); if (type === "date") setOpen(false); }}
-                    className={cx("h-8 w-8 rounded-[var(--radius-base)] text-center", d.inMonth ? "" : "text-[var(--c-text-muted)]", d.date === today && d.date !== date && "font-semibold underline", d.date === date ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "hover:bg-[var(--c-raised)]")}
-                  >{Number(d.date.slice(8))}</button>
+                    className={cx("!h-8 !w-8 !rounded-[var(--radius-base)] !px-0 text-center font-normal", d.inMonth ? "" : "!text-[var(--c-text-muted)]", d.date === today && d.date !== date && "font-semibold underline")}
+                  >{Number(d.date.slice(8))}</Button>
                 ))}
               </div>
             </div>

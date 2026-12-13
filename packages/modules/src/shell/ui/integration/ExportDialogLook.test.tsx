@@ -54,7 +54,7 @@ describe("diagramas Mermaid al exportar (study-features-2 T-2)", () => {
 describe("grupo «Aspecto»", () => {
   it("«Estándar» viene seleccionado y exportar sin tocar nada no pasa paleta", async () => {
     const { user, runtime } = await open("oceano");
-    const dlg = screen.getByRole("alertdialog");
+    const dlg = screen.getByRole("dialog");
     expect(within(dlg).getByRole("group", { name: "Aspecto" })).toBeInTheDocument();
     expect(within(dlg).getByRole("radio", { name: "Estándar" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Exportar" }));

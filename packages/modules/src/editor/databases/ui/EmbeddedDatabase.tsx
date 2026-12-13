@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useTranslation } from "react-i18next";
 import type { DatabaseController } from "./databaseController";
 import { DatabaseView } from "./DatabaseView";
-import { Dropdown } from "@vnote/shared/design";
+import { Button, Dropdown, FIELD, MUTED } from "@vnote/shared/design";
 
 export type DatabaseEmbedServices = {
   list(): Promise<{ id: string; name: string }[]>;
@@ -22,15 +22,15 @@ export function DatabasePicker({ onPick }: { onPick: (databaseId: string) => voi
   const [chosen, setChosen] = useState("");
   useEffect(() => { void svc?.list().then((l) => { setList(l); setChosen(l[0]?.id ?? ""); }); }, [svc]);
   if (!list) return null;
-  if (list.length === 0) return <p className="text-sm opacity-70">{t("embed.none")}</p>;
+  if (list.length === 0) return <p className={MUTED}>{t("embed.none")}</p>;
   return (
     <div className="flex items-center gap-2" contentEditable={false}>
-      <label className="flex items-center gap-2">{t("embed.pick")}
+      <label className={`${FIELD} !flex-row items-center gap-2`}>{t("embed.pick")}
         <Dropdown aria-label={t("embed.pick")} value={chosen} onChange={(e) => setChosen(e.target.value)}>
           {list.map((d) => <option key={d.id} value={d.id}>{d.name.trim() === "" ? t("app.untitled") : d.name}</option>)}
         </Dropdown>
       </label>
-      <button type="button" onClick={() => chosen && onPick(chosen)}>{t("embed.insert")}</button>
+      <Button size="sm" variant="primary" onClick={() => chosen && onPick(chosen)}>{t("embed.insert")}</Button>
     </div>
   );
 }
@@ -60,6 +60,6 @@ export function EmbeddedDatabaseView({ databaseId, viewId, onViewChange }: { dat
   }, [svc, databaseId]);
 
   if (!state) return null;
-  if (!state.controller) return <p role="note" className="rounded border p-2 text-sm">{t("embed.gone")}</p>;
+  if (!state.controller) return <p role="note" className={`rounded-[var(--radius-md)] border border-[var(--c-border)] p-2 ${MUTED}`}>{t("embed.gone")}</p>;
   return <DatabaseView controller={state.controller} showTitle={false} {...(svc?.openRow ? { onOpenRow: svc.openRow } : {})} />;
 }

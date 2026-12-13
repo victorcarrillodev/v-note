@@ -30,13 +30,13 @@ describe("exportar desde la aplicación", () => {
     const { user, runtime, assetsFor } = await mount();
     await user.type(screen.getByRole("textbox", { name: "Título de la página" }), "Mi informe{Enter}");
     await user.click(screen.getByRole("button", { name: "Exportar" }));
-    const dlg = await screen.findByRole("alertdialog", { name: /exportar/i });
+    const dlg = await screen.findByRole("dialog", { name: /exportar/i });
     expect(dlg).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "Exportar" }).at(-1)!);
     await waitFor(() => expect(runtime.saveHtml).toHaveBeenCalled());
     expect((runtime.saveHtml as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe("Mi informe.html");
     expect(assetsFor).toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
   it("sin plataforma de exportación no se ofrece el botón", async () => {
     await mount(false);

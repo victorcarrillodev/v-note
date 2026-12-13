@@ -69,7 +69,7 @@ export function PageZoom({ preferences, children }: { preferences: PreferenceSto
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
-          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-3)]"
+          className="fixed bottom-4 left-1/2 z-[var(--z-menu)] flex -translate-x-1/2 items-center gap-1 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-3)]"
         >
           <IconButton icon="zoomOut" label={t("zoom.out")} disabled={zoom <= MIN} onClick={() => change((z) => stepZoom(z, -1))} />
           <span role="status" className="min-w-14 text-center text-[length:var(--text-ui-small-size)] tabular-nums">{zoom} %</span>

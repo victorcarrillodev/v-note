@@ -4,13 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Result } from "@vnote/shared";
 import { COMPUTED_TYPES, type CellValue, type DateValue, type ErrorValue, type FileRef, type Property, type SelectOption } from "@vnote/modules/content";
-import { Checkbox, Chip, Icon, Popover, type ChipTone } from "@vnote/shared/design";
+import { Button, Checkbox, Chip, Icon, Popover, Tooltip, type ChipTone } from "@vnote/shared/design";
 import { blobBytes } from "../../page/ui/cover/encode";
 import { useDatabaseAssets } from "./AssetsContext";
 import { NewOption, toneOf } from "./OptionsEditor";
 import { Dropdown } from "@vnote/shared/design";
 import { DateInput } from "../../page/ui/DateInput";
-import { INPUT } from "@vnote/shared/design";
 
 export type CellProps = {
   prop: Property;
@@ -44,10 +43,10 @@ export function useFormatValue() {
 }
 
 function ErrorNote({ message }: { message: string | null }) {
-  return message ? <span role="alert" className="block text-xs text-[var(--c-danger)]">{message}</span> : null;
+  return message ? <span role="alert" className="block text-[length:var(--text-note-size)] text-[var(--c-danger)]">{message}</span> : null;
 }
 
-const CELL_BTN = "flex min-h-6 w-full items-center gap-1 overflow-hidden rounded px-1 text-left hover:bg-[var(--c-raised)]";
+const CELL_BTN = "!h-auto min-h-6 w-full !justify-start overflow-hidden px-1 text-left font-normal";
 const CHIP_BG: Record<ChipTone, string> = { neutral: "", info: "bg-[var(--chip-info-bg)] text-[var(--chip-info-fg)]", success: "bg-[var(--chip-success-bg)] text-[var(--chip-success-fg)]", warning: "bg-[var(--chip-warning-bg)] text-[var(--chip-warning-fg)]", error: "bg-[var(--chip-error-bg)] text-[var(--chip-error-fg)]" };
 
 function RelationCell({ prop, value, rows, onLink }: { prop: Property; value: CellProps["value"]; rows: { pageId: string; title: string }[]; onLink: NonNullable<CellProps["onLink"]> }) {
@@ -58,9 +57,9 @@ function RelationCell({ prop, value, rows, onLink }: { prop: Property; value: Ce
   return (
     <>
       <Popover trigger={
-        <button type="button" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
+        <Button variant="ghost" size="sm" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
           {current.length === 0 ? t("databases.noValue") : rows.filter((r) => current.includes(r.pageId)).map((r) => <Chip key={r.pageId}>{title(r)}</Chip>)}
-        </button>
+        </Button>
       }>
         <div role="group" aria-label={prop.name} className="flex max-h-64 flex-col gap-1 overflow-y-auto">
           {rows.length === 0 && <p>{t("databases.noRelatedRows")}</p>}
@@ -94,7 +93,7 @@ function FilesCell({ prop, value, onCommit, error }: { prop: Property; value: Ce
       <div className="flex items-center gap-1 overflow-hidden">
         {files.map((f) => <Chip key={`${f.hash}:${f.name}`} onRemove={() => void onCommit(files.filter((x) => x !== f))} removeLabel={t("databases.removeFile", { name: f.name })}>{f.name}</Chip>)}
         {assets && (
-          <label className="shrink-0 cursor-pointer rounded px-1 text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
+          <label className="shrink-0 cursor-pointer rounded-[var(--radius-base)] px-1 text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
             <Icon name="create" size={14} />
             <input type="file" multiple className="sr-only" aria-label={t("databases.attach", { name: prop.name })} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; void attach(list); }} />
           </label>
@@ -124,7 +123,9 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
   if (prop.type === "relation" && relatedRows && onLink) return <RelationCell prop={prop} value={value} rows={relatedRows} onLink={onLink} />;
 
   if (COMPUTED_TYPES.has(prop.type)) {
-    return <span className={isError(value) ? "text-[var(--c-danger)]" : ""} title={isError(value) ? coreText(value.error.message) : undefined}>{format(prop, value)}</span>;
+    return isError(value)
+      ? <Tooltip label={coreText(value.error.message)}><span tabIndex={0} className="text-[var(--c-danger)]">{format(prop, value)}</span></Tooltip>
+      : <span>{format(prop, value)}</span>;
   }
 
   switch (prop.type) {
@@ -135,7 +136,7 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
       // Sin opciones todavía: se crea la primera aquí mismo
       if (prop.type === "select" && onOptions && (prop.config.options ?? []).length === 0) {
         return (
-          <Popover trigger={<button type="button" className={CELL_BTN}>{t("databases.addOption")}</button>}>
+          <Popover trigger={<Button variant="ghost" size="sm" className={CELL_BTN}>{t("databases.addOption")}</Button>}>
             <NewOption options={[]} onCreate={(o) => void onOptions([o]).then((r) => { if (r.ok) void commit(o.id); })} />
           </Popover>
         );
@@ -155,9 +156,9 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
       return (
         <>
           <Popover trigger={
-            <button type="button" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
+            <Button variant="ghost" size="sm" aria-label={t("databases.choose", { name: prop.name })} className={CELL_BTN}>
               {current.length === 0 ? t("databases.noValue") : current.map((id) => { const o = options.find((x) => x.id === id); return <Chip key={id} tone={toneOf(o)}>{o?.name ?? id}</Chip>; })}
-            </button>
+            </Button>
           }>
             <div role="group" aria-label={prop.name} className="flex max-h-64 flex-col gap-1 overflow-y-auto">
               {options.map((o) => (
@@ -182,7 +183,7 @@ export function CellEditor({ prop, value, onCommit, onOptions, relatedRows, onLi
             onChange={(e) => void commit(e.target.value === "" ? null : { ...(d ?? {}), start: e.target.value })}
           />
           {asTask && (
-            <div className="mt-1 flex flex-col gap-1 text-xs">
+            <div className="mt-1 flex flex-col gap-1 text-[length:var(--text-note-size)]">
               <DateInput type="datetime-local" disabled={!d} aria-label={t("databases.remindAt", { name: prop.name })} value={d?.remind ?? ""} onChange={(e) => { if (!d) return; const { remind: _r, ...rest } = d; void commit(e.target.value === "" ? rest : { ...rest, remind: e.target.value }); }} />
               <Dropdown aria-label={t("task.repeat")} disabled={!d} value={d?.repeat?.freq ?? ""} onChange={(e) => { if (!d) return; const { repeat: _p, ...rest } = d; void commit(e.target.value === "" ? rest : { ...rest, repeat: { freq: e.target.value, interval: 1 } }); }}>
                 <option value="">{t("task.never")}</option><option value="daily">{t("task.daily")}</option><option value="weekly">{t("task.weekly")}</option><option value="monthly">{t("task.monthly")}</option><option value="yearly">{t("task.yearly")}</option>
