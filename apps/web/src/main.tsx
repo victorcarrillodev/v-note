@@ -8,6 +8,8 @@ import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, typ
 import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, createRemoteSpellEngine, type DirLike } from "@vnote/platform-web";
 import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
 import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
+import { createRemoteCharts } from "@vnote/modules/charts";
+import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
@@ -41,6 +43,12 @@ async function spellServices(prefs: { get(k: string): string | null }): Promise<
   } catch { return null; }
 }
 
+/** Gráficas: el cálculo de tablas grandes va a un worker; sin worker se calcula en el hilo actual. */
+function chartServices(): ChartsServices {
+  if (typeof Worker === "undefined") return {};
+  try { return { compute: createRemoteCharts(new Worker(new URL("./chart.worker.ts", import.meta.url), { type: "module" }) as never) }; } catch { return {}; }
+}
+
 // El tic es de un minuto; `?vnote-tick=<ms>` solo lo acelera para las pruebas automáticas.
 const tickMs = (() => { const v = Number(new URLSearchParams(location.search).get("vnote-tick")); return Number.isFinite(v) && v >= 100 ? v : 60_000; })();
 
@@ -66,10 +74,13 @@ async function start() {
     const root = await navigator.storage.getDirectory();
     return root.getDirectoryHandle("vnote-rollbacks", { create: true }) as unknown as DirLike;
   });
+  const charts = chartServices();
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
       <SpellcheckProvider value={spell}>
+      <ChartsProvider value={charts}>
       <App services={{ workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      </ChartsProvider>
       </SpellcheckProvider>
     </I18nextProvider>,
   );

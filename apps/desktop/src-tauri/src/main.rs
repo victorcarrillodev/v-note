@@ -178,6 +178,14 @@ fn export_save(app: tauri::AppHandle, file_name: String, content: String) -> Res
     vnote_db::fsutil::write_new_unique(&dir, &file_name, &content).map(|p| p.to_string_lossy().to_string())
 }
 
+/// Guarda una gráfica exportada (PNG, SVG o CSV, recibida en base64) en Descargas sin sobrescribir nada y devuelve la ruta final.
+#[tauri::command]
+fn export_save_file(app: tauri::AppHandle, file_name: String, base64: String) -> Result<String, String> {
+    let bytes = b64().decode(base64.as_bytes()).map_err(|e| e.to_string())?;
+    let dir = dir_from(&app, "VNOTE_EXPORT_DIR", app.path().download_dir())?;
+    vnote_db::fsutil::write_new_unique_bytes(&dir, &file_name, &bytes, &["png", "svg", "csv"]).map(|p| p.to_string_lossy().to_string())
+}
+
 /// Exportar a PDF (RF-24, T-409): carga el documento exportado en una ventana propia y abre el diálogo de impresión del sistema («Guardar como PDF»).
 #[tauri::command]
 fn print_html(app: tauri::AppHandle, html: String) -> Result<(), String> {
@@ -571,7 +579,7 @@ fn main() {
             db_open, db_exec, db_query, db_begin, db_commit, db_rollback, db_close,
             run_native, run_native_cancel,
             asset_put, asset_get, asset_has, asset_delete, asset_list,
-            app_dirs, config_read, config_write, path_exists, reveal_path, open_release_url, open_unsplash_url, export_save, show_reminder, open_task, workspace_remove,
+            app_dirs, config_read, config_write, path_exists, reveal_path, open_release_url, open_unsplash_url, export_save, export_save_file, show_reminder, open_task, workspace_remove,
             keychain_set, keychain_get, keychain_delete,
             pick_backup_folder, restore_backup_folder, default_backup_folder, folder_read, folder_write, folder_remove, folder_list, oauth_listen, oauth_wait, oauth_cancel, open_oauth_url,
             tick_count, window_visible, open_capture, capture_shortcut_set, exe_path, print_html

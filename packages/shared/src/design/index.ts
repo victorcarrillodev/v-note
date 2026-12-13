@@ -1,6 +1,7 @@
 export * from "./Icon";
 export * from "./OverlaySvg";
 export * from "./StretchSvg";
+export * from "./ChartSvg";
 export * from "./SvgLayer";
 export * from "./controls/Button";
 export * from "./controls/Card";

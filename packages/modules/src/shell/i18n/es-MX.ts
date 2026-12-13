@@ -11,6 +11,7 @@ import { importEsMX } from "@vnote/modules/import";
 import { feedbackEsMX } from "@vnote/shared/feedback";
 import { tagsEsMX } from "@vnote/modules/tags";
 import { spellcheckEsMX } from "@vnote/modules/spellcheck";
+import { chartsEsMX } from "@vnote/modules/charts";
 import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
@@ -45,6 +46,7 @@ export const esMX = {
   ...backupEsMX,
   ...tagsEsMX,
   ...spellcheckEsMX,
+  ...chartsEsMX,
   shortcuts: {
     title: "Atajos de teclado",
     action: "Acción",

@@ -1,3 +1,4 @@
+import { chartMarkdown } from "./chartExport";
 import { parseGallery } from "@vnote/modules/content";
 import { inlineToText, type Block, type Inline } from "@vnote/modules/content";
 import { isAttached, parseDiagram, type Endpoint } from "@vnote/modules/content";
@@ -82,6 +83,7 @@ function render(blocks: Block[], indent: string, toc: readonly TocEntry[]): stri
         lines.push(`- [${b.props.checked ? "x" : " "}] ${text(b)}${when ? ` (${when})` : ""}`);
         break;
       }
+      case "chart": { const c = chartMarkdown(String(b.props.data ?? "")); if (c) lines.push(...c); else lines.push("> Gráfica (no se pudo leer)"); break; }
       case "diagram": {
         const d = parseDiagram(String(b.props.data ?? ""));
         if (!d.ok) { lines.push("> Diagrama (no se pudo leer)"); break; }

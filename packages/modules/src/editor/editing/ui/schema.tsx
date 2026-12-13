@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
+import { ChartBlock } from "@vnote/modules/charts/ui";
 import { TaskBlockView, type TaskProps } from "./TaskBlock";
 import { codeBlock } from "./CodeBlock";
 import { DatabasePicker, EmbeddedDatabaseView } from "../../databases/ui/EmbeddedDatabase";
@@ -141,6 +142,12 @@ export const diagramBlock = createReactBlockSpec(
   { render: ({ block, editor }) => <DiagramEditor value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
 );
 
+/** Gráfica: la suite de gráficas (módulo `charts`); el estado va como JSON versionado en el bloque (D-2). */
+export const chartBlock = createReactBlockSpec(
+  { type: "chart", propSchema: { data: { default: "" } }, content: "none" },
+  { render: ({ block, editor }) => <ChartBlock blockId={block.id} value={block.props.data} readOnly={!editor.isEditable} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
+);
+
 const organizerProps = { data: { default: "" } } as const;
 /** Organizadores gráficos (RF-10): el estado de cada uno se guarda como texto JSON en el bloque. */
 export const mindmapBlock = createReactBlockSpec(
@@ -235,5 +242,5 @@ export const flashcardBlock = createReactBlockSpec(
 export const schema = BlockNoteSchema.create({
   inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, math: mathInline },
   styleSpecs: { ...defaultStyleSpecs, underlineStyle, comment: commentStyle },
-  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
+  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), chart: chartBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
 });

@@ -16,6 +16,8 @@ import { CommentButton } from "./comments/CommentButton";
 import { CommentsPanel } from "./comments/CommentsPanel";
 import { UnderlineShortcut } from "./UnderlineShortcut";
 import { schema } from "./schema";
+import { ChartsProvider, useCharts } from "@vnote/modules/charts/ui";
+import { createChartSource } from "./chartSource";
 import { DatabaseEmbedProvider } from "../../databases/ui/EmbeddedDatabase";
 import { BlockNoteView } from "@blocknote/mantine";
 import { withCollaboration } from "@blocknote/core/yjs";
@@ -91,6 +93,9 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
     [assets, t],
   );
 
+  // Las apps aportan el worker y el guardado de archivos; la fuente de datos son las bases de este espacio.
+  const chartOuter = useCharts();
+  const chartServices = useMemo(() => ({ ...chartOuter, source: createChartSource(controller) }), [chartOuter, controller]);
   const links = useMemo<LinkApi>(() => ({
     resolve: (id) => controller.resolveLink(id),
     open: (id) => void controller.select(id),
@@ -194,7 +199,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <button type="button" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</button>
         </p>
       ))}
-      {session ? <DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>

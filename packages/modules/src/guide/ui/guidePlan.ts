@@ -1,5 +1,6 @@
 import { brand, newId } from "@vnote/shared";
 import { assetUrl, defaultProps, type Block, type Inline } from "@vnote/modules/content";
+import { sampleSpec, serializeSpec } from "@vnote/modules/charts";
 import { type ImportPlan, type PlanPage } from "@vnote/modules/import";
 
 export type GuideLang = "es" | "en";
@@ -298,6 +299,9 @@ export function buildGuidePlan(lang: GuideLang, shots: GuideShots = {}): ImportP
     h(2, { es: "Mapa mental y línea de tiempo", en: "Mind map and timeline" }),
     mk("mindmap", { data: "" }),
     mk("timeline", { data: "" }),
+    h(2, { es: "Gráficas", en: "Charts" }),
+    p({ es: "Escribe «/gráfica» (o «/pastel», «/líneas», «/radar»…) para insertar una gráfica de datos. Elige entre 27 tipos, edita la tabla de datos o pégala desde una hoja de cálculo, importa un CSV y ajusta títulos, leyenda, ejes y colores. También puedes ligarla a una base de datos: se actualiza sola. Se exporta como PNG, SVG o CSV y es accesible con teclado y lector de pantalla.", en: "Type “/chart” (or “/pie”, “/line”, “/radar”…) to insert a data chart. Pick from 27 types, edit the data table or paste it from a spreadsheet, import a CSV and tune titles, legend, axes and colors. You can also link it to a database so it updates itself. It exports as PNG, SVG or CSV and works with the keyboard and screen readers." }),
+    mk("chart", { data: serializeSpec(sampleSpec("column")) }),
     ...sec(t("Qué diagrama elegir", "Which diagram to choose"),
       table([[t("Quiero…", "I want to…"), t("Uso", "I use")], [t("Mostrar un proceso con decisiones", "Show a process with decisions"), t("Diagrama de flujo", "Flowchart")], [t("Explorar un tema desde una idea central", "Explore a topic from a central idea"), t("Mapa mental", "Mind map")], [t("Ordenar eventos en el tiempo", "Order events in time"), t("Línea de tiempo", "Timeline")], [t("Mostrar quién depende de quién", "Show who depends on whom"), t("Organigrama", "Org chart")], [t("Comparar en dos ejes", "Compare on two axes"), t("Matriz", "Matrix")]])),
     ...sec(t("Dibujar paso a paso", "Drawing step by step"),

@@ -13,10 +13,12 @@ import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, BACKUP_DIR_NAME, setBackupPath, type FetchLike } from "@vnote/modules/backup";
 import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
-import { tauriExportRuntime } from "./tauriExportRuntime";
+import { tauriExportRuntime, tauriChartSaver } from "./tauriExportRuntime";
 import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriOAuthPort, TauriPersonalDictionaryStore, TauriRollbackStore, TauriSyncStateStore, TauriWorkspaceStorage, type TauriFsPort } from "@vnote/platform-tauri";
 import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
 import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
+import { createRemoteCharts } from "@vnote/modules/charts";
+import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
 import { createRemoteSpellEngine } from "@vnote/platform-web";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
 import "./styles.css";
@@ -58,6 +60,13 @@ function createDesktopFsPort(prefix = "vnote:syncfs:"): TauriFsPort {
       try { localStorage.removeItem(prefix + path); } catch { /* ignorar */ }
     },
   };
+}
+
+/** Gráficas: guardado nativo en Descargas y cálculo de tablas grandes en un worker (sin worker se calcula en el hilo actual). */
+function chartServices(): ChartsServices {
+  const saver = tauriChartSaver(invoke);
+  if (typeof Worker === "undefined") return { saver };
+  try { return { saver, compute: createRemoteCharts(new Worker(new URL("./chart.worker.ts", import.meta.url), { type: "module" }) as never) }; } catch { return { saver }; }
 }
 
 /** Corrector ortográfico: motor en un worker y diccionario personal en un archivo local. Sin worker no hay corrector. */
@@ -154,10 +163,13 @@ async function start() {
   const syncState = new TauriSyncStateStore(desktopFs);
   const rollback = new TauriRollbackStore(desktopFs);
   const spell = await spellServices(desktopFs, preferences);
+  const charts = chartServices();
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
       <SpellcheckProvider value={spell}>
+      <ChartsProvider value={charts}>
       <App services={{ workspaces, clock: systemClock, codeRunner: new TauriCodeRunner(invoke, createBrowserRunner()), backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback, folderPort: (path: string) => new TauriFolderPort(invoke, path), pickFolder: () => invoke<string | null>("pick_backup_folder"), restoreFolder: (path: string) => invoke<boolean>("restore_backup_folder", { path }).catch(() => false), oauth: new TauriOAuthPort(invoke), openAuthUrl: (url: string) => void invoke("open_oauth_url", { url }).catch(() => {}) }, unsplash: { platform: "desktop", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: tauriExportRuntime(invoke) }, reminders: { notifier: new TauriNotifier(), onTick }, updates: { check: async () => { const r = await checkForUpdate({ fetch: fetchLike as never, repo: brand.updateRepo, current: await getVersion() }); return r.ok ? r.value : { available: false as const }; }, openDownload: (url) => void invoke("open_release_url", { url }).catch(() => {}) }, pickFolder: async () => { const r = await openDialog({ directory: true, multiple: false }); return typeof r === "string" ? r : null; }, openExternal: (url) => void invoke("open_unsplash_url", { url }).catch(() => {}), revealLocation: (location) => void invoke("reveal_path", { path: location }).catch(() => {}), globalShortcut, onCaptured, onOpenTask: (cb) => { const off = listen<{ workspaceId: string; pageId: string }>("vnote://open-task", (e) => cb(e.payload)); return () => void off.then((f) => f()); } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      </ChartsProvider>
       </SpellcheckProvider>
     </I18nextProvider>,
   );

@@ -106,7 +106,7 @@ export const editorEn = {
       problem: "Problem", problemHint: "What does it solve? Describe it without the solution yet.",
       part: "Part", description: "Description", input: "Input", output: "Output", constraints: "Constraints",
       idea: "Step by step", step1: "Find the base case", step2: "Split or reduce the problem", step3: "Combine the results",
-      diagram: "Diagram", flow: "graph TD\n  A[Input] --> B{Base case?}\n  B -- Yes --> C[Return]\n  B -- No --> D[Reduce the problem]\n  D --> B",
+      diagram: "Diagram", chart: "Chart", flow: "graph TD\n  A[Input] --> B{Base case?}\n  B -- Yes --> C[Return]\n  B -- No --> D[Reduce the problem]\n  D --> B",
       code: "Code", skeleton: "def solve(data):\n    # 1. Base case\n    if len(data) <= 1:\n        return data\n    # 2. Reduce the problem\n    # 3. Combine the results\n",
       complexity: "Complexity", case: "Case", time: "Time", space: "Space", best: "Best", average: "Average", worst: "Worst",
       recurrenceHint: "Sample recurrence: click the equation to replace it with yours.",

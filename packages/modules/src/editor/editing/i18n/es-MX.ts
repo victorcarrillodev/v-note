@@ -106,7 +106,7 @@ export const editorEsMX = {
       problem: "Problema", problemHint: "¿Qué resuelve? Descríbelo sin hablar todavía de la solución.",
       part: "Parte", description: "Descripción", input: "Entrada", output: "Salida", constraints: "Restricciones",
       idea: "Idea paso a paso", step1: "Identifica el caso base", step2: "Divide o reduce el problema", step3: "Combina los resultados",
-      diagram: "Diagrama", flow: "graph TD\n  A[Entrada] --> B{¿Caso base?}\n  B -- Sí --> C[Devolver]\n  B -- No --> D[Reducir el problema]\n  D --> B",
+      diagram: "Diagrama", chart: "Gráfica", flow: "graph TD\n  A[Entrada] --> B{¿Caso base?}\n  B -- Sí --> C[Devolver]\n  B -- No --> D[Reducir el problema]\n  D --> B",
       code: "Código", skeleton: "def resolver(datos):\n    # 1. Caso base\n    if len(datos) <= 1:\n        return datos\n    # 2. Reducir el problema\n    # 3. Combinar los resultados\n",
       complexity: "Complejidad", case: "Caso", time: "Tiempo", space: "Espacio", best: "Mejor", average: "Promedio", worst: "Peor",
       recurrenceHint: "Ejemplo de recurrencia: pulsa la ecuación para cambiarla por la tuya.",

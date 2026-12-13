@@ -1,6 +1,7 @@
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu, type BlockNoteEditor } from "@blocknote/core";
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from "@blocknote/react";
 import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2 } from "@vnote/modules/content";
+import { CHART_OPEN_EVENT, sampleSpec, serializeSpec, type ChartType } from "@vnote/modules/charts";
 import type { ReactElement } from "react";
 import { Icon } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
@@ -9,6 +10,8 @@ import { GENERATE_CARDS_EVENT } from "./study/generateCards";
 import { TEMPLATE_IDS, templateBlocks, type TemplateId } from "./study/templates";
 
 type T = (key: string) => string;
+/** Atajos por tipo en el menú «/» (RF-1.2). */
+const CHART_SHORTCUTS: [ChartType, string[]][] = [["column", ["barras", "columnas", "bars", "column"]], ["line", ["lineas", "líneas", "line"]], ["pie", ["pastel", "pie", "circular", "dona"]], ["radar", ["radar", "poligono", "polígono", "araña"]], ["scatter", ["dispersion", "dispersión", "scatter", "puntos"]]];
 type Item = DefaultReactSuggestionItem & { badge?: string };
 
 const ico = (name: IconName): ReactElement => <Icon name={name} size={20} />;
@@ -17,6 +20,11 @@ const ico = (name: IconName): ReactElement => <Icon name={name} size={20} />;
 function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
   const group = t("editor.customGroup");
   const at = (type: string, props?: Record<string, unknown>) => () => insertOrUpdateBlockForSlashMenu(editor as never, { type, ...(props ? { props } : {}) } as never);
+  /** Inserta una gráfica (sin tipo: abre la galería) y pide abrir su panel (RF-1.2, RF-1.3). */
+  const chartAt = (type?: ChartType) => () => {
+    const b = insertOrUpdateBlockForSlashMenu(editor as never, { type: "chart", props: { data: type ? serializeSpec(sampleSpec(type)) : "" } } as never) as unknown as { id: string };
+    setTimeout(() => window.dispatchEvent(new CustomEvent(CHART_OPEN_EVENT, { detail: { id: b.id } })), 0);
+  };
   const mk = (title: string, subtext: string, aliases: string[], icon: IconName, onItemClick: () => void): Item => ({ title, subtext, aliases, group, icon: ico(icon), onItemClick });
   const template = (id: TemplateId): Item => ({
     title: t(`study.templates.${id}.title`), subtext: t(`study.templates.${id}.hint`), aliases: ["plantilla", "template"], group: t("study.templates.group"), icon: ico("note"),
@@ -48,6 +56,8 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("editor.callout"), t("editor.calloutHint"), ["aviso", "callout", "nota"], "tip", at("callout")),
     mk(t("task.slash"), t("task.slashHint"), ["tarea", "task", "pendiente", "recordatorio", "todo"], "task", at("task")),
     mk(t("embed.slash"), t("embed.slashHint"), ["base", "database", "tabla", "vista", "tablero"], "database", at("databaseView")),
+    mk(t("charts.slash"), t("charts.slashHint"), ["grafica", "gráfica", "chart", "graph", "barras", "lineas", "pastel", "radar", "estadistica"], "database", chartAt()),
+    ...CHART_SHORTCUTS.map(([type, aliases]) => mk(`${t("charts.block")}: ${t(`charts.types.${type}`)}`, t("charts.slashHint"), aliases, "database", chartAt(type))),
     mk(t("diagram.slash"), t("diagram.slashHint"), ["diagrama", "flujo", "flowchart", "diagram"], "graph", at("diagram")),
     ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
     mk(t("organizer.mindmap.slash"), t("organizer.mindmap.hint"), ["mapa", "mental", "mindmap", "ideas"], "graph", at("mindmap")),

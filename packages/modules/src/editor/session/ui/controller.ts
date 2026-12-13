@@ -218,6 +218,12 @@ export class WorkspaceController {
       "SELECT d.id AS id, COALESCE((SELECT title FROM pages WHERE id = d.page_id), d.name) AS name FROM databases d LEFT JOIN pages p ON p.id = d.page_id WHERE p.deleted_at IS NULL OR d.page_id IS NULL ORDER BY d.created_at, d.id");
     return rows;
   }
+  /** Propiedades y filas de una base para las gráficas ligadas; `null` si ya no existe. */
+  async chartData(id: string) {
+    const svc = new DatabaseService(this.store, this.clock);
+    if (!(await svc.getDatabase(id)).ok) return null;
+    return { properties: await svc.listProperties(id), rows: await svc.getRows(id) };
+  }
   openDatabaseById(id: string) { return DatabaseController.forDatabase(this.store, this.clock, id); }
 
   /** Controlador de la base de datos de una página (si lo es). */

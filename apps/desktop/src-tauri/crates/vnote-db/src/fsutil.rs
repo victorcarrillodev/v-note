@@ -102,20 +102,28 @@ pub fn is_unsplash_url(url: &str) -> bool {
 /// Guarda `content` como `file_name` (solo `.html`, sin rutas) dentro de `dir`, creándola si hace falta.
 /// Nunca sobrescribe: si el nombre existe usa «nombre (2).html», «nombre (3).html»… y crea el archivo de forma exclusiva.
 pub fn write_new_unique(dir: &Path, file_name: &str, content: &str) -> Result<PathBuf, String> {
+    write_new_unique_bytes(dir, file_name, content.as_bytes(), &["html"])
+}
+
+/// Como `write_new_unique` para contenido binario y una lista de extensiones permitidas (p. ej. `png`, `svg`, `csv` de las gráficas).
+pub fn write_new_unique_bytes(dir: &Path, file_name: &str, content: &[u8], exts: &[&str]) -> Result<PathBuf, String> {
+    let lower = file_name.to_ascii_lowercase();
+    let ext = exts.iter().find(|e| lower.ends_with(&format!(".{e}")));
     let bad = file_name.is_empty()
         || file_name.contains(['/', '\\', ':', '\0'])
         || file_name == "."
         || file_name == ".."
-        || !file_name.to_ascii_lowercase().ends_with(".html")
-        || file_name.len() <= ".html".len();
+        || ext.map_or(true, |e| file_name.len() <= e.len() + 1);
     if bad { return Err("Nombre de archivo no válido".into()); }
+    let suffix_len = ext.map_or(0, |e| e.len() + 1);
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let stem = &file_name[..file_name.len() - ".html".len()];
+    let stem = &file_name[..file_name.len() - suffix_len];
+    let suffix = &file_name[file_name.len() - suffix_len..];
     for n in 1..=9999u32 {
-        let name = if n == 1 { file_name.to_string() } else { format!("{stem} ({n}).html") };
+        let name = if n == 1 { file_name.to_string() } else { format!("{stem} ({n}){suffix}") };
         let path = dir.join(name);
         match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(mut f) => { f.write_all(content.as_bytes()).map_err(|e| e.to_string())?; return Ok(path); }
+            Ok(mut f) => { f.write_all(content).map_err(|e| e.to_string())?; return Ok(path); }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e.to_string()),
         }

@@ -9,6 +9,7 @@ import { parseTree } from "@vnote/modules/content";
 import type { Property } from "@vnote/modules/content";
 import type { QueryRow } from "@vnote/modules/content";
 import katex from "katex";
+import { chartHtml } from "./chartExport";
 import { diagramToSvg, escapeXml, matrixToSvg, timelineToSvg, treeToSvg } from "./svg";
 import { hasTocBlock, tocEntries, type TocEntry } from "@vnote/modules/content";
 
@@ -233,6 +234,7 @@ function renderOne(b: Block, ctx: RenderContext): string {
       const url = str(b.props.url), title = str(b.props.title) || url, href = safeHref(url);
       return href ? `<a class="link-card" href="${esc(href)}">${esc(title)}</a>` : `<p class="link-card">${esc(title)}</p>`;
     }
+    case "chart": { const h = chartHtml(str(b.props.data), esc); return h ?? `<p class="missing">${esc(warn(ctx, "Gráfica: no se pudo leer su contenido"))}</p>`; }
     case "diagram": return organizer(b, ctx, "Diagrama", (d) => { const r = parseDiagram(d); return r.ok ? diagramToSvg(r.value) : null; });
     case "mindmap": case "orgchart": return organizer(b, ctx, b.type === "mindmap" ? "Mapa mental" : "Organigrama", (d) => { const r = parseTree(d); return r.ok ? treeToSvg(r.value, b.type as "mindmap" | "orgchart") : null; });
     case "timeline": return organizer(b, ctx, "Línea de tiempo", (d) => { const r = parseTimeline(d); return r.ok ? timelineToSvg(r.value) : null; });

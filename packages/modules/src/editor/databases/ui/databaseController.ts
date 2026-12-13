@@ -1,3 +1,4 @@
+import { emitDatabaseChanged } from "./databaseChanges";
 import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { BoardService, DatabaseService, PageService, TaskService, ViewService, type DatabaseInfo, type Property, type PropertyType, type View, type ViewConfig, type ViewResult, type ViewType } from "@vnote/modules/content";
@@ -86,6 +87,7 @@ export class DatabaseController {
   private async after<T>(r: Result<T>): Promise<Result<T>> {
     if (r.ok) await this.tasks.indexDatabase(this.dbs, this.dbId).catch(() => {});
     await this.refresh();
+    if (r.ok) emitDatabaseChanged();
     return r;
   }
 

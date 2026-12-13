@@ -4,6 +4,7 @@ import { graphEn } from "@vnote/modules/graph";
 import { flashcardsReviewEn } from "@vnote/modules/flashcards";
 import { tagsEn } from "@vnote/modules/tags";
 import { spellcheckEn } from "@vnote/modules/spellcheck";
+import { chartsEn } from "@vnote/modules/charts";
 import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
@@ -49,6 +50,7 @@ export const en: Widen<typeof esMX> = {
   ...backupEn,
   ...tagsEn,
   ...spellcheckEn,
+  ...chartsEn,
   shortcuts: {
     title: "Keyboard shortcuts",
     action: "Action",

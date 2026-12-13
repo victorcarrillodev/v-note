@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { renderWithDictionaries } from "@vnote/shared/testing";
 import { editorEsMX, editorEn } from "../../../index";
 import { unsplashEsMX } from "@vnote/modules/unsplash";
+import { chartsEsMX, chartsEn } from "@vnote/modules/charts";
 import { remindersEsMX } from "@vnote/modules/reminders";
 import { planningEsMX } from "@vnote/modules/content";
 import { assetsEsMX } from "@vnote/modules/content";
@@ -25,7 +26,7 @@ import { captureEn } from "@vnote/modules/capture";
 import { pagesEn } from "@vnote/modules/content";
 import { settingsEn } from "@vnote/modules/settings";
 
-const es = { ...unsplashEsMX, ...remindersEsMX, ...planningEsMX, ...assetsEsMX, ...appEsMX, ...feedbackEsMX, ...tagsEsMX, ...workspacesEsMX, ...captureEsMX, ...pagesEsMX, ...settingsEsMX, ...editorEsMX };
-const en = { ...unsplashEn, ...remindersEn, ...planningEn, ...assetsEn, ...appEn, ...feedbackEn, ...tagsEn, ...workspacesEn, ...captureEn, ...pagesEn, ...settingsEn, ...editorEn };
+const es = { ...chartsEsMX, ...unsplashEsMX, ...remindersEsMX, ...planningEsMX, ...assetsEsMX, ...appEsMX, ...feedbackEsMX, ...tagsEsMX, ...workspacesEsMX, ...captureEsMX, ...pagesEsMX, ...settingsEsMX, ...editorEsMX };
+const en = { ...chartsEn, ...unsplashEn, ...remindersEn, ...planningEn, ...assetsEn, ...appEn, ...feedbackEn, ...tagsEn, ...workspacesEn, ...captureEn, ...pagesEn, ...settingsEn, ...editorEn };
 
 export const renderWithI18n = (ui: ReactElement, lng?: string): ReturnType<typeof renderWithDictionaries> => renderWithDictionaries(ui, { "es-MX": es, en }, lng);

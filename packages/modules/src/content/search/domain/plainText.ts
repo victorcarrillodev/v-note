@@ -4,6 +4,16 @@ import { graphicBlockText, isGraphicBlock } from "../../diagrams/domain/blockTex
 
 const inlineText = inlineToText;
 
+/** Texto buscable de una gráfica: título, subtítulo y los encabezados y celdas de texto de sus datos. */
+function chartText(data: unknown): string[] {
+  if (typeof data !== "string" || data === "") return [];
+  try {
+    const j = JSON.parse(data) as { style?: { title?: unknown; subtitle?: unknown }; table?: { columns?: unknown; rows?: unknown } };
+    const out: unknown[] = [j.style?.title, j.style?.subtitle, ...(Array.isArray(j.table?.columns) ? j.table.columns : []), ...(Array.isArray(j.table?.rows) ? j.table.rows.flat() : [])];
+    return out.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+  } catch { return []; }
+}
+
 function blockText(b: Block): string[] {
   const lines: string[] = [];
   if (Array.isArray(b.content)) {
@@ -23,6 +33,7 @@ function blockText(b: Block): string[] {
   // Bloques de estudio: su texto vive en las propiedades.
   const studyText = b.type === "equation" ? [b.props.formula] : b.type === "mermaid" ? [b.props.code] : b.type === "flashcard" ? [b.props.front, b.props.back] : [];
   for (const v of studyText) if (typeof v === "string" && v !== "") lines.push(v);
+  if (b.type === "chart") lines.push(...chartText(b.props.data));
   if (isGraphicBlock(b)) { const t = graphicBlockText(b); if (t !== "") lines.push(t); }
   for (const child of b.children) lines.push(...blockText(child));
   return lines;

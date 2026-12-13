@@ -1,6 +1,6 @@
 // T-105 (pruebas primero): utilidades de archivos del espacio de trabajo (configuración atómica y borrado acotado).
 use std::path::PathBuf;
-use vnote_db::fsutil::{atomic_write, read_text, remove_workspace_files, standard_data_dir, is_release_url, is_unsplash_url, write_new_unique, DataDirEnv, Os};
+use vnote_db::fsutil::{atomic_write, read_text, remove_workspace_files, standard_data_dir, is_release_url, is_unsplash_url, write_new_unique, write_new_unique_bytes, DataDirEnv, Os};
 
 #[test]
 fn escribe_de_forma_atomica_y_lee_de_vuelta() {
@@ -167,5 +167,25 @@ fn solo_abre_direcciones_de_unsplash() {
     assert!(is_unsplash_url("https://unsplash.com/photos/abc?utm_source=v-note"));
     for bad in ["http://unsplash.com/developers", "https://unsplash.com.evil.com/x", "https://evil.com/https://unsplash.com/", "https://unsplash.com/a b", "file:///etc/passwd", ""] {
         assert!(!is_unsplash_url(bad), "debería rechazar {bad}");
+    }
+}
+
+#[test]
+fn write_new_unique_bytes_guarda_binarios_de_graficas_sin_sobrescribir() {
+    let t = tempfile::tempdir().unwrap();
+    let png = [0x89u8, 0x50, 0x4e, 0x47, 0, 255];
+    let a = write_new_unique_bytes(t.path(), "grafica.png", &png, &["png", "svg", "csv"]).unwrap();
+    let b = write_new_unique_bytes(t.path(), "grafica.png", &png, &["png", "svg", "csv"]).unwrap();
+    assert_eq!(std::fs::read(&a).unwrap(), png);
+    assert_eq!(b.file_name().unwrap().to_str().unwrap(), "grafica (2).png");
+    let c = write_new_unique_bytes(t.path(), "datos.CSV", b"a,b", &["png", "svg", "csv"]).unwrap();
+    assert_eq!(c.file_name().unwrap().to_str().unwrap(), "datos.CSV");
+}
+
+#[test]
+fn write_new_unique_bytes_rechaza_extensiones_y_nombres_no_permitidos() {
+    let t = tempfile::tempdir().unwrap();
+    for bad in ["x.exe", "x.html", ".png", "../x.png", "a/b.png", "a\\b.png", "", "x.png:evil", "x"] {
+        assert!(write_new_unique_bytes(t.path(), bad, b"x", &["png", "svg", "csv"]).is_err(), "debería rechazar {bad:?}");
     }
 }

@@ -1,0 +1,16 @@
+.vn-chart { position: relative; width: 100%; margin: 0; }
+.vn-chart svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.vn-chart svg:focus-visible { outline: 2px solid var(--c-accent, #0B6BCB); outline-offset: 2px; border-radius: 4px; }
+.vn-chart [data-datum] { transition: opacity 120ms; }
+.vn-chart [data-active="true"] { stroke: var(--c-text, #37352F); stroke-width: 2.5; }
+.vn-legend-item { position: absolute; display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 2px; background: none; border: 0; font: inherit; font-size: 12px; color: var(--c-text, #37352F); cursor: pointer; white-space: nowrap; }
+.vn-legend-item:focus-visible { outline: 2px solid var(--c-accent, #0B6BCB); border-radius: 3px; }
+.vn-legend-swatch { width: 12px; height: 12px; border: 1px solid; border-radius: 2px; }
+.vn-chart-anim [data-datum], .vn-chart-anim path { animation: vn-chart-in 450ms ease-out both; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes vn-chart-in { from { opacity: 0; transform: scaleY(0.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vn-chart-anim [data-datum], .vn-chart-anim path { animation: none; } }
+.vn-chart-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 260px; padding: 4px 8px; border-radius: 6px; font-size: 12px; background: var(--c-text, #37352F); color: var(--c-card, #fff); box-shadow: var(--elevation-2, 0 2px 8px rgba(0,0,0,.2)); }
+.vn-chart-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vn-chart-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.vn-chart-table th, .vn-chart-table td { border: 1px solid var(--c-border, #E9E8E4); padding: 2px 6px; text-align: right; }
+.vn-chart-table th:first-child, .vn-chart-table td:first-child { text-align: left; }
