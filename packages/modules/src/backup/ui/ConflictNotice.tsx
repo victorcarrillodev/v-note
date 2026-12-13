@@ -60,7 +60,7 @@ export function ConflictNotice({
           return (
             <li
               key={c.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--c-border)] bg-[var(--c-surface)] px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] px-3 py-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[length:var(--text-ui-size)] font-medium">{c.title}</p>

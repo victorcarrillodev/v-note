@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { cx } from "../cx";
 
+/** Superficie con borde y elevación para agrupar contenido relacionado. */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx("rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-2)]", className)}>{children}</div>;
 }
 
+/** Contador numérico pequeño (tope visual «99+») junto a un título o pestaña. */
 export function CountBadge({ value }: { value: number }) {
   return <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--c-raised)] px-1.5 text-[length:var(--text-note-size)] font-medium text-[var(--c-text-muted)]">{value > 99 ? "99+" : value}</span>;
 }

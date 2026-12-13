@@ -18,6 +18,7 @@ function inline(items: Inline[]): string {
   return items
     .map((i) => {
       if (i.type === "link") return `[${inline(i.content)}](${i.href})`;
+      if (i.type === "linkMention") return `[${esc(i.title || i.url)}](${i.url})`;
       if (i.type === "mention") return `[${esc(i.title)}](page:${i.pageId})`;
       if (i.type === "math") return `$${i.formula}$`;
       const st = i.styles;
@@ -124,6 +125,12 @@ function render(blocks: Block[], indent: string, toc: readonly TocEntry[]): stri
       case "linkCard": {
         const url = String(b.props.url ?? "");
         lines.push(`[${String(b.props.title || url)}](${url})`);
+        if (b.props.description) lines.push(`> ${String(b.props.description).replace(/\s+/g, " ")}`);
+        break;
+      }
+      case "embed": {
+        const url = String(b.props.url ?? "");
+        lines.push(`[${url}](${url})`);
         break;
       }
       default: lines.push(text(b));

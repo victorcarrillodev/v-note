@@ -13,6 +13,7 @@ import { MermaidView } from "./study/MermaidBlock";
 import { FlashcardBlockView } from "./study/FlashcardBlock";
 import { DiagramEditor } from "../../diagram/ui/DiagramEditor";
 import { MentionView } from "./MentionView";
+import { EmbedView, LinkCardView, LinkMentionView } from "./WebLinkViews";
 import { InlineMathView } from "./study/InlineMath";
 import { MatrixEditor, TimelineEditor, TreeEditor } from "../../diagram/ui/Organizers";
 import { MindMapEditor } from "../../diagram/ui/MindMapEditor";
@@ -71,36 +72,22 @@ export function safeHttpUrl(raw: string): string | null {
   }
 }
 
-function LinkCardView({ url, title, onSet }: { url: string; title: string; onSet: (url: string, title: string) => void }) {
-  const { t } = useTranslation();
-  if (!url) {
-    return (
-      <form
-        contentEditable={false}
-        className="flex w-full gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const v = safeHttpUrl(new FormData(e.currentTarget).get("url") as string);
-          if (v) onSet(v, new URL(v).hostname);
-        }}
-      >
-        <input name="url" aria-label={t("editor.linkUrl")} placeholder="https://…" className="min-w-0 flex-1 rounded border px-2 py-1" />
-        <button type="submit">{t("editor.linkAdd")}</button>
-      </form>
-    );
-  }
-  return (
-    <a data-link-card href={url} target="_blank" rel="noopener noreferrer" contentEditable={false} className="block w-full rounded border p-3 no-underline">
-      <strong className="block">{title || url}</strong>
-      <small className="opacity-70">{url}</small>
-    </a>
-  );
-}
-
-/** Tarjeta de enlace web: se escribe la URL y se muestra como tarjeta con el título. */
+/** Tarjeta de liga web (spec 010): título, descripción e imagen editables; la URL se escribe al insertarla. */
 export const linkCardBlock = createReactBlockSpec(
-  { type: "linkCard", propSchema: { url: { default: "" }, title: { default: "" } }, content: "none" },
-  { render: ({ block, editor }) => <LinkCardView url={block.props.url} title={block.props.title} onSet={(url, title) => editor.updateBlock(block, { props: { url, title } })} /> },
+  { type: "linkCard", propSchema: { url: { default: "" }, title: { default: "" }, description: { default: "" }, image: { default: "" } }, content: "none" },
+  { render: ({ block, editor }) => <LinkCardView block={block} editor={editor} /> },
+);
+
+/** Contenido incrustado (YouTube, Vimeo, Loom, Figma, mapas) en un iframe aislado; solo sitios de la lista permitida. */
+export const embedBlock = createReactBlockSpec(
+  { type: "embed", propSchema: { url: { default: "" } }, content: "none" },
+  { render: ({ block, editor }) => (block.props.url ? <EmbedView block={block} editor={editor} /> : <LinkCardView block={block} editor={editor} />) },
+);
+
+/** Mención de una liga web en línea (spec 010): chip con el título del sitio. */
+export const linkMentionInline = createReactInlineContentSpec(
+  { type: "linkMention", propSchema: { url: { default: "" }, title: { default: "" } }, content: "none" },
+  { render: ({ inlineContent, editor }) => <LinkMentionView url={inlineContent.props.url} title={inlineContent.props.title} editor={editor} /> },
 );
 
 const localNow = () => { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -240,7 +227,7 @@ export const flashcardBlock = createReactBlockSpec(
 );
 
 export const schema = BlockNoteSchema.create({
-  inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, math: mathInline },
+  inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, linkMention: linkMentionInline, math: mathInline },
   styleSpecs: { ...defaultStyleSpecs, underlineStyle, comment: commentStyle },
-  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), chart: chartBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
+  blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), embed: embedBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), chart: chartBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
 });

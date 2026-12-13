@@ -42,7 +42,7 @@ export function ChoiceMenu({ label, value, onChange, options, className, size = 
         <D.Content sideOffset={4} align="start" onFocusOutside={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} className="z-[calc(var(--z-dialog)+10)] max-h-[min(16rem,var(--radix-dropdown-menu-content-available-height))] min-w-[max(10rem,var(--radix-dropdown-menu-trigger-width))] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]">
           <D.RadioGroup value={value} onValueChange={onChange}>
             {options.map((o) => (
-              <D.RadioItem key={o.value} value={o.value} data-value={o.value} disabled={o.disabled} className="flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-[var(--c-raised)]">
+              <D.RadioItem key={o.value} value={o.value} data-value={o.value} disabled={o.disabled} className="flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-base)] px-2 outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-[var(--c-raised)]">
                 <span className="inline-flex w-4 shrink-0 justify-center"><D.ItemIndicator><Icon name="check" size={14} /></D.ItemIndicator></span>
                 {o.label}
               </D.RadioItem>

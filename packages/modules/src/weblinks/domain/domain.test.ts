@@ -73,3 +73,13 @@ describe("linkSettings (RF-5)", () => {
   });
   it("va y viene", () => { expect(parseLinkSettings(serializeLinkSettings({ fetchPreview: true }))).toEqual({ fetchPreview: true }); });
 });
+
+import { loneUrl, hostOf } from "./publicUrl";
+describe("loneUrl / hostOf", () => {
+  it("solo acepta una URL http(s) sola", () => {
+    expect(loneUrl("  https://example.com/a?b=1 \n")).toBe("https://example.com/a?b=1");
+    expect(loneUrl("http://example.com")).toBe("http://example.com/");
+    for (const t of ["", "hola mundo", "https://a.com y más", "ftp://a.com", "javascript:alert(1)", "example.com", "https://a.com\nhttps://b.com"]) expect(loneUrl(t)).toBeNull();
+  });
+  it("hostOf quita www", () => { expect(hostOf("https://www.example.com/x")).toBe("example.com"); expect(hostOf("raro")).toBe("raro"); });
+});

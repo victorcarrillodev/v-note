@@ -1,0 +1,17 @@
+{
+  "_nota": "Solo puede encogerse: la UI nueva no crea .css (spec 011). Excepciones aprobadas se documentan en docs/design/guia-de-estilo.md.",
+  "files": [
+    "apps/desktop/src/styles.css",
+    "apps/mobile/src/styles.css",
+    "apps/web/src/styles.css",
+    "packages/modules/src/charts/ui/charts.css",
+    "packages/modules/src/editor/editing/ui/code/code.css",
+    "packages/modules/src/editor/editing/ui/editor.css",
+    "packages/modules/src/editor/editing/ui/study/study.css",
+    "packages/modules/src/editor/editing/ui/underline.css",
+    "packages/modules/src/editor/page/ui/dateInput.css",
+    "packages/modules/src/editor/page/ui/pageStyle.css",
+    "packages/modules/src/editor/page/ui/zoom/pageZoom.css",
+    "packages/modules/src/flashcards/ui/review.css"
+  ]
+}

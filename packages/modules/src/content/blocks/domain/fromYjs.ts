@@ -46,6 +46,7 @@ function inlineOf(node: Y.XmlElement): Inline[] {
     else if (k instanceof Y.XmlElement) {
       const name = k.nodeName.toLowerCase();
       if (name === MATH) items.push({ type: "math", formula: String(k.getAttribute("formula") ?? "") });
+      else if (name === "linkmention") items.push({ type: "linkMention", url: String(k.getAttribute("url") ?? ""), title: String(k.getAttribute("title") ?? "") });
       else if (name === MENTION) items.push({ type: "mention", pageId: String(k.getAttribute("pageId") ?? ""), title: String(k.getAttribute("title") ?? "") });
     }
   }

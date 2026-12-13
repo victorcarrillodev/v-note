@@ -1,7 +1,7 @@
 // U-060 a U-064 (RF-17.1 a RF-17.3, RF-14, RNF-3): catálogo de componentes consultable y guía de estilo.
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import axe from "axe-core";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
@@ -54,6 +54,22 @@ describe("catálogo (RF-17.2)", () => {
     const { container } = await renderWithI18n(<Catalog />);
     const r = await axe.run(container, { rules: { "color-contrast": { enabled: false } }, runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => ({ id: v.id, n: v.nodes.map((x) => x.html.slice(0, 90)) }))).toEqual([]);
+  });
+});
+
+// Spec 011 (T-010): todo componente de shared/design/controls aparece en el catálogo. Las dos listas solo pueden encogerse.
+describe("cobertura del catálogo", () => {
+  const dir = resolve(root, "packages/shared/src/design/controls");
+  const source = readFileSync(resolve(__dirname, "Catalog.tsx"), "utf8");
+  const exempt = ["Dropdown", "TooltipProvider"]; // piezas internas o infraestructura, no se usan sueltas
+  const pending = ["ChoiceMenu", "ContextMenu", "Drawer", "ProgressIndicator", "ScrollRegion", "ViewLayout", "ViewSection"]; // por mostrar
+  const exported = readdirSync(dir).filter((f) => f.endsWith(".tsx") && !f.includes(".test.")).flatMap((f) => [...readFileSync(resolve(dir, f), "utf8").matchAll(/export function ([A-Z]\w+)/g)].map((m) => m[1]!));
+  const shown = (n: string) => new RegExp(`<${n}\\b`).test(source);
+  it("ningún componente nuevo se queda fuera del catálogo", () => {
+    expect(exported.filter((n) => !shown(n) && !exempt.includes(n) && !pending.includes(n))).toEqual([]);
+  });
+  it("las listas de excepción solo pueden encogerse (quita lo que ya se muestra)", () => {
+    expect([...exempt, ...pending].filter((n) => shown(n) || !exported.includes(n))).toEqual([]);
   });
 });
 

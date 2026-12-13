@@ -133,7 +133,7 @@
 .bn-container .bn-block-content[data-content-type="quote"] blockquote { border-left: 0; margin: 0; padding: 0; color: inherit; }
 
 /* Desplegables (lista y encabezados plegables): flecha discreta que gira al abrir, y el contenido entra con la misma animación que los menús. */
-.bn-container .bn-toggle-wrapper .bn-toggle-button { border-radius: var(--radius-sm); color: var(--c-text-muted); transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.bn-container .bn-toggle-wrapper .bn-toggle-button { border-radius: var(--radius-base); color: var(--c-text-muted); transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .bn-container .bn-toggle-wrapper .bn-toggle-button:hover { background: var(--c-raised); color: var(--c-text); }
 .bn-container .bn-toggle-wrapper .bn-toggle-button svg { transition: transform var(--motion-base) var(--ease-out); }
 .bn-container .bn-block-content[data-show-children="true"] + .bn-block-group,

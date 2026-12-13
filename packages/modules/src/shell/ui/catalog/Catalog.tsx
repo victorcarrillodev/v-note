@@ -14,6 +14,7 @@ import { Skeleton } from "@vnote/shared/design";
 import { InlineAlert } from "@vnote/shared/design";
 import { Menu } from "@vnote/shared/design";
 import { Popover } from "@vnote/shared/design";
+import { ActionBar, ColorInput, Disclosure, EmptyState, FloatingToolbar, Radio, SettingsSection, Tooltip } from "@vnote/shared/design";
 import { Dialog } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { SidePanel } from "@vnote/shared/design";
@@ -159,6 +160,14 @@ export function Catalog() {
         <Both name="Modal"><ModalDemo /></Both>
         <Both name="Confirmación destructiva"><p className="text-[length:var(--text-ui-size)]">Se abre desde «Abrir confirmación» del modal.</p></Both>
         <Both name="Panel lateral"><p className="text-[length:var(--text-ui-size)]">Se abre desde «Abrir panel» del modal.</p></Both>
+        <Both name="Barra de acciones"><div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)]"><ActionBar end={<Button size="sm">Editar</Button>}><Segmented compact label="Forma" value={seg} onChange={setSeg} options={[{ value: "a", label: "Texto" }, { value: "b", label: "Tarjeta" }]} /></ActionBar></div></Both>
+        <Both name="Barra flotante"><div className="relative h-28 [transform:translateZ(0)]"><FloatingToolbar x={8} y={0} label="Opciones de la liga"><Segmented compact label="Forma" value={seg} onChange={setSeg} options={[{ value: "a", label: "Texto" }, { value: "b", label: "Mención" }]} /><Button size="sm">Abrir</Button></FloatingToolbar></div></Both>
+        <Both name="Estado vacío"><EmptyState title="Sin resultados" description="Prueba con otra búsqueda." action={<Button>Limpiar búsqueda</Button>} /></Both>
+        <Both name="Sección de ajustes"><SettingsSection title="Ligas" description="Cómo se muestran las ligas web."><Switch label="Obtener vista previa" checked={on} onChange={setOn} /></SettingsSection></Both>
+        <Both name="Desplegable"><Disclosure summary="Más opciones"><p className="text-[length:var(--text-ui-size)]">Contenido oculto por defecto.</p></Disclosure></Both>
+        <Both name="Botón de opción"><div className="flex gap-3"><Radio name="catalogo-radio" checked onChange={() => {}} ariaLabel="Opción marcada" /><Radio name="catalogo-radio" checked={false} onChange={() => {}} ariaLabel="Opción sin marcar" /></div></Both>
+        <Both name="Selector de color"><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
+        <Both name="Tooltip"><Tooltip label="Ayuda breve"><Button>Pasa el cursor</Button></Tooltip></Both>
       </section>
     </main>
   );

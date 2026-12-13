@@ -1,0 +1,21 @@
+# Tareas — Spec 011 Coherencia UI
+
+- [x] **T-001** `--radius-sm`→`--radius-base`, `--c-surface`→`--c-card`; `weblinks.css` eliminado y las ligas usan `Button`/`Segmented`/`Popover`/`TextField` (oleada 1)
+- [x] **T-002** Lista de componentes nuevos aprobada: `FloatingToolbar`, `ActionBar`, `EmptyState`, `SettingsSection`, `Disclosure`
+- [x] **T-003** Puerta: variables CSS no definidas (con prueba y fixtures)
+- [x] **T-004** Puerta: escalas por defecto de Tailwind (`text-*`, `rounded-*`, `shadow-*`, paleta) con línea base
+- [x] **T-005** Puerta: `<button>/<input>/<select>/<textarea>` crudos con línea base por archivo
+- [x] **T-006** Puertas: superpuestos propios, `z-index` y `style={{}}` visual literal (los valores calculados y los datos del usuario se permiten)
+- [x] **T-007** Puerta: `.css` nuevo fuera de la lista permitida
+- [x] **T-008** Puerta: `title=` como tooltip en elementos nativos (ícono solo sin `IconButton` ya lo cubre `rawControl`)
+- [~] **T-009** (hechos los cinco componentes con catálogo; `PasteAsMenu` y `TextLinkMenu` migrados a `FloatingToolbar`; falta `SpellMenu` y probar teclado de `FloatingToolbar`/`Disclosure`) Componentes nuevos del sistema (C3)
+- [x] **T-010** Prueba de cobertura del catálogo (pendientes por mostrar, solo pueden encogerse: `ChoiceMenu`, `ContextMenu`, `Drawer`, `ProgressIndicator`, `ScrollRegion`, `ViewLayout`, `ViewSection`)
+- [ ] **T-011** Capturas de referencia (catálogo y ~12 pantallas, claro/oscuro, 900/1280 px)
+- [x] **T-012** Skill `vnote-ui` (`.claude/skills/vnote-ui/`) con mapa de componentes generado (`build-skill.ts`) y prueba de que no caduca
+- [~] **T-013** (hecho: enlace en `AGENTS.md` y artículo 9 de la constitución; falta el hook opcional `PostToolUse`) Enlazar la skill y, opcionalmente, avisar al editar
+- [ ] **T-014** Oleada 2: `PageHeader`, `CommentsPanel`, vistas de bases de datos
+- [ ] **T-015** Oleada 3: diagramas y mapas mentales
+- [ ] **T-016** Oleada 4: respaldo, ortografía, etiquetas, planificación
+- [ ] **T-017** Oleada 5: superpuestos propios → `Dialog`/`Drawer`/`ConfirmDialog`
+- [ ] **T-018** Oleada 6: tooltips `title=` → `Tooltip`
+- [ ] **T-019** Cierre: `baseline` vacío o con excepciones documentadas; guía actualizada

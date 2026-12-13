@@ -13,13 +13,13 @@ type StateMeta = {
 const STATE_META: Record<UnifiedBackupState, StateMeta> = {
   disconnected: {
     icon: "info",
-    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-surface)]",
+    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-card)]",
     labelKey: "sync.status.disconnected",
     defaultLabel: "Sin destino",
   },
   idle: {
     icon: "backup",
-    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-surface)]",
+    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-card)]",
     labelKey: "sync.status.idle",
     defaultLabel: "Listo",
   },
@@ -32,13 +32,13 @@ const STATE_META: Record<UnifiedBackupState, StateMeta> = {
   },
   ok: {
     icon: "success",
-    toneClass: "text-[var(--c-text)] border-[var(--c-border)] bg-[var(--c-surface)]",
+    toneClass: "text-[var(--c-text)] border-[var(--c-border)] bg-[var(--c-card)]",
     labelKey: "sync.status.ok",
     defaultLabel: "Sincronizado",
   },
   offline_pending: {
     icon: "time",
-    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-surface)]",
+    toneClass: "text-[var(--c-text-muted)] border-[var(--c-border)] bg-[var(--c-card)]",
     labelKey: "sync.status.offline_pending",
     defaultLabel: "Pendiente sin conexión",
   },

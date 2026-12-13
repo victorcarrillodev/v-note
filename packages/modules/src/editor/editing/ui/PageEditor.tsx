@@ -35,7 +35,13 @@ import { createFileHandlers } from "./fileHandlers";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { useTheme } from "@vnote/modules/settings/ui";
 import { saveStatusStore } from "@vnote/modules/settings/ui";
-import { handlePaste } from "./pasteHandler";
+import { createPasteHandler } from "./pasteHandler";
+import { TextSelection } from "prosemirror-state";
+import { TextLinkMenu } from "./TextLinkMenu";
+import { PasteAsMenu, type PasteMenuState } from "./PasteAsMenu";
+import { convertRange } from "./linkOps";
+import { useWeblinkServices } from "@vnote/modules/weblinks/ui";
+import type { LinkForm } from "@vnote/modules/weblinks";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
@@ -228,10 +234,35 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
   spellInfo.current = { pageId, override: spellOverride };
   const speller = useMemo(() => (spellServices ? createSpellSession(spellServices, () => spellInfo.current) : null), [spellServices]);
   const [spellMenu, setSpellMenu] = useState<{ hit: SpellHit; suggestions: string[] } | null>(null);
+  // «Pegar como…» (spec 010): el manejador del editor se crea una vez, así que llama al vigente por una referencia.
+  const weblinks = useWeblinkServices();
+  const [pasteMenu, setPasteMenu] = useState<PasteMenuState | null>(null);
+  const pasteRef = useRef<(ctx: never) => boolean | undefined>(() => undefined);
   const editor = useCreateBlockNote(
-    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })))] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: handlePaste, ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })))] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
+  pasteRef.current = createPasteHandler((url) => {
+    const view = editor.prosemirrorView;
+    if (!view || locked || !view.state.selection.empty) return false;
+    const block = editor.getTextCursorPosition().block;
+    if (!Array.isArray(block.content) || block.type === "codeBlock") return false; // solo donde hay texto en línea
+    editor.insertInlineContent([{ type: "link", href: url, content: url }] as never);
+    const to = view.state.selection.from, at = view.coordsAtPos(to);
+    setPasteMenu({ from: to - url.length, to, url, x: at.left, y: at.bottom });
+    return true;
+  }) as (ctx: never) => boolean | undefined;
+  const pickPasteForm = (form: LinkForm) => {
+    const m = pasteMenu, view = editor.prosemirrorView;
+    setPasteMenu(null);
+    if (!m || !view || view.state.doc.textBetween(m.from, m.to) !== m.url) return; // el texto ya cambió: no se toca
+    if (form === "text") { // liga normal: deja el texto seleccionado para escribir encima el nombre que se quiera
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, m.from, m.to)));
+      view.focus();
+      return;
+    }
+    convertRange(editor, m.from, m.to, form, { url: m.url, title: "" }, weblinks);
+  };
   const respell = useCallback(() => { const v = editor.prosemirrorView; if (v) refreshSpell(v); }, [editor]);
   // Cambiar los ajustes o el idioma de la página vuelve a revisar el texto ya escrito.
   useEffect(() => onSpellSettingsChanged(respell), [respell]);
@@ -278,6 +309,8 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
       {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
       {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}
     </BlockNoteView>
+    {!locked && <TextLinkMenu editor={editor} services={weblinks} />}
+    {pasteMenu && <PasteAsMenu state={pasteMenu} onPick={pickPasteForm} onClose={() => setPasteMenu(null)} />}
     {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} />}
     {spellMenu && speller && (
       <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y} above={spellMenu.hit.above}

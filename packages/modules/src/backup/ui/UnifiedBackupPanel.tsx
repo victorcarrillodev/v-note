@@ -948,7 +948,7 @@ export function UnifiedBackupPanel({
                 <div className="flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] p-3">
                   <p className="text-[length:var(--text-ui-size)]">{t("backupAll.githubDevicePrompt")}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="rounded-[var(--radius-sm)] border border-[var(--c-border)] bg-[var(--c-card)] px-2.5 py-1 font-mono text-base font-semibold tracking-wider text-[var(--c-text)]">{ghDevice.userCode}</code>
+                    <code className="rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] px-2.5 py-1 font-mono text-base font-semibold tracking-wider text-[var(--c-text)]">{ghDevice.userCode}</code>
                     <Button size="sm" variant="primary" onClick={() => void copyAndOpenGitHub()}>{t("backupAll.githubCopyAndOpen")}</Button>
                     <Button size="sm" onClick={() => { ghAbort.current?.abort(); setGhDevice(null); }}>{t("backupAll.cancel")}</Button>
                   </div>

@@ -66,7 +66,8 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("organizer.matrix.slash"), t("organizer.matrix.hint"), ["matriz", "matrix", "2x2", "cuadrante"], "database", at("matrix", { data: serializeMatrix(template2x2()) })),
     mk(t("toc.slash"), t("toc.slashHint"), ["indice", "índice", "toc", "contenido", "tabla de contenidos"], "toc", at("toc")),
     mk(t("gallery.slash"), t("gallery.slashHint"), ["galeria", "galería", "gallery", "imagenes", "imágenes", "fotos", "carrusel", "mosaico"], "image", at("gallery")),
-    mk(t("editor.linkCard"), t("editor.linkCardHint"), ["enlace", "link", "url", "tarjeta"], "link", at("linkCard")),
+    mk(t("editor.linkCard"), t("editor.linkCardHint"), ["enlace", "link", "url", "tarjeta", "liga", "marcador", "bookmark"], "link", at("linkCard")),
+    mk(t("weblinks.slashEmbed"), t("weblinks.slashHint"), ["embed", "incrustar", "video", "youtube", "vimeo", "mapa", "figma", "loom", "liga"], "link", at("embed")),
     ...TEMPLATE_IDS.map(template),
   ];
 }

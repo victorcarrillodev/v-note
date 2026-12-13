@@ -52,6 +52,7 @@ Spec completa: `docs/architecture.md`. Scream architecture con módulos vertical
 
 ## Reglas
 
+- **Antes de crear o cambiar cualquier UI** (componente, pantalla, panel, menú, diálogo o estilo) invoca la skill `vnote-ui` (`.claude/skills/vnote-ui/`): usa los componentes y tokens de `@vnote/shared/design`, nunca botones/campos/modales/CSS propios. Las pruebas de coherencia (`packages/shared/src/design/coherence.test.ts`) fallan si te saltas el sistema; sus líneas base solo pueden encogerse. Spec: `docs/specs/011-v-note-coherencia-ui`.
 - Lee `docs/constitution.md` antes de tocar código y sigue el flujo **ODD** (`v-ia`, `odd/tasks/`).
 - Usa **Engram** para memoria persistente de decisiones/arquitectura y **Codegraph** (cuando esté disponible en el entorno) para explorar dependencias, según lo dictado en `v-ia`.
 - Respaldo multi-destino: los tokens y credenciales van solo en el llavero del sistema, nunca en el repo, en logs ni en archivos de configuración. Exporta de forma determinista e incremental al destino configurado por el usuario (Carpeta local, Google Drive, Dropbox, GitHub, etc.) actualizando in-place sin copias basura.

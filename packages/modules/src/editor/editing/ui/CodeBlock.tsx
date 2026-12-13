@@ -115,17 +115,17 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
         </div>
         <div className="flex items-center gap-2">
           {runner && runnable && (phase === "idle"
-            ? <button type="button" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()} className="rounded-[var(--radius-sm)] bg-[var(--c-accent)] px-3 py-0.5 text-[length:var(--text-note-size)] font-semibold text-[var(--c-on-accent)] hover:opacity-90">▶ {t("editor.run.run")}</button>
+            ? <button type="button" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()} className="rounded-[var(--radius-base)] bg-[var(--c-accent)] px-3 py-0.5 text-[length:var(--text-note-size)] font-semibold text-[var(--c-on-accent)] hover:opacity-90">▶ {t("editor.run.run")}</button>
             : <>
                 <span role="status" className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{phase === "loading" ? t("editor.run.loading", { language: findLanguage(runnable)?.label ?? runnable }) : t("editor.run.running")}</span>
-                <button type="button" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()} className="rounded-[var(--radius-sm)] px-2 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)]">{t("editor.run.stop")}</button>
+                <button type="button" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()} className="rounded-[var(--radius-base)] px-2 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)]">{t("editor.run.stop")}</button>
               </>)}
           <button
             data-copy-code
             type="button"
             aria-label={t("editor.copyCode")}
             onClick={() => void copy()}
-            className="rounded-[var(--radius-sm)] px-2 text-[length:var(--text-note-size)] opacity-80 hover:bg-[var(--c-raised)] hover:opacity-100"
+            className="rounded-[var(--radius-base)] px-2 text-[length:var(--text-note-size)] opacity-80 hover:bg-[var(--c-raised)] hover:opacity-100"
           >
             {copied ? t("editor.copied") : t("editor.copy")}
           </button>

@@ -89,6 +89,10 @@ function inline(items: Inline[], ctx: RenderContext): string {
       return href ? `<a href="${esc(href)}">${inner}</a>` : inner;
     }
     if (i.type === "math") return `<span class="math">${katex.renderToString(i.formula, { displayMode: false, output: "mathml", throwOnError: false })}</span>`;
+    if (i.type === "linkMention") {
+      const href = safeHref(i.url);
+      return href ? `<a class="link-mention" href="${esc(href)}">${esc(i.title || i.url)}</a>` : esc(i.title || i.url);
+    }
     if (i.type === "mention") {
       const anchor = ctx.pageAnchors.get(i.pageId);
       return anchor ? `<a class="mention" href="#${esc(anchor)}">${esc(i.title)}</a>` : `<span class="mention">${esc(i.title)}</span>`;
@@ -232,7 +236,13 @@ function renderOne(b: Block, ctx: RenderContext): string {
     case "callout": { const v = str(b.props.variant); return `<aside class="callout callout-${VARIANTS.has(v) ? v : "info"}">${inner}</aside>${kids}`; }
     case "linkCard": {
       const url = str(b.props.url), title = str(b.props.title) || url, href = safeHref(url);
-      return href ? `<a class="link-card" href="${esc(href)}">${esc(title)}</a>` : `<p class="link-card">${esc(title)}</p>`;
+      const desc = str(b.props.description);
+      const card = href ? `<a class="link-card" href="${esc(href)}">${esc(title)}</a>` : `<p class="link-card">${esc(title)}</p>`;
+      return desc ? `${card}<p class="link-card-description">${esc(desc)}</p>` : card;
+    }
+    case "embed": {
+      const url = str(b.props.url), href = safeHref(url);
+      return href ? `<a class="embed" href="${esc(href)}">${esc(url)}</a>` : `<p class="embed">${esc(url)}</p>`;
     }
     case "chart": { const h = chartHtml(str(b.props.data), esc); return h ?? `<p class="missing">${esc(warn(ctx, "Gráfica: no se pudo leer su contenido"))}</p>`; }
     case "diagram": return organizer(b, ctx, "Diagrama", (d) => { const r = parseDiagram(d); return r.ok ? diagramToSvg(r.value) : null; });

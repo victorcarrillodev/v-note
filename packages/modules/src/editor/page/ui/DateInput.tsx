@@ -78,7 +78,7 @@ export function DateInput({ type, value, onChange, "aria-label": ariaLabel, disa
                     aria-label={fmt(d.date)}
                     aria-pressed={d.date === date}
                     onClick={() => { emit(d.date, hh, mm); if (type === "date") setOpen(false); }}
-                    className={cx("h-8 w-8 rounded-[var(--radius-sm)] text-center", d.inMonth ? "" : "text-[var(--c-text-muted)]", d.date === today && d.date !== date && "font-semibold underline", d.date === date ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "hover:bg-[var(--c-raised)]")}
+                    className={cx("h-8 w-8 rounded-[var(--radius-base)] text-center", d.inMonth ? "" : "text-[var(--c-text-muted)]", d.date === today && d.date !== date && "font-semibold underline", d.date === date ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "hover:bg-[var(--c-raised)]")}
                   >{Number(d.date.slice(8))}</button>
                 ))}
               </div>

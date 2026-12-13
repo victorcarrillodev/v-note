@@ -74,7 +74,7 @@
   font: var(--text-ui-small-size, 13px) / 1.4 var(--font-mono);
   animation: vn-pop var(--motion-fast) var(--ease-out);
 }
-.vn-code-complete-item { padding: 3px var(--space-2, 8px); border-radius: var(--radius-sm, 4px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vn-code-complete-item { padding: 3px var(--space-2, 8px); border-radius: var(--radius-base); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-code-complete-item[data-kind="local"]::after { content: "·"; margin-left: 0.5em; color: var(--c-text-muted); }
 .vn-code-complete-item[aria-selected="true"] { background: var(--c-raised); outline: 1px solid var(--c-border); }
 @keyframes vn-pop { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }

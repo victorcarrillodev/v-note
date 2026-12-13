@@ -18,3 +18,15 @@ export function isPublicHttps(raw: string): boolean {
   if (!host.includes(".")) return false;
   return !/(^|\.)(localhost|local|localdomain|internal|lan|home|intranet|corp)$/.test(host);
 }
+
+/** Si el texto pegado es una sola URL `http(s)` (sin espacios ni saltos) la devuelve normalizada; si no, `null`. */
+export function loneUrl(text: string): string | null {
+  const s = text.trim();
+  if (!s || /\s/.test(s)) return null;
+  try { const u = new URL(s); return (u.protocol === "https:" || u.protocol === "http:") && u.hostname ? u.href : null; } catch { return null; }
+}
+
+/** Nombre del sitio para mostrar cuando no hay título: el host sin `www.`. */
+export function hostOf(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
