@@ -31,7 +31,7 @@ function FieldTag({ as = "input", pageId: _p, override: _o, ...rest }: FieldProp
 }
 
 function Checked(props: FieldProps) {
-  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, ...rest } = props;
+  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, onClick, ...rest } = props;
   const value = props.value as string;
   const services = useSpellcheckServices()!;
   const speller = useMemo(() => createSpellSession(services, () => ({ pageId, override })), [services, pageId, override]);
@@ -39,7 +39,7 @@ function Checked(props: FieldProps) {
   const mirror = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<Misspelling[]>([]);
   const [tick, setTick] = useState(0);
-  const [menu, setMenu] = useState<{ hit: Misspelling; x: number; y: number; suggestions: string[] } | null>(null);
+  const [menu, setMenu] = useState<{ hit: Misspelling; x: number; y: number; suggestions: string[]; above?: boolean } | null>(null);
 
   useEffect(() => onSpellSettingsChanged(() => setTick((n) => n + 1)), []);
   useEffect(() => {
@@ -86,6 +86,17 @@ function Checked(props: FieldProps) {
   return (
     <>
       <Tag {...(rest as object)} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
+        onClick={((e: ReactMouseEvent<HTMLElement>) => {
+          (onClick as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e);
+          const f = field.current;
+          if (!f || f.selectionStart !== f.selectionEnd) return;
+          const idx = f.selectionStart ?? -1;
+          const hit = errors.find((m) => idx >= m.start && idx <= m.end);
+          if (!hit) return;
+          const { left, top } = f.getBoundingClientRect(); // shortcut: ancla al borde superior del campo, no a la palabra
+          const x = e.clientX || left;
+          void speller.suggest(hit.text).then((suggestions) => setMenu({ hit, x, y: top, suggestions, above: true }));
+        }) as never}
         onContextMenu={((e: ReactMouseEvent<HTMLElement>) => {
           (onContextMenu as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e);
           const idx = field.current?.selectionStart ?? -1;
@@ -97,7 +108,7 @@ function Checked(props: FieldProps) {
         }) as never} />
       <div ref={mirror} className="vn-spellfield-mirror" aria-hidden="true" style={mirrorStyle}>{parts}</div>
       {menu && (
-        <SpellMenu word={menu.hit.text} suggestions={menu.suggestions} x={menu.x} y={menu.y}
+        <SpellMenu word={menu.hit.text} suggestions={menu.suggestions} x={menu.x} y={menu.y} above={menu.above}
           onReplace={(w) => {
             const f = field.current;
             if (!f) return;

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { Page, PageNode } from "@vnote/modules/content";
 import type { WorkspaceController } from "@vnote/modules/editor/ui";
 import { useWorkspace } from "@vnote/modules/editor/ui";
@@ -15,7 +15,7 @@ function find(tree: readonly PageNode[], id: string): Page | null {
 }
 
 /** Cabecera del marco para la página abierta: ruta de ancestros, estado de guardado y opciones de página. */
-export function AppHeader({ controller, onNavigate, now }: { controller: WorkspaceController; onNavigate: (id: string) => void; now: () => number }) {
+export function AppHeader({ controller, onNavigate, now, status: syncStatus, onSave }: { controller: WorkspaceController; onNavigate: (id: string) => void; now: () => number; status?: ReactNode; onSave?: () => void }) {
   const snap = useWorkspace(controller);
   const status = useSyncExternalStore(saveStatusStore.subscribe, saveStatusStore.getSnapshot);
   const { t } = useTranslation();
@@ -27,14 +27,11 @@ export function AppHeader({ controller, onNavigate, now }: { controller: Workspa
       <div className="flex items-center gap-2 min-w-0">
         <HeaderBar crumbs={crumbs} onNavigate={onNavigate} status={status} onRetry={() => saveStatusStore.retry()} {...(current ? { lastEditedAt: current.updatedAt, now: now() } : {})} />
       </div>
-      {/* Derecha: botón Guardar y engranaje (último elemento, a la derecha del todo) */}
+      {/* Derecha: estado de sincronización, Guardar (guarda y sincroniza si hay respaldo) y engranaje (último, a la derecha del todo) */}
       <div className="flex items-center gap-2 shrink-0">
-        {current && (
-          <>
-            <Button size="sm" onClick={() => saveStatusStore.retry()}>{t("header.save")}</Button>
-            <PageOptionsMenu controller={controller} pageId={current.id} />
-          </>
-        )}
+        {syncStatus}
+        {(current || onSave) && <Button size="sm" onClick={() => { saveStatusStore.retry(); onSave?.(); }}>{t("header.save")}</Button>}
+        {current && <PageOptionsMenu controller={controller} pageId={current.id} />}
       </div>
     </div>
   );

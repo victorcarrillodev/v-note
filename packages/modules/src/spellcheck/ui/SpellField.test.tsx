@@ -76,4 +76,13 @@ describe("SpellField", () => {
     expect(marks()).toEqual([]);
     expect(personal.has("holaa")).toBe(true);
   });
+  it("clic normal con el cursor dentro de un error abre las sugerencias encima del campo", async () => {
+    await setup(<Harness />);
+    const input = screen.getByLabelText("campo") as HTMLInputElement;
+    input.setSelectionRange(8, 8);
+    fireEvent.click(input, { clientX: 30 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(await screen.findByRole("menuitem", { name: "hola" })).toBeInTheDocument();
+    expect(screen.getByRole("menu").style.transform).toContain("-100%");
+  });
 });

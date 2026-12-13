@@ -402,7 +402,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await user.keyboard("{Escape}");
 
     // Sincronizar ahora escribe app/preferences.json dentro del paquete con las preferencias portables
-    await user.click(await screen.findByRole("button", { name: "Sync now" }));
+    await user.click(await screen.findByRole("button", { name: "Save" }));
     await waitFor(async () => {
       const files = await readRemoteFiles(disk);
       expect(files.has("app/preferences.json")).toBe(true);
@@ -430,7 +430,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     window.addEventListener("storage", onStorage);
 
     // Sincronización inicial
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
     const baseState = await syncState!.load();
     expect(baseState?.baseManifest).not.toBeNull();
@@ -453,7 +453,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
       updatedAt: clock.now(),
     });
 
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(document.documentElement.getAttribute("data-palette")).toBe("ambar"), { timeout: 15_000 });
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(document.documentElement.getAttribute("data-font")).toBe("serif");
@@ -507,7 +507,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Borrador local" }).length).toBeGreaterThan(0));
 
     // Primer sync para subir la página
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
@@ -550,7 +550,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await screen.findByRole("button", { name: "Nueva página" });
 
     // Sync inicial
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
@@ -594,7 +594,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
       updatedAt: clock.now(),
     });
 
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByRole("treeitem", { name: "Nota creada en otro equipo" }, { timeout: 15_000 })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Espacio activo/ }));
     expect(await screen.findByRole("menuitem", { name: /Laboratorio/ })).toBeInTheDocument();
@@ -605,7 +605,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await screen.findByRole("button", { name: /Espacio activo: Personal/ });
 
     // Sync inicial
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string; name: string }[] };
@@ -633,7 +633,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
       updatedAt: clock.now(),
     });
 
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(
       () => expect(screen.getByRole("button", { name: "Espacio activo: Estudio" })).toBeInTheDocument(),
       { timeout: 15_000 },
@@ -643,14 +643,14 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
 
   it("T-075: muestra SyncStatusBadge y ConflictNotice, permite abrir página del conflicto y descartarlo", async () => {
     const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
-    expect(await screen.findByRole("button", { name: "Sincronizar ahora" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Guardar" })).toBeInTheDocument();
 
     // Crear una página y hacer sync inicial
     await user.click(screen.getByRole("button", { name: "Nueva página" }));
     const titleBox = await screen.findByLabelText("Título de la página");
     await user.type(titleBox, "Versión base{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión base" }).length).toBeGreaterThan(0));
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
 
     const st = await syncState!.load();
@@ -678,7 +678,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión local ganadora" }).length).toBeGreaterThan(0));
 
     // Sincronizar genera copia de conflicto y muestra ConflictNotice
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     const region = await screen.findByRole("region", { name: "Copias de conflicto detectadas" }, { timeout: 15_000 });
     expect(within(region).getByText(/Versión remota \(conflicto/i)).toBeInTheDocument();
 

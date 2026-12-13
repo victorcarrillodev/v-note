@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface SpellMenuProps {
-  word: string; suggestions: string[]; x: number; y: number;
+  word: string; suggestions: string[]; x: number; y: number; above?: boolean;
   onReplace: (s: string) => void; onAdd: () => void; onIgnore: () => void; onIgnoreAll: () => void; onClose: () => void;
 }
 
-export function SpellMenu({ word, suggestions, x, y, onReplace, onAdd, onIgnore, onIgnoreAll, onClose }: SpellMenuProps) {
+export function SpellMenu({ word, suggestions, x, y, above, onReplace, onAdd, onIgnore, onIgnoreAll, onClose }: SpellMenuProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -19,7 +19,7 @@ export function SpellMenu({ word, suggestions, x, y, onReplace, onAdd, onIgnore,
   }, [onClose]);
   const run = (fn: () => void) => () => { fn(); onClose(); };
   return (
-    <div ref={ref} role="menu" aria-label={t("spell.menu.label", { word })} className="vn-spell-menu" style={{ position: "fixed", left: `${x}px`, top: `${y}px` }}>
+    <div ref={ref} role="menu" aria-label={t("spell.menu.label", { word })} className="vn-spell-menu" style={{ position: "fixed", left: `${x}px`, top: `${y}px`, ...(above ? { transform: "translateY(calc(-100% - 4px))" } : {}) }}>
       {suggestions.length === 0
         ? <button role="menuitem" disabled>{t("spell.menu.none")}</button>
         : suggestions.map((s) => <button key={s} role="menuitem" onClick={run(() => onReplace(s))}>{s}</button>)}

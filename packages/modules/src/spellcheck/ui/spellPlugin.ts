@@ -8,7 +8,7 @@ import type { Node as PMNode } from "prosemirror-model";
 import type { Misspelling } from "../application/checkText";
 import { createReviewCache } from "../application/reviewCache";
 
-export interface SpellHit { text: string; from: number; to: number; x: number; y: number }
+export interface SpellHit { text: string; from: number; to: number; x: number; y: number; above?: boolean }
 export interface SpellError { text: string; from: number; to: number }
 export interface SpellPluginOptions {
   check: (text: string) => Promise<Misspelling[]>;
@@ -80,6 +80,17 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
           e.preventDefault();
           opts.onMisspelledMenu({ ...hit, x: e.clientX, y: e.clientY });
           return true;
+        },
+        // Clic normal sobre un error: las sugerencias salen ancladas encima de la palabra.
+        click: (view, event) => {
+          const e = event as MouseEvent;
+          if (!view.state.selection.empty || e.button !== 0) return false;
+          const at = view.posAtCoords({ left: e.clientX, top: e.clientY });
+          const hit = at && collectErrors(view.state).find((x) => at.pos >= x.from && at.pos <= x.to);
+          if (!hit) return false;
+          const box = view.coordsAtPos(hit.from);
+          opts.onMisspelledMenu({ ...hit, x: box.left, y: box.top, above: true });
+          return false; // el clic sigue su curso (mueve el cursor)
         },
       },
     },

@@ -99,4 +99,20 @@ describe("spellPlugin", () => {
     expect(hits).toEqual([]);
     expect(ev.defaultPrevented).toBe(false);
   });
+  it("clic normal sobre un error abre las sugerencias encima de la palabra", async () => {
+    mount(doc(["paragraph", "hola zzcasa"]));
+    await flush();
+    view.posAtCoords = () => ({ pos: 8, inside: -1 });
+    view.coordsAtPos = () => ({ left: 40, right: 90, top: 100, bottom: 118 });
+    host.querySelector(".vn-misspelled")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 50, clientY: 110 }));
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({ text: "zzcasa", x: 40, y: 100, above: true });
+  });
+  it("clic normal fuera de un error o con texto seleccionado no abre nada", async () => {
+    mount(doc(["paragraph", "hola zzcasa"]));
+    await flush();
+    view.posAtCoords = () => ({ pos: 2, inside: -1 });
+    host.querySelector("p")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(hits).toEqual([]);
+  });
 });

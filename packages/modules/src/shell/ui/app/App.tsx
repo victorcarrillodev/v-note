@@ -148,6 +148,13 @@ export type AppProps = {
   renderPageBody?: (pageId: string, controller: WorkspaceController, workspace: Workspace) => ReactNode;
 };
 
+/** Preferencia local (no se sincroniza) con el último espacio abierto. */
+const LAST_WORKSPACE_KEY = "lastWorkspace";
+/** Espacio que se abre sin que nadie lo elija: el último usado; si ya no existe, el predeterminado o el primero. */
+function startWorkspace<W extends { id: string; isCaptureDefault: boolean }>(list: readonly W[], last: string | null): W {
+  return list.find((w) => w.id === last) ?? list.find((w) => w.isCaptureDefault) ?? list[0]!;
+}
+
 export function App({ services, preferences, renderPageBody }: AppProps) {
   // Ejecutor de código: el que indique el cascarón, o el de siempre (un Worker creado a demanda). `null` = sin ejecución.
   const runner = useMemo(() => (services.codeRunner !== undefined ? services.codeRunner : createBrowserRunner()), [services.codeRunner]);
@@ -554,6 +561,7 @@ function Main({
     await controller.refresh();
     setOpened({ workspace: r.value.workspace, controller });
     setView("page");
+    preferences.set(LAST_WORKSPACE_KEY, r.value.workspace.id);
     // Archivos sin uso (RF-2.8): en segundo plano, solo al abrir; un fallo nunca estorba (no borra nada si algo falla, DP-9).
     // En escritorio y en la web el almacén llega por `backup.assetsFor`; sin él no hay almacén que limpiar.
     if (backup) {
@@ -562,7 +570,7 @@ function Main({
       void gcAssets({ store: r.value.store, assets }).then(() => indexPendingPdfs(r.value.store, assets, clock)).catch(() => {});
     }
     return controller;
-  }, [workspaces, clock, ensureLock, backup]);
+  }, [workspaces, clock, ensureLock, backup, preferences]);
 
   // Tras eliminar un espacio: si era el abierto, se pasa al predeterminado (o al primero); sin espacios, vuelve la bienvenida.
   const afterWorkspaceDeleted = useCallback(async (deletedId: string) => {
@@ -690,8 +698,7 @@ function Main({
         const cur = openedRef.current;
         if (!cur && list.value.length > 0) {
           setNoWorkspaces(false);
-          const target = list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!;
-          await openWorkspace(target.id);
+          await openWorkspace(startWorkspace(list.value, preferences.get(LAST_WORKSPACE_KEY)).id);
           return;
         }
         if (cur) {
@@ -710,7 +717,7 @@ function Main({
     if (cur && pulled.touchedWorkspaceIds.includes(cur.workspace.id)) {
       await cur.controller.notifyRemoteChanges(pulled.updatedPagesByWorkspace[cur.workspace.id] ?? []);
     }
-  }, [workspaces, openWorkspace, afterWorkspaceDeleted]);
+  }, [workspaces, openWorkspace, afterWorkspaceDeleted, preferences]);
 
   useEffect(() => {
     if (!unified) return;
@@ -730,12 +737,13 @@ function Main({
         return;
       }
       if (!openedRef.current) {
-        await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
+        // Primero el espacio que se estaba usando al cerrar; si ya no existe, el predeterminado.
+        await openWorkspace(startWorkspace(list.value, preferences.get(LAST_WORKSPACE_KEY)).id);
       }
       // Antes de cualquier otra acción: resumen único de vencidos y tareas de hoy de todos los espacios (RF-12)
       if (center) { const s = await center.summary(); if (s.overdue.length + s.today.length > 0) setView("reminders"); }
     })();
-  }, [workspaces, openWorkspace, center]);
+  }, [workspaces, openWorkspace, center, preferences]);
 
   useStorageSync(preferences);
   useEffect(() => { applyAppearance(document.documentElement, loadAppearance(preferences)); }, [preferences]);
@@ -980,11 +988,12 @@ function Main({
     await refreshLatestRollback();
   }, [unifiedBackup, applySnapshot, refreshLatestRollback]);
 
+  // Sin «Sincronizar ahora» aparte: el botón Guardar de la cabecera guarda y sincroniza (en vistas sin Guardar, la insignia lo ofrece).
   const syncBadge = useMemo(() => unified ? (
     <div className="flex shrink-0 items-center">
       <SyncStatusBadge
         status={syncStatus}
-        onSyncNow={() => void unified.syncNow()}
+        {...(view === "page" ? {} : { onSyncNow: () => void unified.syncNow() })}
         onReconnect={() => setView("backup")}
         onOpenSettings={() => setView("backup")}
         onOpenConflicts={() => {
@@ -992,7 +1001,7 @@ function Main({
         }}
       />
     </div>
-  ) : null, [unified, syncStatus]);
+  ) : null, [unified, syncStatus, view]);
 
   const sidebar = useMemo(
     () =>
@@ -1032,10 +1041,8 @@ function Main({
   );
 
   const header = opened && view === "page" ? (
-    <>
-      <AppHeader controller={opened.controller} now={() => clock.now()} onNavigate={(id) => { void opened.controller.select(id); setView("page"); }} />
-      {syncBadge}
-    </>
+    <AppHeader controller={opened.controller} now={() => clock.now()} onNavigate={(id) => { void opened.controller.select(id); setView("page"); }}
+      status={syncBadge} {...(unified ? { onSave: () => void unified.syncNow() } : {})} />
   ) : syncBadge ? (
     <>
       <div className="flex-1" />
@@ -1133,8 +1140,7 @@ function Main({
         <RestoreAllPanel restore={restoreAll} onDone={() => {
           void workspaces.list().then((l) => {
             if (!openedRef.current && l.ok && l.value.length > 0) {
-              const target = l.value.find((w) => w.isCaptureDefault) ?? l.value[0]!;
-              void openWorkspace(target.id);
+              void openWorkspace(startWorkspace(l.value, preferences.get(LAST_WORKSPACE_KEY)).id);
             } else {
               setView("workspaces");
             }

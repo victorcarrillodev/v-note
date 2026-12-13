@@ -199,3 +199,14 @@
 .vn-spell-menu hr { margin: 0.25rem 0; border: 0; border-top: 1px solid var(--c-border); }
 .vn-spell-review { position: fixed; top: 4rem; right: 1rem; z-index: 50; display: flex; max-height: 70vh; width: 18rem; flex-direction: column; gap: 0.5rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--c-border); border-radius: 0.5rem; background: var(--c-raised); box-shadow: var(--elevation-3); }
 .vn-spellfield-mirror .vn-misspelled { color: transparent; }
+
+/* Código en línea: letra con el color de acento y fondo cuadrado; un color de texto elegido por la persona lo reemplaza. */
+.bn-container .bn-inline-content code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--c-accent);
+  background: var(--c-raised);
+  border-radius: 0;
+  padding: 0.1em 0.35em;
+}
+.bn-container [data-text-color] code { color: inherit; }

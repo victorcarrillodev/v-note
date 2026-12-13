@@ -91,7 +91,7 @@ export function CommentsPanel({ doc }: { doc: Y.Doc }) {
       <style>{highlight}</style>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-label={t("comments.title")} title={t("comments.title")}
-          className="fixed right-4 top-16 z-[var(--z-sticky)] inline-flex items-center gap-1 rounded-full border border-[var(--c-border)] bg-[var(--c-card)] px-3 py-1.5 text-[length:var(--text-ui-small-size)] shadow-[var(--elevation-2)] hover:bg-[var(--c-raised)]">
+          className="fixed bottom-4 right-4 z-[var(--z-sticky)] inline-flex items-center gap-1 rounded-full border border-[var(--c-border)] bg-[var(--c-card)] px-3 py-1.5 text-[length:var(--text-ui-small-size)] shadow-[var(--elevation-2)] hover:bg-[var(--c-raised)]">
           <Icon name="comment" size={14} />{openCount > 0 ? openCount : t("comments.title")}
         </button>
       )}

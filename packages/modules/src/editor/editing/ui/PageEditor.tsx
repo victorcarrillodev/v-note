@@ -275,7 +275,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
     </BlockNoteView>
     {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} />}
     {spellMenu && speller && (
-      <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y}
+      <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y} above={spellMenu.hit.above}
         onReplace={(w) => { const v = editor.prosemirrorView; if (v) v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); }}
         onAdd={spellAct(() => speller.add(spellMenu.hit.text))}
         onIgnore={spellAct(() => speller.ignoreOnce(spellMenu.hit.text))}

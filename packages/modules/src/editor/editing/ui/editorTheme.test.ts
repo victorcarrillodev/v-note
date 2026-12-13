@@ -51,4 +51,17 @@ describe("bloques con el estándar (U-162, U-164, U-165)", () => {
     expect(r).toContain("var(--font-mono)");
     expect(r).toContain("background: transparent");
   });
+  describe("código en línea", () => {
+    const rule = (sel: string) => new RegExp(`${sel.replace(/[.[\]()*]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    it("tiene color de letra y fondo cuadrado con tokens", () => {
+      const r = rule(".bn-container .bn-inline-content code");
+      expect(r).toMatch(/color:\s*var\(--c-accent\)/);
+      expect(r).toMatch(/background:\s*var\(--c-raised\)/);
+      expect(r).toMatch(/border-radius:\s*0/);
+      expect(r).toMatch(/font-family:\s*var\(--font-mono\)/);
+    });
+    it("un color de texto elegido por la persona gana al predeterminado", () => {
+      expect(rule(".bn-container [data-text-color] code")).toMatch(/color:\s*inherit/);
+    });
+  });
 });
