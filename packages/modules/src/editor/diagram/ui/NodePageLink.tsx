@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LinkTarget } from "@vnote/modules/content";
+import { Button } from "@vnote/shared/design";
 import { PANEL_BUTTON } from "./panelStyles";
 
 type Props = {
@@ -46,8 +47,8 @@ export function NodePageLink({ page, resolve, find, open, onSet }: Props) {
           ? <p role="status" className="text-[var(--c-warning)]">{t("diagram.pageLink.missing")}</p>
           : <p className="truncate font-medium">{title}{state === "trashed" ? <span className="ml-2 text-[var(--c-warning)]">{t("links.inTrash")}</span> : null}</p>}
         <div className="flex flex-wrap gap-1.5">
-          {state !== "missing" && <button type="button" className={PANEL_BUTTON} onClick={() => open(page)}>{t("diagram.pageLink.open")}</button>}
-          <button type="button" className={PANEL_BUTTON} onClick={() => onSet(null)}>{t("diagram.pageLink.remove")}</button>
+          {state !== "missing" && <Button size="sm" className={PANEL_BUTTON} onClick={() => open(page)}>{t("diagram.pageLink.open")}</Button>}
+          <Button size="sm" className={PANEL_BUTTON} onClick={() => onSet(null)}>{t("diagram.pageLink.remove")}</Button>
         </div>
       </div>
     );

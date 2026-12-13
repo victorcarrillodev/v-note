@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useBlockNoteEditor, useComponentsContext, useEditorSelectionChange } from "@blocknote/react";
 import { UNDERLINE_COLORS, UNDERLINE_KINDS, type UnderlineColor, type UnderlineKind } from "@vnote/modules/content";
 import { activeUnderline, applyUnderline, lastUnderline, removeUnderline, type UnderlineEditor } from "./underlineActions";
-import { Icon } from "@vnote/shared/design";
+import { Button, Icon, Tooltip } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 
-const OPTION = "inline-flex min-h-8 items-center justify-center rounded-[var(--radius-md)] border border-transparent px-2 text-[length:var(--text-ui-size)] hover:bg-[var(--c-raised)] focus-visible:bg-[var(--c-raised)] aria-pressed:border-[var(--c-accent)] aria-pressed:bg-[var(--c-raised)]";
-const SWATCH = "h-6 w-6 justify-self-center rounded-full border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-[var(--c-accent)] aria-pressed:ring-offset-1 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9";
+const OPTION = "min-h-8 !rounded-[var(--radius-md)] border border-transparent !px-2 text-[length:var(--text-ui-size)] focus-visible:bg-[var(--c-raised)] aria-pressed:border-[var(--c-accent)] aria-pressed:bg-[var(--c-raised)]";
+const SWATCH = "!h-6 !w-6 justify-self-center !rounded-full !px-0 border border-[var(--c-border-control)] hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-[var(--c-accent)] aria-pressed:ring-offset-1 [@media(pointer:coarse)]:!h-9 [@media(pointer:coarse)]:!w-9";
 
 /**
  * Botón de la barra de formato: «Subrayado con estilo». Abre un panel con los tres trazos (liso, difuminado y marcatextos)
@@ -90,20 +90,24 @@ export function UnderlineButton() {
         >
           <div role="group" aria-label={t("editor.underline.kind")} className="grid grid-cols-3 gap-1">
             {UNDERLINE_KINDS.map((kind: UnderlineKind) => (
-              <button key={kind} type="button" aria-pressed={shown.kind === kind} title={t(`editor.underline.kinds.${kind}`)} aria-label={t(`editor.underline.kinds.${kind}`)}
-                className={cx(OPTION, "flex-col gap-1 py-2")} onClick={() => apply(kind, shown.color)}>
+              <Tooltip key={kind} label={t(`editor.underline.kinds.${kind}`)}>
+              <Button variant="ghost" aria-pressed={shown.kind === kind} aria-label={t(`editor.underline.kinds.${kind}`)}
+                className={cx(OPTION, "!h-auto flex-col gap-1 !py-2 [&>span]:flex-col")} onClick={() => apply(kind, shown.color)}>
                 <span className="ul px-1 text-[length:var(--text-ui-size)] leading-tight" data-ul-kind={kind} data-ul-color={shown.color}>{t("editor.underline.sample")}</span>
                 <span className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t(`editor.underline.kinds.${kind}`)}</span>
-              </button>
+              </Button>
+              </Tooltip>
             ))}
           </div>
           <div role="group" aria-label={t("editor.underline.color")} className="grid grid-cols-9 gap-1">
             {UNDERLINE_COLORS.map((color: UnderlineColor) => (
-              <button key={color} type="button" aria-pressed={shown.color === color} title={t(`editor.underline.colors.${color}`)} aria-label={t(`editor.underline.colors.${color}`)}
-                className={SWATCH} style={{ background: `var(--underline-${color})` }} onClick={() => apply(shown.kind, color)} />
+              <Tooltip key={color} label={t(`editor.underline.colors.${color}`)}>
+                <Button variant="ghost" aria-pressed={shown.color === color} aria-label={t(`editor.underline.colors.${color}`)}
+                  className={SWATCH} style={{ background: `var(--underline-${color})` }} onClick={() => apply(shown.kind, color)} />
+              </Tooltip>
             ))}
           </div>
-          {active && <button type="button" className={cx(OPTION, "justify-start text-[var(--c-text-muted)]")} onClick={remove}>{t("editor.underline.remove")}</button>}
+          {active && <Button variant="ghost" className={cx(OPTION, "justify-start text-[var(--c-text-muted)]")} onClick={remove}>{t("editor.underline.remove")}</Button>}
         </div>,
         document.body,
       )}

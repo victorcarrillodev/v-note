@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as D from "@radix-ui/react-dropdown-menu";
 import { useTranslation } from "react-i18next";
 import { clampSpan, GALLERY_FITS, galleryCarouselRem, galleryFitOf, galleryLayoutOf, galleryMosaicStyleOf, galleryRowHeightOf, galleryRowRem, MAX_GALLERY_IMAGES, MAX_GALLERY_SPAN, parseGallery, serializeGallery, type GalleryFit, type GalleryImage, type GalleryLayout, type GalleryMosaicStyle, type GalleryRowHeight } from "@vnote/modules/content";
-import { Button } from "@vnote/shared/design";
+import { Button, IconButton } from "@vnote/shared/design";
 import { ChoiceMenu } from "@vnote/shared/design";
 import { Segmented } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
@@ -12,7 +12,7 @@ type Resolve = (url: string) => Promise<string>;
 /** URLs ya resueltas: si el editor vuelve a dibujar el bloque (cada cambio lo rehace), la imagen aparece al instante, sin parpadeo. */
 const RESOLVED = new Map<string, string>();
 
-const MENU = "z-[var(--z-menu)] min-w-48 rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-1 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]";
+const MENU = "z-[var(--z-menu)] min-w-48 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]";
 const ITEM = "flex h-8 cursor-pointer items-center gap-2 rounded px-2 outline-none data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[highlighted]:bg-[var(--c-raised)]";
 const GROUP_LABEL = "px-2 pb-0.5 pt-1.5 text-[length:var(--text-label-size)] font-semibold uppercase text-[var(--c-text-muted)]";
 
@@ -24,7 +24,7 @@ function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove }: {
   const { t } = useTranslation();
   return (
     <D.Root modal={false}>
-      <D.Trigger aria-label={t("gallery.imageOptions", { name: label })} className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--c-card)] text-[var(--c-text)] shadow outline-none hover:bg-[var(--c-raised)]">
+      <D.Trigger aria-label={t("gallery.imageOptions", { name: label })} className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-card)] text-[var(--c-text)] shadow-[var(--elevation-1)] outline-none hover:bg-[var(--c-raised)]">
         <Icon name="more" />
       </D.Trigger>
       <D.Portal>
@@ -196,8 +196,8 @@ export function GalleryView({ images, layout, mosaicStyle, fit, rowHeight, edita
         {body}
         {mode === "carousel" && list.length > 1 && (
           <>
-            <button type="button" aria-label={t("gallery.previous")} onClick={() => scroll(-1)} className="absolute left-4 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 rotate-180 items-center justify-center rounded-full bg-[var(--c-card)] text-[var(--c-text)] shadow hover:bg-[var(--c-raised)]"><Icon name="expand" /></button>
-            <button type="button" aria-label={t("gallery.next")} onClick={() => scroll(1)} className="absolute right-4 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--c-card)] text-[var(--c-text)] shadow hover:bg-[var(--c-raised)]"><Icon name="expand" /></button>
+            <IconButton icon="expand" label={t("gallery.previous")} onClick={() => scroll(-1)} className="absolute left-4 top-1/2 !h-9 !w-9 -translate-y-1/2 rotate-180 !rounded-full bg-[var(--c-card)] text-[var(--c-text)] shadow-[var(--elevation-1)]" />
+            <IconButton icon="expand" label={t("gallery.next")} onClick={() => scroll(1)} className="absolute right-4 top-1/2 !h-9 !w-9 -translate-y-1/2 !rounded-full bg-[var(--c-card)] text-[var(--c-text)] shadow-[var(--elevation-1)]" />
           </>
         )}
       </div>

@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { ANCHORS, anchorPosition, isAttached, type DEdge, type Diagram, type Endpoint } from "@vnote/modules/content";
 import { nodeLabel } from "./labels";
-import { FIELD_CONTROL, FIELD_LABEL } from "./panelStyles";
-import { Dropdown } from "@vnote/shared/design";
+import { FIELD_LABEL } from "./panelStyles";
+import { Dropdown, TextField } from "@vnote/shared/design";
 
 const FREE = "__free__";
 type End = "from" | "to";
@@ -44,12 +44,8 @@ export function EdgeEnds({ diagram, edge, onChange }: { diagram: Diagram; edge: 
           </label>
         ) : (
           <>
-            <label className={FIELD_LABEL}>{t("diagram.endX")}
-              <input type="number" aria-label={field(t("diagram.endX"))} value={e.x} onChange={(ev) => setPoint("x", ev.target.value)} className={`w-24 ${FIELD_CONTROL}`} />
-            </label>
-            <label className={FIELD_LABEL}>{t("diagram.endY")}
-              <input type="number" aria-label={field(t("diagram.endY"))} value={e.y} onChange={(ev) => setPoint("y", ev.target.value)} className={`w-24 ${FIELD_CONTROL}`} />
-            </label>
+            <div className="w-24"><TextField type="number" label={t("diagram.endX")} ariaLabel={field(t("diagram.endX"))} value={String(e.x)} onChange={(v) => setPoint("x", v)} /></div>
+            <div className="w-24"><TextField type="number" label={t("diagram.endY")} ariaLabel={field(t("diagram.endY"))} value={String(e.y)} onChange={(v) => setPoint("y", v)} /></div>
           </>
         )}
       </fieldset>

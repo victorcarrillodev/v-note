@@ -1,5 +1,6 @@
 import { coreText } from "@vnote/shared/i18n";
-import { SvgLayer } from "@vnote/shared/design";
+import { Button, SvgLayer, TextField, cx } from "@vnote/shared/design";
+import { BARE_FIELD } from "./panelStyles";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { DateInput } from "../../page/ui/DateInput";
@@ -34,8 +35,10 @@ function startDrag(e: ReactPointerEvent, onDrop: (dx: number, dy: number, under:
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
 }
 
-const box: CSSProperties = { border: "1px solid var(--c-border-control)", borderRadius: 6, background: "var(--c-card)", overflow: "auto", position: "relative" };
-const panelStyle: CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: 8, borderTop: "1px solid var(--c-border)" };
+const BOX = "relative overflow-auto rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)]";
+const PANEL = "flex flex-wrap items-center gap-2 border-t border-[var(--c-border)] p-2";
+const NOTICE = "mx-2 my-1";
+const NODE_BOX = "overflow-hidden !rounded-[var(--radius-base)] border-2 !px-2 text-ellipsis whitespace-nowrap [&>span]:min-w-0 [&>span]:truncate";
 
 type Props = { value: string; onChange: (data: string) => void };
 
@@ -76,13 +79,13 @@ export function TreeEditor({ kind, value, onChange }: Props & { kind: "mindmap" 
   };
 
   const nodeStyle = (id: string, active: boolean): CSSProperties => ({
-    position: "absolute", ...pos(id), width: NODE_W, height: NODE_H, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-    border: `2px solid ${active ? "var(--c-accent)" : "var(--c-text)"}`, borderRadius: kind === "mindmap" ? 999 : 4, background: id === "root" ? "var(--chip-info-bg)" : "var(--c-raised)", font: "inherit", touchAction: "none",
+    ...pos(id), width: NODE_W, height: NODE_H, touchAction: "none",
   });
+  const nodeClass = (id: string, active: boolean) => cx(NODE_BOX, "absolute font-normal", kind === "mindmap" && "!rounded-[var(--radius-full)]", active ? "border-[var(--c-accent)]" : "border-[var(--c-text)]", id === "root" ? "!bg-[var(--chip-info-bg)]" : "!bg-[var(--c-raised)]");
 
   return (
-    <div data-testid={kind} aria-label={t(`organizer.${kind}.canvas`)} role="group" style={{ margin: "8px 0" }}>
-      <div style={{ ...box, maxHeight: 420 }}>
+    <div data-testid={kind} aria-label={t(`organizer.${kind}.canvas`)} role="group" className="my-2">
+      <div className={BOX} style={{ maxHeight: 420 }}>
         <div style={{ position: "relative", width, height }}>
           <SvgLayer width={width} height={height}>
             {parents.map(([a, b]) => {
@@ -91,24 +94,22 @@ export function TreeEditor({ kind, value, onChange }: Props & { kind: "mindmap" 
             })}
           </SvgLayer>
           {visible.map((n) => (
-            <button key={n.id} type="button" className={n.id === "root" ? "vn-clickable" : "vn-grab"} data-node-id={n.id} data-depth={n.depth} aria-label={label(n.id, n.text)} aria-pressed={n.id === current.id}
+            <Button key={n.id} variant="ghost" className={cx(nodeClass(n.id, n.id === current.id), n.id === "root" ? "vn-clickable" : "vn-grab")} data-node-id={n.id} data-depth={n.depth} aria-label={label(n.id, n.text)} aria-pressed={n.id === current.id}
               aria-expanded={n.hasChildren ? !n.collapsed : undefined} style={nodeStyle(n.id, n.id === current.id)}
               onClick={() => setSelected(n.id)} onPointerDown={(e) => { if (n.id !== "root") startDrag(e, (_dx, _dy, under) => drop(n.id, under)); }}>
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{n.text}</span>{n.collapsed ? <span aria-hidden="true">{" +"}</span> : null}
-            </button>
+              <span className="truncate">{n.text}</span>{n.collapsed ? <span aria-hidden="true">{" +"}</span> : null}
+            </Button>
           ))}
         </div>
       </div>
-      <div role="region" aria-label={t("organizer.nodePanel")} style={panelStyle}>
-        <label>{t("organizer.text")}{" "}
-          <input value={current.text} onChange={(e) => commit(renameNode(tree, current.id, e.target.value))} />
-        </label>
-        <button type="button" onClick={onAddChild}>{t("organizer.addChild")}</button>
-        <button type="button" onClick={onAddSibling} disabled={current.id === "root"}>{t("organizer.addSibling")}</button>
-        {current.children.length > 0 ? <button type="button" onClick={() => commit(toggleCollapsed(tree, current.id))}>{current.collapsed ? t("organizer.expand") : t("organizer.collapse")}</button> : null}
-        <button type="button" onClick={onDelete} disabled={current.id === "root"}>{t("organizer.delete")}</button>
+      <div role="region" aria-label={t("organizer.nodePanel")} className={PANEL}>
+        <div className="w-48"><TextField label={t("organizer.text")} value={current.text} onChange={(v) => commit(renameNode(tree, current.id, v))} /></div>
+        <Button onClick={onAddChild}>{t("organizer.addChild")}</Button>
+        <Button onClick={onAddSibling} disabled={current.id === "root"}>{t("organizer.addSibling")}</Button>
+        {current.children.length > 0 ? <Button onClick={() => commit(toggleCollapsed(tree, current.id))}>{current.collapsed ? t("organizer.expand") : t("organizer.collapse")}</Button> : null}
+        <Button onClick={onDelete} disabled={current.id === "root"}>{t("organizer.delete")}</Button>
       </div>
-      {notice ? <p role="status" style={{ margin: "4px 8px" }}>{notice}</p> : null}
+      {notice ? <p role="status" className={NOTICE}>{notice}</p> : null}
     </div>
   );
 }
@@ -137,37 +138,37 @@ export function TimelineEditor({ value, onChange }: Props) {
   const setDateOf = (id: string, d: string) => { const r = moveEvent(tl, id, d); if (r.ok) { setNotice(null); commit(r.value); } else setNotice(t("organizer.timeline.invalidDate")); };
 
   return (
-    <div data-testid="timeline" role="group" aria-label={t("organizer.timeline.canvas")} style={{ margin: "8px 0" }}>
-      <div style={panelStyle}>
+    <div data-testid="timeline" role="group" aria-label={t("organizer.timeline.canvas")} className="my-2">
+      <div className={PANEL}>
         <label>{t("organizer.timeline.date")}{" "}<DateInput type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label>{t("organizer.timeline.title")}{" "}<input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onAdd(); }} /></label>
-        <button type="button" onClick={onAdd}>{t("organizer.timeline.add")}</button>
+        <div className="w-48" onKeyDown={(e) => { if (e.key === "Enter") onAdd(); }}><TextField label={t("organizer.timeline.title")} value={title} onChange={setTitle} /></div>
+        <Button onClick={onAdd}>{t("organizer.timeline.add")}</Button>
       </div>
-      <div style={{ ...box, maxHeight: 320 }}>
-        <ol style={{ position: "relative", width, height, margin: 0, padding: 0, listStyle: "none" }}>
+      <div className={BOX} style={{ maxHeight: 320 }}>
+        <ol className="relative m-0 list-none p-0" style={{ width, height }}>
           {ordered.map((ev) => {
             const p = placed.find((q) => q.id === ev.id)!;
             return (
               <li key={ev.id} style={{ position: "absolute", left: p.x + 10, top: p.y + 10, width: EVENT_W, height: EVENT_H }}>
-                <button type="button" className="vn-grab" data-event-id={ev.id} data-date={ev.date} data-lane={p.lane} aria-pressed={ev.id === selected}
-                  style={{ width: "100%", height: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", border: `2px solid ${ev.id === selected ? "var(--c-accent)" : "var(--c-text)"}`, borderRadius: 4, background: "var(--chip-warning-bg)", font: "inherit", touchAction: "none" }}
+                <Button variant="ghost" className={cx(NODE_BOX, "vn-grab font-normal !bg-[var(--chip-warning-bg)]", ev.id === selected ? "border-[var(--c-accent)]" : "border-[var(--c-text)]")} data-event-id={ev.id} data-date={ev.date} data-lane={p.lane} aria-pressed={ev.id === selected}
+                  style={{ width: "100%", height: "100%", touchAction: "none" }}
                   onClick={() => setSelected(ev.id)}
                   onPointerDown={(e) => startDrag(e, (dx) => { const days = Math.round(dx / DAY_W); if (days !== 0) { setSelected(ev.id); setDateOf(ev.id, addDays(ev.date, days)); } })}>
-                  {ev.title} · {ev.date}
-                </button>
+                  <span className="truncate">{ev.title} · {ev.date}</span>
+                </Button>
               </li>
             );
           })}
         </ol>
       </div>
       {current ? (
-        <div role="region" aria-label={t("organizer.timeline.panel")} style={panelStyle}>
-          <label>{t("organizer.timeline.title")}{" "}<input value={current.title} onChange={(e) => commit(renameEvent(tl, current.id, e.target.value))} /></label>
+        <div role="region" aria-label={t("organizer.timeline.panel")} className={PANEL}>
+          <div className="w-48"><TextField label={t("organizer.timeline.title")} value={current.title} onChange={(v) => commit(renameEvent(tl, current.id, v))} /></div>
           <label>{t("organizer.timeline.date")}{" "}<DateInput type="date" value={current.date} onChange={(e) => { if (e.target.value) setDateOf(current.id, e.target.value); }} /></label>
-          <button type="button" onClick={() => { commit(deleteEvent(tl, current.id)); setSelected(null); }}>{t("organizer.delete")}</button>
+          <Button onClick={() => { commit(deleteEvent(tl, current.id)); setSelected(null); }}>{t("organizer.delete")}</Button>
         </div>
       ) : null}
-      {notice ? <p role="status" style={{ margin: "4px 8px" }}>{notice}</p> : null}
+      {notice ? <p role="status" className={NOTICE}>{notice}</p> : null}
     </div>
   );
 }
@@ -196,18 +197,18 @@ export function MatrixEditor({ value, onChange }: Props) {
     if (r.ok) commit(r.value);
   };
 
-  const cellStyle: CSSProperties = { border: "1px solid var(--c-border-control)", padding: 6, verticalAlign: "top", minWidth: 150, background: "var(--c-card)" };
+  const CELL = "min-w-40 border border-[var(--c-border-control)] bg-[var(--c-card)] p-1.5 align-top";
   return (
-    <div data-testid="matrix" role="group" aria-label={t("organizer.matrix.canvas")} style={{ margin: "8px 0" }}>
-      <div style={{ ...box, maxHeight: 420 }}>
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
+    <div data-testid="matrix" role="group" aria-label={t("organizer.matrix.canvas")} className="my-2">
+      <div className={BOX} style={{ maxHeight: 420 }}>
+        <table className="w-full border-collapse">
           <thead>
             <tr>
-              <td style={{ ...cellStyle, minWidth: 0 }} />
+              <td className="border border-[var(--c-border-control)] bg-[var(--c-card)] p-1.5" />
               {m.cols.map((c, i) => (
-                <th key={c.id} scope="col" style={cellStyle}>
-                  <input aria-label={t("organizer.matrix.colTitle", { n: i + 1 })} value={c.title} onChange={(e) => commit(renameCol(m, c.id, e.target.value))} />
-                  <button type="button" aria-label={t("organizer.matrix.deleteCol", { n: i + 1 })} onClick={() => remove(deleteCol(m, c.id))}>✕</button>
+                <th key={c.id} scope="col" className={CELL}>
+                  <div className={BARE_FIELD}><TextField label={t("organizer.matrix.colTitle", { n: i + 1 })} value={c.title} onChange={(v) => commit(renameCol(m, c.id, v))} /></div>
+                  <Button variant="ghost" size="sm" aria-label={t("organizer.matrix.deleteCol", { n: i + 1 })} onClick={() => remove(deleteCol(m, c.id))}>✕</Button>
                 </th>
               ))}
             </tr>
@@ -215,21 +216,23 @@ export function MatrixEditor({ value, onChange }: Props) {
           <tbody>
             {m.rows.map((r, ri) => (
               <tr key={r.id}>
-                <th scope="row" style={cellStyle}>
-                  <input aria-label={t("organizer.matrix.rowTitle", { n: ri + 1 })} value={r.title} onChange={(e) => commit(renameRow(m, r.id, e.target.value))} />
-                  <button type="button" aria-label={t("organizer.matrix.deleteRow", { n: ri + 1 })} onClick={() => remove(deleteRow(m, r.id))}>✕</button>
+                <th scope="row" className={CELL}>
+                  <div className={BARE_FIELD}><TextField label={t("organizer.matrix.rowTitle", { n: ri + 1 })} value={r.title} onChange={(v) => commit(renameRow(m, r.id, v))} /></div>
+                  <Button variant="ghost" size="sm" aria-label={t("organizer.matrix.deleteRow", { n: ri + 1 })} onClick={() => remove(deleteRow(m, r.id))}>✕</Button>
                 </th>
                 {m.cols.map((c) => (
-                  <td key={c.id} data-cell="" data-row={r.id} data-col={c.id} style={cellStyle}>
+                  <td key={c.id} data-cell="" data-row={r.id} data-col={c.id} className={CELL}>
                     {m.items.filter((i) => i.row === r.id && i.col === c.id).map((i) => (
-                      <div key={i.id} data-item-id={i.id} style={{ display: "flex", gap: 4, alignItems: "center", marginBottom: 4 }}>
-                        <button type="button" className="vn-grab" aria-label={t("organizer.matrix.move", { text: i.text })} style={{ touchAction: "none" }} onPointerDown={(e) => startDrag(e, (_dx, _dy, under) => drop(i.id, under))}>⠿</button>
-                        <input aria-label={t("organizer.matrix.item", { text: i.text })} value={i.text} onChange={(e) => commit(editItem(m, i.id, e.target.value))} />
-                        <button type="button" aria-label={t("organizer.matrix.deleteItem", { text: i.text })} onClick={() => commit(deleteItem(m, i.id))}>✕</button>
+                      <div key={i.id} data-item-id={i.id} className="mb-1 flex items-center gap-1">
+                        <Button variant="ghost" size="sm" className="vn-grab" aria-label={t("organizer.matrix.move", { text: i.text })} style={{ touchAction: "none" }} onPointerDown={(e) => startDrag(e, (_dx, _dy, under) => drop(i.id, under))}>⠿</Button>
+                        <div className={BARE_FIELD}><TextField label={t("organizer.matrix.item", { text: i.text })} value={i.text} onChange={(v) => commit(editItem(m, i.id, v))} /></div>
+                        <Button variant="ghost" size="sm" aria-label={t("organizer.matrix.deleteItem", { text: i.text })} onClick={() => commit(deleteItem(m, i.id))}>✕</Button>
                       </div>
                     ))}
-                    <input aria-label={t("organizer.matrix.newItem", { row: r.title, col: c.title })} placeholder={t("organizer.matrix.newItemPlaceholder")} value={draft[`${r.id}|${c.id}`] ?? ""}
-                      onChange={(e) => setDraft((d) => ({ ...d, [`${r.id}|${c.id}`]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") add(r.id, c.id); }} />
+                    <div className={BARE_FIELD} onKeyDown={(e) => { if (e.key === "Enter") add(r.id, c.id); }}>
+                      <TextField label={t("organizer.matrix.newItem", { row: r.title, col: c.title })} placeholder={t("organizer.matrix.newItemPlaceholder")} value={draft[`${r.id}|${c.id}`] ?? ""}
+                        onChange={(v) => setDraft((d) => ({ ...d, [`${r.id}|${c.id}`]: v }))} />
+                    </div>
                   </td>
                 ))}
               </tr>
@@ -237,11 +240,11 @@ export function MatrixEditor({ value, onChange }: Props) {
           </tbody>
         </table>
       </div>
-      <div style={panelStyle}>
-        <button type="button" onClick={() => { const r = addRow(m, ""); if (r.ok) commit(r.value); }}>{t("organizer.matrix.addRow")}</button>
-        <button type="button" onClick={() => { const r = addCol(m, ""); if (r.ok) commit(r.value); }}>{t("organizer.matrix.addCol")}</button>
+      <div className={PANEL}>
+        <Button onClick={() => { const r = addRow(m, ""); if (r.ok) commit(r.value); }}>{t("organizer.matrix.addRow")}</Button>
+        <Button onClick={() => { const r = addCol(m, ""); if (r.ok) commit(r.value); }}>{t("organizer.matrix.addCol")}</Button>
       </div>
-      {notice ? <p role="status" style={{ margin: "4px 8px" }}>{notice}</p> : null}
+      {notice ? <p role="status" className={NOTICE}>{notice}</p> : null}
     </div>
   );
 }

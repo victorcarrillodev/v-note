@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import katex from "katex";
+import { Button } from "@vnote/shared/design";
 import "katex/dist/katex.min.css";
 
 /**
@@ -27,12 +28,12 @@ export function InlineMathView({ formula, editable, onChange }: { formula: strin
   }
   const html = katex.renderToString(formula, { displayMode: false, throwOnError: false });
   return (
-    <button
-      type="button" aria-label={t("study.math.edit")} contentEditable={false}
+    <Button
+      variant="ghost" aria-label={t("study.math.edit")} contentEditable={false}
       onClick={() => { if (editable) { setDraft(formula); setEditing(true); } }}
-      className="vn-inline-math"
+      className="vn-inline-math !h-auto !px-0 !py-0 !font-normal"
     >
       {formula.trim() === "" ? <span className="text-[var(--c-text-muted)]">{t("study.math.empty")}</span> : <span dangerouslySetInnerHTML={{ __html: html }} />}
-    </button>
+    </Button>
   );
 }

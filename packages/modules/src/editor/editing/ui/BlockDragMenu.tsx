@@ -66,7 +66,7 @@ function BlockHeader() {
   if (!block) return null;
   const key = blockNameKey(block);
   return (
-    <div className="px-3 pt-2 pb-1 text-xs font-medium text-[var(--c-text-muted)]">
+    <div className="px-3 pt-2 pb-1 text-[length:var(--text-note-size)] font-medium text-[var(--c-text-muted)]">
       {/* El resaltado va por hoja de estilo y no por atributo: ProseMirror repinta sus nodos y borraría el atributo. */}
       <style>{`.bn-block-outer[data-id="${CSS.escape(block.id)}"] > .bn-block { background: color-mix(in srgb, var(--c-accent) 16%, transparent); border-radius: var(--radius-md); }`}</style>
       {i18n.exists(key) ? t(key) : block.type}
@@ -94,7 +94,7 @@ function BlockMenu() {
       <div onMouseEnter={enter("turn")}><TurnIntoItem key={keys.turn} /></div>
       <div onMouseEnter={enter("colors")}><BlockColorsItem key={keys.colors}>{dict.colors_menuitem}</BlockColorsItem></div>
       <div onMouseEnter={enter("other")}>
-        <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(editor, block.id)}>{t("editor.copyBlock")} <span className="ml-auto text-xs text-[var(--c-text-muted)]">Ctrl+C</span></Components.Generic.Menu.Item>
+        <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(editor, block.id)}>{t("editor.copyBlock")} <span className="ml-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">Ctrl+C</span></Components.Generic.Menu.Item>
         <TableRowHeaderItem>{dict.header_row_menuitem}</TableRowHeaderItem>
         <TableColumnHeaderItem>{dict.header_column_menuitem}</TableColumnHeaderItem>
         <RemoveBlockItem><span className="text-[var(--c-danger)]">{dict.delete_menuitem}</span></RemoveBlockItem>

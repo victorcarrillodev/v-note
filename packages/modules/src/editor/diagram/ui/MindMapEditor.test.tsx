@@ -319,7 +319,7 @@ describe("cuadrícula, vista y foco (R-129, R-151, R-152, R-157, R-165)", () => 
     await mount(sample({ root: { ...sample().root, children: [{ id: "a", text: "Un texto muy largo ".repeat(20), children: [] }] } }));
     const span = bubble("a").querySelector("span")!;
     expect(span.className).toContain("line-clamp-2");
-    expect(span.getAttribute("title")).toContain("Un texto muy largo");
+    expect(span.textContent).toContain("Un texto muy largo"); // el texto completo también sale en el Tooltip (ya no en title)
   });
   it("la cuadrícula del mapa usa el paso del núcleo (R-151)", async () => {
     await mount(sample());

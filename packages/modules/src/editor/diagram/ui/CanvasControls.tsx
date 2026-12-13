@@ -1,21 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { Icon } from "@vnote/shared/design";
+import { Button, IconButton, Tooltip } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
-import { cx } from "@vnote/shared/design";
 
-// Botones: 32 px (44 px con puntero grueso), ícono y texto con el texto principal para cumplir contraste, y los cinco estados.
-const BTN = cx(
-  "inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] transition-colors duration-100 hover:text-[var(--c-text)]",
-  "[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
-  "hover:bg-[var(--c-raised)] active:bg-[var(--c-border)]",
-  "disabled:cursor-not-allowed disabled:text-[var(--c-text-disabled)]",
-);
+// 44 px con puntero grueso; el resto del aspecto lo pone IconButton.
+const COARSE = "active:bg-[var(--c-border)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
 
 /** Controles de zoom del lienzo del diagrama (RF-15, RF-16). Sustituyen a los de la librería, que no usan los tokens del estándar. */
 export function CanvasControls({ zoom, minZoom, maxZoom, onZoomIn, onZoomOut, onFit, onReset }: { zoom: number; minZoom: number; maxZoom: number; onZoomIn: () => void; onZoomOut: () => void; onFit: () => void; onReset?: () => void }) {
   const { t } = useTranslation();
   const btn = (icon: IconName, label: string, onClick: () => void, disabled = false) => (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className={BTN}><Icon name={icon} size={16} /></button>
+    <IconButton icon={icon} label={label} onClick={onClick} disabled={disabled} className={COARSE} />
   );
   return (
     <div
@@ -25,9 +19,11 @@ export function CanvasControls({ zoom, minZoom, maxZoom, onZoomIn, onZoomOut, on
       {btn("zoomOut", t("diagram.zoomOut"), onZoomOut, zoom <= minZoom + 1e-9)}
       {/* El porcentaje es a la vez el botón que vuelve al 100 % (como en los lienzos de referencia): un control menos en la barra. */}
       {onReset ? (
-        <button type="button" aria-label={t("canvas.frame.zoomReset")} title={t("canvas.frame.zoomReset")} onClick={onReset} className={cx(BTN, "w-auto min-w-[5ch] whitespace-nowrap px-1.5 text-[length:var(--text-ui-small-size)] tabular-nums text-[var(--c-text)]")}>
-          <output aria-label={t("diagram.zoomLevel")}>{Math.round(zoom * 100)} %</output>
-        </button>
+        <Tooltip label={t("canvas.frame.zoomReset")}>
+          <Button variant="ghost" size="sm" aria-label={t("canvas.frame.zoomReset")} onClick={onReset} className="min-w-[5ch] whitespace-nowrap px-1.5 tabular-nums [@media(pointer:coarse)]:h-11">
+            <output aria-label={t("diagram.zoomLevel")}>{Math.round(zoom * 100)} %</output>
+          </Button>
+        </Tooltip>
       ) : <output aria-label={t("diagram.zoomLevel")} className="min-w-[5ch] whitespace-nowrap text-center text-[length:var(--text-ui-small-size)] tabular-nums">{Math.round(zoom * 100)} %</output>}
       {btn("zoomIn", t("diagram.zoomIn"), onZoomIn, zoom >= maxZoom - 1e-9)}
       <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--c-border)]" />

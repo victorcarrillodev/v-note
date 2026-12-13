@@ -304,7 +304,7 @@ describe("agregar formas desde la barra", () => {
   it("los botones de forma son de icono, con nombre accesible y descripción emergente", async () => {
     await mount(emptyDiagram());
     const b = screen.getByRole("button", { name: "Decisión" });
-    expect(b).toHaveAttribute("title", "Decisión");
+    expect(b).toHaveAttribute("aria-label", "Decisión"); // la descripción emergente la da Tooltip (no el atributo title)
     expect(b.textContent).toBe("");
   });
 });

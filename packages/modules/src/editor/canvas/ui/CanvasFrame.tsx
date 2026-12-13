@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GRID, MAX_HEIGHT, MIN_HEIGHT, clampHeight } from "@vnote/modules/content";
-import { Icon } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 import { CanvasControls } from "../../diagram/ui/CanvasControls";
@@ -29,11 +29,7 @@ type Props = {
   children: ReactNode;
 };
 
-const TOOL = cx(
-  "inline-flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-md)] px-1 text-[var(--c-text-muted)] transition-colors duration-100",
-  "[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11",
-  "hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] active:bg-[var(--c-border)] disabled:text-[var(--c-text-disabled)] disabled:hover:bg-transparent aria-pressed:bg-[var(--c-raised)] aria-pressed:text-[var(--c-text)]",
-);
+const TOOL = "aria-pressed:bg-[var(--c-raised)] aria-pressed:text-[var(--c-text)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])";
 
 /**
@@ -148,7 +144,7 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
   };
 
   const tool = (icon: IconName, name: string, onClick: () => void, opts: { disabled?: boolean; pressed?: boolean } = {}) => (
-    <button type="button" aria-label={name} title={name} onClick={onClick} disabled={opts.disabled} {...(opts.pressed !== undefined ? { "aria-pressed": opts.pressed } : {})} className={TOOL}><Icon name={icon} size={20} /></button>
+    <IconButton icon={icon} label={name} onClick={onClick} disabled={opts.disabled} {...(opts.pressed !== undefined ? { "aria-pressed": opts.pressed } : {})} className={TOOL} />
   );
 
   return (

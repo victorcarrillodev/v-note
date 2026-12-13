@@ -1,6 +1,8 @@
 // Aspecto común de los controles dentro de los menús del lienzo (selectores, botones y etiquetas de campo).
 export const FIELD_LABEL = "flex flex-col gap-1 text-[length:var(--text-note-size)] text-[var(--c-text-muted)]";
-export const FIELD_CONTROL = "h-8 rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2 text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none hover:bg-[var(--c-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)] [@media(pointer:coarse)]:h-11";
-export const PANEL_BUTTON = "inline-flex h-7 items-center rounded-[var(--radius-md)] bg-[var(--c-raised)] px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] transition-colors duration-100 hover:bg-[var(--c-border)] [@media(pointer:coarse)]:h-11";
-/** Ficha de una barra compacta de menú: botón plano que queda marcado mientras su sección está desplegada. */
-export const MENU_CHIP = "inline-flex h-8 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-size)] text-[var(--c-text)] transition-colors duration-100 hover:bg-[var(--c-raised)] active:bg-[var(--c-border)] aria-expanded:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11";
+/** Ajuste de `Button size="sm"` en los paneles del lienzo: 8 px de espacio y 44 px con puntero grueso. */
+export const PANEL_BUTTON = "!px-2 [@media(pointer:coarse)]:h-11";
+/** Ajuste de `Button` en las fichas de la barra compacta: 8 px de espacio, marcada mientras su sección está desplegada, 44 px con puntero grueso. */
+export const MENU_CHIP = "gap-1.5 !px-2 aria-expanded:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11";
+/** Campo del sistema cuyo nombre queda solo para lectores de pantalla (la etiqueta visible la pone el contexto). */
+export const BARE_FIELD = "[&_label]:sr-only";

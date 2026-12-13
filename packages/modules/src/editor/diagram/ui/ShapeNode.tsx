@@ -4,7 +4,7 @@ import { CLASS_LINE, CLASS_PAD, compartmentHeight, isSymbolShape, parseClass, ty
 import { fillFor, strokeFor } from "@vnote/shared/design";
 import { StretchSvg } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@vnote/shared/design";
+import { IconButton } from "@vnote/shared/design";
 
 export type NodeData = { shape: Shape; text: string; style: NodeStyle; label: string; onResize: (id: string, x: number, y: number, w: number, h: number) => void; page?: string | undefined; onOpenPage?: ((pageId: string) => void) | undefined };
 
@@ -78,14 +78,12 @@ export function ClassBody({ text, style: st }: { text: string; style: NodeStyle 
 export function LinkBadge({ page, onOpen }: { page: string; onOpen: (pageId: string) => void }) {
   const { t } = useTranslation();
   return (
-    <button
-      type="button" aria-label={t("diagram.pageLink.open")} title={t("diagram.pageLink.open")} data-page-link={page}
-      className="nodrag nopan absolute -right-2 -top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--c-accent)] text-[var(--c-on-accent)] shadow"
+    <IconButton
+      icon="link" label={t("diagram.pageLink.open")} data-page-link={page}
+      className="nodrag nopan absolute -right-2 -top-2 z-[var(--z-sticky)] !h-5 !w-5 !rounded-full bg-[var(--c-accent)] text-[var(--c-on-accent)] shadow-[var(--elevation-1)] hover:bg-[var(--c-accent)] hover:text-[var(--c-on-accent)]"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); onOpen(page); }}
-    >
-      <Icon name="link" size={14} />
-    </button>
+    />
   );
 }
 
@@ -98,7 +96,7 @@ export function ShapeNode({ id, data, selected, positionAbsoluteX, positionAbsol
         {data.shape === "decision" && <DecisionOutline style={data.style} />}
         {data.page && data.onOpenPage && <LinkBadge page={data.page} onOpen={data.onOpenPage} />}
         {data.shape === "actor" && <ActorOutline style={data.style} />}
-        {data.shape === "final" && <span aria-hidden="true" style={{ width: "100%", height: "100%", borderRadius: "50%", background: strokeFor(data.style.stroke) }} />}
+        {data.shape === "final" && <span aria-hidden="true" className="rounded-full" style={{ width: "100%", height: "100%", background: strokeFor(data.style.stroke) }} />}
         {data.shape === "class" ? <ClassBody text={data.text} style={data.style} />
           : isSymbolShape(data.shape) ? null
           : <span style={data.shape === "io" ? { transform: "skewX(15deg)" } : data.shape === "decision" || data.shape === "actor" ? { position: "relative" } : undefined}>{data.text}</span>}

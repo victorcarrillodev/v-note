@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { FIELD_CONTROL, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
+import { BARE_FIELD, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
 import { CURVATURE_MAX, CURVATURE_MIN, DEFAULT_CURVATURE, ROUTES, type DEdge, type Point, type Route } from "@vnote/modules/content";
-import { Checkbox } from "@vnote/shared/design";
-import { Dropdown } from "@vnote/shared/design";
+import { Button, Checkbox, Dropdown, TextField } from "@vnote/shared/design";
 
 /** Controles del trazado del conector seleccionado: son la vía de teclado equivalente a arrastrar tramos, asas y puntos (RF-18, DP-10). */
 export function RouteControls({ edge, onRoute, onReset, onCurvature, onSmooth, onPointChange, onAddPoint, onRemovePoint }: {
@@ -18,7 +17,7 @@ export function RouteControls({ edge, onRoute, onReset, onCurvature, onSmooth, o
           {ROUTES.map((r) => <option key={r} value={r}>{t(`diagram.routes.${r}`)}</option>)}
         </Dropdown>
       </label>
-      {edge.route === "orthogonal" && (edge.waypoints?.length ?? 0) > 0 && <button type="button" className={PANEL_BUTTON} onClick={onReset}>{t("diagram.resetRoute")}</button>}
+      {edge.route === "orthogonal" && (edge.waypoints?.length ?? 0) > 0 && <Button size="sm" className={PANEL_BUTTON} onClick={onReset}>{t("diagram.resetRoute")}</Button>}
       {edge.route === "curved" && (
         <label className={FIELD_LABEL}>{t("diagram.curvature")}
           <input type="range" className="w-28 accent-[var(--c-accent)]" aria-label={t("diagram.curvature")} min={CURVATURE_MIN} max={CURVATURE_MAX} step={0.05} value={edge.curvature ?? DEFAULT_CURVATURE} onChange={(e) => onCurvature(Number(e.target.value))} />
@@ -31,12 +30,12 @@ export function RouteControls({ edge, onRoute, onReset, onCurvature, onSmooth, o
           <div role="group" aria-label={t("diagram.controlPoints")} className="flex flex-col gap-1">
             {points.map((q, i) => (
               <div key={i} className="flex items-end gap-2">
-                <input type="number" className={`w-20 ${FIELD_CONTROL}`} aria-label={t("diagram.pointX", { n: i + 1 })} value={q.x} onChange={(e) => Number.isFinite(Number(e.target.value)) && e.target.value !== "" && onPointChange(i, { x: Number(e.target.value), y: q.y })} />
-                <input type="number" className={`w-20 ${FIELD_CONTROL}`} aria-label={t("diagram.pointY", { n: i + 1 })} value={q.y} onChange={(e) => Number.isFinite(Number(e.target.value)) && e.target.value !== "" && onPointChange(i, { x: q.x, y: Number(e.target.value) })} />
-                <button type="button" className={PANEL_BUTTON} onClick={() => onRemovePoint(i)}>{t("diagram.removePoint", { n: i + 1 })}</button>
+                <div className={`w-20 ${BARE_FIELD}`}><TextField type="number" label={t("diagram.pointX", { n: i + 1 })} value={String(q.x)} onChange={(v) => Number.isFinite(Number(v)) && v !== "" && onPointChange(i, { x: Number(v), y: q.y })} /></div>
+                <div className={`w-20 ${BARE_FIELD}`}><TextField type="number" label={t("diagram.pointY", { n: i + 1 })} value={String(q.y)} onChange={(v) => Number.isFinite(Number(v)) && v !== "" && onPointChange(i, { x: q.x, y: Number(v) })} /></div>
+                <Button size="sm" className={PANEL_BUTTON} onClick={() => onRemovePoint(i)}>{t("diagram.removePoint", { n: i + 1 })}</Button>
               </div>
             ))}
-            <button type="button" className={PANEL_BUTTON} onClick={onAddPoint}>{t("diagram.addPoint")}</button>
+            <Button size="sm" className={PANEL_BUTTON} onClick={onAddPoint}>{t("diagram.addPoint")}</Button>
           </div>
         </>
       )}

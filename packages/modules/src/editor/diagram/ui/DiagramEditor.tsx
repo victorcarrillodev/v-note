@@ -18,8 +18,8 @@ import { useDiagramDefaults } from "./DiagramDefaults";
 import { diagramClipboard } from "./diagramClipboard";
 import { ShapeNode, type NodeData } from "./ShapeNode";
 import { ShapeGlyph } from "./ShapeGlyph";
-import { Icon } from "@vnote/shared/design";
-import { FIELD_CONTROL, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
+import { Button, Icon, IconButton, TextArea, TextField, Tooltip } from "@vnote/shared/design";
+import { BARE_FIELD, PANEL_BUTTON } from "./panelStyles";
 import { endLabel, nodeLabel } from "./labels";
 import { NodePageLink } from "./NodePageLink";
 import { useLinks } from "../../editing/ui/LinkContext";
@@ -403,9 +403,9 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       children: (
         <div className="w-full border-t border-[var(--c-border)] pt-1.5">
           {node.shape === "class" ? (
-            <textarea aria-label={t("diagram.text")} placeholder={t("diagram.classPlaceholder")} rows={Math.min(10, Math.max(4, node.text.split("\n").length))} spellCheck={false} value={node.text} onChange={(e) => commit(setNodeText(history.current.current, node.id, e.target.value))} className={`h-auto w-full py-1 ${FIELD_CONTROL}`} />
+            <div className={BARE_FIELD}><TextArea label={t("diagram.text")} placeholder={t("diagram.classPlaceholder")} value={node.text} onChange={(v) => commit(setNodeText(history.current.current, node.id, v))} /></div>
           ) : isSymbolShape(node.shape) ? null : (
-            <input aria-label={t("diagram.text")} placeholder={t("diagram.text")} value={node.text} onChange={(e) => commit(setNodeText(history.current.current, node.id, e.target.value))} className={`w-full ${FIELD_CONTROL}`} />
+            <div className={BARE_FIELD}><TextField label={t("diagram.text")} placeholder={t("diagram.text")} value={node.text} onChange={(v) => commit(setNodeText(history.current.current, node.id, v))} /></div>
           )}
           {links?.find && (
             <div className="mt-1.5">
@@ -417,7 +417,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
     });
     menuGroups.push({
       id: "actions", label: t("canvas.menu.actions"), hideLabel: true,
-      children: <button type="button" onClick={() => removeSelection([...selectedIds], [])} className={`${PANEL_BUTTON} gap-1.5 text-[var(--c-danger)]`}><Icon name="delete" size={14} />{selectedNodes.length === 1 ? t("diagram.deleteShape") : t("diagram.deleteShape")}</button>,
+      children: <Button variant="danger" size="sm" onClick={() => removeSelection([...selectedIds], [])} className={`${PANEL_BUTTON} gap-1.5`}><Icon name="delete" size={14} />{selectedNodes.length === 1 ? t("diagram.deleteShape") : t("diagram.deleteShape")}</Button>,
     });
   } else if (edge) {
     menuGroups.push({
@@ -428,9 +428,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       id: "structure", label: t("canvas.menu.structure"), icon: "link",
       children: (
         <div className="flex flex-col gap-2">
-          <label className={FIELD_LABEL}>{t("diagram.text")}
-            <input aria-label={t("diagram.connectorText")} value={edge.label} onChange={(e) => commit(setEdgeLabel(history.current.current, edge.id, e.target.value))} className={FIELD_CONTROL} />
-          </label>
+          <TextField label={t("diagram.text")} ariaLabel={t("diagram.connectorText")} value={edge.label} onChange={(v) => commit(setEdgeLabel(history.current.current, edge.id, v))} />
           <RouteControls
             edge={edge} onRoute={(r) => changeRoute(edge.id, r)} onReset={() => applyEdit(resetRoute(history.current.current, edge.id))}
             onCurvature={(v) => applyEdit(setCurvature(history.current.current, edge.id, v))} onSmooth={(v) => applyEdit(setSmooth(history.current.current, edge.id, v))}
@@ -445,9 +443,9 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       id: "actions", label: t("canvas.menu.actions"), icon: "more",
       children: (
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={PANEL_BUTTON} onClick={() => centerEnd(edge.id, "from")}>{t("diagram.centerFrom")}</button>
-          <button type="button" className={PANEL_BUTTON} onClick={() => centerEnd(edge.id, "to")}>{t("diagram.centerTo")}</button>
-          <button type="button" className={`${PANEL_BUTTON} gap-1.5 text-[var(--c-danger)]`} onClick={() => removeSelection([], [edge.id])}><Icon name="delete" size={14} />{t("diagram.deleteConnector")}</button>
+          <Button size="sm" className={PANEL_BUTTON} onClick={() => centerEnd(edge.id, "from")}>{t("diagram.centerFrom")}</Button>
+          <Button size="sm" className={PANEL_BUTTON} onClick={() => centerEnd(edge.id, "to")}>{t("diagram.centerTo")}</Button>
+          <Button variant="danger" size="sm" className={`${PANEL_BUTTON} gap-1.5`} onClick={() => removeSelection([], [edge.id])}><Icon name="delete" size={14} />{t("diagram.deleteConnector")}</Button>
         </div>
       ),
     });
@@ -461,25 +459,29 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       id: "actions", label: t("canvas.menu.actions"), icon: "more",
       children: (
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={PANEL_BUTTON} onClick={() => removePointAt(edge.id, selectedPoint.index)}>{t("diagram.removePointAction")}</button>
-          {edge.route === "orthogonal" && <button type="button" className={PANEL_BUTTON} onClick={() => { applyEdit(resetRoute(history.current.current, edge.id)); setSelectedPoint(null); }}>{t("diagram.resetRoute")}</button>}
+          <Button size="sm" className={PANEL_BUTTON} onClick={() => removePointAt(edge.id, selectedPoint.index)}>{t("diagram.removePointAction")}</Button>
+          {edge.route === "orthogonal" && <Button size="sm" className={PANEL_BUTTON} onClick={() => { applyEdit(resetRoute(history.current.current, edge.id)); setSelectedPoint(null); }}>{t("diagram.resetRoute")}</Button>}
         </div>
       ),
     });
   }
   const menuAnchor = pointAnchor ? { point: pointAnchor } : selectedNodes.length > 0 ? { element: nodeElement(selectedNodes[0]!.id) } : edgeAnchor ? { rect: edgeAnchor } : null;
-  const TOOL = "inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] transition-colors duration-100 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] active:bg-[var(--c-border)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
+  const TOOL = "!w-8 !px-0 text-[var(--c-text-muted)] hover:text-[var(--c-text)] [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
   const toolbar = (
     <>
       {SHAPES.filter((s) => uml || !isUmlShape(s)).map((s) => (
-        <button key={s} type="button" data-shape-button={s} aria-label={shapeName(s)} title={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
-          <ShapeGlyph shape={s} />
-        </button>
+        <Tooltip key={s} label={shapeName(s)}>
+          <Button variant="ghost" data-shape-button={s} aria-label={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
+            <ShapeGlyph shape={s} />
+          </Button>
+        </Tooltip>
       ))}
-      <button type="button" aria-label={t("diagram.umlShapes")} title={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-xs font-semibold`}>UML</button>
+      <Tooltip label={t("diagram.umlShapes")}>
+        <Button variant="ghost" aria-label={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-[length:var(--text-note-size)] font-semibold`}>UML</Button>
+      </Tooltip>
       <span aria-hidden="true" className="mx-1 h-4 w-px bg-[var(--c-border)]" />
-      <button type="button" aria-label={t("diagram.copy")} title={t("diagram.copy")} onClick={copyShapes} className={TOOL}><Icon name="copy" /></button>
-      <button type="button" aria-label={t("diagram.paste")} title={t("diagram.paste")} onClick={pasteShapes} className={TOOL}><Icon name="paste" /></button>
+      <IconButton icon="copy" label={t("diagram.copy")} onClick={copyShapes} className={TOOL} />
+      <IconButton icon="paste" label={t("diagram.paste")} onClick={pasteShapes} className={TOOL} />
     </>
   );
 
@@ -514,7 +516,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
         </div>
       </CanvasFrame>
 
-      {notice && <p role="status" data-diagram-notice="" className="text-sm">{notice} <button type="button" onClick={() => setNotice(null)}>{t("diagram.dismiss")}</button></p>}
+      {notice && <p role="status" data-diagram-notice="" className="text-[length:var(--text-ui-small-size)]">{notice} <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>{t("diagram.dismiss")}</Button></p>}
 
       {menuAnchor && menuGroups.length > 0 ? (
         <FloatingMenu

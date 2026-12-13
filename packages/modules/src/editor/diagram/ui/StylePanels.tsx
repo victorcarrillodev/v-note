@@ -4,10 +4,8 @@ import { UML_RELATIONS, relationOf, type UmlRelation, CAPS, DASHES, EDGE_WIDTHS,
 import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { loadRecentColors, pushRecentColor } from "./recentColors";
-import { FIELD_CONTROL, FIELD_LABEL, MENU_CHIP, PANEL_BUTTON } from "./panelStyles";
-import { fillFor, strokeFor } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
-import { Dropdown } from "@vnote/shared/design";
+import { FIELD_LABEL, MENU_CHIP, PANEL_BUTTON } from "./panelStyles";
+import { Button, Dropdown, Icon, Tooltip, fillFor, strokeFor } from "@vnote/shared/design";
 
 const currentTheme = (): "light" | "dark" => (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 
@@ -30,12 +28,14 @@ function Sections({ sections, children }: { sections: Section[]; children?: Reac
     <>
       <div className="flex flex-wrap items-center gap-0.5">
         {sections.map((s) => (
-          <button key={s.id} type="button" aria-label={s.label} title={s.label} aria-expanded={open === s.id} data-section={s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className={MENU_CHIP}>
+          <Tooltip key={s.id} label={s.label}>
+          <Button variant="ghost" aria-label={s.label} aria-expanded={open === s.id} data-section={s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className={MENU_CHIP}>
             {s.dot !== undefined
               ? <span aria-hidden="true" className="h-4 w-4 rounded-[var(--radius-full)] border border-[var(--c-border-control)]" style={{ background: s.dot }} />
               : <Icon name="more" />}
             {s.short ? <span aria-hidden="true">{s.short}</span> : null}
-          </button>
+          </Button>
+          </Tooltip>
         ))}
       </div>
       {current ? <div data-section-body={current.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-1">{current.content}</div> : null}
@@ -48,10 +48,10 @@ function FormatButtons({ defaults, format }: { defaults: DefaultsActions; format
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap gap-1.5">
-      <button type="button" className={PANEL_BUTTON} onClick={format.onCopy}>{t("diagram.copyFormat")}</button>
-      <button type="button" className={PANEL_BUTTON} onClick={format.onPaste}>{t("diagram.pasteFormat")}</button>
-      {defaults && <button type="button" className={PANEL_BUTTON} onClick={defaults.onUse}>{t("diagram.useDefault")}</button>}
-      {defaults && <button type="button" className={PANEL_BUTTON} onClick={defaults.onReset}>{t("diagram.resetDefaults")}</button>}
+      <Button size="sm" className={PANEL_BUTTON} onClick={format.onCopy}>{t("diagram.copyFormat")}</Button>
+      <Button size="sm" className={PANEL_BUTTON} onClick={format.onPaste}>{t("diagram.pasteFormat")}</Button>
+      {defaults && <Button size="sm" className={PANEL_BUTTON} onClick={defaults.onUse}>{t("diagram.useDefault")}</Button>}
+      {defaults && <Button size="sm" className={PANEL_BUTTON} onClick={defaults.onReset}>{t("diagram.resetDefaults")}</Button>}
     </div>
   );
 }

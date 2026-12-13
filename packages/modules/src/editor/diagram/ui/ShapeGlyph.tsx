@@ -18,6 +18,6 @@ const OUTLINE: Record<Exclude<Shape, "note" | "actor">, string> = {
 /** Miniatura de una forma del diagrama para la barra: el mismo contorno que tendrá en el lienzo, con el color del texto. */
 export function ShapeGlyph({ shape }: { shape: Shape }) {
   if (shape === "note") return <Icon name="stickyNote" />;
-  if (shape === "actor") return <span aria-hidden="true" data-shape-glyph={shape} className="text-base leading-none">웃</span>;
+  if (shape === "actor") return <span aria-hidden="true" data-shape-glyph={shape} className="text-[length:var(--text-ui-size)] leading-none">웃</span>;
   return <span aria-hidden="true" data-shape-glyph={shape} className={cx("block border-2 border-current", OUTLINE[shape])} />;
 }

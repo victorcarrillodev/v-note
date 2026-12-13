@@ -6,7 +6,7 @@ import { TocProvider } from "./TocContext";
 import { buildSlashItems } from "./slashItems";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { BlockSideMenu } from "./BlockDragMenu";
-import { InlineAlert } from "@vnote/shared/design";
+import { Button, InlineAlert } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../../session/ui/useController";
 import { BasicTextStyleButton, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";
@@ -201,8 +201,8 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
       <InboxTriage controller={controller} pageId={pageId} />
       <LargePageNotice blocks={blocks} />
       {notes.map((n, i) => (
-        <p key={i} role="status" className="mb-2 rounded border border-[var(--c-warning)] bg-[var(--chip-warning-bg)] p-2 text-sm text-[var(--chip-warning-fg)]">
-          {n} <button type="button" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</button>
+        <p key={i} role="status" className="mb-2 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--chip-warning-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-warning-fg)]">
+          {n} <Button variant="ghost" size="sm" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</Button>
         </p>
       ))}
       {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}

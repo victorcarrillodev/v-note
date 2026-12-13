@@ -5,7 +5,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { CODE_LANGUAGES, findLanguage } from "./code/languages";
 import { CODE_THEMES, useCodeTheme, type CodeThemeId } from "./code/codeTheme";
 import "./code/code.css";
-import { Dropdown } from "@vnote/shared/design";
+import { Button, Dropdown } from "@vnote/shared/design";
 import { RunOutput } from "@vnote/modules/runner/ui";
 import { runnableLanguage, useRunner } from "@vnote/modules/runner/ui";
 import type { RunPhase, RunResult } from "@vnote/modules/runner/ui";
@@ -115,20 +115,14 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
         </div>
         <div className="flex items-center gap-2">
           {runner && runnable && (phase === "idle"
-            ? <button type="button" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()} className="rounded-[var(--radius-base)] bg-[var(--c-accent)] px-3 py-0.5 text-[length:var(--text-note-size)] font-semibold text-[var(--c-on-accent)] hover:opacity-90">▶ {t("editor.run.run")}</button>
+            ? <Button variant="primary" size="sm" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()}>▶ {t("editor.run.run")}</Button>
             : <>
                 <span role="status" className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{phase === "loading" ? t("editor.run.loading", { language: findLanguage(runnable)?.label ?? runnable }) : t("editor.run.running")}</span>
-                <button type="button" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()} className="rounded-[var(--radius-base)] px-2 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)]">{t("editor.run.stop")}</button>
+                <Button variant="ghost" size="sm" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()}>{t("editor.run.stop")}</Button>
               </>)}
-          <button
-            data-copy-code
-            type="button"
-            aria-label={t("editor.copyCode")}
-            onClick={() => void copy()}
-            className="rounded-[var(--radius-base)] px-2 text-[length:var(--text-note-size)] opacity-80 hover:bg-[var(--c-raised)] hover:opacity-100"
-          >
+          <Button variant="ghost" size="sm" data-copy-code aria-label={t("editor.copyCode")} onClick={() => void copy()}>
             {copied ? t("editor.copied") : t("editor.copy")}
-          </button>
+          </Button>
         </div>
       </div>
       <pre className="m-0 overflow-x-auto p-3 text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)]">

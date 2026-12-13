@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fillFor, paletteFor, strokeFor } from "@vnote/shared/design";
-import { FIELD_CONTROL } from "./panelStyles";
-import { ColorInput } from "@vnote/shared/design";
+import { BARE_FIELD } from "./panelStyles";
+import { Button, ColorInput, TextField, Tooltip } from "@vnote/shared/design";
 
 const HEX = /^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 // Color que muestra la entrada nativa cuando el valor es de paleta (no es un color elegido).
@@ -21,9 +21,11 @@ export function ColorPicker({ label, role, value, allowNone = false, recents, on
   useEffect(() => { setText(custom); setInvalid(false); }, [custom]);
   const paint = (v: string) => (role === "fill" ? fillFor(v) : strokeFor(v));
   const swatch = (key: string, name: string, v: string, pressed: boolean) => (
-    <button key={key} type="button" aria-label={name} title={name} aria-pressed={pressed} data-swatch={paint(v)} onClick={() => onChange(v)}
-      className="h-6 w-6 rounded-[var(--radius-md)] border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[var(--c-accent)]"
-      style={{ background: v === "none" ? "transparent" : paint(v) }} />
+    <Tooltip key={key} label={name}>
+      <Button size="sm" aria-label={name} aria-pressed={pressed} data-swatch={paint(v)} onClick={() => onChange(v)}
+        className="!h-6 !w-6 !rounded-[var(--radius-md)] !px-0 border border-[var(--c-border-control)] hover:scale-110 [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[var(--c-accent)]"
+        style={{ background: v === "none" ? "transparent" : paint(v) }} />
+    </Tooltip>
   );
   const onText = (raw: string) => {
     setText(raw);
@@ -43,10 +45,9 @@ export function ColorPicker({ label, role, value, allowNone = false, recents, on
         </div>
       )}
       <div className="mt-0.5 flex items-center gap-1.5">
-        <input aria-label={`${label}: ${t("diagram.hex")}`} value={text} onChange={(e) => onText(e.target.value)} aria-invalid={invalid} placeholder="#RRGGBB" className={`w-24 ${FIELD_CONTROL}`} />
+        <div className={`w-24 ${BARE_FIELD}`}><TextField label={`${label}: ${t("diagram.hex")}`} value={text} onChange={onText} placeholder="#RRGGBB" {...(invalid ? { error: t("diagram.invalidHex") } : {})} /></div>
         <ColorInput label={`${label}: ${t("diagram.pickColor")}`} value={custom ? toNative(custom) : NATIVE_DEFAULT} onChange={onChange} />
       </div>
-      {invalid && <p className="text-xs text-[var(--c-danger)]">{t("diagram.invalidHex")}</p>}
     </div>
   );
 }

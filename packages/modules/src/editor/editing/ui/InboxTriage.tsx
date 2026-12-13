@@ -1,6 +1,6 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useState } from "react";
-import { InlineAlert } from "@vnote/shared/design";
+import { Button, InlineAlert, TextField } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { Dropdown } from "@vnote/shared/design";
@@ -38,16 +38,16 @@ export function InboxTriage({ controller, pageId }: { controller: WorkspaceContr
   const move = async (parent: string | null) => { const r = await controller.moveInboxNote(pageId, parent); if (r.ok) done(); else setError(coreText(r.error.message)); };
   const toCard = async () => { const r = await controller.inboxToCard(pageId, board); if (r.ok) done(); else setError(coreText(r.error.message)); };
   return (
-    <div role="region" aria-label={t("capture.triage")} className="mb-3 flex flex-col gap-2 rounded border p-2 text-sm">
+    <div role="region" aria-label={t("capture.triage")} className="mb-3 flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--c-border)] p-2 text-[length:var(--text-ui-small-size)]">
       <strong>{t("capture.triage")}</strong>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       <div className="flex flex-wrap items-center gap-2">
-        <label>{t("capture.moveTo")}{" "}<input aria-label={t("capture.moveSearch")} value={query} onChange={(e) => setQuery(e.target.value)} className="rounded border px-1" /></label>
-        <button type="button" onClick={() => void move(null)}>{t("capture.moveRoot")}</button>
+        <div className="w-56"><TextField label={t("capture.moveTo")} ariaLabel={t("capture.moveSearch")} value={query} onChange={setQuery} /></div>
+        <Button size="sm" onClick={() => void move(null)}>{t("capture.moveRoot")}</Button>
       </div>
       {found.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {found.map((p) => <li key={p.id}><button type="button" aria-label={t("capture.moveInto", { title: p.title.trim() || t("app.untitled") })} onClick={() => void move(p.id)}>{p.title.trim() || t("app.untitled")}</button></li>)}
+          {found.map((p) => <li key={p.id}><Button size="sm" aria-label={t("capture.moveInto", { title: p.title.trim() || t("app.untitled") })} onClick={() => void move(p.id)}>{p.title.trim() || t("app.untitled")}</Button></li>)}
         </ul>
       )}
       {boards.length > 0 && (
@@ -55,7 +55,7 @@ export function InboxTriage({ controller, pageId }: { controller: WorkspaceContr
           <label>{t("capture.pickBoard")}{" "}
             <Dropdown value={board} onChange={(e) => setBoard(e.target.value)}>{boards.map((b) => <option key={b.id} value={b.id}>{b.name.trim() || t("app.untitled")}</option>)}</Dropdown>
           </label>
-          <button type="button" onClick={() => void toCard()}>{t("capture.doToCard")}</button>
+          <Button size="sm" onClick={() => void toCard()}>{t("capture.doToCard")}</Button>
         </div>
       )}
     </div>

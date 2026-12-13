@@ -33,7 +33,7 @@ export function TaskBlockView({ props, onChange, now, content }: { props: TaskPr
         <span contentEditable={false} className="mt-0.5"><Checkbox ariaLabel={t("task.done")} checked={props.checked} onChange={() => toggle()} /></span>
         <div className={`min-w-0 flex-1 ${props.checked ? "line-through opacity-60" : ""}`}>{content}</div>
       </div>
-      <div className="ml-6 flex flex-wrap items-center gap-2 text-xs" contentEditable={false}>
+      <div className="ml-6 flex flex-wrap items-center gap-2 text-[length:var(--text-note-size)]" contentEditable={false}>
         <label className="flex items-center gap-1">{t("task.due")}
           <DateInput type="date" aria-label={t("task.due")} value={props.due} onChange={(e) => onChange({ due: e.target.value })} />
         </label>
@@ -50,7 +50,7 @@ export function TaskBlockView({ props, onChange, now, content }: { props: TaskPr
           </Dropdown>
         </label>
       </div>
-      {pastReminder && <p role="note" className="ml-6 text-xs text-[var(--chip-warning-fg)]">{t("task.pastReminder")}</p>}
+      {pastReminder && <p role="note" className="ml-6 text-[length:var(--text-note-size)] text-[var(--chip-warning-fg)]">{t("task.pastReminder")}</p>}
     </div>
   );
 }

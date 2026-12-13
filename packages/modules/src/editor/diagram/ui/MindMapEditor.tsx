@@ -10,7 +10,7 @@ import { FloatingMenu, type MenuGroup } from "../../canvas/ui/FloatingMenu";
 import { useGridPrefs } from "../../canvas/ui/gridPrefs";
 import { useAltHeld } from "../../canvas/ui/useAltHeld";
 import { fillFor, strokeFor } from "@vnote/shared/design";
-import { cx } from "@vnote/shared/design";
+import { Button, IconButton, Tooltip, cx } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import { SvgLayer } from "@vnote/shared/design";
 import { ColorPicker } from "./ColorPicker";
@@ -56,7 +56,7 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindData>>) {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); d.onCommit(); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); d.onEsc(); } else if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); d.onAdd(d.id); } else if (!((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f")) e.stopPropagation(); }}
           />
         ) : (
-          <span className={cx("line-clamp-2 break-words", d.text === "" && "opacity-60")} title={d.text}>{d.text === "" ? d.placeholder : d.text}</span>
+          <Tooltip label={d.text === "" ? d.placeholder : d.text}><span className={cx("line-clamp-2 break-words", d.text === "" && "opacity-60")}>{d.text === "" ? d.placeholder : d.text}</span></Tooltip>
         )}
       </div>
       {d.collapsed && !d.editing ? (
@@ -64,15 +64,15 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindData>>) {
       ) : null}
     </div>
     {d.selected ? (
-      <button
-        type="button" data-mind-add={d.id} aria-label={d.addLabel} title={d.addLabel}
+      <IconButton
+        icon="create" label={d.addLabel} data-mind-add={d.id}
         onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }} onClick={(e) => { e.stopPropagation(); d.onAdd(d.id); }}
         style={{ pointerEvents: "all" }}
         className={cx(
-          "nodrag nopan absolute top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-full)] bg-[var(--c-raised)] text-[var(--c-text-muted)] shadow-[var(--elevation-1)] transition-colors duration-100 hover:bg-[var(--c-raised)] hover:text-[var(--c-text)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+          "nodrag nopan absolute top-1/2 !h-6 !w-6 -translate-y-1/2 !rounded-[var(--radius-full)] bg-[var(--c-raised)] shadow-[var(--elevation-1)] [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11",
           d.side === "right" ? "left-full ml-2" : "right-full mr-2",
         )}
-      ><Icon name="create" size={14} /></button>
+      />
     ) : null}
     </div>
   );
@@ -307,7 +307,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   const st = current?.style ?? {};
   const low = current ? hasLowContrast(st.text ?? "palette:ink", st.fill ?? (current.id === "root" ? "palette:blue" : "palette:white"), 1, theme()) : false;
   const [colorKey, setColorKey] = useState<keyof TStyle | null>(null);
-  const GHOST = "inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-md)] px-2 text-[length:var(--text-ui-size)] text-[var(--c-text)] transition-colors duration-100 hover:bg-[var(--c-raised)] active:bg-[var(--c-border)] disabled:cursor-not-allowed disabled:text-[var(--c-text-disabled)] disabled:hover:bg-transparent aria-expanded:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11";
+  const GHOST = "gap-1 !px-2 aria-expanded:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-11";
   const SEP = <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-[var(--c-border)]" />;
   const defaults: Record<keyof TStyle, string> = { fill: current?.id === "root" ? "palette:blue" : "palette:white", stroke: current?.id === "root" ? "palette:blue" : "palette:gray", text: "palette:ink", line: "palette:gray" };
   const colorKeys: (keyof TStyle)[] = current?.id === "root" ? ["fill", "stroke", "text"] : ["fill", "stroke", "text", "line"];
@@ -315,26 +315,26 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
     const v = st[key] ?? defaults[key];
     const paint = v === "none" ? "transparent" : key === "fill" ? fillFor(v) : strokeFor(v);
     return (
-      <button key={key} type="button" className={GHOST} aria-label={t(`mmap.${key}`)} aria-expanded={colorKey === key} onClick={() => setColorKey((k) => (k === key ? null : key))}>
+      <Button key={key} variant="ghost" className={GHOST} aria-label={t(`mmap.${key}`)} aria-expanded={colorKey === key} onClick={() => setColorKey((k) => (k === key ? null : key))}>
         <span aria-hidden="true" className="h-4 w-4 rounded-[var(--radius-full)] border border-[var(--c-border-control)]" style={{ background: paint }} />
         <span>{t(`mmap.${key}`)}</span>
-      </button>
+      </Button>
     );
   };
   const menuGroups: MenuGroup[] = !current ? [] : [
     { id: "structure", label: t("canvas.menu.structure"), hideLabel: true, children: (
       <>
-        <button type="button" className={GHOST} aria-label={t("mmap.addChild")} title={t("mmap.addChildHint")} onClick={() => addNew("child")}><Icon name="addChild" size={16} /><span aria-hidden="true">{t("mmap.child")}</span></button>
-        {current.id !== "root" && <button type="button" className={GHOST} aria-label={t("mmap.addSibling")} title={t("mmap.addSibling")} onClick={() => addNew("sibling")}><Icon name="create" size={16} /><span aria-hidden="true">{t("mmap.sibling")}</span></button>}
-        {current.children.length > 0 && <>{SEP}<button type="button" className={GHOST} aria-label={current.collapsed ? t("mmap.expand") : t("mmap.collapse")} title={current.collapsed ? t("mmap.expand") : t("mmap.collapse")} onClick={() => commit(toggleCollapsed(tree, current.id))}><Icon name={current.collapsed ? "unfold" : "fold"} size={16} /></button></>}
-        {current.id !== "root" && <>{SEP}<button type="button" className={cx(GHOST, "hover:text-[var(--c-danger)]")} aria-label={t("mmap.delete")} title={t("mmap.delete")} onClick={() => remove(current.id)}><Icon name="delete" size={16} /></button></>}
+        <Tooltip label={t("mmap.addChildHint")}><Button variant="ghost" className={GHOST} aria-label={t("mmap.addChild")} onClick={() => addNew("child")}><Icon name="addChild" size={16} /><span aria-hidden="true">{t("mmap.child")}</span></Button></Tooltip>
+        {current.id !== "root" && <Tooltip label={t("mmap.addSibling")}><Button variant="ghost" className={GHOST} aria-label={t("mmap.addSibling")} onClick={() => addNew("sibling")}><Icon name="create" size={16} /><span aria-hidden="true">{t("mmap.sibling")}</span></Button></Tooltip>}
+        {current.children.length > 0 && <>{SEP}<IconButton icon={current.collapsed ? "unfold" : "fold"} label={current.collapsed ? t("mmap.expand") : t("mmap.collapse")} className={GHOST} onClick={() => commit(toggleCollapsed(tree, current.id))} /></>}
+        {current.id !== "root" && <>{SEP}<IconButton icon="delete" label={t("mmap.delete")} className={cx(GHOST, "hover:text-[var(--c-danger)]")} onClick={() => remove(current.id)} /></>}
       </>
     ) },
     { id: "appearance", label: t("mmap.colors"), hideLabel: true, children: (
       <div className="flex w-full flex-col gap-1.5 border-t border-[var(--c-border)] pt-1.5">
         <div className="flex flex-wrap items-center gap-0.5">
           {colorKeys.map(chip)}
-          {current.children.length > 0 && <>{SEP}<button type="button" className={GHOST} aria-label={t("mmap.applyBranch")} title={t("mmap.applyBranch")} onClick={() => { const r = applyStyleToBranch(tree, current.id); if (r.ok) commit(r.value); }}><Icon name="applyBranch" size={16} /></button></>}
+          {current.children.length > 0 && <>{SEP}<IconButton icon="applyBranch" label={t("mmap.applyBranch")} className={GHOST} onClick={() => { const r = applyStyleToBranch(tree, current.id); if (r.ok) commit(r.value); }} /></>}
         </div>
         {colorKey && colorKeys.includes(colorKey) ? (
           <div className="px-1 pb-1">
@@ -376,7 +376,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
         testId="mindmap" label={t("mmap.canvas")} height={tree.view?.height} defaultHeight={defaultMapHeight(contentHeight)}
         onHeightChange={(h) => commit({ ...history.current.current, view: { height: h } })}
         onWidthChange={onWidth}
-        toolbar={<button type="button" className={GHOST} aria-label={t("mmap.reflow")} title={t("mmap.reflow")} onClick={() => commit(reflowAuto(history.current.current))}><Icon name="reflow" size={16} /><span aria-hidden="true">{t("mmap.reflowShort")}</span></button>}
+        toolbar={<Tooltip label={t("mmap.reflow")}><Button variant="ghost" className={GHOST} aria-label={t("mmap.reflow")} onClick={() => commit(reflowAuto(history.current.current))}><Icon name="reflow" size={16} /><span aria-hidden="true">{t("mmap.reflowShort")}</span></Button></Tooltip>}
         zoom={{ level: zoom, min: MIN_ZOOM, max: MAX_ZOOM, onIn: () => void rf.zoomIn({ duration: animMs }), onOut: () => void rf.zoomOut({ duration: animMs }), onFit: fit, onReset: () => void rf.zoomTo(1, { duration: animMs }) }}
         history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, onUndo: () => apply(history.current.undo()), onRedo: () => apply(history.current.redo()) }}
       >
@@ -391,7 +391,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
         </div>
       </CanvasFrame>
       <p role="status" className="sr-only" data-mind-status="">{status}</p>
-      {notice && <p role="status" data-mind-notice="" className="text-sm">{notice.text}{notice.undo ? <> <button type="button" className="underline" onClick={() => { apply(history.current.undo()); setNotice(null); }}>{t("mmap.undo")}</button></> : null}</p>}
+      {notice && <p role="status" data-mind-notice="" className="text-[length:var(--text-ui-small-size)]">{notice.text}{notice.undo ? <> <Button variant="ghost" size="sm" className="underline" onClick={() => { apply(history.current.undo()); setNotice(null); }}>{t("mmap.undo")}</Button></> : null}</p>}
       {current && menuAnchorEl ? (
         <FloatingMenu open={menuOpen && !drag} anchor={{ element: menuAnchorEl }} area={frameArea} label={t("canvas.menu.node")} regionLabel={t("organizer.nodePanel")} groups={menuGroups} minHeight={MENU_MIN_HEIGHT}
           onClose={() => { window.setTimeout(() => { onCommit(); setMenuOpen(false); }, 0); }} keepOpenOn={(el) => el.closest("[data-mind-id], [data-mind-add]") !== null} />
