@@ -6,3 +6,4 @@ export * from "./backup/tauriBackupPorts";
 export * from "./backup/tauriSyncStateStore";
 export * from "./backup/tauriRollbackStore";
 export * from "./spellcheck/tauriPersonalDictionaryStore";
+export * from "./links/tauriLinkFetcher";

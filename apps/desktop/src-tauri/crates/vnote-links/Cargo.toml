@@ -1,0 +1,7 @@
+[package]
+name = "vnote-links"
+version = "0.0.1"
+edition = "2021"
+
+[dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"] }

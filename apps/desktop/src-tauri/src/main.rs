@@ -69,6 +69,18 @@ fn asset_put(request: Request) -> Result<AssetInfo, String> {
     Ok(AssetInfo { hash, size })
 }
 
+/// Lee una liga web para su vista previa (spec 010): solo https a hosts públicos, con límites (crate `vnote-links`). Corre en un hilo aparte para no bloquear la ventana.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LinkFetchOut { final_url: String, content_type: String, body: String }
+
+#[tauri::command]
+async fn link_fetch(url: String, image: bool) -> Result<LinkFetchOut, String> {
+    let kind = if image { vnote_links::Kind::Image } else { vnote_links::Kind::Page };
+    let f = tauri::async_runtime::spawn_blocking(move || vnote_links::fetch(&url, kind)).await.map_err(|e| e.to_string())??;
+    Ok(LinkFetchOut { final_url: f.final_url, content_type: f.content_type, body: b64().encode(f.body) })
+}
+
 #[tauri::command]
 fn asset_get(root: String, hash: String) -> Result<Response, String> {
     match AssetDir::new(root.into()).get(&hash)? {
@@ -577,7 +589,7 @@ fn main() {
         .manage(BackupFolder::default())
         .invoke_handler(tauri::generate_handler![
             db_open, db_exec, db_query, db_begin, db_commit, db_rollback, db_close,
-            run_native, run_native_cancel,
+            run_native, run_native_cancel, link_fetch,
             asset_put, asset_get, asset_has, asset_delete, asset_list,
             app_dirs, config_read, config_write, path_exists, reveal_path, open_release_url, open_unsplash_url, export_save, export_save_file, show_reminder, open_task, workspace_remove,
             keychain_set, keychain_get, keychain_delete,
