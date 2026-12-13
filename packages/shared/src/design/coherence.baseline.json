@@ -350,9 +350,6 @@
   "packages/modules/src/spellcheck/ui/SpellField.tsx": {
     "rawControl": 2
   },
-  "packages/modules/src/spellcheck/ui/SpellMenu.tsx": {
-    "rawControl": 5
-  },
   "packages/modules/src/spellcheck/ui/SpellReviewHost.tsx": {
     "rawControl": 1
   },

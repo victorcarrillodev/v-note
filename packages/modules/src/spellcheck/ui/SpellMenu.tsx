@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Button, FloatingToolbar } from "@vnote/shared/design";
 
 export interface SpellMenuProps {
   word: string; suggestions: string[]; x: number; y: number; above?: boolean;
@@ -19,14 +20,16 @@ export function SpellMenu({ word, suggestions, x, y, above, onReplace, onAdd, on
   }, [onClose]);
   const run = (fn: () => void) => () => { fn(); onClose(); };
   return (
-    <div ref={ref} role="menu" aria-label={t("spell.menu.label", { word })} className="vn-spell-menu" style={{ position: "fixed", left: `${x}px`, top: `${y}px`, ...(above ? { transform: "translateY(calc(-100% - 4px))" } : {}) }}>
+    <FloatingToolbar ref={ref} x={x} y={y} above={above ?? false} offset={0} role="menu" label={t("spell.menu.label", { word })} className="min-w-48 !gap-0 !p-1">
       {suggestions.length === 0
-        ? <button role="menuitem" disabled>{t("spell.menu.none")}</button>
-        : suggestions.map((s) => <button key={s} role="menuitem" onClick={run(() => onReplace(s))}>{s}</button>)}
-      <hr />
-      <button role="menuitem" onClick={run(onAdd)}>{t("spell.menu.add")}</button>
-      <button role="menuitem" onClick={run(onIgnore)}>{t("spell.menu.ignore")}</button>
-      <button role="menuitem" onClick={run(onIgnoreAll)}>{t("spell.menu.ignoreAll")}</button>
-    </div>
+        ? <MenuItem disabled>{t("spell.menu.none")}</MenuItem>
+        : suggestions.map((s) => <MenuItem key={s} onClick={run(() => onReplace(s))}>{s}</MenuItem>)}
+      <hr className="my-1 border-0 border-t border-[var(--c-border)]" />
+      <MenuItem onClick={run(onAdd)}>{t("spell.menu.add")}</MenuItem>
+      <MenuItem onClick={run(onIgnore)}>{t("spell.menu.ignore")}</MenuItem>
+      <MenuItem onClick={run(onIgnoreAll)}>{t("spell.menu.ignoreAll")}</MenuItem>
+    </FloatingToolbar>
   );
 }
+
+const MenuItem = (p: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => <Button variant="ghost" size="sm" role="menuitem" className="!justify-start" {...p} />;
