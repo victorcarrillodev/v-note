@@ -1,6 +1,6 @@
 # Guía de estilo de v-note
 
-> Generada por `packages/ui/src/design/build-guide.ts` a partir del catálogo de valores (`tokens.ts`) y comprobada por pruebas. Implementa la spec 002 (`docs/specs/002-v-note-ui`). **No edites las tablas a mano**: cambia `tokens.ts` y regenera.
+> Generada por `packages/shared/src/design/build-guide.ts` a partir del catálogo de valores (`tokens.ts`) y comprobada por pruebas. Implementa la spec 002 (`docs/specs/002-v-note-ui`). **No edites las tablas a mano**: cambia `tokens.ts` y regenera.
 
 ## Principios
 
@@ -83,7 +83,7 @@ Familias: sans = Inter, mono = JetBrains Mono, serif = Source Serif 4 (incluidas
 
 | Nivel | Tamaño / interlineado | Peso |
 |---|---|---|
-| `pageTitle` | 36 / 44 | 700 |
+| `pageTitle` | 48 / 56 | 700 |
 | `h1` | 28 / 36 | 700 |
 | `h2` | 22 / 30 | 600 |
 | `h3` | 18 / 26 | 600 |
@@ -146,13 +146,13 @@ Con «reducir movimiento» se eliminan desplazamientos y escalas.
 | `paletteWidth` | 640 px |
 | `sidebarWidth` | 240 px |
 | `headerHeight` | 44 px |
-| `readingWidth` | 720 px |
+| `readingWidth` | 960 px |
 | `windowMargin` | 24 px |
 | `windowMin` | 900 px |
 
 ## Tamaños de ventana
 
-Puntos de corte: ≥ 1 280 px amplio; 1 040–1 279 px normal; 900–1 039 px estrecho (la barra lateral se pliega sola y se abre superpuesta); < 900 px solo desplazamiento. **No existe diseño específico para teléfono ni tableta** (fuera de alcance de la spec 002). Ancho de lectura de página: 720 px.
+Puntos de corte: ≥ 1 280 px amplio; 1 040–1 279 px normal; 900–1 039 px estrecho (la barra lateral se pliega sola y se abre superpuesta); < 900 px solo desplazamiento. **No existe diseño específico para teléfono ni tableta** (fuera de alcance de la spec 002). Ancho de lectura de página: 960 px.
 
 ## Foco y objetivos de clic
 
@@ -176,7 +176,11 @@ Cada componente existe una sola vez y cubre sus estados (reposo, hover, foco, ac
 
 Toda excepción (un valor suelto, un componente propio que no usa el catálogo) debe registrarse aquí con su motivo y quién la aprobó. La prueba «sin valores sueltos» admite excepciones solo mediante `looseValues.baseline.json`, que únicamente puede encogerse.
 
-Excepciones vigentes: ninguna nueva. La lista base contiene el código anterior al rediseño y se retira por pantallas hasta quedar vacía (tarea de cierre del Hito 4).
+Excepciones vigentes (spec 011, registradas al cerrar la migración; las líneas base `coherence.baseline.json` y `cssAllowlist.json` solo pueden encogerse):
 
-- `reminders/ui/reminders/ReminderPopup.tsx` (`role="alertdialog"`, regla `ownOverlay`): es el contenido de una ventana del sistema propia, no una capa sobre la app; no hay nada que superponer ni foco que atrapar, y el rol lo usan la prueba unitaria y la e2e de la ventana de recordatorios. Aprobación: spec 011, T-016.
-- Piezas de sistema añadidas para cerrar la migración (spec 011, T-016): `Input`/`AreaInput` (campo sin etiqueta propia; `inline` para celdas, `bare` solo para envolturas como `SpellField`), `FilePicker`, `Slider` y `PlainButton` (botón sin estilo propio para miniaturas, muestras, píldoras y filas de árbol; si parece un botón normal, usa `Button`). `SCRIM` exporta el velo de los modales para superficies de terceros (paleta de comandos).
+- `reminders/ui/reminders/ReminderPopup.tsx` (`role="alertdialog"`, regla `ownOverlay`): es el contenido de una ventana del sistema propia, no una capa sobre la app; no hay nada que superponer ni foco que atrapar, y el rol lo usan la prueba unitaria y la e2e de la ventana de recordatorios.
+- `editor/canvas/ui/CanvasFrame.tsx` (regla `ownOverlay`): la vista ampliada es el mismo lienzo puesto en `fixed`; pasarla a `Dialog` lo desmontaría y perdería el estado del diagrama dentro del editor.
+- `editor/page/ui/PageHeader.tsx` (`text-white` ×5, regla `twScale`): texto sobre la imagen de portada, oscurecida con `--c-scrim`; ningún token es blanco en ambos temas. Se retira cuando exista un token `--c-on-media` en todos los temas.
+- Campos `Input`/`AreaInput` con `bare` (aspecto propio): editores de código y LaTeX (`EquationBlock`, `InlineMath`, `MermaidBlock`, `FlashcardBlock`), edición en el globo del mapa mental, combobox de `NodePageLink`, selectores de archivo ocultos (`cells`, `GalleryBlock`, `CoverPicker`, `IconPicker`), fecha nativa (`DateInput`) y ajuste de portada (`CoverAdjust`).
+- Hojas `.css` existentes (`cssAllowlist.json`): estilos sobre BlockNote, el tema de sintaxis del código, gráficas, estudio, subrayado, fecha, estilo y zoom de página, repaso y la base de cada app. No se crean nuevas.
+- Piezas de sistema añadidas para cerrar la migración (spec 011, T-016): `Input`/`AreaInput` (campo sin etiqueta propia; `inline` para celdas, `bare` solo para envolturas como `SpellField` y los casos de arriba), `FilePicker`, `Slider` y `PlainButton` (botón sin estilo propio para miniaturas, muestras, píldoras y filas de árbol; si parece un botón normal, usa `Button`). `SCRIM` exporta el velo de los modales para superficies de terceros (paleta de comandos).

@@ -8,14 +8,14 @@
 - [x] **T-006** Puertas: superpuestos propios, `z-index` y `style={{}}` visual literal (los valores calculados y los datos del usuario se permiten)
 - [x] **T-007** Puerta: `.css` nuevo fuera de la lista permitida
 - [x] **T-008** Puerta: `title=` como tooltip en elementos nativos (ícono solo sin `IconButton` ya lo cubre `rawControl`)
-- [~] **T-009** (hechos los cinco componentes con catálogo; `PasteAsMenu` y `TextLinkMenu` migrados a `FloatingToolbar`; falta `SpellMenu` y probar teclado de `FloatingToolbar`/`Disclosure`) Componentes nuevos del sistema (C3)
-- [x] **T-010** Prueba de cobertura del catálogo (pendientes por mostrar, solo pueden encogerse: `ChoiceMenu`, `ContextMenu`, `Drawer`, `ProgressIndicator`, `ScrollRegion`, `ViewLayout`, `ViewSection`)
-- [ ] **T-011** Capturas de referencia (catálogo y ~12 pantallas, claro/oscuro, 900/1280 px)
+- [x] **T-009** Los cinco componentes aprobados con estados, teclado, pruebas y catálogo; `PasteAsMenu`, `TextLinkMenu` y `SpellMenu` usan `FloatingToolbar`. La migración añadió `Input`, `AreaInput`, `FilePicker`, `Slider`, `PlainButton` y `SCRIM`
+- [x] **T-010** Prueba de cobertura del catálogo: 100 % de `shared/design/controls` (lista de pendientes vacía; solo `Dropdown` y `TooltipProvider` exentos por ser piezas internas), con capturas de referencia de los siete añadidos. La skill `vnote-ui` se probó en esta tarea: la puerta `looseValues` detectó un ancho arbitrario
+- [x] **T-011** Capturas de referencia: catálogo (claro/oscuro, 1280 y 900 px; detecta un cambio de radio o de texto) y 9 pantallas de la app (claro/oscuro, 1280 px), comparadas en Chrome sin dependencias
 - [x] **T-012** Skill `vnote-ui` (`.claude/skills/vnote-ui/`) con mapa de componentes generado (`build-skill.ts`) y prueba de que no caduca
-- [~] **T-013** (hecho: enlace en `AGENTS.md` y artículo 9 de la constitución; falta el hook opcional `PostToolUse`) Enlazar la skill y, opcionalmente, avisar al editar
-- [ ] **T-014** Oleada 2: `PageHeader`, `CommentsPanel`, vistas de bases de datos
-- [ ] **T-015** Oleada 3: diagramas y mapas mentales
-- [ ] **T-016** Oleada 4: respaldo, ortografía, etiquetas, planificación
-- [ ] **T-017** Oleada 5: superpuestos propios → `Dialog`/`Drawer`/`ConfirmDialog`
-- [ ] **T-018** Oleada 6: tooltips `title=` → `Tooltip`
-- [ ] **T-019** Cierre: `baseline` vacío o con excepciones documentadas; guía actualizada
+- [x] **T-013** Skill enlazada en `AGENTS.md` y en el artículo 9 de la constitución; hook `PostToolUse` (`check-file.ts`) que avisa al editar
+- [x] **T-014** Oleada 2: `PageHeader`, `CommentsPanel` y vistas de bases de datos
+- [x] **T-015** Oleada 3: diagramas y mapas mentales
+- [x] **T-016** Oleada 4: respaldo, ortografía, etiquetas, planificación y el resto de módulos
+- [x] **T-017** Oleada 5: superpuestos propios → `Dialog`/`ConfirmDialog`/`Popover` (quedan 2 excepciones documentadas)
+- [x] **T-018** Oleada 6: tooltips `title=` → `Tooltip` (cero en toda la app)
+- [x] **T-019** Cierre: línea base de 105 a 3 archivos, todos con excepción documentada en la guía (ahora generada con ellas); `looseValues` en cero; scripts de línea base y guía corregidos

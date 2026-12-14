@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { SpellField } from "@vnote/modules/spellcheck/ui";
 import { coreText } from "@vnote/shared/i18n";
 import { useEffect, useRef, useState } from "react";
@@ -95,7 +96,7 @@ function FilesCell({ prop, value, onCommit, error }: { prop: Property; value: Ce
         {assets && (
           <label className="shrink-0 cursor-pointer rounded-[var(--radius-base)] px-1 text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
             <Icon name="create" size={14} />
-            <input type="file" multiple className="sr-only" aria-label={t("databases.attach", { name: prop.name })} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; void attach(list); }} />
+            <Input bare type="file" multiple className="sr-only" aria-label={t("databases.attach", { name: prop.name })} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; void attach(list); }} />
           </label>
         )}
       </div>

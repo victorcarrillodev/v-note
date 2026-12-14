@@ -1,3 +1,4 @@
+import { Slider } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { BARE_FIELD, FIELD_LABEL, PANEL_BUTTON } from "./panelStyles";
 import { CURVATURE_MAX, CURVATURE_MIN, DEFAULT_CURVATURE, ROUTES, type DEdge, type Point, type Route } from "@vnote/modules/content";
@@ -20,7 +21,7 @@ export function RouteControls({ edge, onRoute, onReset, onCurvature, onSmooth, o
       {edge.route === "orthogonal" && (edge.waypoints?.length ?? 0) > 0 && <Button size="sm" className={PANEL_BUTTON} onClick={onReset}>{t("diagram.resetRoute")}</Button>}
       {edge.route === "curved" && (
         <label className={FIELD_LABEL}>{t("diagram.curvature")}
-          <input type="range" className="w-28 accent-[var(--c-accent)]" aria-label={t("diagram.curvature")} min={CURVATURE_MIN} max={CURVATURE_MAX} step={0.05} value={edge.curvature ?? DEFAULT_CURVATURE} onChange={(e) => onCurvature(Number(e.target.value))} />
+          <Slider className="w-28" ariaLabel={t("diagram.curvature")} min={CURVATURE_MIN} max={CURVATURE_MAX} step={0.05} value={edge.curvature ?? DEFAULT_CURVATURE} onChange={onCurvature} />
         </label>
       )}
       {edge.route === "orthogonal" && <p className="max-w-[28ch] text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("diagram.autoCornersHint")}</p>}

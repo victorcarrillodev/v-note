@@ -18,6 +18,7 @@ import { ActionBar, ColorInput, Disclosure, EmptyState, FloatingToolbar, Radio, 
 import { Dialog } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { SidePanel } from "@vnote/shared/design";
+import { ChoiceMenu, ContextMenu, Drawer, ProgressIndicator, ScrollRegion, ViewLayout, ViewSection } from "@vnote/shared/design";
 import { createToastStore } from "@vnote/shared/feedback";
 import { ToastViewport } from "@vnote/shared/feedback";
 
@@ -38,6 +39,7 @@ function ModalDemo() {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [panel, setPanel] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       <Button onClick={() => setOpen(true)}>Abrir modal</Button>
@@ -47,6 +49,8 @@ function ModalDemo() {
         <TextField label="Título" value="" onChange={() => {}} />
       </Dialog>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="¿Eliminar definitivamente?" description="No se puede deshacer." confirmLabel="Eliminar" cancelLabel="Cancelar" onConfirm={() => setConfirm(false)} />
+      <Button onClick={() => setDrawer(true)}>Abrir cajón</Button>
+      <Drawer open={drawer} onOpenChange={setDrawer} title="Propiedades"><p>Contenido del cajón.</p></Drawer>
       <SidePanel open={panel} onClose={() => setPanel(false)} title="Detalle"><p>Contenido del panel.</p></SidePanel>
     </div>
   );
@@ -171,6 +175,12 @@ export function Catalog() {
         <Both name="Desplegable"><Disclosure summary="Más opciones"><p className="text-[length:var(--text-ui-size)]">Contenido oculto por defecto.</p></Disclosure></Both>
         <Both name="Botón de opción"><div className="flex gap-3"><Radio name="catalogo-radio" checked onChange={() => {}} ariaLabel="Opción marcada" /><Radio name="catalogo-radio" checked={false} onChange={() => {}} ariaLabel="Opción sin marcar" /></div></Both>
         <Both name="Selector de color"><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
+        <Both name="Menú de opción"><ChoiceMenu label="Orden" value={seg} onChange={setSeg} options={[{ value: "a", label: "Por nombre" }, { value: "b", label: "Por fecha" }]} /></Both>
+        <Both name="Menú contextual"><ContextMenu items={[{ label: "Copiar", icon: "edit", onSelect: () => {} }, "separator", { label: "Eliminar", icon: "delete", onSelect: () => {}, danger: true }]}><div className="rounded-[var(--radius-md)] border border-dashed border-[var(--c-border)] p-4">Clic derecho aquí</div></ContextMenu></Both>
+        <Both name="Cajón"><p className="text-[length:var(--text-ui-size)]">Se abre desde «Abrir cajón» del modal.</p></Both>
+        <Both name="Indicador de progreso"><div className="flex flex-col gap-2"><ProgressIndicator label="Exportando" done={3} total={10} cancelLabel="Cancelar" onCancel={() => {}} delayMs={0} /><ProgressIndicator label="Preparando" done={0} total={0} cancelLabel="Cancelar" delayMs={0} /></div></Both>
+        <Both name="Región desplazable"><ScrollRegion label="Tabla ancha de ejemplo"><div className="flex w-max gap-2">{Array.from({ length: 12 }, (_, i) => <Card key={i}>{sample(`Columna ${i + 1}`)}</Card>)}</div></ScrollRegion></Both>
+        <Both name="Vista y sección"><ViewLayout title="Tareas" description="Vista de ejemplo." actions={<Button size="sm">Nueva</Button>} className="!p-0"><ViewSection title="Hoy" hint="2 pendientes"><ListRow>Repasar redes</ListRow></ViewSection></ViewLayout></Both>
         <Both name="Tooltip"><Tooltip label="Ayuda breve"><Button>Pasa el cursor</Button></Tooltip></Both>
       </section>
     </main>

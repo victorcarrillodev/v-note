@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { coreText } from "@vnote/shared/i18n";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useReactFlow, useStore, type Node, type NodeProps } from "@xyflow/react";
@@ -50,7 +51,7 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindData>>) {
     >
       <div data-mind-inner={d.id} className="flex h-full w-full items-center justify-center" style={{ willChange: "transform" }}>
         {d.editing ? (
-          <input
+          <Input bare
             autoFocus aria-label={d.editLabel} value={d.draft} placeholder={d.placeholder} className="nodrag nopan w-full bg-transparent text-center outline-none placeholder:opacity-60" onPointerDown={(e) => e.stopPropagation()}
             onChange={(e) => d.onDraft(e.target.value)} onBlur={d.onCommit} onFocus={(e) => e.currentTarget.select()}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); d.onCommit(); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); d.onEsc(); } else if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); d.onAdd(d.id); } else if (!((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f")) e.stopPropagation(); }}

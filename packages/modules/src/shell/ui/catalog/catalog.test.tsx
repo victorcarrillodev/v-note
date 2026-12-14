@@ -62,7 +62,7 @@ describe("cobertura del catálogo", () => {
   const dir = resolve(root, "packages/shared/src/design/controls");
   const source = readFileSync(resolve(__dirname, "Catalog.tsx"), "utf8");
   const exempt = ["Dropdown", "TooltipProvider"]; // piezas internas o infraestructura, no se usan sueltas
-  const pending = ["ChoiceMenu", "ContextMenu", "Drawer", "ProgressIndicator", "ScrollRegion", "ViewLayout", "ViewSection"]; // por mostrar
+  const pending: string[] = []; // por mostrar
   const exported = readdirSync(dir).filter((f) => f.endsWith(".tsx") && !f.includes(".test.")).flatMap((f) => [...readFileSync(resolve(dir, f), "utf8").matchAll(/export function ([A-Z]\w+)/g)].map((m) => m[1]!));
   const shown = (n: string) => new RegExp(`<${n}\\b`).test(source);
   it("ningún componente nuevo se queda fuera del catálogo", () => {

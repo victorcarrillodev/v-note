@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Popover, Tabs, Tooltip } from "@vnote/shared/design";
@@ -80,7 +81,7 @@ function UploadPane({ error, uploading, onFile }: { error: IconImportError | nul
   return (
     <div className="flex flex-col gap-2 py-1">
       <Button disabled={uploading} onClick={() => input.current?.click()}>{t("iconPicker.uploadPick")}</Button>
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" tabIndex={-1} aria-label={t("iconPicker.uploadPick")} className="sr-only"
+      <Input bare ref={input} type="file" accept="image/png,image/jpeg,image/webp" tabIndex={-1} aria-label={t("iconPicker.uploadPick")} className="sr-only"
         onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (f) onFile(f); }} />
       <p className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("iconPicker.uploadHint")}</p>
       {uploading && <p role="status" className="text-[length:var(--text-ui-small-size)]">{t("iconPicker.uploading")}</p>}

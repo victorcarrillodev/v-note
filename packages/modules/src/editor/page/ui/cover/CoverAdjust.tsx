@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { COVER_HEIGHTS, LIMITS, type CornerRadius, type PageStyle, type StylePatch } from "@vnote/modules/content";
@@ -17,7 +18,7 @@ function CommitRange({ label, value, min, max, onPreview, onCommit }: { label: s
   return (
     <div className="flex items-center gap-2 text-[length:var(--text-ui-small-size)]">
       <label htmlFor={id} className="w-36 shrink-0">{label}</label>
-      <input
+      <Input bare
         id={id} type="range" min={min} max={max} step={1} value={draft} className="min-w-0 flex-1"
         onChange={(e) => { const v = Number(e.target.value); setDraft(v); onPreview(v); }}
         onPointerUp={commit} onKeyUp={commit} onBlur={commit} onTouchEnd={commit}

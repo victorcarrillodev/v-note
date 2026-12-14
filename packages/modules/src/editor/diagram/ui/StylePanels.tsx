@@ -1,3 +1,4 @@
+import { Slider } from "@vnote/shared/design";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UML_RELATIONS, relationOf, type UmlRelation, CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, type Cap, type DEdge, type DNode, type EdgeStyle, type NodeStyle } from "@vnote/modules/content";
@@ -72,7 +73,7 @@ export function ShapeStylePanel({ nodes, onPatch, defaults, format }: { nodes: D
         <ColorPicker label={t("diagram.fillColor")} role="fill" allowNone value={st.fill} recents={recents} onChange={(v) => apply({ fill: v })} />
         <label className={FIELD_LABEL}>{t("diagram.fillOpacity")}
           <span className="flex h-7 items-center gap-2 text-[var(--c-text)]">
-            <input type="range" className="w-28 accent-[var(--c-accent)]" aria-label={t("diagram.fillOpacity")} min={0} max={100} step={5} value={Math.round(st.fillOpacity * 100)} onChange={(e) => apply({ fillOpacity: Number(e.target.value) / 100 })} />
+            <Slider className="w-28" ariaLabel={t("diagram.fillOpacity")} min={0} max={100} step={5} value={Math.round(st.fillOpacity * 100)} onChange={(v) => apply({ fillOpacity: v / 100 })} />
             <output>{Math.round(st.fillOpacity * 100)} %</output>
           </span>
         </label>

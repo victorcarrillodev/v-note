@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as D from "@radix-ui/react-dropdown-menu";
 import { useTranslation } from "react-i18next";
@@ -187,7 +188,7 @@ export function GalleryView({ images, layout, mosaicStyle, fit, rowHeight, edita
           <div className="order-last flex w-full items-center gap-2">
             {busy && <span role="status" className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("gallery.uploading")}</span>}
             <Button size="sm" variant="primary" disabled={busy || list.length >= MAX_GALLERY_IMAGES} onClick={() => input.current?.click()}>+ {t("gallery.add")}</Button>
-            <input ref={input} type="file" accept="image/*" multiple hidden aria-label={t("gallery.add")} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void add(f); }} />
+            <Input bare ref={input} type="file" accept="image/*" multiple hidden aria-label={t("gallery.add")} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; void add(f); }} />
           </div>
         </div>
       )}

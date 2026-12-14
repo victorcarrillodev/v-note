@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import katex from "katex";
@@ -17,7 +18,7 @@ export function InlineMathView({ formula, editable, onChange }: { formula: strin
   const change = (value: string) => { setDraft(value); onChange(value); };
   if (editing) {
     return (
-      <input
+      <Input bare
         autoFocus spellCheck={false} aria-label={t("study.math.source")} value={draft} placeholder="x^2" size={Math.max(4, draft.length + 1)}
         className="vn-inline-math-input" contentEditable={false}
         onChange={(e) => change(e.target.value)}

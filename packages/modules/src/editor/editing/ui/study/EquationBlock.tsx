@@ -1,3 +1,4 @@
+import { AreaInput } from "@vnote/shared/design";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import katex from "katex";
@@ -48,7 +49,7 @@ export function EquationView({ formula, editable, onChange }: { formula: string;
         <div role="group" aria-label={t("study.equation.snippets")} className="flex flex-wrap gap-1">
           {SNIPPETS.map(([label, code]) => <Tooltip key={label} label={code}><Button size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(code)}>{label}</Button></Tooltip>)}
         </div>
-        <textarea
+        <AreaInput bare
           ref={area} autoFocus rows={Math.max(2, draft.split("\n").length)} spellCheck={false} aria-label={t("study.equation.source")} placeholder="T(n) = O(n \log n)" className="vn-study-source vn-study-mono" value={draft}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); setEditing(false); } }}

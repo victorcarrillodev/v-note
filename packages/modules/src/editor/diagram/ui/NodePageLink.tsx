@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LinkTarget } from "@vnote/modules/content";
@@ -55,7 +56,7 @@ export function NodePageLink({ page, resolve, find, open, onSet }: Props) {
   }
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <input
+      <Input bare
         role="combobox" aria-expanded={results !== null} aria-controls={listId} aria-autocomplete="list" aria-label={t("diagram.pageLink.label")}
         placeholder={t("diagram.pageLink.placeholder")} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
         className="h-8 rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2"

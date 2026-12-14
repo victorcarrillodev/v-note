@@ -1,3 +1,4 @@
+import { Input } from "@vnote/shared/design";
 import { useState, type PointerEventHandler, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { monthGrid } from "@vnote/modules/content";
@@ -46,7 +47,7 @@ export function DateInput({ type, value, onChange, "aria-label": ariaLabel, disa
 
   return (
     <span className={cx("inline-flex items-stretch", className)} {...(onPointerDown ? { onPointerDown } : {})}>
-      <input
+      <Input bare
         type={type}
         value={value}
         disabled={disabled}

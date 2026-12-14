@@ -2,50 +2,8 @@
   "packages/modules/src/editor/canvas/ui/CanvasFrame.tsx": {
     "ownOverlay": 1
   },
-  "packages/modules/src/editor/databases/ui/cells.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/diagram/ui/MindMapEditor.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/diagram/ui/NodePageLink.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/diagram/ui/RouteControls.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/diagram/ui/StylePanels.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/editing/ui/GalleryBlock.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/editing/ui/study/EquationBlock.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/editing/ui/study/FlashcardBlock.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/editing/ui/study/InlineMath.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/editing/ui/study/MermaidBlock.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/page/ui/DateInput.tsx": {
-    "rawControl": 1
-  },
   "packages/modules/src/editor/page/ui/PageHeader.tsx": {
     "twScale": 5
-  },
-  "packages/modules/src/editor/page/ui/cover/CoverAdjust.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/page/ui/cover/CoverPicker.tsx": {
-    "rawControl": 1
-  },
-  "packages/modules/src/editor/page/ui/icon/IconPicker.tsx": {
-    "rawControl": 1
   },
   "packages/modules/src/reminders/ui/reminders/ReminderPopup.tsx": {
     "ownOverlay": 1

@@ -1,3 +1,4 @@
+import { AreaInput } from "@vnote/shared/design";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "@vnote/shared/design";
@@ -82,7 +83,7 @@ export function MermaidView({ code, editable, onChange, render = draw }: { code:
         {drawing && "error" in drawing && <p role="alert" className="whitespace-pre-wrap text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{t("study.mermaid.error")} {drawing.error}</p>}
         {draft.trim() === "" && <p className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("study.mermaid.empty")}</p>}
         {editable && editing && (
-          <textarea
+          <AreaInput bare
             rows={Math.min(16, Math.max(5, draft.split("\n").length))} spellCheck={false} aria-label={t("study.mermaid.source")} placeholder={"graph TD\n  A --> B"} className="vn-study-source vn-study-mono" value={draft}
             onChange={(e) => change(e.target.value)} onKeyDown={(e) => e.stopPropagation()}
           />

@@ -1,7 +1,7 @@
 // Regenera `looseValues.baseline.json` con el estado actual (uso: `bun packages/shared/src/design/build-baseline.ts`). Solo debe ejecutarse para REDUCIRLO.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, relative } from "node:path";
-import { repoRoot, uiSourceFiles } from "@vnote/shared/testing";
+import { repoRoot, uiSourceFiles } from "../testing/uiFiles";
 import { scanSource } from "./looseValues";
 
 const root = repoRoot;

@@ -1,3 +1,4 @@
+import { AreaInput } from "@vnote/shared/design";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@vnote/shared/design";
@@ -16,7 +17,7 @@ export function FlashcardBlockView({ front, back, due, editable, onChange }: { f
   const field = (key: "front" | "back") => (
     <label className="flex flex-col gap-1 text-[length:var(--text-ui-small-size)] leading-normal text-[var(--c-text-muted)]">
       {t(`study.card.${key}`)}
-      <textarea
+      <AreaInput bare
         rows={Math.max(key === "front" ? 1 : 2, draft[key].split("\n").length)} readOnly={!editable} className={`vn-study-source ${key === "front" ? "font-semibold" : ""}`} value={draft[key]}
         placeholder={t(`study.card.${key}Hint`)}
         onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, [key]: value })); onChange({ [key]: value }); }}
