@@ -8,7 +8,6 @@ spikes/**/src-tauri/target/
 
 # Grafo de Graphify (se regenera con «graphify update .»)
 graphify-out/
-dist-installers/
 
 # Secretos locales de compilación (p. ej. VITE_GOOGLE_CLIENT_SECRET)
 .env.local

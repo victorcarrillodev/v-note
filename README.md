@@ -38,7 +38,7 @@ El proyecto aún no publica instaladores oficiales: se generan con `bun run inst
 ```bash
 sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator librsvg patchelf openssl dbus base-devel   # Arch/Manjaro (una vez)
 bun run install:linux                       # compila e instala; si ya estaba instalada, la actualiza
-bun run install:linux -- --sin-compilar     # instala el último AppImage de dist-installers/
+bun run install:linux -- --sin-compilar     # instala el último AppImage de releases/
 bash scripts/install-linux.sh --desinstalar # desinstala (las notas se conservan)
 ```
 

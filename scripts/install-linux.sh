@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala o actualiza v-note en Linux (solo tu usuario, sin sudo): AppImage + entrada del menú + ícono + comando.
 # Uso:  bun run install:linux              compila el AppImage y lo instala (o actualiza)
-#       bun run install:linux -- --sin-compilar   instala el último de dist-installers/
+#       bun run install:linux -- --sin-compilar   instala el último de releases/
 #       bash scripts/install-linux.sh ruta/al.AppImage   instala ese archivo
 # Para desinstalar: bash scripts/install-linux.sh --desinstalar
 set -euo pipefail
@@ -31,7 +31,7 @@ else
   if [[ "${1:-}" != "--sin-compilar" ]]; then
     (cd "$ROOT" && bun run installer)
   fi
-  SRC="$(ls -t "$ROOT"/dist-installers/*.AppImage 2>/dev/null | head -1 || true)"
+  SRC="$(ls -t "$ROOT"/releases/*/*.AppImage 2>/dev/null | head -1 || true)"
 fi
 [[ -n "$SRC" && -f "$SRC" ]] || { echo "No hay AppImage. Ejecuta sin --sin-compilar para generarlo." >&2; exit 1; }
 
