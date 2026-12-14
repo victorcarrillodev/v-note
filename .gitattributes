@@ -3,3 +3,4 @@
 *.ico binary
 *.icns binary
 *.png binary
+releases/** filter=lfs diff=lfs merge=lfs -text
