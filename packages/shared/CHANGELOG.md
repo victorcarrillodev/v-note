@@ -1,0 +1,11 @@
+# @vnote/shared
+
+## 0.2.1-beta.0
+
+### Minor Changes
+
+- - **Bienvenida y primeros pasos (Spec 012):** nueva pantalla inicial para elegir almacenamiento local, Google Drive o GitHub; creación automática de «Mis apuntes» y Espacio de Bienvenida con «Introducción rápida» y «Guía completa a detalle»; modal de bienvenida en 4 pasos y rediseño de Espacios de Trabajo en tarjetas.
+  - **Atajos de teclado en texto (`<kbd>`):** soporte para escribir `[[kbd:Ctrl+K]]`, `<kbd>...</kbd>`, `/atajo` y botón en la barra de formato, con exportación `<kbd>` en Markdown y HTML.
+  - **Corrector ortográfico estilo Word:** español como idioma principal, palabras en inglés permitidas sin marcarse como error, clasificación por tipo (ortografía, duda, posible inglés, preguntas en español) y panel lateral estilo Word.
+  - **Respaldo y sincronización:** renovación automática de token OAuth ante HTTP 401, recuperación inmediata al volver la conexión y botón directo de reconexión en sesiones expiradas.
+  - **Escritorio Windows:** habilitado el reposicionamiento y arrastrar/soltar de listas de verificación y bloques (`dragDropEnabled: false`).
