@@ -29,7 +29,38 @@ export const esMX = {
   ...settingsEsMX,
   guide: {
     open: "Abrir la guía de bienvenida",
+    openModal: "Ver pasos de bienvenida",
     workspaceName: "Guía de la app",
+    personalWorkspaceName: "Mis apuntes",
+  },
+  welcomeModal: {
+    title: "Primeros pasos en v-note",
+    subtitle: "Recorrido rápido ({{current}} de {{total}})",
+    stepBadge: "Paso {{current}} de {{total}}",
+    prev: "Anterior",
+    next: "Siguiente",
+    skip: "Omitir",
+    start: "Empezar",
+    step1: {
+      title: "Espacios, páginas y bloques",
+      body: "Cada espacio es un cuaderno independiente. Ya creamos tu espacio personal «Mis apuntes» y este Espacio de Bienvenida para que explores sin miedo.",
+      tip: "Consejo: cambia entre espacios desde el selector arriba a la izquierda.",
+    },
+    step2: {
+      title: "Escritura ágil y atajos en texto",
+      body: "Escribe «/» en cualquier línea para insertar bloques, «@» para enlazar páginas o «[[kbd:Ctrl+K]]» para anotar atajos de teclado como teclas físicas.",
+      tip: "Consejo: pulsa Ctrl+K en cualquier momento para buscar o ejecutar comandos.",
+    },
+    step3: {
+      title: "Estudio técnico y corrector",
+      body: "Combina bloques de código ejecutable, diagramas Mermaid/UML, fórmulas LaTeX, tarjetas de repaso y un corrector ortográfico estilo Word para español e inglés.",
+      tip: "Consejo: abre «Ortografía» en la barra superior para revisar toda la página.",
+    },
+    step4: {
+      title: "Tus datos, bajo tu control",
+      body: "Todo se guarda primero en tu dispositivo (SQLite local) y se sincroniza de forma incremental solo con el destino que elijas (Google Drive, GitHub o carpeta local).",
+      tip: "Consejo: puedes conectar o cambiar tu respaldo cuando quieras desde Ajustes → Respaldo.",
+    },
   },
   syncNotice: {
     activeWorkspaceDeleted: "El espacio activo fue eliminado en otro equipo; se cambió a otro espacio disponible.",

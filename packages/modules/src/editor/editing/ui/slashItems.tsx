@@ -50,6 +50,7 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     ...(nested() ? [] : [columns(2), columns(3)]),
     mk(t("study.equation.slash"), t("study.equation.hint"), ["ecuacion", "ecuación", "formula", "fórmula", "latex", "katex", "math"], "equation", at("equation")),
     mk(t("study.math.slash"), t("study.math.hint"), ["ecuacion en linea", "ecuación en línea", "inline", "formula en linea", "latex", "$"], "equation", () => (editor as BlockNoteEditor<any, any, any>).insertInlineContent([{ type: "math", props: { formula: "" } }, " "] as never)),
+    mk(t("editor.shortcut.slash"), t("editor.shortcut.hint"), ["atajo", "shortcut", "kbd", "tecla", "combinacion", "combinación"], "keyboard", () => (editor as BlockNoteEditor<any, any, any>).insertInlineContent([{ type: "shortcut", props: { keys: "" } }, " "] as never)),
     mk(t("study.cards.slash"), t("study.cards.hint"), ["generar tarjetas", "tarjetas", "flashcards", "anki", "repaso"], "flashcard", () => { window.dispatchEvent(new Event(GENERATE_CARDS_EVENT)); }),
     mk(t("study.mermaid.slash"), t("study.mermaid.hint"), ["mermaid", "diagrama de texto", "secuencia", "uml"], "graph", at("mermaid")),
     mk(t("study.card.slash"), t("study.card.hint"), ["flashcard", "tarjeta", "repaso", "anki"], "flashcard", at("flashcard")),

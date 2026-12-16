@@ -27,29 +27,34 @@ async function mount(opts: { existing?: string[]; lng?: string } = {}) {
 }
 
 describe("App", () => {
-  it("primer inicio sin espacios: ofrece crear el primero", async () => {
+  it("primer inicio sin espacios: ofrece elegir almacenamiento y abre la bienvenida con «Introducción rápida» y el modal", async () => {
     const { user } = await mount();
-    // La pantalla de bienvenida (spec 002, RF-12.2) sustituye al gestor de espacios en el primer inicio.
+    // La pantalla de bienvenida (spec 012) ofrece Solo en este equipo, Google Drive y GitHub.
     expect(await screen.findByRole("heading", { name: "Tu cuaderno de notas, solo tuyo" })).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "Nombre del espacio" }), "Personal");
-    await user.click(screen.getByRole("button", { name: "Crear espacio" }));
-    // al crear el primero se abre solo: aparece la barra lateral con su mensaje de vacío
-    expect(await screen.findByText(/aún no hay páginas/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sincronizar con Google Drive/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sincronizar con GitHub/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Solo en este equipo/i }));
+    // Se abre el Espacio de Bienvenida en «Introducción rápida» con el modal de bienvenida encima.
+    expect(await screen.findByRole("dialog", { name: "Primeros pasos en v-note" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Omitir" }));
+    expect(screen.getAllByRole("button", { name: /Introducción rápida/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("button", { name: /Guía completa a detalle/i }).length).toBeGreaterThanOrEqual(1);
   });
-  it("primer inicio: además del espacio de la persona, viene un espacio con la guía de la app", async () => {
+  it("primer inicio: además del espacio personal «Mis apuntes», crea la guía con 2 páginas raíz", async () => {
     const { user, workspaces } = await mount();
-    await user.type(await screen.findByRole("textbox", { name: "Nombre del espacio" }), "Personal");
-    await user.click(screen.getByRole("button", { name: "Crear espacio" }));
-    await screen.findByText(/aún no hay páginas/i); // se abre el de la persona, vacío, como siempre
+    await user.click(await screen.findByRole("button", { name: /Solo en este equipo/i }));
+    await screen.findByRole("dialog", { name: "Primeros pasos en v-note" });
     await waitFor(async () => { const l = await workspaces.list(); expect(l.ok && l.value.length).toBe(2); });
     const list = await workspaces.list();
     const all = list.ok ? list.value : [];
-    expect(all.map((w) => w.name).sort()).toEqual(["Guía de la app", "Personal"]);
-    const personal = all.find((w) => w.name === "Personal")!;
-    expect(personal.isCaptureDefault).toBe(true); // la captura rápida sigue yendo al espacio de la persona
+    expect(all.map((w) => w.name).sort()).toEqual(["Guía de la app", "Mis apuntes"]);
+    const personal = all.find((w) => w.name === "Mis apuntes")!;
+    expect(personal.isCaptureDefault).toBe(true); // la captura rápida va al espacio personal
     const guide = await workspaces.open(all.find((w) => w.name === "Guía de la app")!.id);
+    const roots = guide.ok ? await guide.value.store.query<{ title: string }>("SELECT title FROM pages WHERE parent_id IS NULL AND deleted_at IS NULL") : [];
+    expect(roots.map((x) => x.title)).toEqual(["Introducción rápida", "Guía completa a detalle"]);
     const titles = guide.ok ? await guide.value.store.query<{ title: string }>("SELECT title FROM pages WHERE deleted_at IS NULL") : [];
-    expect(titles.map((x) => x.title)).toEqual(expect.arrayContaining(["Empieza aquí", "El editor de bloques", "Estudio y código"]));
+    expect(titles.map((x) => x.title)).toEqual(expect.arrayContaining(["Introducción rápida", "Guía completa a detalle", "Empieza aquí", "El editor de bloques", "Estudio y código"]));
   });
   it("con un espacio existente no vuelve a crear la guía", async () => {
     const { workspaces } = await mount({ existing: ["Personal"] });

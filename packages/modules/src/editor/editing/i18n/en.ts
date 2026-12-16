@@ -130,6 +130,14 @@ export const editorEn = {
     empty: "No images yet. Add or drag photos here.", image: "Image", remove: "Remove {{name}}", previous: "Previous image", next: "Next image",
   },
   editor: {
+    shortcut: {
+      slash: "Keyboard shortcut",
+      hint: "Visual keycaps inline (or type [[kbd:Ctrl+K]])",
+      toolbar: "Turn into keyboard shortcut",
+      edit: "Edit keyboard shortcut",
+      source: "Key combination",
+      empty: "shortcut",
+    },
     run: { run: "Run", stop: "Stop", running: "Running…", loading: "Loading {{language}}…", value: "→", took: "{{ms}} ms", clear: "Clear", timedOut: "Timed out ({{seconds}} s)", cancelled: "Stopped", tooLong: "Output too long: the run was stopped", preview: "Preview", exitCode: "The program exited with code {{code}}", errors: { missingTool: "“{{detail}}” was not found on this computer. Install it to run this language.", start: "The interpreter could not start: {{detail}}", crashed: "The interpreter failed while running the code", silent: "The interpreter did not respond", pythonLoad: "Python could not be loaded: {{detail}}" } },
     noResults: "No matches",
     noResultsGroup: "Results",

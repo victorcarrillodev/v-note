@@ -1,6 +1,6 @@
 import { parseUnderline, UNDERLINE_STYLE_KEY } from "@vnote/modules/content";
 import { galleryCarouselRem, galleryFitOf, galleryLayoutOf, galleryMosaicStyleOf, galleryRowRem, parseGallery } from "@vnote/modules/content";
-import { inlineToText, type Block, type Inline } from "@vnote/modules/content";
+import { formatShortcutKbd, inlineToText, type Block, type Inline } from "@vnote/modules/content";
 import { parseAssetUrl } from "@vnote/modules/content";
 import { parseDiagram } from "@vnote/modules/content";
 import { parseMatrix } from "@vnote/modules/content";
@@ -89,6 +89,7 @@ function inline(items: Inline[], ctx: RenderContext): string {
       return href ? `<a href="${esc(href)}">${inner}</a>` : inner;
     }
     if (i.type === "math") return `<span class="math">${katex.renderToString(i.formula, { displayMode: false, output: "mathml", throwOnError: false })}</span>`;
+    if (i.type === "shortcut") return formatShortcutKbd(i.keys, esc);
     if (i.type === "linkMention") {
       const href = safeHref(i.url);
       return href ? `<a class="link-mention" href="${esc(href)}">${esc(i.title || i.url)}</a>` : esc(i.title || i.url);
@@ -122,6 +123,7 @@ export function collectAssetUrls(blocks: Block[]): string[] {
   const walk = (list: Block[]) => {
     for (const b of list) {
       if ((b.type === "image" || b.type === "file") && parseAssetUrl(str(b.props.url))) out.add(str(b.props.url));
+      if (b.type === "linkCard" && parseAssetUrl(str(b.props.image))) out.add(str(b.props.image));
       if (b.type === "gallery") for (const g of parseGallery(b.props.images)) if (parseAssetUrl(g.url)) out.add(g.url);
       walk(b.children);
     }
@@ -237,7 +239,10 @@ function renderOne(b: Block, ctx: RenderContext): string {
     case "linkCard": {
       const url = str(b.props.url), title = str(b.props.title) || url, href = safeHref(url);
       const desc = str(b.props.description);
-      const card = href ? `<a class="link-card" href="${esc(href)}">${esc(title)}</a>` : `<p class="link-card">${esc(title)}</p>`;
+      const imgUrl = str(b.props.image);
+      const imgResolved = imgUrl ? ctx.assets.get(imgUrl) : undefined;
+      const imgHtml = imgResolved ? `<img class="link-card-image" src="${esc(imgResolved.dataUri)}" alt="">` : "";
+      const card = href ? `<a class="link-card" href="${esc(href)}">${imgHtml}${esc(title)}</a>` : `<p class="link-card">${imgHtml}${esc(title)}</p>`;
       return desc ? `${card}<p class="link-card-description">${esc(desc)}</p>` : card;
     }
     case "embed": {

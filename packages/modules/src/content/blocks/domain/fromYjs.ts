@@ -4,6 +4,7 @@ import { LAYOUT_TYPES, type Block, type Inline, type InlineText, type Styles, ty
 
 const MENTION = "mention";
 const MATH = "math";
+const SHORTCUT = "shortcut";
 
 const cleanProps = (attrs: Record<string, unknown>) => {
   const out: Record<string, unknown> = {};
@@ -46,6 +47,7 @@ function inlineOf(node: Y.XmlElement): Inline[] {
     else if (k instanceof Y.XmlElement) {
       const name = k.nodeName.toLowerCase();
       if (name === MATH) items.push({ type: "math", formula: String(k.getAttribute("formula") ?? "") });
+      else if (name === SHORTCUT) items.push({ type: "shortcut", keys: String(k.getAttribute("keys") ?? "") });
       else if (name === "linkmention") items.push({ type: "linkMention", url: String(k.getAttribute("url") ?? ""), title: String(k.getAttribute("title") ?? "") });
       else if (name === MENTION) items.push({ type: "mention", pageId: String(k.getAttribute("pageId") ?? ""), title: String(k.getAttribute("title") ?? "") });
     }

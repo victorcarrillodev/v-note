@@ -46,6 +46,11 @@ function inlineNodes(items: Inline[]): Array<Y.XmlText | Y.XmlElement> {
       const m = new Y.XmlElement("math");
       m.setAttribute("formula", item.formula);
       out.push(m);
+    } else if (item.type === "shortcut") {
+      flush();
+      const s = new Y.XmlElement("shortcut");
+      s.setAttribute("keys", item.keys);
+      out.push(s);
     } else run.push(item);
   }
   flush();

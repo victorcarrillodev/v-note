@@ -17,11 +17,13 @@ export type InlineMention = { type: "mention"; pageId: string; title: string };
 export type InlineMath = { type: "math"; formula: string };
 /** Mención de una liga web (spec 010): chip con el título del sitio. */
 export type InlineLinkMention = { type: "linkMention"; url: string; title: string };
-export type Inline = InlineText | InlineLink | InlineMention | InlineMath | InlineLinkMention;
+/** Atajo de teclado en línea (spec 012): teclas separadas por `+` (p. ej. `Ctrl+K`). */
+export type InlineShortcut = { type: "shortcut"; keys: string };
+export type Inline = InlineText | InlineLink | InlineMention | InlineMath | InlineLinkMention | InlineShortcut;
 
 /** Texto plano de contenido en línea (menciones: su título). */
 export const inlineToText = (items: Inline[]): string =>
-  items.map((i) => (i.type === "text" ? i.text : i.type === "mention" || i.type === "linkMention" ? i.title : i.type === "math" ? i.formula : i.content.map((t) => t.text).join(""))).join("");
+  items.map((i) => (i.type === "text" ? i.text : i.type === "mention" || i.type === "linkMention" ? i.title : i.type === "math" ? i.formula : i.type === "shortcut" ? i.keys : i.content.map((t) => t.text).join(""))).join("");
 export type TableContent = { type: "table"; rows: Inline[][][] };
 
 export type Block = {

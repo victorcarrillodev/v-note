@@ -130,6 +130,14 @@ export const editorEsMX = {
     empty: "Aún no hay imágenes. Añade o arrastra fotos aquí.", image: "Imagen", remove: "Quitar {{name}}", previous: "Imagen anterior", next: "Imagen siguiente",
   },
   editor: {
+    shortcut: {
+      slash: "Atajo de teclado",
+      hint: "Teclas visuales dentro del texto (o escribe [[kbd:Ctrl+K]])",
+      toolbar: "Convertir en atajo de teclado",
+      edit: "Editar atajo de teclado",
+      source: "Combinación de teclas",
+      empty: "atajo",
+    },
     run: { run: "Ejecutar", stop: "Detener", running: "Ejecutando…", loading: "Cargando {{language}}…", value: "→", took: "{{ms}} ms", clear: "Limpiar", timedOut: "Tiempo agotado ({{seconds}} s)", cancelled: "Ejecución detenida", tooLong: "Salida demasiado larga: se detuvo la ejecución", preview: "Vista previa", exitCode: "El programa terminó con código {{code}}", errors: { missingTool: "No se encontró «{{detail}}» en este equipo. Instálalo para ejecutar este lenguaje.", start: "El intérprete no se pudo iniciar: {{detail}}", crashed: "El intérprete falló al ejecutar el código", silent: "El intérprete no respondió", pythonLoad: "No se pudo cargar Python: {{detail}}" } },
     noResults: "Sin coincidencias",
     noResultsGroup: "Resultados",

@@ -45,7 +45,7 @@ Cada tarea es pequeña y su primer paso es escribir la prueba (que falla); luego
 **Cierre**
 - [x] T-23 (S12) Test de paridad de claves es/en → i18n. Risk: none
 - [x] T-24 (S12) Sección en la guía de bienvenida y prueba de que existe. Risk: none
-- [ ] T-25 E2E en Chrome real (`tests-e2e/spellcheck.e2e.test.ts`): escribir mezcla es/en, ver subrayado, agregar al diccionario, que desaparezca. ESCRITO, NO EJECUTADO (ver L9). Risk: none
+- [x] T-25 E2E en Chrome real (`tests-e2e/spellcheck.e2e.test.ts`): escribir mezcla es/en, ver subrayado, agregar al diccionario, que desaparezca (2/2 pasando). Risk: none
 - [x] T-27 (S8) Corrección en títulos de página, celdas de texto de bases de datos y comentarios: `SpellField` (capa espejo `aria-hidden` con subrayado, menú con clic derecho). Risk: accesibilidad y alineado de texto
 - [x] T-26 `tests/architecture.test.ts` en verde sin tocar `architecture.legacy.json`; `bun run typecheck && bun run test`. Risk: none
 

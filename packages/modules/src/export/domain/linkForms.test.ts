@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
 import { fromYjs, toYjs, type Block, type Inline } from "@vnote/modules/content";
-import { blocksToHtml, newReport } from "./html";
+import { blocksToHtml, collectAssetUrls, newReport } from "./html";
 import { blocksToMarkdown } from "./markdown";
 
 const t = (text: string): Inline => ({ type: "text", text, styles: {} });
@@ -30,5 +30,17 @@ describe("ligas web en la exportación", () => {
     const back = fromYjs(frag);
     expect(back[0]!.content).toEqual([t("a "), mention, t(" b")]);
     expect(back[1]).toMatchObject({ type: "embed", props: { url: "https://vimeo.com/123456789" } });
+  });
+  it("la imagen de la tarjeta viaja en collectAssetUrls y en la exportación HTML", () => {
+    const imgUrl = `asset:${"a".repeat(64)}`;
+    const card = blk("linkCard", undefined, { url: "https://e.com/a", title: "Ej", image: imgUrl });
+    expect(collectAssetUrls([card])).toEqual([imgUrl]);
+    const out = blocksToHtml([card], {
+      assets: new Map([[imgUrl, { dataUri: "data:image/png;base64,AA==" }]]),
+      databases: new Map(),
+      pageAnchors: new Map(),
+      report: newReport(),
+    });
+    expect(out).toContain('<img class="link-card-image" src="data:image/png;base64,AA==" alt="">');
   });
 });

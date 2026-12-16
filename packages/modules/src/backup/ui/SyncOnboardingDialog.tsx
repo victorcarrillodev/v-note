@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InitialSyncStrategy } from "@vnote/modules/backup";
-import { Button, ConfirmDialog, Dialog, MUTED, cx, PlainButton } from "@vnote/shared/design";
+import { Button, Chip, ConfirmDialog, Dialog, Icon, MUTED, cx, PlainButton } from "@vnote/shared/design";
 
 export type SyncOnboardingSummary = {
   workspaceCount: number;
@@ -62,14 +62,11 @@ export function SyncOnboardingDialog({
         }
       >
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2 text-[length:var(--text-ui-small-size)]">
-            <span className="font-medium text-[var(--c-text)]">
-              {t("sync.onboarding.provider", { provider: providerLabel })}
-            </span>
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2.5 text-[length:var(--text-ui-small-size)]">
+            <Icon name="backup" size={16} />
+            <Chip tone="info">{t("sync.onboarding.provider", { provider: providerLabel })}</Chip>
             {summary.deviceName && (
-              <span className={MUTED}>
-                {t("sync.onboarding.fromDevice", { device: summary.deviceName })}
-              </span>
+              <Chip>{t("sync.onboarding.fromDevice", { device: summary.deviceName })}</Chip>
             )}
           </div>
 

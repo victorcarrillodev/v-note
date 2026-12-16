@@ -1,0 +1,16 @@
+# Tareas — Spec 012 Bienvenida, sincronización inicial y atajos en texto
+
+- [x] **T-001** Icono `keyboard` en `@vnote/shared/design` (`iconMap.ts`) y verificación de catálogo/coherencia (RNF-2)
+- [x] **T-002** Dominio `parseShortcutKeys` en `content/blocks/domain/shortcutKeys.ts` (separación por `+`, `+` literal en `Ctrl++`, teclas literales y alias `Mod` por plataforma) con pruebas unitarias (RF-2, RF-3)
+- [x] **T-003** Tipo `InlineShortcut`, `plainText()` y serialización simétrica `toYjs` / `fromYjs` con pruebas de ida y vuelta (RF-4)
+- [x] **T-004** Exportación de `InlineShortcut` a `<kbd>...</kbd>` en `export/domain/markdown.ts` y `html.ts` con pruebas unitarias y verificación de `golden.test.ts` (RF-4)
+- [x] **T-005** Componente `ShortcutInline.tsx` en `editor` (renderizado de teclas individuales y edición en el sitio con `Enter`/`Escape`) + registro en `schema.tsx` e i18n `es-MX`/`en` (RF-1, RF-2)
+- [x] **T-006** Regla de escritura `shortcutInputRule.ts` (`[[kbd:...]]` y `<kbd>...</kbd>`), comando `/atajo` en `slashItems.tsx` y `ShortcutButton.tsx` en `FormattingToolbar` con pruebas de UI (RF-1)
+- [x] **T-007** Página raíz `quickIntroPage.ts` (*«Introducción rápida»*) y ajuste de `guidePlan.ts` / `seedGuide.ts` para dejar 2 páginas raíz (*«Introducción rápida»* + *«Guía completa a detalle»* con las 22 subpáginas) con pruebas en `guide` (RF-9)
+- [x] **T-008** `WelcomeModal.tsx` (stepper de 4 pasos con `Anterior`, `Omitir`, `Siguiente`/`Empezar`, preferencia `welcome_modal_seen` e i18n `es-MX`/`en`) con pruebas de interacción y teclado (RF-10)
+- [x] **T-009** Rediseño de `WelcomeScreen.tsx` con las 3 tarjetas principales (*Solo en este equipo*, *Google Drive*, *GitHub*) y acceso a *Otras opciones* manteniendo retrocompatibilidad y pruebas (RF-5)
+- [x] **T-010** Optimización visual de `SyncOnboardingDialog.tsx` para dispositivo nuevo (`!hasLocalData` y `hasLocalData`) con chips de resumen remoto y tarjetas claras + pruebas (RF-6)
+- [x] **T-011** Rediseño de `WorkspaceManagerView.tsx` con tarjetas `Card` por espacio, chips de plantillas rápidas de creación y banner descartable de sincronización en dispositivo nuevo + pruebas (RF-11, RF-12)
+- [x] **T-012** Orquestación en `shell` (`App.tsx`): flujo *Solo local* vs conexión inicial *Google Drive* / *GitHub*, creación automática de *«Mis apuntes»* + *Bienvenida*, aterrizaje en *«Introducción rápida»*, apertura de `WelcomeModal` y comando en `Ctrl+K` (RF-6..RF-10)
+- [x] **T-013** Pruebas de integración de primer arranque y arranque con 2 páginas raíz + `WelcomeModal` en `App.test.tsx` (RF-5..RF-10)
+- [x] **T-014** Verificación integral de coherencia UI (`coherence.test.ts`), fronteras de arquitectura (`tests/architecture.test.ts`), `bun run typecheck` y `bun run test` (RNF-1..RNF-4)

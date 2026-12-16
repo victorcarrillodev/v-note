@@ -45,6 +45,8 @@ import type { LinkForm } from "@vnote/modules/weblinks";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
+import { shortcutExtension } from "./shortcutInputRule";
+import { ShortcutButton } from "./ShortcutButton";
 import { spellExtension } from "./spellExtension";
 import { createSpellSession, onSpellSettingsChanged } from "@vnote/modules/spellcheck";
 import { SpellMenu, SpellReviewHost, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
@@ -239,7 +241,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
   const [pasteMenu, setPasteMenu] = useState<PasteMenuState | null>(null);
   const pasteRef = useRef<(ctx: never) => boolean | undefined>(() => undefined);
   const editor = useCreateBlockNote(
-    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), shortcutExtension(), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
   pasteRef.current = createPasteHandler((url) => {
@@ -294,7 +296,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
   }, [generateCards]);
   const items = async (query: string) => buildSlashItems(editor, t, query);
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
-  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />], [editor, t]);
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />], [editor, t]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);

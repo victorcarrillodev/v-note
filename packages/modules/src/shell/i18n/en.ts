@@ -33,7 +33,38 @@ export const en: Widen<typeof esMX> = {
   ...settingsEn,
   guide: {
     open: "Open the welcome guide",
+    openModal: "Show welcome steps",
     workspaceName: "App guide",
+    personalWorkspaceName: "My notes",
+  },
+  welcomeModal: {
+    title: "Getting started with v-note",
+    subtitle: "Quick tour ({{current}} of {{total}})",
+    stepBadge: "Step {{current}} of {{total}}",
+    prev: "Previous",
+    next: "Next",
+    skip: "Skip",
+    start: "Get started",
+    step1: {
+      title: "Workspaces, pages, and blocks",
+      body: "Each workspace is an independent notebook. We already created your personal “My notes” workspace and this Welcome Workspace so you can explore safely.",
+      tip: "Tip: switch workspaces from the top-left selector.",
+    },
+    step2: {
+      title: "Fast writing and inline shortcuts",
+      body: "Type “/” on any line to insert blocks, “@” to link pages, or “[[kbd:Ctrl+K]]” to document keyboard shortcuts as visual keycaps.",
+      tip: "Tip: press Ctrl+K anytime to search pages or run commands.",
+    },
+    step3: {
+      title: "Technical study and spellcheck",
+      body: "Combine runnable code blocks, Mermaid/UML diagrams, LaTeX equations, flashcards, and a Word-style Spanish/English spellchecker.",
+      tip: "Tip: open “Spelling” in the top bar to review the whole page.",
+    },
+    step4: {
+      title: "Your data, under your control",
+      body: "Everything is saved locally first (SQLite) and synced incrementally only to the destination you choose (Google Drive, GitHub, or a local folder).",
+      tip: "Tip: you can connect or change your backup anytime in Settings → Backup.",
+    },
   },
   syncNotice: {
     activeWorkspaceDeleted: "The active workspace was deleted on another device; switched to another available workspace.",

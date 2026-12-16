@@ -23,6 +23,7 @@ import { Dropdown } from "@vnote/shared/design";
 import { underlineStyle } from "./underlineStyle";
 import { commentStyle } from "./comments/commentStyle";
 import { columnBlock, columnListBlock, imageBlock } from "./layoutBlocks";
+import { ShortcutInlineView } from "./ShortcutInline";
 
 export const CALLOUT_VARIANTS = ["info", "success", "warning", "danger"] as const;
 type Variant = (typeof CALLOUT_VARIANTS)[number];
@@ -166,6 +167,12 @@ export const mathInline = createReactInlineContentSpec(
   { render: ({ inlineContent, updateInlineContent, editor }) => <InlineMathView formula={inlineContent.props.formula} editable={editor.isEditable} onChange={(formula) => updateInlineContent({ type: "math", props: { formula } })} /> },
 );
 
+/** Atajo de teclado en línea (`[[kbd:Ctrl+K]]` o `/atajo`): teclas físicas individuales. */
+export const shortcutInline = createReactInlineContentSpec(
+  { type: "shortcut", propSchema: { keys: { default: "" } }, content: "none" },
+  { render: ({ inlineContent, updateInlineContent, editor }) => <ShortcutInlineView keys={inlineContent.props.keys} editable={editor.isEditable} onChange={(keys) => updateInlineContent({ type: "shortcut", props: { keys } })} /> },
+);
+
 /** Vista del bloque «Índice» (RF-7.3 a RF-7.6): la lista viva de encabezados de la página, con un enlace a cada uno. */
 export function TocBlockView() {
   const { t } = useTranslation();
@@ -227,7 +234,7 @@ export const flashcardBlock = createReactBlockSpec(
 );
 
 export const schema = BlockNoteSchema.create({
-  inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, linkMention: linkMentionInline, math: mathInline },
+  inlineContentSpecs: { ...defaultInlineContentSpecs, mention: mentionInline, linkMention: linkMentionInline, math: mathInline, shortcut: shortcutInline },
   styleSpecs: { ...defaultStyleSpecs, underlineStyle, comment: commentStyle },
   blockSpecs: { ...defaultBlockSpecs, equation: equationBlock(), mermaid: mermaidBlock(), flashcard: flashcardBlock(), codeBlock: codeBlock(), callout: calloutBlock(), linkCard: linkCardBlock(), embed: embedBlock(), task: taskBlock(), databaseView: databaseViewBlock(), diagram: diagramBlock(), chart: chartBlock(), mindmap: mindmapBlock(), orgchart: orgchartBlock(), timeline: timelineBlock(), matrix: matrixBlock(), toc: tocBlock(), gallery: galleryBlock(), image: imageBlock(), column: columnBlock(), columnList: columnListBlock() },
 });

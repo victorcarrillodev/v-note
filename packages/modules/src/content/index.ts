@@ -20,6 +20,7 @@ export * from "./pages/domain/toc";
 export * from "./assets/domain/gc";
 export * from "./docs/domain/docStore";
 export * from "./blocks/domain/types";
+export * from "./blocks/domain/shortcutKeys";
 export * from "./blocks/domain/fromYjs";
 export * from "./blocks/domain/toYjs";
 export * from "./search/domain/plainText";

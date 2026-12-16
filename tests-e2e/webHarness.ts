@@ -50,8 +50,15 @@ export async function setValue(p: Page, selector: string, value: string): Promis
 
 /** Crea el espacio si es el primer inicio y espera la barra lateral. */
 export async function ensureSpace(p: Page, name = "Personal") {
-  await p.waitFor(`!!${SPACE_INPUT_EXPR} || document.querySelector('aside nav')`, 20000);
-  if (await p.eval<boolean>(`!!${SPACE_INPUT_EXPR}`)) {
+  const localBtnExpr = `[...document.querySelectorAll('button')].find(b => b.textContent?.includes('Solo en este equipo'))`;
+  await p.waitFor(`!!${SPACE_INPUT_EXPR} || !!${localBtnExpr} || document.querySelector('aside nav')`, 20000);
+  if (await p.eval<boolean>(`!!${localBtnExpr}`)) {
+    await p.eval(`(${localBtnExpr}).click()`);
+    await p.waitFor("document.querySelector('aside nav')", 20000);
+    // Si aparece el modal de bienvenida (spec 012), omitirlo para dejar el editor listo.
+    await p.eval(`[...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Omitir')?.click()`);
+    await sleep(300);
+  } else if (await p.eval<boolean>(`!!${SPACE_INPUT_EXPR}`)) {
     await p.eval(`(() => { const i = ${SPACE_INPUT_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(name)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await sleep(300);
     await clickButton(p, "Crear espacio");

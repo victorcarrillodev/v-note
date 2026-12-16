@@ -153,7 +153,9 @@ export function LinkMentionView({ url, title, editor }: { url: string; title: st
       {editor.isEditable && (
         <Popover open={open} onOpenChange={(o) => { if (!o) rename(); setOpen(o); }} trigger={<Button variant="ghost" size="sm" aria-label={t("weblinks.changeForm")} aria-expanded={open} className="!h-5 !px-1"><Icon name="collapse" size={14} /></Button>}>
           <div data-link-pop className="flex flex-col gap-3 p-1">
-            <TextField label={t("weblinks.fields.title")} value={name} onChange={setName} placeholder={hostOf(url)} />
+            <div onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(); setOpen(false); } }}>
+              <TextField label={t("weblinks.fields.title")} value={name} onChange={setName} placeholder={hostOf(url)} />
+            </div>
             <FormSwitch current="mention" url={url} onPick={pick} />
             {services?.fetcher && <Button size="sm" onClick={() => void fillMention(editor, url, services, true)}>{t("weblinks.fetch")}</Button>}
           </div>

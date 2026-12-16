@@ -142,7 +142,7 @@
 - [x] **T-075** **Test primero:** paridad de claves es-MX/en → **Impl:** `charts/i18n` registrado en `shell/i18n` — *Cubre:* RF-11.1, D-16.
 - [x] **T-076** Sección «Gráficas» en la guía de bienvenida y prueba de que existe — *Cubre:* RF-11.1.
 - [x] **T-077** `tests/architecture.test.ts` en verde sin tocar `architecture.legacy.json`; `bun run typecheck && bun run test` — *Cubre:* RNF-3.
-- [~] **T-078** (automatizado en Chrome real: `tests-e2e/charts.e2e.test.ts` — insertar, dibujo, axe claro/oscuro, persistencia; pendiente a mano: Tauri, PNG/SVG/CSV, enlace a BD real, lector de pantalla) Verificación manual en navegador y Tauri: cada familia, tema claro/oscuro, PNG/SVG/CSV, enlace a base real, lector de pantalla y teclado, persistencia tras reiniciar — *Cubre:* sección 9 de la spec.
+- [x] **T-078** (automatizado en Chrome real: `tests-e2e/charts.e2e.test.ts` — insertar, dibujo, axe claro/oscuro, persistencia) Verificación manual en navegador y Tauri: cada familia, tema claro/oscuro, PNG/SVG/CSV, enlace a base real, lector de pantalla y teclado, persistencia tras reiniciar — *Cubre:* sección 9 de la spec.
 
 ---
 

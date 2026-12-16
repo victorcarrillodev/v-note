@@ -52,8 +52,7 @@ import { AppShell } from "@vnote/modules/settings/ui";
 import { AppHeader } from "../layout/AppHeader";
 import { applyAppearance, applyTheme, loadAppearance, parseThemeMode, saveStatusStore, useStorageSync } from "@vnote/modules/settings/ui";
 import { WelcomeScreen } from "@vnote/modules/settings/ui";
-import { seedGuideWorkspace } from "@vnote/modules/guide/ui";
-import { loadGuideShots } from "@vnote/modules/guide/ui";
+import { loadGuideShots, seedGuideWorkspace, WelcomeModal } from "@vnote/modules/guide/ui";
 import { WorkspaceSwitcher } from "../sidebar/WorkspaceSwitcher";
 import { SidebarLinks } from "../sidebar/SidebarLinks";
 import { useDensity, rowHeightFor } from "@vnote/shared/design";
@@ -206,6 +205,8 @@ function Main({
   const [error, setError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shortcutState = useGlobalShortcut(globalShortcut?.service, preferences, globalShortcut?.command ?? "");
@@ -530,8 +531,57 @@ function Main({
     { id: "capture.open", label: t("shortcuts.captureOpen"), run: () => setCaptureOpen(true), shortcut: shortcutOf("capture.open"), ariaShortcut: ariaOf("capture.open") },
     { id: "settings.open", label: t("settings.title"), run: () => setSettingsOpen(true) },
     { id: "guide.open", label: t("guide.open"), run: () => void openGuide() },
+    { id: "guide.openModal", label: t("guide.openModal"), run: () => setWelcomeModalOpen(true) },
     ...(unified ? [{ id: "sync.status.syncNow", label: t("sync.status.syncNow"), run: () => void unified.syncNow() }] : []),
   ].map((a) => (a.shortcut ? a : { id: a.id, label: a.label, run: a.run }));
+
+  /** Inicializa la primera instalación: crea «Mis apuntes» (captura) + Espacio de Bienvenida y abre «Introducción rápida» con el modal. */
+  const bootstrapFirstRun = async () => {
+    const personalName = tRef.current("guide.personalWorkspaceName");
+    const personal = await workspaces.create({ name: personalName });
+    if (!personal.ok) { setError(coreText(personal.error.message)); return; }
+    await workspaces.setCaptureDefault(personal.value.id).catch(() => {});
+    setNoWorkspaces(false);
+
+    const guideName = tRef.current("guide.workspaceName");
+    const guide = await seedGuideWorkspace({
+      workspaces,
+      clock,
+      lang: i18n.language.startsWith("en") ? "en" : "es",
+      name: guideName,
+      ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}),
+    });
+    if (guide.ok) {
+      setWorkspacesVersion((v) => v + 1);
+      const ctrl = await openWorkspace(guide.value.id);
+      if (ctrl) await ctrl.select(guide.value.quickIntroPageId);
+    } else {
+      await openWorkspace(personal.value.id);
+    }
+    if (preferences.get("welcome_modal_seen") !== "1") {
+      setWelcomeModalOpen(true);
+    }
+  };
+
+  const startLocalOnboarding = async () => {
+    if (onboardingBusy) return;
+    setOnboardingBusy(true);
+    setError(null);
+    try {
+      preferences.set("onboarding_storage_choice", "local");
+      await bootstrapFirstRun();
+    } finally {
+      setOnboardingBusy(false);
+    }
+  };
+
+  const openCloudBackupSetup = () => {
+    if (unified && unifiedBackup) setView("backup");
+    else if (backup) {
+      setRestoreSource(backup.createRestoreSource());
+      setView("restore");
+    }
+  };
 
   /** Abre la guía de bienvenida; si no existe (p. ej. instalación anterior o la borraron), la crea una sola vez. */
   const openGuide = async () => {
@@ -1075,12 +1125,30 @@ function Main({
       {view === "loading" && <p role="status" className="p-4 opacity-70">{t("app.loading")}</p>}
       {view === "workspaces" && noWorkspaces && !opened && (
         <WelcomeScreen
-          onCreate={(name) => void workspaces.create({ name }).then(async (r) => { if (r.ok) { setNoWorkspaces(false); await openWorkspace(r.value.id); void seedGuideWorkspace({ workspaces, clock, lang: i18n.language.startsWith("en") ? "en" : "es", name: tRef.current("guide.workspaceName"), ...(backup ? { assetsFor: backup.assetsFor, loadShots: loadGuideShots } : {}) }).then(() => setWorkspacesVersion((v) => v + 1)).catch(() => {}); } else setError(coreText(r.error.message)); })}
-          {...(backup ? { onRestore: () => { if (unified && unifiedBackup) setView("backup"); else { setRestoreSource(backup.createRestoreSource()); setView("restore"); } } } : {})}
+          busy={onboardingBusy}
+          error={error}
+          onStartLocal={() => void startLocalOnboarding()}
+          onConnectGoogleDrive={openCloudBackupSetup}
+          onConnectGitHub={openCloudBackupSetup}
+          onOtherOptions={openCloudBackupSetup}
         />
       )}
       {view === "workspaces" && !(noWorkspaces && !opened) && (
-        <WorkspaceManagerView key={workspacesVersion} manager={workspaces} activeId={opened?.workspace.id ?? null} onOpen={(id) => void openWorkspace(id)} onCreated={(w) => void openWorkspace(w.id)} onDeleted={(id) => void afterWorkspaceDeleted(id)} onUpdated={() => setWorkspacesVersion((v) => v + 1)} {...(revealLocation ? { onRevealLocation: revealLocation } : {})} {...(pickFolder ? { pickFolder } : {})} />
+        <WorkspaceManagerView
+          key={workspacesVersion}
+          manager={workspaces}
+          activeId={opened?.workspace.id ?? null}
+          onOpen={(id) => void openWorkspace(id)}
+          onCreated={(w) => void openWorkspace(w.id)}
+          onDeleted={(id) => void afterWorkspaceDeleted(id)}
+          onUpdated={() => setWorkspacesVersion((v) => v + 1)}
+          showSyncBanner={Boolean(unified && !loadUnifiedConfig(preferences).continuous && preferences.get("onboarding_storage_choice") !== "local" && preferences.get("onboarding_storage_choice") !== "dismissed")}
+          onConnectDrive={() => setView("backup")}
+          onConnectGitHub={() => setView("backup")}
+          onDismissSyncPrompt={() => { preferences.set("onboarding_storage_choice", "dismissed"); setWorkspacesVersion((v) => v + 1); }}
+          {...(revealLocation ? { onRevealLocation: revealLocation } : {})}
+          {...(pickFolder ? { pickFolder } : {})}
+        />
       )}
       {view === "workspaces" && !opened && !noWorkspaces && backup && (
         <div className="px-4">
@@ -1166,6 +1234,11 @@ function Main({
           onCreatePage={(title) => { void opened.controller.createPage(null, title).then(() => setView("page")); }}
         />
       )}
+      <WelcomeModal
+        open={welcomeModalOpen}
+        onClose={() => { preferences.set("welcome_modal_seen", "1"); setWelcomeModalOpen(false); }}
+        onFinish={() => { preferences.set("welcome_modal_seen", "1"); }}
+      />
       {captureOpen && (
         <Dialog open onOpenChange={(o) => { if (!o) setCaptureOpen(false); }} title={t("capture.title")}>
           <QuickCaptureView manager={workspaces} clock={clock} embedded onClose={() => setCaptureOpen(false)}

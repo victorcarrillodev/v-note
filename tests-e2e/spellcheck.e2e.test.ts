@@ -37,15 +37,17 @@ describe("corrector ortográfico (navegador real)", () => {
 
   it("«Ignorar todas en la página» quita el subrayado sin guardar la palabra", async () => {
     const p = await web.open();
+    await p.eval("localStorage.removeItem('vnote:personal_dictionary')");
+    await p.reload();
     await ensureSpace(p);
     await newPage(p, "Ignorar");
     await p.eval("document.querySelector('.bn-editor').focus()");
     await p.typeText("xqzvt");
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled').length > 0", 30000);
-    await rightClick(p, ".bn-editor .vn-misspelled");
+    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt').length > 0", 30000);
+    await rightClick(p, ".bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt");
     await p.waitFor("!!document.querySelector('[role=menu]')");
     await p.eval(`(${menuItem("Ignorar todas en la página")}).click()`);
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled').length === 0", 10000);
+    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt').length === 0", 10000);
     expect(await p.eval<string | null>("localStorage.getItem('vnote:personal_dictionary')")).toBeNull();
   }, 90000);
 });

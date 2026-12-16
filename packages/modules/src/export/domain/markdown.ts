@@ -1,6 +1,6 @@
 import { chartMarkdown } from "./chartExport";
 import { parseGallery } from "@vnote/modules/content";
-import { inlineToText, type Block, type Inline } from "@vnote/modules/content";
+import { formatShortcutKbd, inlineToText, type Block, type Inline } from "@vnote/modules/content";
 import { isAttached, parseDiagram, type Endpoint } from "@vnote/modules/content";
 import type { Anchor } from "@vnote/modules/content";
 
@@ -21,6 +21,7 @@ function inline(items: Inline[]): string {
       if (i.type === "linkMention") return `[${esc(i.title || i.url)}](${i.url})`;
       if (i.type === "mention") return `[${esc(i.title)}](page:${i.pageId})`;
       if (i.type === "math") return `$${i.formula}$`;
+      if (i.type === "shortcut") return formatShortcutKbd(i.keys, esc);
       const st = i.styles;
       if (st.code) return `\`${i.text}\``;
       let t = esc(i.text);

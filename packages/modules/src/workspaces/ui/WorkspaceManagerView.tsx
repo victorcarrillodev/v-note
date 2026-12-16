@@ -1,6 +1,7 @@
 import { coreText } from "@vnote/shared/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { InlineAlert, PlainButton, Tooltip } from "@vnote/shared/design";
+import { Card, InlineAlert, PlainButton, Tooltip } from "@vnote/shared/design";
+import { BrandLogo, Icon } from "@vnote/shared/design";
 import { Input } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
@@ -18,7 +19,44 @@ import { type Workspace, type WorkspaceManager } from "@vnote/modules/workspaces
 
 type DeleteInfo = { lastBackupAt: number | null; hasNoBackup: boolean; backupUnknown: boolean } | null;
 
-export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onDeleted, onUpdated, onRevealLocation, pickFolder }: { manager: WorkspaceManager; activeId: string | null; onOpen: (id: string) => void; onCreated?: (w: Workspace) => void; /** Se eliminó un espacio: quien muestra el espacio abierto decide a dónde ir. */ onDeleted?: (id: string) => void; onUpdated?: () => void; onRevealLocation?: (location: string) => void; /** Solo escritorio: diálogo nativo para elegir la carpeta de datos del espacio nuevo (RF-25). */ pickFolder?: () => Promise<string | null> }) {
+export interface WorkspaceManagerViewProps {
+  manager: WorkspaceManager;
+  activeId: string | null;
+  onOpen: (id: string) => void;
+  onCreated?: (w: Workspace) => void;
+  /** Se eliminó un espacio: quien muestra el espacio abierto decide a dónde ir. */
+  onDeleted?: (id: string) => void;
+  onUpdated?: () => void;
+  onRevealLocation?: (location: string) => void;
+  /** Solo escritorio: diálogo nativo para elegir la carpeta de datos del espacio nuevo (RF-25). */
+  pickFolder?: () => Promise<string | null>;
+  showSyncBanner?: boolean;
+  onConnectDrive?: () => void;
+  onConnectGitHub?: () => void;
+  onDismissSyncPrompt?: () => void;
+}
+
+const PRESET_KEYS = [
+  "workspace.presetNotes",
+  "workspace.presetStudy",
+  "workspace.presetSystems",
+  "workspace.presetProjects",
+] as const;
+
+export function WorkspaceManagerView({
+  manager,
+  activeId,
+  onOpen,
+  onCreated,
+  onDeleted,
+  onUpdated,
+  onRevealLocation,
+  pickFolder,
+  showSyncBanner = false,
+  onConnectDrive,
+  onConnectGitHub,
+  onDismissSyncPrompt,
+}: WorkspaceManagerViewProps) {
   const [folder, setFolder] = useState<string | null>(null);
   const { t, i18n } = useTranslation();
   const [items, setItems] = useState<Workspace[]>([]);
@@ -61,10 +99,43 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
   return (
     <ViewLayout title={t("workspace.title")} description={t("workspace.hint")}>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
+      {showSyncBanner && (onConnectDrive || onConnectGitHub) && (
+        <Card className="flex flex-col gap-3 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-raised)] text-[var(--c-accent)]">
+              <Icon name="backup" size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[length:var(--text-ui-size)] font-semibold text-[var(--c-text)]">{t("workspace.syncBannerTitle")}</h2>
+              <p className={MUTED}>{t("workspace.syncBannerDesc")}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onConnectDrive && (
+              <Button size="sm" variant="secondary" onClick={onConnectDrive}>
+                <BrandLogo brand="google-drive" size={16} />
+                {t("workspace.syncDrive")}
+              </Button>
+            )}
+            {onConnectGitHub && (
+              <Button size="sm" variant="secondary" onClick={onConnectGitHub}>
+                <BrandLogo brand="github" size={16} />
+                {t("workspace.syncGitHub")}
+              </Button>
+            )}
+            {onDismissSyncPrompt && (
+              <Button size="sm" variant="ghost" onClick={onDismissSyncPrompt}>
+                {t("workspace.syncDismiss")}
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
       <ViewSection flush>
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-2 p-2">
           {items.map((w) => (
-            <li key={w.id} className={VIEW_ROW}>
+            <li key={w.id}>
+              <Card className={VIEW_ROW}>
               <Popover
                 wide
                 trigger={(
@@ -112,6 +183,7 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
                 <IconButton icon="edit" label={t("workspace.renameItem", { name: w.name })} onClick={() => setRenaming(w.id)} />
                 <IconButton icon="delete" label={t("workspace.deleteItem", { name: w.name })} className="hover:text-[var(--c-danger)]" onClick={() => void startDelete(w)} />
               </div>
+              </Card>
             </li>
           ))}
         </ul>
@@ -123,6 +195,17 @@ export function WorkspaceManagerView({ manager, activeId, onOpen, onCreated, onD
           {pickFolder && <Button onClick={() => void pickFolder().then((f) => { if (f) setFolder(f); }).catch(() => {})}>{t("workspace.pickFolder")}</Button>}
           <Button variant="primary" onClick={() => void create()}>{t("workspace.create")}</Button>
           {folder && <span className={`w-full truncate ${MUTED}`}>{folder}</span>}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className={MUTED}>{t("workspace.suggestions")}</span>
+          {PRESET_KEYS.map((key) => {
+            const preset = t(key);
+            return (
+              <Button key={key} size="sm" variant="ghost" onClick={() => setName(preset)}>
+                {preset}
+              </Button>
+            );
+          })}
         </div>
       </ViewSection>
 
