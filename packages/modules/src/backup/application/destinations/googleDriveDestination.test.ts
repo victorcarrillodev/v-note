@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { syncWithDestination } from "../../domain/destination";
 import { GoogleDriveDestination } from "./googleDriveDestination";
 import { DATA_BUNDLE_NAME, PackedDestination } from "./packedDestination";
@@ -265,5 +265,16 @@ describe("GoogleDriveDestination (T-032, T-033, T-034)", () => {
     // Solo debe existir un archivo de datos empaquetado en Drive (actualizado por PATCH, nunca duplicado)
     const dataFilesInDrive = [...fake.files.values()].filter((f) => f.name === DATA_BUNDLE_NAME);
     expect(dataFilesInDrive).toHaveLength(1);
+  });
+
+  it("renueva el token y reintenta una vez ante HTTP 401 antes de fallar con AUTH", async () => {
+    const fake = makeFakeDrive();
+    fake.failNext(/drive\/v3\/files\/folder-1/, 401, "invalid_token");
+    const getAccessToken = vi.fn(async (force?: boolean) => (force ? "fresh-tok" : "stale-tok"));
+    const drive = new GoogleDriveDestination({ fetch: fake.fetch, getAccessToken, folderId: "folder-1" });
+
+    const res = await drive.checkConnection();
+    expect(res.ok).toBe(true);
+    expect(getAccessToken).toHaveBeenCalledWith(true);
   });
 });

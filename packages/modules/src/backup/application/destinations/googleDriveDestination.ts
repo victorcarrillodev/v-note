@@ -38,11 +38,24 @@ export class GoogleDriveDestination implements BackupDestination {
   constructor(
     private d: {
       fetch: FetchLike;
-      getAccessToken: () => Promise<string | null>;
+      getAccessToken: (forceRefresh?: boolean) => Promise<string | null>;
       folderId: string;
       label?: string;
     },
   ) {}
+
+  private async authFetch(
+    url: string,
+    init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array; signal?: AbortSignal } = {},
+  ): Promise<Awaited<ReturnType<FetchLike>> | null> {
+    const token = await this.d.getAccessToken();
+    if (!token) return null;
+    const res = await this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+    if (res.status !== 401) return res;
+    const fresh = await this.d.getAccessToken(true);
+    if (!fresh) return res;
+    return this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${fresh}` } });
+  }
 
   private resolvedFolder: string | null = null;
 
@@ -66,15 +79,13 @@ export class GoogleDriveDestination implements BackupDestination {
   }
 
   async checkConnection(signal?: AbortSignal): Promise<DestResult<DestinationInfo>> {
-    const headers = await this.authHeaders();
-    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
     const folder = await this.folder();
     if (!folder.ok) return folder;
     try {
-      const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folder.value)}?fields=id,name`, {
-        headers,
+      const r = await this.authFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folder.value)}?fields=id,name`, {
         ...(signal ? { signal } : {}),
       });
+      if (!r) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
       if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
       const data = (await r.json()) as { name?: string };
       return ok({ kind: "google-drive", label: this.d.label ?? data.name ?? "Google Drive", writable: true });
@@ -84,16 +95,14 @@ export class GoogleDriveDestination implements BackupDestination {
   }
 
   async readManifest(signal?: AbortSignal): Promise<DestResult<RemoteManifest | null>> {
-    const headers = await this.authHeaders();
-    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
     const folder = await this.folder();
     if (!folder.ok) return folder;
     try {
       const q = encodeURIComponent(`'${folder.value}' in parents and name='${MANIFEST_PATH}' and trashed=false`);
-      const listRes = await this.d.fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
-        headers,
+      const listRes = await this.authFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
         ...(signal ? { signal } : {}),
       });
+      if (!listRes) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
       if (listRes.status < 200 || listRes.status >= 300) return err(mapDriveError(listRes.status, await listRes.text()));
       const listJson = (await listRes.json()) as { files?: { id: string }[] };
       const id = listJson.files?.[0]?.id;
@@ -104,10 +113,10 @@ export class GoogleDriveDestination implements BackupDestination {
         return ok(null);
       }
       this.manifestFileId = id;
-      const dl = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, {
-        headers,
+      const dl = await this.authFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, {
         ...(signal ? { signal } : {}),
       });
+      if (!dl) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
       if (dl.status < 200 || dl.status >= 300) return err(mapDriveError(dl.status, await dl.text()));
       const rawText = await dl.text();
       const manifest = JSON.parse(rawText) as RemoteManifest;
@@ -121,16 +130,14 @@ export class GoogleDriveDestination implements BackupDestination {
   }
 
   private async upsertFile(name: string, bytes: Uint8Array, existingId: string | undefined, signal?: AbortSignal): Promise<DestResult<string>> {
-    const headers = await this.authHeaders();
-    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
-
     if (existingId) {
-      const r = await this.d.fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=media`, {
+      const r = await this.authFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=media`, {
         method: "PATCH",
-        headers: { ...headers, "Content-Type": "application/octet-stream" },
+        headers: { "Content-Type": "application/octet-stream" },
         body: bytes,
         ...(signal ? { signal } : {}),
       });
+      if (!r) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
       if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
       return ok(existingId);
     }
@@ -145,12 +152,13 @@ export class GoogleDriveDestination implements BackupDestination {
     payload.set(head, 0);
     payload.set(bytes, head.length);
     payload.set(tail, head.length + bytes.length);
-    const r = await this.d.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    const r = await this.authFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
       method: "POST",
-      headers: { ...headers, "Content-Type": `multipart/related; boundary=${boundary}` },
+      headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
       body: payload,
       ...(signal ? { signal } : {}),
     });
+    if (!r) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
     if (r.status < 200 || r.status >= 300) return err(mapDriveError(r.status, await r.text()));
     const created = (await r.json()) as { id: string };
     return ok(created.id);
@@ -227,17 +235,14 @@ export class GoogleDriveDestination implements BackupDestination {
     signal?: AbortSignal,
     opts?: { purgedOnMissing?: boolean },
   ): Promise<DestResult<Map<string, Uint8Array>>> {
-    const headers = await this.authHeaders();
-    if (!headers) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
-
     const out = new Map<string, Uint8Array>();
     try {
       for (const [path, remoteId] of entries) {
         if (signal?.aborted) return err({ kind: "UNKNOWN", message: "Cancelado", retryable: false });
-        const r = await this.d.fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(remoteId)}?alt=media`, {
-          headers,
+        const r = await this.authFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(remoteId)}?alt=media`, {
           ...(signal ? { signal } : {}),
         });
+        if (!r) return err({ kind: "AUTH", message: "Falta autorización de Google Drive", retryable: false });
         if (opts?.purgedOnMissing && (r.status === 404 || r.status === 410)) {
           return err({
             kind: "INVALID",

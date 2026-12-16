@@ -1,6 +1,6 @@
 // T-6 (S2,S8): comprobar un texto devuelve rangos de errores; las sugerencias se piden aparte.
 import { describe, it, expect, beforeEach } from "vitest";
-import { checkText, suggestFor } from "./checkText";
+import { analyzeText, checkText, suggestFor } from "./checkText";
 import { PersonalDictionary } from "./personalDictionary";
 import { FakeEngine, MemoryPersonalStore } from "./testSupport/fakes";
 
@@ -36,6 +36,21 @@ describe("checkText", () => {
   });
   it("sin idiomas activos no marca nada", async () => {
     expect(await checkText("asdf", { engine, personal, langs: [], pageId: "p" })).toEqual([]);
+  });
+  it("distingue corrección ortográfica, duda, posible inglés y redacción de pregunta", async () => {
+    const res = await analyzeText("cassa xqz world. Como estas?", {
+      engine,
+      personal,
+      langs: ["es-MX", "en-US"],
+      primaryLang: "es-MX",
+      englishLangs: ["en-US"],
+      allowEnglish: true,
+      pageId: "p",
+    });
+    expect(res.find((r) => r.text === "cassa")).toMatchObject({ kind: "spelling", isError: true, suggestions: ["casa"] });
+    expect(res.find((r) => r.text === "xqz")).toMatchObject({ kind: "doubt", isError: true, suggestions: [] });
+    expect(res.find((r) => r.text === "world")).toMatchObject({ kind: "english", isError: false });
+    expect(res.find((r) => r.text === "Como estas?")).toMatchObject({ kind: "question", isError: true, suggestions: ["¿Cómo estas?"] });
   });
 });
 

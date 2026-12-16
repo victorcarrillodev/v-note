@@ -45,4 +45,20 @@ describe("ReviewPanel", () => {
     render(<ReviewPanel errors={[]} onJump={() => {}} />);
     expect(await screen.findByRole("button", { name: "Siguiente error" })).toBeDisabled();
   });
+  it("distingue categorías, filtra y permite reemplazar estilo Word", async () => {
+    const onReplace = vi.fn();
+    const rich = [
+      { text: "cassa", from: 0, to: 5, kind: "spelling" as const, suggestions: ["casa"], isError: true },
+      { text: "xqz", from: 6, to: 9, kind: "doubt" as const, suggestions: [], isError: true },
+      { text: "backend", from: 10, to: 17, kind: "english" as const, suggestions: [], isError: false },
+      { text: "Como estas?", from: 18, to: 29, kind: "question" as const, suggestions: ["¿Cómo estás?"], isError: true },
+    ];
+    const user = userEvent.setup();
+    render(<ReviewPanel errors={rich} onJump={() => {}} onReplace={onReplace} />);
+    expect(await screen.findByText("3 errores")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reemplazar por «casa»" }));
+    expect(onReplace).toHaveBeenCalledWith(rich[0], "casa");
+    await user.click(screen.getByRole("button", { name: "Inglés" }));
+    expect(screen.getByText("Palabra reconocida en inglés; no se marca como error ortográfico.")).toBeInTheDocument();
+  });
 });

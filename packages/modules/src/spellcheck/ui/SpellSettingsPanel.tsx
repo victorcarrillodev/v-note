@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { Checkbox, Switch } from "@vnote/shared/design";
+import { Checkbox, Select, Switch } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, type Language } from "../domain/languages";
-import { validLangs, type SpellSettings } from "../domain/spellSettings";
+import { isSpanishLang, resolveAllowEnglish, resolvePrimaryLang, validLangs, type SpellSettings } from "../domain/spellSettings";
 
 const LABEL: Record<Language, string> = { "es-MX": "spell.lang.esMX", "es-ES": "spell.lang.esES", "en-US": "spell.lang.enUS", "en-GB": "spell.lang.enGB" };
 
 export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSettings; onChange: (s: SpellSettings) => void }) {
   const { t } = useTranslation();
   const [warn, setWarn] = useState(false);
+  const primary = resolvePrimaryLang(settings);
+  const allowEnglish = resolveAllowEnglish(settings);
+
   const toggle = (lang: Language) => {
     const has = settings.langs.includes(lang);
     const next = validLangs(has ? settings.langs.filter((l) => l !== lang) : [...settings.langs, lang]);
@@ -16,12 +19,32 @@ export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSett
     setWarn(false);
     onChange({ ...settings, langs: next });
   };
+
+  const changePrimary = (val: string) => {
+    const nextPrimary = val as Language;
+    const nextLangs = settings.langs.includes(nextPrimary) ? settings.langs : validLangs([nextPrimary, ...settings.langs]);
+    onChange({ ...settings, primaryLang: nextPrimary, langs: nextLangs });
+  };
+
   return (
-    <section aria-label={t("spell.settings.title")}>
+    <section aria-label={t("spell.settings.title")} className="flex flex-col gap-3">
       <h3>{t("spell.settings.title")}</h3>
       <Switch label={t("spell.settings.enabled")} checked={settings.enabled} onChange={() => onChange({ ...settings, enabled: !settings.enabled })} />
-      <fieldset disabled={!settings.enabled}>
+      <fieldset disabled={!settings.enabled} className="flex flex-col gap-2">
         <legend>{t("spell.settings.languages")}</legend>
+        <Select
+          label={t("spell.settings.primaryLang")}
+          value={primary}
+          onChange={changePrimary}
+          options={LANGUAGES.map((l) => ({ value: l, label: t(LABEL[l]) }))}
+        />
+        {isSpanishLang(primary) && (
+          <Checkbox
+            label={t("spell.settings.allowEnglish")}
+            checked={allowEnglish}
+            onChange={() => onChange({ ...settings, allowEnglish: !allowEnglish })}
+          />
+        )}
         {LANGUAGES.map((l) => (
           <Checkbox key={l} label={t(LABEL[l])} checked={settings.langs.includes(l)} onChange={() => toggle(l)} />
         ))}

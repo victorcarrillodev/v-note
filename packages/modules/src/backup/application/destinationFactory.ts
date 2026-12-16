@@ -63,13 +63,13 @@ export async function createDestination(cfg: DestinationConfig, d: DestinationDe
       const clientId = resolveOAuthClientId("google-drive", cfg.clientId);
       if (!clientId || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
       const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId, ...oauthSecretOf("google-drive", clientId) });
-      return ok(new PackedDestination(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), folderId: cfg.folderId.trim() })));
+      return ok(new PackedDestination(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: (forceRefresh) => tokens.getAccessToken(forceRefresh), folderId: cfg.folderId.trim() })));
     }
     case "dropbox": {
       const clientId = resolveOAuthClientId("dropbox", cfg.clientId);
       if (!clientId) return bad("Falta el client ID de Dropbox");
       const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId, ...oauthSecretOf("dropbox", clientId) });
-      return ok(new PackedDestination(new DropboxDestination({ fetch: d.fetch, getAccessToken: () => tokens.getAccessToken(), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) })));
+      return ok(new PackedDestination(new DropboxDestination({ fetch: d.fetch, getAccessToken: (forceRefresh) => tokens.getAccessToken(forceRefresh), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) })));
     }
     case "github": {
       if (!NAME.test(cfg.owner.trim()) || !NAME.test(cfg.repo.trim())) return bad("El propietario o el repositorio de GitHub no son válidos");

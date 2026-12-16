@@ -6,7 +6,7 @@ import { tokenize } from "./code/tokenize";
 
 export function spellExtension(session: SpellSession, onMenu: (hit: SpellHit) => void) {
   const plugin = spellPlugin({
-    check: (text) => session.check(text),
+    check: (text) => session.analyze(text),
     maskCode: (text, language) => maskCode(text, tokenize(text, language)),
     onMisspelledMenu: onMenu,
   });

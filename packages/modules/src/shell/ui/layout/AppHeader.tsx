@@ -7,6 +7,8 @@ import { HeaderBar } from "@vnote/modules/settings/ui";
 import { saveStatusStore } from "@vnote/modules/settings/ui";
 import { Button } from "@vnote/shared/design";
 import { PageOptionsMenu } from "@vnote/modules/editor/ui";
+import { SPELL_REVIEW_EVENT } from "@vnote/modules/spellcheck";
+import { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
 
 function find(tree: readonly PageNode[], id: string): Page | null {
   const stack = [...tree];
@@ -19,6 +21,7 @@ export function AppHeader({ controller, onNavigate, now, status: syncStatus, onS
   const snap = useWorkspace(controller);
   const status = useSyncExternalStore(saveStatusStore.subscribe, saveStatusStore.getSnapshot);
   const { t } = useTranslation();
+  const spell = useSpellcheckServices();
   const current = snap.selectedId ? find(snap.tree, snap.selectedId) : null;
   const crumbs = current ? [...snap.breadcrumbs, current].map((p) => ({ id: p.id, title: p.title })) : [];
   return (
@@ -30,6 +33,7 @@ export function AppHeader({ controller, onNavigate, now, status: syncStatus, onS
       {/* Derecha: estado de sincronización, Guardar (guarda y sincroniza si hay respaldo) y engranaje (último, a la derecha del todo) */}
       <div className="flex items-center gap-2 shrink-0">
         {syncStatus}
+        {current && spell?.settings().enabled && <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new Event(SPELL_REVIEW_EVENT))}>{t("spell.panel.short")}</Button>}
         {(current || onSave) && <Button size="sm" onClick={() => { saveStatusStore.retry(); onSave?.(); }}>{t("header.save")}</Button>}
         {current && <PageOptionsMenu controller={controller} pageId={current.id} />}
       </div>

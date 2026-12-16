@@ -6,12 +6,12 @@ const memory = () => { const m = new Map<string, string>(); return { m, get: (k:
 
 describe("spellPrefs", () => {
   it("sin nada guardado carga el predeterminado", () => {
-    expect(loadSpellSettings(memory())).toEqual({ enabled: true, langs: ["es-MX", "en-US"] });
+    expect(loadSpellSettings(memory())).toEqual({ enabled: true, primaryLang: "es-MX", allowEnglish: true, langs: ["es-MX", "en-US"] });
   });
   it("guarda y vuelve a cargar", () => {
     const p = memory();
     saveSpellSettings(p, { enabled: false, langs: ["en-GB"] });
-    expect(loadSpellSettings(p)).toEqual({ enabled: false, langs: ["en-GB"] });
+    expect(loadSpellSettings(p)).toEqual({ enabled: false, primaryLang: "en-GB", allowEnglish: true, langs: ["en-GB"] });
   });
   it("avisa del cambio a los suscriptores y se puede cancelar", () => {
     const seen: unknown[] = [];

@@ -190,10 +190,13 @@
 /* Títulos con interlineado propio: el cursor de escritura (y el de una línea vacía) sigue el tamaño del texto en vez del interlineado del cuerpo. */
 .bn-container .bn-block-content[data-content-type="heading"] .bn-inline-content { line-height: 1.2; }
 
-/* Corrector ortográfico: subrayado ondulado (decoración, no cambia el documento) y su menú. */
+/* Corrector ortográfico: subrayado ondulado según tipo (error, duda, pregunta en español); no cambia el documento. */
 .vn-misspelled { text-decoration: underline wavy var(--c-danger); text-decoration-skip-ink: none; text-underline-offset: 2px; }
-.vn-spell-review { position: fixed; top: 4rem; right: 1rem; z-index: 50; display: flex; max-height: 70vh; width: 18rem; flex-direction: column; gap: 0.5rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--c-border); border-radius: 0.5rem; background: var(--c-raised); box-shadow: var(--elevation-3); }
-.vn-spellfield-mirror .vn-misspelled { color: transparent; }
+.vn-spell-doubt { text-decoration: underline wavy var(--c-warning); text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.vn-spell-question { text-decoration: underline wavy var(--c-accent); text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.vn-spellfield-mirror .vn-misspelled,
+.vn-spellfield-mirror .vn-spell-doubt,
+.vn-spellfield-mirror .vn-spell-question { color: transparent; }
 
 /* Código en línea: letra con el color de acento y fondo cuadrado; un color de texto elegido por la persona lo reemplaza. */
 .bn-container .bn-inline-content code {

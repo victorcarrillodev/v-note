@@ -1,30 +1,87 @@
 import { LANGUAGES, type Language } from "./languages";
 
-export interface SpellSettings { enabled: boolean; langs: Language[] }
+export interface SpellSettings {
+  enabled: boolean;
+  langs: Language[];
+  /** Idioma principal para la revisión (por defecto español de México). */
+  primaryLang?: Language;
+  /** Cuando el idioma principal es español, permite palabras en inglés sin marcarlas como error. */
+  allowEnglish?: boolean;
+}
 
-export const DEFAULT_SPELL_SETTINGS: SpellSettings = { enabled: true, langs: ["es-MX", "en-US"] };
+export const DEFAULT_SPELL_SETTINGS: SpellSettings = {
+  enabled: true,
+  primaryLang: "es-MX",
+  allowEnglish: true,
+  langs: ["es-MX", "en-US"],
+};
+
+export const isSpanishLang = (l: Language): boolean => l === "es-MX" || l === "es-ES";
+export const isEnglishLang = (l: Language): boolean => l === "en-US" || l === "en-GB";
 
 /** Idiomas válidos, sin repetir y en el orden del catálogo; vacío si no hay ninguno. */
 export function validLangs(list: readonly unknown[]): Language[] {
   return LANGUAGES.filter((l) => list.includes(l));
 }
 
+export function resolvePrimaryLang(s: Pick<SpellSettings, "primaryLang" | "langs">): Language {
+  if (s.primaryLang && LANGUAGES.includes(s.primaryLang)) return s.primaryLang;
+  return s.langs.find(isSpanishLang) ?? s.langs[0] ?? "es-MX";
+}
+
+export function resolveAllowEnglish(s: Pick<SpellSettings, "allowEnglish" | "langs">): boolean {
+  return s.allowEnglish !== undefined ? s.allowEnglish : s.langs.some(isEnglishLang);
+}
+
 export function parseSpellSettings(raw: string | null): SpellSettings {
   try {
-    const p = JSON.parse(raw ?? "null") as { enabled?: unknown; langs?: unknown } | null;
-    if (!p || typeof p !== "object") return { ...DEFAULT_SPELL_SETTINGS };
+    const p = JSON.parse(raw ?? "null") as { enabled?: unknown; langs?: unknown; primaryLang?: unknown; allowEnglish?: unknown } | null;
+    if (!p || typeof p !== "object") return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
     const langs = Array.isArray(p.langs) ? validLangs(p.langs) : [];
-    return { enabled: p.enabled !== false, langs: langs.length ? langs : [...DEFAULT_SPELL_SETTINGS.langs] };
+    const resolvedLangs = langs.length ? langs : [...DEFAULT_SPELL_SETTINGS.langs];
+    const primaryLang = typeof p.primaryLang === "string" && LANGUAGES.includes(p.primaryLang as Language)
+      ? (p.primaryLang as Language)
+      : (resolvedLangs.find(isSpanishLang) ?? resolvedLangs[0] ?? "es-MX");
+    const allowEnglish = typeof p.allowEnglish === "boolean" ? p.allowEnglish : true;
+    return { enabled: p.enabled !== false, primaryLang, allowEnglish, langs: resolvedLangs };
   } catch {
-    return { ...DEFAULT_SPELL_SETTINGS };
+    return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
   }
 }
 
-export const serializeSpellSettings = (s: SpellSettings): string => JSON.stringify({ enabled: s.enabled, langs: validLangs(s.langs) });
+export const serializeSpellSettings = (s: SpellSettings): string => JSON.stringify({
+  enabled: s.enabled,
+  primaryLang: resolvePrimaryLang(s),
+  allowEnglish: resolveAllowEnglish(s),
+  langs: validLangs(s.langs),
+});
 
 /** Idiomas con los que se revisa una página: el override de la página gana al ajuste global; apagado = ninguno. */
 export function effectiveLangs(settings: SpellSettings, pageOverride?: readonly string[]): Language[] {
   if (!settings.enabled) return [];
   const own = pageOverride ? validLangs(pageOverride) : [];
   return own.length ? own : [...settings.langs];
+}
+
+export interface EffectiveSpellConfig {
+  primaryLang: Language | null;
+  langs: Language[];
+  englishLangs: Language[];
+  allowEnglish: boolean;
+}
+
+/** Configuración resuelta para una página: distingue idioma principal e idiomas de inglés permitidos. */
+export function effectiveSpellConfig(settings: SpellSettings, pageOverride?: readonly string[]): EffectiveSpellConfig {
+  const langs = effectiveLangs(settings, pageOverride);
+  if (langs.length === 0) return { primaryLang: null, langs: [], englishLangs: [], allowEnglish: false };
+  const own = pageOverride ? validLangs(pageOverride) : [];
+  const hasOverride = own.length > 0;
+  const globalPrimary = resolvePrimaryLang(settings);
+  const primaryLang = hasOverride
+    ? (own.includes(globalPrimary) ? globalPrimary : own[0]!)
+    : (langs.includes(globalPrimary) ? globalPrimary : langs[0]!);
+  const allowEnglish = isSpanishLang(primaryLang) ? resolveAllowEnglish(settings) : false;
+  const activeEn = langs.filter(isEnglishLang);
+  const englishLangs: Language[] = isSpanishLang(primaryLang) ? (activeEn.length ? activeEn : ["en-US", "en-GB"]) : [];
+  return { primaryLang, langs, englishLangs, allowEnglish };
 }

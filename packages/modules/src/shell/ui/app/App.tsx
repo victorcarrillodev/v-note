@@ -423,7 +423,7 @@ function Main({
     unified.setContinuous(saved.continuous);
     const offWrites = workspaces.onWrite((id) => unified.notifyChange(id));
     const onFocus = () => { void unified.onWindowFocus(); };
-    const onOnline = () => { void unified.syncNow(); };
+    const onOnline = () => { void unified.notifyOnline(); };
     const onVisibility = () => {
       if (document.visibilityState === "visible") void unified.onWindowFocus();
     };

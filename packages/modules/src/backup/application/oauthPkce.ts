@@ -173,8 +173,12 @@ export class OAuthTokenStore {
     try { await this.d.keychain.delete(this.account); } catch { /* sin llavero: nada que borrar */ }
   }
 
-  async getAccessToken(): Promise<string | null> {
-    if (this.access && this.now() < this.access.expiresAt - 60_000) return this.access.token;
+  invalidateAccessToken(): void {
+    this.access = null;
+  }
+
+  async getAccessToken(forceRefresh = false): Promise<string | null> {
+    if (!forceRefresh && this.access && this.now() < this.access.expiresAt - 60_000) return this.access.token;
     const refresh = await this.d.keychain.get(this.account);
     if (!refresh) return null;
     const r = await postToken(this.d.fetch, this.d.provider, {

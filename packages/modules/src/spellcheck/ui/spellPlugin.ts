@@ -1,15 +1,33 @@
 /**
- * Plugin de ProseMirror que subraya las palabras mal escritas con decoraciones (el documento no cambia).
+ * Plugin de ProseMirror que subraya los hallazgos ortográficos con decoraciones (el documento no cambia).
  * Solo conoce una función `check(texto)`; el motor, los idiomas y el diccionario personal quedan fuera.
  */
 import { Plugin, PluginKey, type EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
-import type { Misspelling } from "../application/checkText";
+import type { Misspelling, SpellKind } from "../application/checkText";
 import { createReviewCache } from "../application/reviewCache";
 
-export interface SpellHit { text: string; from: number; to: number; x: number; y: number; above?: boolean }
-export interface SpellError { text: string; from: number; to: number }
+export interface SpellHit {
+  text: string;
+  from: number;
+  to: number;
+  x: number;
+  y: number;
+  above?: boolean;
+  kind?: SpellKind;
+  suggestions?: string[];
+}
+
+export interface SpellError {
+  text: string;
+  from: number;
+  to: number;
+  kind?: SpellKind;
+  suggestions?: string[];
+  isError?: boolean;
+}
+
 export interface SpellPluginOptions {
   check: (text: string) => Promise<Misspelling[]>;
   /** Para bloques de código: deja solo el texto a revisar (misma longitud). Sin esto, el código no se revisa. */
@@ -36,17 +54,36 @@ function blocksOf(doc: PMNode, maskCode: SpellPluginOptions["maskCode"]): Block[
   return out;
 }
 
-export function collectErrors(state: EditorState): SpellError[] {
+/** Todos los hallazgos del documento (incluye palabras en inglés permitidas para el panel de revisión). */
+export function collectFindings(state: EditorState): SpellError[] {
   const cache = spellKey.getState(state)?.cache;
   const maskCode = (spellKey.get(state)?.spec as { maskCode?: SpellPluginOptions["maskCode"] } | undefined)?.maskCode;
   if (!cache) return [];
   return blocksOf(state.doc, maskCode).flatMap((b) =>
-    (cache.get(b.text) ?? []).map((m) => ({ text: m.text, from: b.start + m.start, to: b.start + m.end })));
+    (cache.get(b.text) ?? []).map((m) => ({
+      text: m.text,
+      from: b.start + m.start,
+      to: b.start + m.end,
+      ...(m.kind ? { kind: m.kind } : {}),
+      ...(m.suggestions ? { suggestions: m.suggestions } : {}),
+      ...(m.isError !== undefined ? { isError: m.isError } : {}),
+    })));
+}
+
+/** Solo los hallazgos marcados como error en el editor (excluye inglés permitido). */
+export function collectErrors(state: EditorState): SpellError[] {
+  return collectFindings(state).filter((e) => e.isError !== false);
 }
 
 export function refreshSpell(view: EditorView): void {
   spellKey.getState(view.state)?.cache.clear();
   view.dispatch(view.state.tr.setMeta(spellKey, "refresh"));
+}
+
+function classForKind(kind?: SpellKind): string {
+  if (kind === "doubt") return "vn-spell-doubt";
+  if (kind === "question") return "vn-spell-question";
+  return "vn-misspelled";
 }
 
 export function spellPlugin(opts: SpellPluginOptions): Plugin {
@@ -70,7 +107,10 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
     },
     props: {
       // shortcut: se recalcula en cada transacción (lookups en caché); si una página enorme lo siente, memoizar por doc.
-      decorations: (state) => DecorationSet.create(state.doc, collectErrors(state).map((e) => Decoration.inline(e.from, e.to, { class: "vn-misspelled" }))),
+      decorations: (state) => DecorationSet.create(
+        state.doc,
+        collectErrors(state).map((e) => Decoration.inline(e.from, e.to, { class: classForKind(e.kind) })),
+      ),
       handleDOMEvents: {
         contextmenu: (view, event) => {
           const e = event as MouseEvent;

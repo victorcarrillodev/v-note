@@ -239,7 +239,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
   const [pasteMenu, setPasteMenu] = useState<PasteMenuState | null>(null);
   const pasteRef = useRef<(ctx: never) => boolean | undefined>(() => undefined);
   const editor = useCreateBlockNote(
-    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })))] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
   pasteRef.current = createPasteHandler((url) => {
@@ -311,9 +311,9 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
     </BlockNoteView>
     {!locked && <TextLinkMenu editor={editor} services={weblinks} />}
     {pasteMenu && <PasteAsMenu state={pasteMenu} onPick={pickPasteForm} onClose={() => setPasteMenu(null)} />}
-    {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} />}
+    {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} session={speller} />}
     {spellMenu && speller && (
-      <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y} above={spellMenu.hit.above}
+      <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y} above={spellMenu.hit.above} {...(spellMenu.hit.kind ? { kind: spellMenu.hit.kind } : {})}
         onReplace={(w) => { const v = editor.prosemirrorView; if (v) v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); }}
         onAdd={spellAct(() => speller.add(spellMenu.hit.text))}
         onIgnore={spellAct(() => speller.ignoreOnce(spellMenu.hit.text))}

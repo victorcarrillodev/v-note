@@ -824,8 +824,40 @@ export function UnifiedBackupPanel({
           </div>
 
           {msg && <InlineAlert tone={msg.tone}>{msg.text}</InlineAlert>}
-          {status.state === "error" && status.message && <InlineAlert tone="error">{coreText(status.message)}</InlineAlert>}
-          {status.state === "retrying" && <InlineAlert tone="warning">{t("backupAll.retrying")}</InlineAlert>}
+          {status.state === "paused_auth" && (
+            <InlineAlert
+              tone="warning"
+              {...(provider && oauth
+                ? { action: { label: t("sync.status.reconnect"), onClick: () => void connect() } }
+                : kind === "github" && effectiveGhClientId
+                  ? { action: { label: t("sync.status.reconnect"), onClick: () => void startGitHubDeviceFlow() } }
+                  : {})}
+            >
+              {status.message ? coreText(status.message) : t("sync.status.paused_auth")}
+            </InlineAlert>
+          )}
+          {status.state === "paused_quota" && (
+            <InlineAlert tone="error" action={{ label: t("backup.retry"), onClick: () => void runNow() }}>
+              {status.message ? coreText(status.message) : t("sync.status.paused_quota")}
+            </InlineAlert>
+          )}
+          {status.state === "paused_version" && (
+            <InlineAlert tone="error">
+              {status.message ? coreText(status.message) : t("sync.status.paused_version")}
+            </InlineAlert>
+          )}
+          {status.state === "error" && (
+            <InlineAlert tone="error" action={{ label: t("backup.retry"), onClick: () => void runNow() }}>
+              {status.message ? coreText(status.message) : t("backupAll.statusError")}
+            </InlineAlert>
+          )}
+          {(status.state === "retrying" || status.state === "offline_pending") && (
+            <InlineAlert tone="warning" action={{ label: t("backup.retry"), onClick: () => void runNow() }}>
+              {status.retryAt !== undefined
+                ? `${t("sync.status.offline_pending")} · ${t("backup.retryingAt", { when: when(status.retryAt) })}`
+                : t("backupAll.retrying")}
+            </InlineAlert>
+          )}
         </div>
       </ViewSection>
 
@@ -848,12 +880,21 @@ export function UnifiedBackupPanel({
               {connected ? (
                 <div className={ACCOUNT_BAR}>
                   <div className="flex min-w-0 items-center gap-2">
-                    <Chip tone="success">{t("backupAll.connectedBadge")}</Chip>
+                    <Chip tone={status.state === "paused_auth" ? "warning" : "success"}>
+                      {status.state === "paused_auth" ? t("sync.status.paused_auth") : t("backupAll.connectedBadge")}
+                    </Chip>
                     <span className="truncate text-[length:var(--text-ui-size)] font-medium text-[var(--c-text)]">
                       {accountLabel ? t("backupAll.connectedAs", { account: accountLabel }) : t("backupAll.connected")}
                     </span>
                   </div>
-                  <Button size="sm" onClick={() => setConfirmDisconnect(true)}>{t("backup.disconnect")}</Button>
+                  <div className="flex items-center gap-2">
+                    {status.state === "paused_auth" && oauth && (
+                      <Button size="sm" variant="primary" disabled={busy} onClick={() => void connect()}>
+                        {t("sync.status.reconnect")}
+                      </Button>
+                    )}
+                    <Button size="sm" onClick={() => setConfirmDisconnect(true)}>{t("backup.disconnect")}</Button>
+                  </div>
                 </div>
               ) : (
                 <div className={cx(ACCOUNT_BAR, "flex-col !items-stretch")}>

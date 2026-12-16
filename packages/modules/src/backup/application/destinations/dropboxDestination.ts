@@ -49,7 +49,7 @@ export class DropboxDestination implements BackupDestination {
   constructor(
     private d: {
       fetch: FetchLike;
-      getAccessToken: () => Promise<string | null>;
+      getAccessToken: (forceRefresh?: boolean) => Promise<string | null>;
       basePath?: string;
       label?: string;
     },
@@ -57,19 +57,30 @@ export class DropboxDestination implements BackupDestination {
     this.basePath = (d.basePath ?? "/v-note-backup").replace(/\/+$/, "");
   }
 
+  private async authFetch(
+    url: string,
+    init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array; signal?: AbortSignal } = {},
+  ): Promise<Awaited<ReturnType<FetchLike>> | null> {
+    const token = await this.d.getAccessToken();
+    if (!token) return null;
+    const res = await this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+    if (res.status !== 401) return res;
+    const fresh = await this.d.getAccessToken(true);
+    if (!fresh) return res;
+    return this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${fresh}` } });
+  }
+
   private fullPath(rel: string): string {
     return `${this.basePath}/${rel.replace(/^\/+/, "")}`;
   }
 
   async checkConnection(signal?: AbortSignal): Promise<DestResult<DestinationInfo>> {
-    const token = await this.d.getAccessToken();
-    if (!token) return err({ kind: "AUTH", message: "Falta autorización de Dropbox", retryable: false });
     try {
-      const r = await this.d.fetch("https://api.dropboxapi.com/2/users/get_current_account", {
+      const r = await this.authFetch("https://api.dropboxapi.com/2/users/get_current_account", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         ...(signal ? { signal } : {}),
       });
+      if (!r) return err({ kind: "AUTH", message: "Falta autorización de Dropbox", retryable: false });
       if (r.status < 200 || r.status >= 300) return err(mapDropboxError(r.status, await r.text()));
       return ok({ kind: "dropbox", label: this.d.label ?? "Dropbox", writable: true });
     } catch (e) {
@@ -78,17 +89,15 @@ export class DropboxDestination implements BackupDestination {
   }
 
   async readManifest(signal?: AbortSignal): Promise<DestResult<RemoteManifest | null>> {
-    const token = await this.d.getAccessToken();
-    if (!token) return err({ kind: "AUTH", message: "Falta autorización de Dropbox", retryable: false });
     try {
-      const r = await this.d.fetch("https://content.dropboxapi.com/2/files/download", {
+      const r = await this.authFetch("https://content.dropboxapi.com/2/files/download", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Dropbox-API-Arg": JSON.stringify({ path: this.fullPath(MANIFEST_PATH) }),
         },
         ...(signal ? { signal } : {}),
       });
+      if (!r) return err({ kind: "AUTH", message: "Falta autorización de Dropbox", retryable: false });
       if (r.status === 409) {
         this.manifestRev = null;
         return ok(null);

@@ -1,7 +1,7 @@
 import type { Language } from "../domain/languages";
-import { effectiveLangs, type SpellSettings } from "../domain/spellSettings";
+import { effectiveSpellConfig, type SpellSettings } from "../domain/spellSettings";
 import type { SpellEngine } from "../ports/spellEngine";
-import { checkText, suggestFor, type Misspelling } from "./checkText";
+import { analyzeText, checkText, suggestFor, type Misspelling } from "./checkText";
 import type { PersonalDictionary } from "./personalDictionary";
 
 export interface SpellServices { engine: SpellEngine; personal: PersonalDictionary; settings: () => SpellSettings }
@@ -11,21 +11,43 @@ export interface PageSpellInfo { pageId: string; override?: readonly string[] | 
 export function createSpellSession(services: SpellServices, page: () => PageSpellInfo) {
   const { engine, personal } = services;
   const loaded = new Set<Language>();
-  const langs = () => effectiveLangs(services.settings(), page().override);
+  const config = () => effectiveSpellConfig(services.settings(), page().override);
+  const langs = () => config().langs;
   const ready = async (ls: readonly Language[]) => {
     for (const l of ls) if (!loaded.has(l)) { await engine.load(l); loaded.add(l); }
   };
   return {
     langs,
     async check(text: string): Promise<Misspelling[]> {
-      const ls = langs();
-      await ready(ls);
-      return checkText(text, { engine, personal, langs: ls, pageId: page().pageId });
+      const cfg = config();
+      await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
+      return checkText(text, {
+        engine,
+        personal,
+        langs: cfg.langs,
+        ...(cfg.primaryLang ? { primaryLang: cfg.primaryLang } : {}),
+        englishLangs: cfg.englishLangs,
+        allowEnglish: cfg.allowEnglish,
+        pageId: page().pageId,
+      });
+    },
+    async analyze(text: string): Promise<Misspelling[]> {
+      const cfg = config();
+      await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
+      return analyzeText(text, {
+        engine,
+        personal,
+        langs: cfg.langs,
+        ...(cfg.primaryLang ? { primaryLang: cfg.primaryLang } : {}),
+        englishLangs: cfg.englishLangs,
+        allowEnglish: cfg.allowEnglish,
+        pageId: page().pageId,
+      });
     },
     async suggest(word: string): Promise<string[]> {
-      const ls = langs();
-      await ready(ls);
-      return suggestFor(word, ls, engine);
+      const cfg = config();
+      await ready(cfg.langs);
+      return suggestFor(word, cfg.langs, engine);
     },
     add: (word: string) => personal.add(word),
     ignoreOnce: (word: string) => personal.ignoreInSession(word),

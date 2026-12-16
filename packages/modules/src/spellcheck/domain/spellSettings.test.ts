@@ -6,11 +6,11 @@ describe("parseSpellSettings", () => {
   it("sin datos o dañado devuelve el predeterminado (es-MX + en-US, activo)", () => {
     expect(parseSpellSettings(null)).toEqual(DEFAULT_SPELL_SETTINGS);
     expect(parseSpellSettings("{no json")).toEqual(DEFAULT_SPELL_SETTINGS);
-    expect(DEFAULT_SPELL_SETTINGS).toEqual({ enabled: true, langs: ["es-MX", "en-US"] });
+    expect(DEFAULT_SPELL_SETTINGS).toEqual({ enabled: true, primaryLang: "es-MX", allowEnglish: true, langs: ["es-MX", "en-US"] });
   });
   it("ida y vuelta con es, en, ambos y variantes", () => {
     for (const langs of [["es-ES"], ["en-GB"], ["es-MX", "en-US"], ["es-ES", "en-GB"]] as const) {
-      const s = { enabled: true, langs: [...langs] };
+      const s = { enabled: true, primaryLang: langs[0], allowEnglish: langs.some((l) => l.startsWith("en-")), langs: [...langs] };
       expect(parseSpellSettings(serializeSpellSettings(s))).toEqual(s);
     }
   });

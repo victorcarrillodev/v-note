@@ -189,6 +189,15 @@ export class UnifiedBackupController {
     return this.syncNow();
   }
 
+  /** Al volver la red, reintenta de inmediato si estaba pendiente sin conexión o reintentando. */
+  async notifyOnline(): Promise<SyncOutcome | null> {
+    if (!this.continuous || this.isPaused()) return null;
+    if (this.current.state !== "offline_pending" && this.current.state !== "retrying") return null;
+    this.retryAttempt = 0;
+    this.clearRetryTimer();
+    return this.syncNow();
+  }
+
   async syncNow(): Promise<SyncOutcome> {
     this.lastRemoteCheckAt = this.d.clock.now();
     return this.run();

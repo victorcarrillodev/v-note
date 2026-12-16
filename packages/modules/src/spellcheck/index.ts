@@ -13,6 +13,8 @@ export * from "./domain/maskCode";
 export * from "./i18n/es-MX";
 export * from "./i18n/en";
 export * from "./domain/spellSettings";
+export * from "./domain/spanishQuestions";
+export * from "./domain/spanishDoubts";
 export * from "./application/spellPrefs";
 export * from "./domain/pageChoice";
 export * from "./application/spellSession";

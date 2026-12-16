@@ -540,4 +540,38 @@ describe("UnifiedBackupController bidireccional (T-051 a T-054)", () => {
 
     h.controller.dispose();
   });
+
+  it("notifyOnline reintenta de inmediato si estaba en offline_pending y no hace nada si está en paused_auth", async () => {
+    vi.useFakeTimers();
+    let mode: "offline" | "auth" | "ok" = "offline";
+    const dest: BackupDestination = {
+      kind: "google-drive",
+      async checkConnection() { return ok({ kind: "google-drive", label: "Drive", writable: true }); },
+      async readManifest() {
+        if (mode === "offline") return err({ kind: "OFFLINE", message: "Sin internet", retryable: true });
+        if (mode === "auth") return err({ kind: "AUTH", message: "Sesión expirada", retryable: false });
+        return ok(null);
+      },
+      async applyChanges(ops) { return ok({ manifest: ops.nextManifest, uploaded: ops.put.length, updated: 0, removed: 0 }); },
+      async downloadAll() { return ok(new Map()); },
+    };
+
+    const h = await makeSyncHarness({ dest, pollIntervalMs: null, backoffDelaysMs: [60_000] });
+    h.controller.setContinuous(true);
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("offline_pending");
+
+    mode = "ok";
+    await h.controller.notifyOnline();
+    expect(h.controller.status().state).toBe("ok");
+
+    mode = "auth";
+    await h.controller.syncNow();
+    expect(h.controller.status().state).toBe("paused_auth");
+    mode = "ok";
+    expect(await h.controller.notifyOnline()).toBeNull();
+    expect(h.controller.status().state).toBe("paused_auth");
+
+    h.controller.dispose();
+  });
 });
