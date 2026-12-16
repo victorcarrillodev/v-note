@@ -469,8 +469,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
 
   /* Bordes sin color propio: el borde suave del estándar; en los controles, el borde de control. */
   *, ::before, ::after, ::backdrop { border-color: var(--c-border); }
-  /* Los controles no llevan borde: se distinguen por su relleno (--c-raised). */
-  button, input, select, textarea, ::file-selector-button { border-width: 0; }
+  button, input, select, textarea, ::file-selector-button { border-color: var(--c-border-control); }
 
   /* Botón nativo sin clase: el botón secundario del estándar. */
   button:where(:not([class]):not([role="tab"]):not([role="menuitem"]):not([role="menuitemcheckbox"]):not([role="menuitemradio"]):not([role="option"]):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not([role="treeitem"]):not([role="combobox"])) {
@@ -481,22 +480,22 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
     min-height: 32px;
     min-width: 32px;
     padding: 0 var(--space-3);
-    border: 0;
+    border: 1px solid var(--c-border-control);
     border-radius: var(--radius-base);
-    background: var(--c-raised);
+    background: transparent;
     color: var(--c-text);
     font-size: var(--text-ui-size);
     font-weight: 500;
     line-height: var(--text-ui-line);
     white-space: nowrap;
-    transition: background-color var(--motion-fast) var(--ease-out);
+    transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
   }
-  button:where(:not([class])):hover:not(:disabled) { background: var(--c-border); }
+  button:where(:not([class])):hover:not(:disabled) { background: var(--c-raised); }
   button:where(:not([class])):disabled { opacity: 0.5; }
-  button:where(:not([class]))[data-variant="primary"] { background: var(--c-accent); color: var(--c-on-accent); }
+  button:where(:not([class]))[data-variant="primary"] { border-color: transparent; background: var(--c-accent); color: var(--c-on-accent); }
   button:where(:not([class]))[data-variant="primary"]:hover:not(:disabled) { background: var(--c-accent); filter: brightness(0.95); }
-  button:where(:not([class]))[data-variant="danger"] { color: var(--c-danger); }
-  button:where(:not([class]))[data-variant="ghost"] { background: transparent; }
+  button:where(:not([class]))[data-variant="danger"] { border-color: var(--c-danger); color: var(--c-danger); }
+  button:where(:not([class]))[data-variant="ghost"] { border-color: transparent; }
 
   /* Campos de texto y selectores sin clase. */
   input:where(:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"])),
@@ -504,9 +503,9 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
   textarea:where(:not([class])) {
     min-height: 32px;
     padding: 0 var(--space-2);
-    border: 0;
+    border: 1px solid var(--c-border-control);
     border-radius: var(--radius-md);
-    background: var(--c-raised);
+    background: var(--c-card);
     color: var(--c-text);
     font-size: var(--text-ui-size);
     line-height: var(--text-ui-line);
@@ -520,9 +519,9 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
     min-height: 28px;
     margin-inline-end: var(--space-2);
     padding: 0 var(--space-3);
-    border: 0;
+    border: 1px solid var(--c-border-control);
     border-radius: var(--radius-base);
-    background: var(--c-raised);
+    background: transparent;
     color: var(--c-text);
     font-weight: 500;
     cursor: pointer;
@@ -541,15 +540,25 @@ body, #root, aside, main, header {
   transition: background-color var(--motion-theme) linear, color var(--motion-theme) linear;
 }
 
-/* Barra lateral (Drawer): entra desde la derecha y sale hacia la derecha; el velo aparece y se desvanece. */
+/* Barra lateral (Drawer y SidePanel): entra desde la derecha; el velo aparece y se desvanece. */
 @keyframes v-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes v-drawer-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes v-sidepanel-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: none; } }
+@keyframes v-dialog-in { from { opacity: 0; transform: translate(-50%, 6px) scale(0.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes v-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes v-alert-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes v-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes v-fade-out { from { opacity: 1; } to { opacity: 0; } }
 [data-drawer][data-state="open"] { animation: v-drawer-in var(--motion-slow) var(--ease-out); }
 [data-drawer][data-state="closed"] { animation: v-drawer-out var(--motion-slow) var(--ease-in) forwards; }
-[data-drawer-overlay][data-state="open"] { animation: v-fade-in var(--motion-base) linear; }
+[data-drawer-overlay][data-state="open"],
+[data-dialog-overlay][data-state="open"] { animation: v-fade-in var(--motion-base) linear; }
 [data-drawer-overlay][data-state="closed"] { animation: v-fade-out var(--motion-slow) linear forwards; }
+[data-side-panel] { animation: v-sidepanel-in var(--motion-slow) var(--ease-out); }
+[data-dialog-content][data-state="open"] { animation: v-dialog-in var(--motion-slow) var(--ease-out); }
+[data-pop][data-state="open"] { animation: v-pop-in var(--motion-base) var(--ease-out); }
+[data-floating-toolbar] { animation: v-fade-in var(--motion-fast) var(--ease-out); }
+[data-inline-alert] { animation: v-alert-in var(--motion-base) var(--ease-out); }
 
 /* Reducir movimiento: sin desplazamientos ni escalas; como máximo desvanecimientos breves. */
 @media (prefers-reduced-motion: reduce) {

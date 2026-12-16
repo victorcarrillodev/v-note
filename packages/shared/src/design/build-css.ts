@@ -181,15 +181,25 @@ body, #root, aside, main, header {
   transition: background-color var(--motion-theme) linear, color var(--motion-theme) linear;
 }
 
-/* Barra lateral (Drawer): entra desde la derecha y sale hacia la derecha; el velo aparece y se desvanece. */
+/* Barra lateral (Drawer y SidePanel): entra desde la derecha; el velo aparece y se desvanece. */
 @keyframes v-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes v-drawer-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes v-sidepanel-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: none; } }
+@keyframes v-dialog-in { from { opacity: 0; transform: translate(-50%, 6px) scale(0.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes v-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes v-alert-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes v-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes v-fade-out { from { opacity: 1; } to { opacity: 0; } }
 [data-drawer][data-state="open"] { animation: v-drawer-in var(--motion-slow) var(--ease-out); }
 [data-drawer][data-state="closed"] { animation: v-drawer-out var(--motion-slow) var(--ease-in) forwards; }
-[data-drawer-overlay][data-state="open"] { animation: v-fade-in var(--motion-base) linear; }
+[data-drawer-overlay][data-state="open"],
+[data-dialog-overlay][data-state="open"] { animation: v-fade-in var(--motion-base) linear; }
 [data-drawer-overlay][data-state="closed"] { animation: v-fade-out var(--motion-slow) linear forwards; }
+[data-side-panel] { animation: v-sidepanel-in var(--motion-slow) var(--ease-out); }
+[data-dialog-content][data-state="open"] { animation: v-dialog-in var(--motion-slow) var(--ease-out); }
+[data-pop][data-state="open"] { animation: v-pop-in var(--motion-base) var(--ease-out); }
+[data-floating-toolbar] { animation: v-fade-in var(--motion-fast) var(--ease-out); }
+[data-inline-alert] { animation: v-alert-in var(--motion-base) var(--ease-out); }
 
 /* Reducir movimiento: sin desplazamientos ni escalas; como máximo desvanecimientos breves. */
 @media (prefers-reduced-motion: reduce) {

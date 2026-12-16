@@ -3,7 +3,7 @@ import { cx } from "../cx";
 
 /** Superficie con borde y elevación para agrupar contenido relacionado. */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-2)]", className)}>{children}</div>;
+  return <div className={cx("rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-2)] transition-[border-color,box-shadow,background-color] duration-[var(--motion-base)]", className)}>{children}</div>;
 }
 
 /** Contador numérico pequeño (tope visual «99+») junto a un título o pestaña. */
@@ -25,7 +25,7 @@ export function Progress({ label, value, max = 100 }: { label: string; value?: n
 export function ListRow({ children, selected = false, onClick }: { children: ReactNode; selected?: boolean; onClick?: () => void }) {
   return (
     <div data-row role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} {...(selected ? { "aria-current": "true" as const } : {})}
-      className={cx("flex h-8 [:root[data-density=compact]_&]:h-7 items-center gap-2 rounded px-2 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)]", selected ? "border-l-2 border-[var(--c-accent)] bg-[var(--c-raised)] font-medium" : "border-l-2 border-transparent")}>
+      className={cx("flex h-8 [:root[data-density=compact]_&]:h-7 items-center gap-2 rounded px-2 text-[length:var(--text-ui-small-size)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--c-raised)]", selected ? "border-l-2 border-[var(--c-accent)] bg-[var(--c-raised)] font-medium" : "border-l-2 border-transparent")}>
       {children}
     </div>
   );

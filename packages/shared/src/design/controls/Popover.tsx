@@ -7,7 +7,7 @@ export function Popover({ trigger, children, align = "start", open, onOpenChange
     <P.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange ? { onOpenChange } : {})}>
       <P.Trigger asChild>{trigger}</P.Trigger>
       <P.Portal>
-        <P.Content sideOffset={4} align={align} collisionPadding={8} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} className={`z-[var(--z-menu)] ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
+        <P.Content data-pop sideOffset={4} align={align} collisionPadding={8} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} className={`z-[var(--z-menu)] ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
           {children}
         </P.Content>
       </P.Portal>

@@ -7,7 +7,7 @@ import { cx } from "../cx";
  */
 export function FloatingToolbar({ x, y, label, role = "toolbar", children, className, ref, above = false, offset = 6, ...rest }: { ref?: Ref<HTMLDivElement>; above?: boolean; offset?: number; x: number; y: number; label: string; role?: "toolbar" | "menu" | "group"; children: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "role" | "aria-label">) {
   return (
-    <div {...rest} ref={ref} role={role} aria-label={label} style={{ position: "fixed", left: x, top: above ? y : y + offset, ...(above ? { transform: "translateY(calc(-100% - 4px))" } : {}) }}
+    <div {...rest} data-floating-toolbar ref={ref} role={role} aria-label={label} style={{ position: "fixed", left: x, top: above ? y : y + offset, ...(above ? { transform: "translateY(calc(-100% - 4px))" } : {}) }}
       onMouseDown={(e) => { if (!(e.target as HTMLElement).closest("input,textarea,select")) e.preventDefault(); rest.onMouseDown?.(e); }}
       className={cx("z-[var(--z-menu)] flex max-w-[var(--size-popover-max)] flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-2 shadow-[var(--elevation-3)]", className)}>
       {children}

@@ -32,6 +32,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <D.Portal>
           <D.Overlay data-dialog-overlay className="fixed inset-0 z-[var(--z-scrim)] bg-[var(--c-scrim)]" />
           <D.Content
+            data-dialog-content
             onOpenAutoFocus={(e) => {
               // El foco inicial va al primer campo del cuerpo (no al botón de cerrar).
               const first = body.current?.querySelector<HTMLElement>("input, textarea, select, button, [href], [tabindex]:not([tabindex='-1'])");

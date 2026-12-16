@@ -14,7 +14,7 @@ export function SidePanel({ open, onClose, title, children, closeLabel = "Cerrar
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <aside role="complementary" aria-label={title} className={cx("fixed right-0 top-0 z-[var(--z-dialog)] flex h-full w-[var(--size-panel-width)] max-w-full flex-col border-l border-[var(--c-border)] bg-[var(--c-sidebar)] shadow-[var(--elevation-3)]")}>
+    <aside data-side-panel role="complementary" aria-label={title} className={cx("fixed right-0 top-0 z-[var(--z-dialog)] flex h-full w-[var(--size-panel-width)] max-w-full flex-col border-l border-[var(--c-border)] bg-[var(--c-sidebar)] shadow-[var(--elevation-3)]")}>
       <div className="flex shrink-0 items-center justify-between px-4 py-3">
         <h2 className="text-[length:var(--text-dialog-title-size)] font-semibold text-[var(--c-text)]">{title}</h2>
         <IconButton icon="close" label={closeLabel} onClick={onClose} />
