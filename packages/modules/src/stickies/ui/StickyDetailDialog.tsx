@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AreaInput, Button, Dialog, TextField } from "@vnote/shared/design";
-import { normalizeTags, STICKY_COLORS, type StickyColor, type StickyNote } from "../domain/types";
+import { normalizeTags, type StickyColor, type StickyNote } from "../domain/types";
+import { StickyColorPicker } from "./StickyColorPicker";
 
 /** Diálogo ampliado para editar cómodamente un post-it: título, cuerpo, color, etiquetas y recordatorio. */
 export function StickyDetailDialog({
@@ -64,18 +65,7 @@ export function StickyDetailDialog({
           <span className="text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)]">{t("stickies.othersSection")}</span>
           <AreaInput rows={6} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("stickies.bodyPlaceholder")} />
         </label>
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("stickies.actions.color")}>
-          {STICKY_COLORS.map((c) => (
-            <Button key={c} size="sm" variant={color === c ? "primary" : "secondary"} onClick={() => setColor(c)}>
-              <span
-                aria-hidden="true"
-                style={{ backgroundColor: `var(--block-${c}-bg)`, borderColor: `var(--block-${c}-text)` }}
-                className="inline-block h-3 w-3 rounded-full border"
-              />
-              {t(`stickies.colors.${c}`)}
-            </Button>
-          ))}
-        </div>
+        <StickyColorPicker value={color} onChange={setColor} />
         <TextField label={t("stickies.detail.tags")} value={tagsText} onChange={setTagsText} />
         <div className="flex items-end gap-2">
           <div className="flex-1">

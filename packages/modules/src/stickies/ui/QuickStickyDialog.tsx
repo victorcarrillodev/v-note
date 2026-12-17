@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AreaInput, Button, ChoiceMenu, Dialog, TextField } from "@vnote/shared/design";
-import { STICKY_COLORS, type StickyBoard, type StickyColor } from "../domain/types";
+import type { StickyBoard, StickyColor } from "../domain/types";
 import type { StickyService } from "../application/stickyService";
+import { StickyColorPicker } from "./StickyColorPicker";
 
 /** Diálogo de captura rápida global (Ctrl+Shift+N) para crear un post-it sin salir de la página actual. */
 export function QuickStickyDialog({
@@ -76,18 +77,7 @@ export function QuickStickyDialog({
           <span className="text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)]">{t("stickies.othersSection")}</span>
           <AreaInput rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("stickies.bodyPlaceholder")} />
         </label>
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t("stickies.actions.color")}>
-          {STICKY_COLORS.map((c) => (
-            <Button key={c} size="sm" variant={color === c ? "primary" : "secondary"} onClick={() => setColor(c)}>
-              <span
-                aria-hidden="true"
-                style={{ backgroundColor: `var(--block-${c}-bg)`, borderColor: `var(--block-${c}-text)` }}
-                className="inline-block h-3 w-3 rounded-full border"
-              />
-              {t(`stickies.colors.${c}`)}
-            </Button>
-          ))}
-        </div>
+        <StickyColorPicker value={color} onChange={setColor} />
       </div>
     </Dialog>
   );

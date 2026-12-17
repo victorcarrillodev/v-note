@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AreaInput, Button, Checkbox, Chip, Icon, IconButton, Input, Menu, Popover, type MenuItem } from "@vnote/shared/design";
 import { parseInlineTokens, parseStickyLines } from "../domain/markdown";
-import { STICKY_COLORS, type StickyColor, type StickyNote } from "../domain/types";
+import type { StickyColor, StickyNote } from "../domain/types";
+import { StickyColorPicker } from "./StickyColorPicker";
 
 export type StickyCardActions = {
   onUpdate: (id: string, patch: { title?: string; body?: string; color?: StickyColor }) => void;
@@ -121,24 +122,7 @@ export function StickyCard({
         <div className="ml-auto flex items-center gap-0.5">
           {!trashed && (
             <Popover trigger={<IconButton icon="palette" label={t("stickies.actions.color")} />}>
-              <div className="flex flex-wrap gap-1" role="group" aria-label={t("stickies.actions.color")}>
-                {STICKY_COLORS.map((c) => (
-                  <Button
-                    key={c}
-                    size="sm"
-                    variant={note.color === c ? "primary" : "secondary"}
-                    aria-label={t(`stickies.colors.${c}`)}
-                    onClick={() => actions.onUpdate(note.id, { color: c })}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{ backgroundColor: `var(--block-${c}-bg)`, borderColor: `var(--block-${c}-text)` }}
-                      className="inline-block h-3 w-3 rounded-full border"
-                    />
-                    {t(`stickies.colors.${c}`)}
-                  </Button>
-                ))}
-              </div>
+              <StickyColorPicker value={note.color} onChange={(c) => actions.onUpdate(note.id, { color: c })} />
             </Popover>
           )}
           <IconButton icon="fullscreen" label={t("stickies.actions.expand")} onClick={() => actions.onExpand(note)} />

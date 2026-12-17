@@ -7,29 +7,11 @@ import { AreaInput, Button } from "@vnote/shared/design";
 import { Dialog } from "@vnote/shared/design";
 import type { PageAttachment } from "./attachments";
 import type { PdfDocument } from "./pdf";
+import { PdfPage } from "./PdfPage";
 
 const WHOLE: NoteRect = { x: 0, y: 0, w: 1, h: 1 };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const pct = (r: NoteRect) => ({ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` });
-
-function PdfPage({ doc, page }: { doc: PdfDocument; page: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let task: { cancel: () => void; promise: Promise<void> } | null = null;
-    void doc.getPage(page).then((p) => {
-      const el = canvas.current;
-      if (cancelled || !el) return;
-      const viewport = p.getViewport({ scale: 1.5 });
-      el.width = viewport.width;
-      el.height = viewport.height;
-      task = p.render({ canvas: el, viewport });
-      task.promise.catch(() => {});
-    });
-    return () => { cancelled = true; task?.cancel(); };
-  }, [doc, page]);
-  return <canvas ref={canvas} className="block h-auto w-full" />;
-}
 
 /** Vista previa de un PDF o una imagen con notas por zona. El archivo no se modifica. */
 export function AttachmentViewer({ attachment, assets, store, clock, onClose }: { attachment: PageAttachment; assets: AssetStore; store: SqlStore; clock: Clock; onClose: () => void }) {

@@ -8,6 +8,7 @@ export * from "../assets/ui/attachments/PageAttachments";
 export * from "../assets/ui/attachments/attachments";
 export * from "../assets/ui/attachments/indexPdfs";
 export * from "../assets/ui/attachments/pdf";
+export * from "../assets/ui/attachments/PdfPage";
 export * from "../planning/ui/schedule/PickerFields";
 export * from "../planning/ui/schedule/TaskScheduleDialog";
 export * from "../planning/ui/schedule/parse";

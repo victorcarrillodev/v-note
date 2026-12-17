@@ -1,28 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { parseAssetUrl, type AssetStore } from "@vnote/modules/content";
-import { openPdf, type PdfDocument } from "@vnote/modules/content/ui";
+import { openPdf, PdfPage, type PdfDocument } from "@vnote/modules/content/ui";
 import { Lightbox, type LightboxItem } from "@vnote/shared/design";
 import type { PdfViewerTarget } from "./PdfViewButton";
-
-function PdfCanvas({ doc, page }: { doc: PdfDocument; page: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let task: { cancel: () => void; promise: Promise<void> } | null = null;
-    void doc.getPage(page).then((p) => {
-      const el = canvas.current;
-      if (cancelled || !el) return;
-      const viewport = p.getViewport({ scale: 1.5 });
-      el.width = viewport.width;
-      el.height = viewport.height;
-      task = p.render({ canvas: el, viewport });
-      task.promise.catch(() => {});
-    });
-    return () => { cancelled = true; task?.cancel(); };
-  }, [doc, page]);
-  return <canvas ref={canvas} className="block h-auto max-h-full w-auto max-w-full bg-[var(--c-card)] object-contain" />;
-}
 
 /** Visor de PDF a pantalla completa reutilizando Lightbox (zoom, arrastre, páginas y cierre con Esc). */
 export function PdfLightbox({ target, assets, resolveUrl, onClose }: {
@@ -79,7 +60,7 @@ export function PdfLightbox({ target, assets, resolveUrl, onClose }: {
     return Array.from({ length: doc.numPages }, (_, i) => ({
       alt: `${target.name} (${i + 1}/${doc.numPages})`,
       ...(target.caption ? { caption: target.caption } : {}),
-      render: () => <PdfCanvas doc={doc} page={i + 1} />,
+      render: () => <PdfPage doc={doc} page={i + 1} className="block h-auto max-h-full w-auto max-w-full bg-[var(--c-card)] object-contain" />,
     }));
   }, [target, doc, failed, t]);
 
