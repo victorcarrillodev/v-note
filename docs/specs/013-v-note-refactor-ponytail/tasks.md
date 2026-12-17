@@ -3,7 +3,7 @@
 - [x] **T-000** Dejar `bun run test` en verde antes de refactorizar: hoy fallan 9 pruebas (`brand-hardcode`, `architecture.modules` ramas por SO, `baseControls`, `AppBackup` y `AppUnifiedBackup`) (RNF-1)
 - [x] **T-001** Medición base: `git ls-files | xargs wc -l`, salida de `bunx knip` y `bunx jscpd`, conteo de `any`; se guarda en esta carpeta como `baseline.md` (RNF-5)
 - [x] **T-002** Red de seguridad de respaldo: manifiesto de referencia de un espacio de ejemplo y prueba que lo compara (RNF-3)
-- [ ] **T-003** Eliminar `packages/modules/sync/` (RF-1)
+- [x] **T-003** Eliminar `packages/modules/sync/` (RF-1)
 - [ ] **T-004** Borrar las exportaciones, archivos y dependencias sin uso reportados por `knip` y revisados a mano (RF-2)
 - [ ] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
 - [ ] **T-006** Partir `App.tsx` (≤ 400 líneas) (RF-4)
