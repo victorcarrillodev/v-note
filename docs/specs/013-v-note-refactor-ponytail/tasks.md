@@ -51,4 +51,4 @@
 - [x] **T-017** Coherencia UI: la línea base baja de 3 a 2 (RF-14).
   - El `text-white` ×5 de la portada pasa al token nuevo `--c-on-media`, definido en ambos temas.
   - Quedan las 2 `ownOverlay` documentadas en la guía. `ReminderPopup` es una ventana del sistema. `CanvasFrame` amplía el mismo lienzo; pasarlo a `Dialog` lo desmontaría y perdería su estado. Quitarlas cambiaría el comportamiento
-- [ ] **T-018** Cierre: nueva medición contra T-001, `tests/architecture.test.ts`, `coherence.test.ts`, `bun run typecheck`, `bun run test` y `bun run test:e2e` (RNF-1..5)
+- [x] **T-018** Cierre: medición y pruebas en `baseline.md` § Cierre. Pasan typecheck, test (con las pruebas de arquitectura y coherencia) y cargo test. En e2e no hay fallos nuevos: los 13 que fallan ya fallaban antes de la spec (RNF-1..5)

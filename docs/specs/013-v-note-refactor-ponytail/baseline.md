@@ -111,3 +111,22 @@ packages/shared/src/design/build-guide.ts
 packages/shared/src/design/build-skill.ts
 packages/shared/src/design/check-file.ts
 ```
+
+## Cierre (T-018, 2026-12-17)
+
+Medido con el mismo filtro sobre `git ls-tree` en `09a46a7` (T-001) y en el cierre:
+
+| Métrica | Inicio | Cierre |
+|---|---|---|
+| Líneas TS/TSX de producción | 51 577 | 51 355 |
+| Líneas Rust (`src-tauri`) | 2 233 | 2 263 (cabeceras de los módulos `commands/`) |
+| Archivos de más de 400 líneas (sin i18n) | 15 | 9 |
+| `any`, `@ts-ignore` y `eslint-disable` | 52 | 43 (23 son dependencias de hooks a propósito) |
+| Duplicados `jscpd` de 15 o más líneas (de la lista inicial) | 8 | 2 (no equivalentes) |
+| Excepciones de `coherence.baseline.json` | 3 | 2 (documentadas en la guía) |
+
+Pruebas en una copia limpia del cierre:
+- `bun run typecheck`: 0 errores.
+- `bun run test`: 4 732 de 4 732 pasan.
+- `cargo test --workspace`: pasa.
+- `bun run test:e2e`: 13 fallos, y los 13 ya fallaban antes de la spec. En `4741867^` fallaban 95 de 176 en este entorno, así que el refactor no introduce fallos nuevos.
