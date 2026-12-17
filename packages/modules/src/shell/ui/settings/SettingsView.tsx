@@ -19,7 +19,7 @@ import { Dropdown } from "@vnote/shared/design";
 type Pending = { actionId: string; combo: string; others: string[] };
 
 /** Secciones de ajustes, sin marco: las usan la vista de página completa y la barra lateral. */
-export function SettingsContent({ preferences }: { preferences: PreferenceStore }) {
+function SettingsContent({ preferences }: { preferences: PreferenceStore }) {
   const { t, i18n } = useTranslation();
   const [bindings, setBindings] = useState<Bindings>(() => loadBindings(preferences));
   const [capturing, setCapturing] = useState<string | null>(null);

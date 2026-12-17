@@ -13,7 +13,7 @@ export type IndexedTask = {
 export const timeOf = (due: string | null): string | null => (due && due.includes("T") ? due.slice(11, 16) : null);
 
 /** Duración válida en minutos (entero positivo) solo si hay hora de inicio; si no, se ignora. */
-export function validDuration(raw: unknown, startTime: string | null): number | null {
+function validDuration(raw: unknown, startTime: string | null): number | null {
   if (!startTime) return null;
   const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
   return Number.isInteger(n) && n > 0 ? n : null;

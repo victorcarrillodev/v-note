@@ -99,7 +99,7 @@ export const LOCKED_GLOBALS = [
  * Lo único de `navigator` que el código ejecutado puede ver. Todo lo demás se cierra, también lo que aparezca en versiones futuras:
  * `storage`, `storageBuckets` (OPFS por otra puerta), `serviceWorker`, `locks`, `gpu`, `usb`, `credentials`, `clipboard`…
  */
-export const NAVIGATOR_ALLOWED = ["userAgent", "language", "languages", "onLine", "hardwareConcurrency", "platform"] as const;
+const NAVIGATOR_ALLOWED = ["userAgent", "language", "languages", "onLine", "hardwareConcurrency", "platform"] as const;
 
 const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 

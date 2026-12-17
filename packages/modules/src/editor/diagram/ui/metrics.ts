@@ -2,10 +2,10 @@
 /** Diámetro visible de un anclaje o asa, en píxeles de pantalla. */
 export const ANCHOR_DOT = 12;
 /** Área activa mínima: 32 px con puntero fino y 44 px con puntero grueso (RF-15). */
-export const HIT_FINE = 32;
-export const HIT_COARSE = 44;
+const HIT_FINE = 32;
+const HIT_COARSE = 44;
 /** Tope del agrandamiento al alejar mucho el zoom: evita símbolos gigantes en el lienzo (CL-10). */
-export const MAX_SYMBOL_SCALE = 8;
+const MAX_SYMBOL_SCALE = 8;
 
 const safe = (zoom: number) => (Number.isFinite(zoom) && zoom > 0 ? zoom : 1);
 

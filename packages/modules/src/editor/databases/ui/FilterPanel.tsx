@@ -12,7 +12,7 @@ const NUMBER_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "is_empty", "is_not_e
 const DATE_OPS = ["is", "before", "after", "on_or_before", "on_or_after", "is_empty", "is_not_empty"];
 
 /** Operadores que ofrece cada tipo de propiedad (los mismos que entiende el núcleo). */
-export function operatorsFor(type: string): string[] {
+function operatorsFor(type: string): string[] {
   switch (type) {
     case "number": case "rollup": return NUMBER_OPS;
     case "checkbox": return ["is"];

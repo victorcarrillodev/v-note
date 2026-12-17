@@ -2,7 +2,7 @@
 // guardar JPEG 0,85. Es lo mismo en el worker y en el hilo principal; solo cambia quién aporta el lienzo.
 import { coverOutputSize } from "@vnote/modules/content";
 
-export const COVER_JPEG_QUALITY = 0.85;
+const COVER_JPEG_QUALITY = 0.85;
 
 export type CoverErrorCode = "corrupt";
 export class CoverImageError extends Error {

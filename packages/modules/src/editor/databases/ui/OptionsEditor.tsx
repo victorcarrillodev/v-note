@@ -5,7 +5,7 @@ import type { Property, SelectOption } from "@vnote/modules/content";
 import { Button, Dropdown, IconButton, type ChipTone } from "@vnote/shared/design";
 import { InlineField } from "../../page/ui/InlineField";
 
-export const OPTION_TONES: ChipTone[] = ["neutral", "info", "success", "warning", "error"];
+const OPTION_TONES: ChipTone[] = ["neutral", "info", "success", "warning", "error"];
 export const toneOf = (o: SelectOption | undefined): ChipTone => OPTION_TONES.find((t) => t === o?.color) ?? "neutral";
 
 const taken = (options: SelectOption[], name: string, exceptId?: string) => options.some((o) => o.id !== exceptId && o.name.trim().toLowerCase() === name.toLowerCase());

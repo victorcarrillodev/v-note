@@ -13,7 +13,7 @@ import { useChartData, useVisible, useWidth } from "./useChartData";
 
 const PERSIST_MS = 400;
 
-export function UnknownChart(_: { raw: string }) {
+function UnknownChart(_: { raw: string }) {
   const { t } = useTranslation();
   return (
     <div role="note" className="w-full rounded border border-dashed p-3" contentEditable={false} data-chart-unknown="">

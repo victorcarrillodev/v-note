@@ -5,7 +5,7 @@ import { FONT_IDS, type FontId } from "@vnote/modules/content";
 import { cx } from "@vnote/shared/design";
 import { pageFonts } from "@vnote/shared/design";
 
-export const DEFAULT_FONT = "";
+const DEFAULT_FONT = "";
 type Value = FontId | typeof DEFAULT_FONT;
 
 /**

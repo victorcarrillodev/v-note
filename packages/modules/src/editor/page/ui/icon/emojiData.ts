@@ -2,7 +2,7 @@
 // Formato de cada entrada: «emoji palabras clave…» (el primer término es el emoji).
 export type EmojiGroup = { id: "faces" | "people" | "nature" | "food" | "travel" | "activities" | "objects" | "symbols"; items: string[] };
 
-export const EMOJI_GROUPS: EmojiGroup[] = [
+const EMOJI_GROUPS: EmojiGroup[] = [
   { id: "faces", items: [
     "😀 feliz sonrisa smile happy", "😃 feliz alegre grin", "😄 risa sonrisa laugh", "😁 sonrisa dientes beam", "😆 risa laugh", "😅 sudor risa sweat", "🤣 carcajada rofl",
     "😂 lagrimas risa joy", "🙂 sonrisa suave slight", "😉 guiño wink", "😊 sonrojo blush", "😇 angel halo", "🥰 amor love", "😍 enamorado corazones heart eyes", "🤩 estrellas star struck",

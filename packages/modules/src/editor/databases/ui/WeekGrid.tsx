@@ -4,9 +4,9 @@ import { groupCrowded, nowPosition, placeWeek, type PlanEvent } from "@vnote/mod
 import { Button, Popover } from "@vnote/shared/design";
 
 /** Altura de una hora en la rejilla; el contenedor mide 24 × este valor. */
-export const HOUR_PX = 48;
+const HOUR_PX = 48;
 /** Carriles máximos antes de agrupar el resto con acceso al detalle (CL-11). */
-export const MAX_LANES = 4;
+const MAX_LANES = 4;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayDate = (weekStart: string, d: number) => { const t = new Date(Date.parse(`${weekStart}T00:00:00Z`) + d * 86_400_000); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };

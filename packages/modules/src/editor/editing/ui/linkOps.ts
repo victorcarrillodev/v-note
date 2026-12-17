@@ -12,7 +12,7 @@ const cardProps = (l: LinkInfo, extra: Record<string, string> = {}) => ({ url: l
 const textOf = (l: LinkInfo) => l.title || hostOf(l.url);
 
 /** Contenido en línea de una liga en forma de texto o mención. */
-export const inlineLink = (form: "text" | "mention", l: LinkInfo) =>
+const inlineLink = (form: "text" | "mention", l: LinkInfo) =>
   form === "text" ? [{ type: "link", href: l.url, content: textOf(l) }] : [{ type: "linkMention", props: { url: l.url, title: l.title } }];
 
 /** Guarda la imagen de vista previa como adjunto del espacio y devuelve su dirección `asset:`. */

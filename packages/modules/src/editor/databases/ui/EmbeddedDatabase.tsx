@@ -12,7 +12,7 @@ export type DatabaseEmbedServices = {
 };
 const Ctx = createContext<DatabaseEmbedServices | null>(null);
 export const DatabaseEmbedProvider = ({ value, children }: { value: DatabaseEmbedServices; children: ReactNode }) => <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-export const useDatabaseEmbed = () => useContext(Ctx);
+const useDatabaseEmbed = () => useContext(Ctx);
 
 /** Elegir qué base de datos mostrar en el bloque (T-264). */
 export function DatabasePicker({ onPick }: { onPick: (databaseId: string) => void }) {

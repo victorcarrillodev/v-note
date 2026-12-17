@@ -10,7 +10,6 @@ import { RunOutput } from "@vnote/modules/runner/ui";
 import { runnableLanguage, useRunner } from "@vnote/modules/runner/ui";
 import type { RunPhase, RunResult } from "@vnote/modules/runner/ui";
 
-export { CODE_LANGUAGES };
 
 type CodeBlockEditor = { updateBlock: (id: string, update: { props: { language: string } }) => void };
 type CodeBlock = { id: string; props: { language: string } };

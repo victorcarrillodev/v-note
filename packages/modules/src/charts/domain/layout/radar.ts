@@ -1,7 +1,7 @@
 import { clip } from "../axes";
 import type { Layout, Shape } from "../scene";
 
-export const RADAR_MIN = 3, RADAR_MAX = 12;
+const RADAR_MIN = 3, RADAR_MAX = 12;
 const RINGS = 5;
 
 /** Radar: polígono regular de 3 a 12 ejes (uno por categoría) con una polilínea por serie (RF-2.3). */

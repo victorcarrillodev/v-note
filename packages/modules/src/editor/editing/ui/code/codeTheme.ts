@@ -26,16 +26,16 @@ function apply(id: CodeThemeId): void {
 }
 
 /** Lee el tema guardado (localStorage puede faltar o lanzar: entonces queda «auto»). */
-export function loadCodeTheme(): CodeThemeId {
+function loadCodeTheme(): CodeThemeId {
   try { const v = localStorage.getItem(KEY); if (isTheme(v)) current = v; } catch { /* sin persistencia */ }
   apply(current);
   return current;
 }
 
-export function getCodeTheme(): CodeThemeId { return current; }
+function getCodeTheme(): CodeThemeId { return current; }
 
 /** Cambia el tema de todos los bloques de código a la vez y lo recuerda. */
-export function setCodeTheme(id: CodeThemeId): void {
+function setCodeTheme(id: CodeThemeId): void {
   current = id;
   try { localStorage.setItem(KEY, id); } catch { /* sin persistencia */ }
   apply(id);

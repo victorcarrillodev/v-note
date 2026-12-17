@@ -12,7 +12,7 @@ export function readTheme(el: Element | null): ThemeColors {
   return { ink: get("--c-text", FALLBACK_COLORS.ink), muted: get("--c-text-muted", FALLBACK_COLORS.muted), grid: get("--c-border", FALLBACK_COLORS.grid), bg: get("--c-card", FALLBACK_COLORS.bg) };
 }
 
-export const svgOf = (scene: Scene, theme: ThemeColors, title: string, desc: string, transparent = false): string => sceneToSvg(scene, theme, { background: transparent ? null : theme.bg, title, desc });
+const svgOf = (scene: Scene, theme: ThemeColors, title: string, desc: string, transparent = false): string => sceneToSvg(scene, theme, { background: transparent ? null : theme.bg, title, desc });
 
 /** SVG → PNG con el doble de resolución (D-11). */
 export async function svgToPng(svg: string, w: number, h: number): Promise<Blob> {

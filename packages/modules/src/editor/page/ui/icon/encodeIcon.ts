@@ -1,7 +1,7 @@
 // Imagen de ícono: recorte cuadrado centrado, reducido a 256 px como máximo y guardado como PNG (conserva la transparencia).
 import { blobBytes } from "../cover/encode";
 
-export const ICON_MAX_PX = 256;
+const ICON_MAX_PX = 256;
 
 /** Bytes de entrada → PNG cuadrado. Lanza si el navegador no puede decodificar la imagen. */
 export async function encodeIconPng(bytes: Uint8Array): Promise<Uint8Array> {

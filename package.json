@@ -34,8 +34,5 @@
     "react-dom": "^19",
     "typescript": "^5",
     "vitest": "^3"
-  },
-  "dependencies": {
-    "jszip": "^3.10.2"
   }
 }

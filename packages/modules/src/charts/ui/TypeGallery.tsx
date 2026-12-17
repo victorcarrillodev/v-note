@@ -12,7 +12,7 @@ import { SceneSvg } from "./ChartCanvas";
 const fmt = makeFormatter("es");
 
 /** Miniatura de un tipo, dibujada con el mismo motor y sus datos de ejemplo. */
-export function Thumb({ type }: { type: ChartType }) {
+function Thumb({ type }: { type: ChartType }) {
   const scene = useMemo(() => {
     const s = sampleSpec(type);
     const spec = { ...s, style: { ...s.style, legend: "none" as const, grid: false, height: 64, title: "", subtitle: "", xTitle: "", yTitle: "", labels: false } };

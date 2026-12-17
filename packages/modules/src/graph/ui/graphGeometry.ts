@@ -2,7 +2,7 @@ import { graphNodeRadius, type GraphData } from "@vnote/modules/content";
 
 export type Transform = { x: number; y: number; k: number };
 export type Pt = { x: number; y: number };
-export const MIN_ZOOM = 0.05, MAX_ZOOM = 8;
+const MIN_ZOOM = 0.05, MAX_ZOOM = 8;
 
 /** Radio de un nodo según sus conexiones: sin ninguna es pequeño y crece con la raíz del número de enlaces hasta un tope. Es el mismo radio que usa la disposición (`graphNodeRadius`) para que no se solapen. */
 export const nodeRadius = (degree: number): number => graphNodeRadius(degree);

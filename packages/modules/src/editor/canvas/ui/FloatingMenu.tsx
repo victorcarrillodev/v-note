@@ -6,7 +6,7 @@ import { anchorVisible, maxMenuHeight, menuSide, MENU_OFFSET, type Rect, type Sc
 
 /** `hideLabel`: el grupo conserva su nombre accesible pero no muestra encabezado (filas de botones tipo barra). */
 export type MenuGroup = { id: string; label: string; icon?: IconName; hideLabel?: boolean; children: ReactNode };
-export type MenuAnchor = { element: HTMLElement | null } | { point: ScreenPoint } | { rect: Rect };
+type MenuAnchor = { element: HTMLElement | null } | { point: ScreenPoint } | { rect: Rect };
 
 type Props = {
   open: boolean;

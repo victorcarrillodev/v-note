@@ -7,8 +7,8 @@ import { cx } from "@vnote/shared/design";
 import { CanvasControls } from "../../diagram/ui/CanvasControls";
 import { useGridPrefs, type GridPrefs } from "./gridPrefs";
 
-export type CanvasZoom = { level: number; min: number; max: number; onIn: () => void; onOut: () => void; onFit: () => void; onReset: () => void };
-export type CanvasHistory = { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
+type CanvasZoom = { level: number; min: number; max: number; onIn: () => void; onOut: () => void; onFit: () => void; onReset: () => void };
+type CanvasHistory = { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
 
 type Props = {
   testId: string;

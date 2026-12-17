@@ -50,7 +50,7 @@ export const shapeStyle = (shape: Shape, st: NodeStyle): CSSProperties => {
 };
 
 /** Figura de palitos de un actor, en el 75 % superior de la forma. */
-export function ActorOutline({ style: st }: { style: NodeStyle }) {
+function ActorOutline({ style: st }: { style: NodeStyle }) {
   const line = { stroke: strokeFor(st.stroke), strokeWidth: st.strokeWidth, vectorEffect: "non-scaling-stroke" as const };
   return (
     <StretchSvg>
@@ -61,7 +61,7 @@ export function ActorOutline({ style: st }: { style: NodeStyle }) {
 }
 
 /** Los tres compartimentos de una clase UML. */
-export function ClassBody({ text, style: st }: { text: string; style: NodeStyle }) {
+function ClassBody({ text, style: st }: { text: string; style: NodeStyle }) {
   const p = parseClass(text);
   return (
     <>

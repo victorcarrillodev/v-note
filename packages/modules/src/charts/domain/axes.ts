@@ -1,7 +1,7 @@
 import { scaleBand, scaleLinear, scaleLog, type ScaleBand, type ScaleContinuousNumeric } from "d3-scale";
 import type { Box, LayoutCtx, Shape } from "./scene";
 
-export const FONT = 12;
+const FONT = 12;
 /** Ancho aproximado de un texto en la fuente de la gráfica (sin DOM). */
 export const textW = (s: string, size = FONT): number => s.length * size * 0.56;
 export const clip = (s: string, max: number): string => (s.length > max ? `${s.slice(0, Math.max(1, max - 1))}…` : s);

@@ -4,10 +4,10 @@ import { backgroundOf } from "../cover";
 import { useCoverImage } from "./useCoverImage";
 
 /** Radio CSS de las esquinas: un valor o [sup-izq, sup-der, inf-der, inf-izq]. */
-export const radiusCss = (r: CornerRadius | undefined): string => (r === undefined ? "0" : Array.isArray(r) ? r.map((c) => `${c}px`).join(" ") : `${r}px`);
+const radiusCss = (r: CornerRadius | undefined): string => (r === undefined ? "0" : Array.isArray(r) ? r.map((c) => `${c}px`).join(" ") : `${r}px`);
 
 /** Degradado oscuro sobre la imagen: nace del borde inferior con la opacidad elegida y, con una curva suave (sin tramos ni cortes visibles), se desvanece hacia arriba hasta ser transparente (plan §6.3). */
-export const overlayCss = (overlay: number): string => {
+const overlayCss = (overlay: number): string => {
   const a = Math.min(100, Math.max(0, overlay)) / 100;
   const stops = Array.from({ length: 11 }, (_, i) => {
     const t = 1 - Math.min(1, Math.max(0, i / 10 - 0.4) / 0.6); // máximo en el 40 % inferior y nada al 100 % de la altura

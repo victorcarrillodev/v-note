@@ -45,7 +45,7 @@ export function SceneSvg({ scene, interact, animate, ariaLabel }: { scene: Scene
   return <>{scene.shapes.map(el)}</>;
 }
 
-export const datumShapes = (scene: Scene) => scene.shapes.filter((s): s is Exclude<Shape, { k: "line" | "text" | "legend" }> => "datum" in s && !!s.datum);
+const datumShapes = (scene: Scene) => scene.shapes.filter((s): s is Exclude<Shape, { k: "line" | "text" | "legend" }> => "datum" in s && !!s.datum);
 
 /** Centro aproximado de un elemento para anclar el tooltip cuando se llega por teclado. */
 function center(s: ReturnType<typeof datumShapes>[number]): { x: number; y: number } {
@@ -55,7 +55,7 @@ function center(s: ReturnType<typeof datumShapes>[number]): { x: number; y: numb
   return { x: m[0], y: Math.max(0, m[1] - 40) };
 }
 
-export function ChartTable({ spec, dataset }: { spec: ChartSpec; dataset: Dataset }) {
+function ChartTable({ spec, dataset }: { spec: ChartSpec; dataset: Dataset }) {
   const { t } = useTranslation();
   const { categories, series, points } = dataset;
   if (points.length) {
@@ -75,7 +75,7 @@ export function ChartTable({ spec, dataset }: { spec: ChartSpec; dataset: Datase
   );
 }
 
-export const warningText = (t: (k: string, o?: Record<string, unknown>) => string, w: Warning): string => t(`charts.warn.${w.code}`, { count: w.n ?? 0, n: w.n, from: w.from, to: w.to });
+const warningText = (t: (k: string, o?: Record<string, unknown>) => string, w: Warning): string => t(`charts.warn.${w.code}`, { count: w.n ?? 0, n: w.n, from: w.from, to: w.to });
 
 /** El lienzo de la gráfica: SVG con tooltip, leyenda, teclado y la tabla de datos como alternativa (RF-5, RF-8). */
 export function ChartCanvas({ spec, dataset, width, fmt, desc, hidden, onToggle, showTable, readOnly }: { spec: ChartSpec; dataset: Dataset; width: number; fmt: Formatter; desc: string; hidden: ReadonlySet<number>; onToggle: (index: number) => void; showTable: boolean; readOnly?: boolean }) {
