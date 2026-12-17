@@ -1,6 +1,6 @@
 import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
-import { Button, Dialog, InlineAlert, isPaletteId } from "@vnote/shared/design";
+import { Button, Dialog, InlineAlert } from "@vnote/shared/design";
 import { ImportView } from "@vnote/modules/import/ui";
 import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
 import { indexPendingPdfs } from "@vnote/modules/content/ui";
@@ -8,49 +8,26 @@ import { QuickCaptureView } from "@vnote/modules/capture/ui";
 import { GraphView } from "@vnote/modules/graph/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { PageNode } from "@vnote/modules/content";
 import { type InstanceLockHandle } from "@vnote/modules/content";
 import { type Workspace } from "@vnote/modules/workspaces";
 import {
-  AppBackupService,
-  UnifiedBackupController,
-  applyDeferredPage,
-  applyRemoteSync,
-  createDestination,
-  exportManualSnapshot,
-  importManualSnapshot,
-  inspectDestination,
-  listRemoteRevisions,
-  resolveInitialSync,
   restoreAllFromBackup,
-  restoreFromRevision,
-  restoreLatestRollback,
-  splitUnifiedBackup,
   type ActiveEditorGuard,
   type ApplyRemoteSyncResult,
   type BackupService,
-  type BaseManifestStore,
-  type ConflictRecord,
-  type DeferredRemotePage,
-  type InitialSyncStrategy,
   type PortablePreferenceKey,
   type RemotePullSummary,
   type RestoreSource,
-  type RollbackMeta,
-  type SyncedBaseManifest,
-  type UnifiedBackupStatus,
 } from "@vnote/modules/backup";
 import { AppServicesProvider, useServices, type AppServices } from "./services";
 import { UnsplashProvider } from "@vnote/modules/unsplash/ui";
 import { ReviewView } from "@vnote/modules/flashcards/ui";
-import { PageBody } from "@vnote/modules/editor/ui";
 import { PageZoom } from "@vnote/modules/editor/ui";
-import { PageStyleScope } from "@vnote/modules/editor/ui";
 import { AppErrorBoundary } from "@vnote/shared/feedback";
 import { ToastProvider } from "@vnote/shared/feedback";
 import { AppShell } from "@vnote/modules/settings/ui";
 import { AppHeader } from "../layout/AppHeader";
-import { applyAppearance, applyTheme, loadAppearance, parseThemeMode, saveStatusStore, useStorageSync } from "@vnote/modules/settings/ui";
+import { applyAppearance, loadAppearance, saveStatusStore, useStorageSync } from "@vnote/modules/settings/ui";
 import { WelcomeScreen } from "@vnote/modules/settings/ui";
 import { loadGuideShots, seedGuideWorkspace, WelcomeModal } from "@vnote/modules/guide/ui";
 import { WorkspaceSwitcher } from "../sidebar/WorkspaceSwitcher";
@@ -61,7 +38,6 @@ import { detectPlatform } from "@vnote/shared/design";
 import { formatCombo, toAriaShortcut } from "@vnote/modules/settings/ui";
 import { ThemeProvider, useTheme, type PreferenceStore } from "@vnote/modules/settings/ui";
 import { CommandPalette, type PaletteAction } from "@vnote/modules/palette/ui";
-import { DatabasePage } from "@vnote/modules/editor/ui";
 import { ReminderCenter } from "@vnote/modules/reminders/ui";
 import { RemindersView } from "@vnote/modules/reminders/ui";
 import { SettingsPanel } from "../settings/SettingsView";
@@ -70,75 +46,25 @@ import { gcAssets } from "@vnote/modules/content";
 import { comboFromEvent } from "@vnote/modules/settings";
 import { Sidebar } from "../sidebar/Sidebar";
 import { WorkspaceAssetsContext } from "@vnote/modules/workspaces/ui";
-import { PageHeader } from "@vnote/modules/editor/ui";
-import { ExportDialog } from "@vnote/modules/editor/ui";
 import { TrashView } from "@vnote/modules/content/ui";
 import { TagsView } from "@vnote/modules/tags/ui";
 import { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
-import { EmptyState } from "@vnote/shared/feedback";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
-import { ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig } from "@vnote/modules/backup/ui";
+import { ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, loadUnifiedConfig } from "@vnote/modules/backup/ui";
 import { GENERATE_CARDS_EVENT } from "@vnote/modules/editor/ui";
 import { RunnerProvider } from "@vnote/modules/runner/ui";
 import { createBrowserRunner } from "@vnote/modules/runner/ui";
-import { useWorkspace } from "@vnote/modules/editor/ui";
 import { hideSplash } from "./splash";
+import { PageArea } from "./PageArea";
+import { TRACKED_PORTABLE_PREF_KEYS, applyPortablePreferences } from "./portablePreferences";
+import { useSnapshotActions } from "./useSnapshotActions";
+import { useRemoteApply } from "./useRemoteApply";
+import { useUnifiedBackup } from "./useUnifiedBackup";
 
-type View = "loading" | "page" | "trash" | "workspaces" | "backup" | "restore" | "restoreAll" | "locked" | "reminders" | "graph" | "import" | "tags" | "review";
-type Opened = { workspace: Workspace; controller: WorkspaceController };
+export type View = "loading" | "page" | "trash" | "workspaces" | "backup" | "restore" | "restoreAll" | "locked" | "reminders" | "graph" | "import" | "tags" | "review";
+export type Opened = { workspace: Workspace; controller: WorkspaceController };
 
-const TRACKED_PORTABLE_PREF_KEYS = new Set([
-  "theme",
-  "accent",
-  "lang",
-  "language",
-  "font",
-  "density",
-  "editorPrefs",
-  "unsplashEnabled",
-  "unsplash.enabled",
-]);
-
-function readPortablePreferences(preferences: PreferenceStore): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  const theme = preferences.get("theme");
-  if (theme !== null) out.theme = theme;
-  const accent = preferences.get("accent");
-  if (accent !== null) out.accent = accent;
-  const lang = preferences.get("language") ?? preferences.get("lang");
-  if (lang !== null) out.lang = lang;
-  const font = preferences.get("font");
-  if (font !== null) out.font = font;
-  const density = preferences.get("density");
-  if (density !== null) out.density = density;
-  const editorPrefs = preferences.get("editorPrefs");
-  if (editorPrefs !== null) {
-    try { out.editorPrefs = JSON.parse(editorPrefs); } catch { out.editorPrefs = editorPrefs; }
-  }
-  const unsplash = preferences.get("unsplashEnabled") ?? preferences.get("unsplash.enabled");
-  if (unsplash !== null) out.unsplashEnabled = unsplash === "1" || unsplash === "true";
-  return out;
-}
-
-function isValidThemeValue(value: unknown): value is string {
-  return typeof value === "string" && (value === "system" || value === "light" || value === "dark" || isPaletteId(value));
-}
-
-function normalizeLang(value: unknown): "es-MX" | "en" | null {
-  if (value === "en") return "en";
-  if (value === "es" || value === "es-MX") return "es-MX";
-  return null;
-}
-
-function dispatchStoragePreference(key: string, value: string | null): void {
-  if (typeof window === "undefined" || typeof StorageEvent !== "function") return;
-  try {
-    window.dispatchEvent(new StorageEvent("storage", { key: `vnote:${key}`, newValue: value }));
-  } catch {
-    // Entornos sin soporte completo de StorageEvent
-  }
-}
 
 export type AppProps = {
   services: AppServices;
@@ -216,8 +142,6 @@ function Main({
   openedRef.current = opened;
   const suppressPrefNotifyRef = useRef(false);
   const conflictNoticeRef = useRef<HTMLDivElement>(null);
-  const deferredPagesRef = useRef<DeferredRemotePage[]>([]);
-  const flushingDeferredRef = useRef(false);
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -258,198 +182,18 @@ function Main({
 
   const applyRemotePreferences = useCallback((prefs: Partial<Record<PortablePreferenceKey, unknown>>) => {
     suppressPrefNotifyRef.current = true;
-    try {
-      const changedKeys: string[] = [];
-      if (isValidThemeValue(prefs.theme)) {
-        theme.setMode(parseThemeMode(prefs.theme));
-        const systemDark = (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) || false;
-        applyTheme(document.documentElement, prefs.theme, systemDark);
-        changedKeys.push("theme");
-      }
-      if (typeof prefs.accent === "string") {
-        preferences.set("accent", prefs.accent);
-        changedKeys.push("accent");
-      }
-      if (typeof prefs.font === "string" && ["sans", "serif", "mono"].includes(prefs.font)) {
-        preferences.set("font", prefs.font);
-        changedKeys.push("font");
-      }
-      if (typeof prefs.density === "string" && ["comfortable", "compact"].includes(prefs.density)) {
-        preferences.set("density", prefs.density);
-        changedKeys.push("density");
-      }
-      if (changedKeys.includes("font") || changedKeys.includes("density")) {
-        applyAppearance(document.documentElement, loadAppearance(preferences));
-      }
-      const nextLang = normalizeLang(prefs.lang);
-      if (nextLang) {
-        preferences.set("language", nextLang);
-        preferences.set("lang", nextLang);
-        void i18n.changeLanguage(nextLang);
-        changedKeys.push("language");
-      }
-      if (prefs.editorPrefs !== undefined) {
-        preferences.set("editorPrefs", typeof prefs.editorPrefs === "string" ? prefs.editorPrefs : JSON.stringify(prefs.editorPrefs));
-        changedKeys.push("editorPrefs");
-      }
-      if (typeof prefs.unsplashEnabled === "boolean") {
-        preferences.set("unsplash.enabled", prefs.unsplashEnabled ? "1" : "0");
-        preferences.set("unsplashEnabled", String(prefs.unsplashEnabled));
-        changedKeys.push("unsplash.enabled");
-      }
-      for (const key of changedKeys) {
-        dispatchStoragePreference(key, preferences.get(key));
-      }
-    } finally {
-      suppressPrefNotifyRef.current = false;
-    }
+    try { applyPortablePreferences(prefs, { theme, preferences, i18n }); } finally { suppressPrefNotifyRef.current = false; }
   }, [theme, preferences, i18n]);
   const applyRemotePreferencesRef = useRef(applyRemotePreferences);
   applyRemotePreferencesRef.current = applyRemotePreferences;
 
   const handleRemoteAppliedRef = useRef<(result: ApplyRemoteSyncResult) => Promise<void>>(async () => {});
 
-  // Respaldo unificado: un controlador por aplicación; cada escritura en cualquier espacio avisa para el modo continuo.
-  /** Destino según la configuración vigente (se lee de las preferencias en cada uso, para respetar cambios al instante). */
-  const configuredDestination = useCallback(() => {
-    if (!unifiedBackup) return Promise.resolve({ ok: false as const, error: { kind: "INVALID" as const, message: "", retryable: false } });
-    return createDestination(loadUnifiedConfig(preferences).destination, {
-      fetch: unifiedBackup.fetch, keychain: unifiedBackup.keychain,
-      folderPort: () => { const path = loadUnifiedConfig(preferences).folderPath; return path && unifiedBackup.folderPort ? unifiedBackup.folderPort(path) : null; },
-    });
-  }, [unifiedBackup, preferences]);
-  const appBackupService = useMemo(() => {
-    if (!unifiedBackup || !backup) return null;
-    const BASE_MANIFEST_KEY = "backup_base_manifest";
-    const manifestStore: BaseManifestStore = {
-      load: () => {
-        try {
-          const raw = preferences.get(BASE_MANIFEST_KEY);
-          if (!raw) return null;
-          const parsed = JSON.parse(raw) as { key?: string; manifest?: SyncedBaseManifest };
-          if (parsed?.key !== destinationIdentityKey(loadUnifiedConfig(preferences))) return null;
-          return parsed.manifest ?? null;
-        } catch {
-          return null;
-        }
-      },
-      save: (manifest) => {
-        if (!manifest) {
-          preferences.set(BASE_MANIFEST_KEY, "");
-          return;
-        }
-        preferences.set(
-          BASE_MANIFEST_KEY,
-          JSON.stringify({ key: destinationIdentityKey(loadUnifiedConfig(preferences)), manifest }),
-        );
-      },
-    };
-    return new AppBackupService({
-      workspaces,
-      assetsFor: backup.assetsFor,
-      clock,
-      manifestStore,
-      portablePreferences: () => readPortablePreferences(preferences),
-      ...(spell ? { personalDictionary: () => spell.personal.list() } : {}),
-      onRemotePreferences: (prefs) => applyRemotePreferencesRef.current(prefs),
-    });
-  }, [unifiedBackup, backup, workspaces, clock, preferences, spell]);
+  const { configuredDestination, appBackupService, unified, syncStatus, pendingConflicts, dismissConflict, dismissAllConflicts } = useUnifiedBackup({
+    workspaces, clock, backup, unifiedBackup, preferences, spell, personalDictionaryHooks, editorGuard,
+    openedRef, applyRemotePreferencesRef, handleRemoteAppliedRef, onPortablePrefSetRef, suppressPrefNotifyRef,
+  });
 
-  const unified = useMemo(() => {
-    if (!unifiedBackup || !backup || !appBackupService) return null;
-    return new UnifiedBackupController({
-      service: appBackupService,
-      clock,
-      destination: configuredDestination,
-      isActive: () => document.visibilityState !== "hidden",
-      ...(unifiedBackup.syncState
-        ? {
-            bidirectional: {
-              syncState: unifiedBackup.syncState,
-              buildLocalState: (o) => appBackupService.buildLocalState(o),
-              buildManifestV4: (f, p, o) => appBackupService.buildManifestV4(f, p, o),
-              applyRemote: async (plan) => {
-                const res = await applyRemoteSync(
-                  {
-                    workspaces,
-                    assetsFor: backup.assetsFor,
-                    activeWorkspaceId: openedRef.current?.workspace.id ?? null,
-                    editorGuard,
-                    onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
-                    ...personalDictionaryHooks,
-                  },
-                  plan,
-                );
-                if (!res.ok) throw new Error(res.error.message);
-                await handleRemoteAppliedRef.current(res.value);
-                return res.value;
-              },
-            },
-          }
-        : {}),
-    });
-  }, [unifiedBackup, backup, appBackupService, workspaces, clock, configuredDestination, editorGuard]);
-
-  useEffect(() => {
-    onPortablePrefSetRef.current = () => {
-      if (!suppressPrefNotifyRef.current) unified?.notifyPreferencesChange();
-    };
-    return () => { onPortablePrefSetRef.current = null; };
-  }, [unified, onPortablePrefSetRef]);
-
-  const [syncStatus, setSyncStatus] = useState<UnifiedBackupStatus>({ state: "idle", lastSyncAt: null });
-  const [persistedConflicts, setPersistedConflicts] = useState<ConflictRecord[]>([]);
-  const [dismissedConflictIds, setDismissedConflictIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  useEffect(() => {
-    if (!unified) {
-      setSyncStatus({ state: "idle", lastSyncAt: null });
-      setPersistedConflicts([]);
-      return;
-    }
-    setSyncStatus(unified.status());
-    const offStatus = unified.onStatus((s) => {
-      setSyncStatus(s);
-      if (s.pendingConflicts) {
-        setPersistedConflicts(s.pendingConflicts);
-        setDismissedConflictIds(new Set());
-      }
-    });
-    let alive = true;
-    void unifiedBackup?.syncState?.load().then((st) => {
-      if (alive && st?.pendingConflicts) setPersistedConflicts(st.pendingConflicts);
-    });
-
-    const saved = loadUnifiedConfig(preferences);
-    unified.setContinuous(saved.continuous);
-    const offWrites = workspaces.onWrite((id) => unified.notifyChange(id));
-    const onFocus = () => { void unified.onWindowFocus(); };
-    const onOnline = () => { void unified.notifyOnline(); };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void unified.onWindowFocus();
-    };
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("online", onOnline);
-    document.addEventListener("visibilitychange", onVisibility);
-    if (saved.folderPath && unifiedBackup?.restoreFolder) {
-      void unifiedBackup.restoreFolder(saved.folderPath).then((ok) => {
-        if (ok) unified.destinationChanged();
-        if (saved.continuous) void unified.onAppStart();
-      });
-    } else {
-      void unified.onAppStart();
-    }
-
-    return () => {
-      alive = false;
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("online", onOnline);
-      document.removeEventListener("visibilitychange", onVisibility);
-      offWrites();
-      offStatus();
-      unified.dispose();
-    };
-  }, [unified, unifiedBackup, workspaces, preferences]);
   const restoreAll = useCallback(async () => {
     if (!backup) return { error: t("backupAll.unavailable") };
     const dest = await configuredDestination();
@@ -643,102 +387,10 @@ function Main({
     setView("page");
   }, [openWorkspace]);
 
-  const flushDeferredPages = useCallback(async () => {
-    if (!backup || flushingDeferredRef.current || deferredPagesRef.current.length === 0) return;
-    flushingDeferredRef.current = true;
-    try {
-      const remaining: DeferredRemotePage[] = [];
-      let shouldRefreshOpen = false;
-      for (const d of deferredPagesRef.current) {
-        if (isPageActivelyEdited(d.workspaceId, d.pageId)) {
-          remaining.push(d);
-          continue;
-        }
-        const applied = await applyDeferredPage({ workspaces, assetsFor: backup.assetsFor }, d);
-        if (!applied.ok) {
-          remaining.push(d);
-        } else if (openedRef.current?.workspace.id === d.workspaceId) {
-          shouldRefreshOpen = true;
-        }
-      }
-      deferredPagesRef.current = remaining;
-      if (shouldRefreshOpen) await openedRef.current?.controller.refresh();
-    } finally {
-      flushingDeferredRef.current = false;
-    }
-  }, [backup, workspaces, isPageActivelyEdited]);
-
-  useEffect(() => {
-    void flushDeferredPages();
-  }, [view, opened, flushDeferredPages]);
-
-  useEffect(() => {
-    if (!opened) return;
-    return opened.controller.subscribe(() => { void flushDeferredPages(); });
-  }, [opened, flushDeferredPages]);
-
-  useEffect(() => {
-    const onSaveStatus = () => { void flushDeferredPages(); };
-    const offSave = saveStatusStore.subscribe(onSaveStatus);
-    const onFocusOut = () => { setTimeout(() => { void flushDeferredPages(); }, 0); };
-    const mainEl = document.getElementById("contenido");
-    mainEl?.addEventListener("focusout", onFocusOut);
-    return () => {
-      offSave();
-      mainEl?.removeEventListener("focusout", onFocusOut);
-    };
-  }, [flushDeferredPages]);
-
-  handleRemoteAppliedRef.current = async (result: ApplyRemoteSyncResult) => {
-    if (result.deferredPages.length > 0) {
-      const byKey = new Map(deferredPagesRef.current.map((d) => [`${d.workspaceId}:${d.pageId}`, d]));
-      for (const d of result.deferredPages) byKey.set(`${d.workspaceId}:${d.pageId}`, d);
-      deferredPagesRef.current = [...byKey.values()];
-    }
-
-    if (result.appliedWorkspaces.length > 0 || result.deletedWorkspaces.length > 0) {
-      setWorkspacesVersion((v) => v + 1);
-    }
-
-    if (result.activeWorkspaceDeleted) {
-      const list = await workspaces.list();
-      const rest = list.ok ? list.value : [];
-      setOpened(null);
-      if (rest.length === 0) {
-        setNoWorkspaces(true);
-        setView("workspaces");
-        setSyncNotice(tRef.current("syncNotice.activeWorkspaceDeletedEmpty"));
-      } else {
-        setNoWorkspaces(false);
-        await openWorkspace((rest.find((w) => w.isCaptureDefault) ?? rest[0]!).id);
-        setSyncNotice(tRef.current("syncNotice.activeWorkspaceDeleted"));
-      }
-      return;
-    }
-
-    if (!openedRef.current && (result.appliedWorkspaces.length > 0 || result.appliedPages > 0)) {
-      const list = await workspaces.list();
-      if (list.ok && list.value.length > 0) {
-        setNoWorkspaces(false);
-        await openWorkspace((list.value.find((w) => w.isCaptureDefault) ?? list.value[0]!).id);
-        return;
-      }
-    }
-
-    const cur = openedRef.current;
-    if (cur) {
-      if (result.appliedWorkspaces.includes(cur.workspace.id)) {
-        const list = await workspaces.list();
-        const updatedWs = list.ok ? list.value.find((w) => w.id === cur.workspace.id) : undefined;
-        if (updatedWs) {
-          setOpened((prev) => (prev && prev.workspace.id === updatedWs.id ? { ...prev, workspace: updatedWs } : prev));
-        }
-      }
-      if (result.appliedPages > 0 || result.deletedPages > 0) {
-        await cur.controller.refresh();
-      }
-    }
-  };
+  useRemoteApply({
+    backup, workspaces, isPageActivelyEdited, openedRef, view, opened, handleRemoteAppliedRef,
+    setWorkspacesVersion, setOpened, setNoWorkspaces, setView, setSyncNotice, tRef, openWorkspace,
+  });
 
   const handleRemotePull = useCallback(async (pulled: RemotePullSummary) => {
     if (pulled.workspacesChanged) {
@@ -801,31 +453,6 @@ function Main({
   const density = useDensity();
   const searchCombo = formatCombo(loadBindings(preferences)["palette.open"] ?? null, detectPlatform());
 
-  const pendingConflicts = useMemo(() => {
-    const raw = syncStatus.pendingConflicts ?? persistedConflicts;
-    return raw.filter((c) => !dismissedConflictIds.has(c.id));
-  }, [syncStatus.pendingConflicts, persistedConflicts, dismissedConflictIds]);
-
-  const dismissConflict = useCallback(async (conflictId: string) => {
-    setDismissedConflictIds((prev) => new Set([...prev, conflictId]));
-    setPersistedConflicts((prev) => prev.filter((c) => c.id !== conflictId));
-    const store = unifiedBackup?.syncState;
-    if (!store) return;
-    const st = await store.load();
-    if (!st) return;
-    await store.save({ ...st, pendingConflicts: st.pendingConflicts.filter((c) => c.id !== conflictId) });
-  }, [unifiedBackup]);
-
-  const dismissAllConflicts = useCallback(async () => {
-    setDismissedConflictIds(new Set(pendingConflicts.map((c) => c.id)));
-    setPersistedConflicts([]);
-    const store = unifiedBackup?.syncState;
-    if (!store) return;
-    const st = await store.load();
-    if (!st) return;
-    await store.save({ ...st, pendingConflicts: [] });
-  }, [unifiedBackup, pendingConflicts]);
-
   const [hasLocalData, setHasLocalData] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -847,196 +474,13 @@ function Main({
     return () => { alive = false; };
   }, [workspaces, workspacesVersion, opened]);
 
-  const [latestRollback, setLatestRollback] = useState<RollbackMeta | null>(null);
-  const refreshLatestRollback = useCallback(async () => {
-    if (!unifiedBackup?.rollback) { setLatestRollback(null); return; }
-    const latest = await unifiedBackup.rollback.latest().catch(() => null);
-    setLatestRollback(latest);
-  }, [unifiedBackup]);
-  useEffect(() => { void refreshLatestRollback(); }, [refreshLatestRollback]);
-
-  const applySnapshot = useCallback(async (files: Map<string, Uint8Array>) => {
-    if (!backup) return;
-    const split = splitUnifiedBackup(files);
-    if (!split.ok) return split;
-    const targetIds = new Set(split.value.workspaces.map((w) => w.meta.id));
-    const toDeleteLocally: string[] = [];
-    const wsList = await workspaces.list();
-    if (!wsList.ok) return wsList;
-    for (const w of wsList.value) {
-      if (!targetIds.has(w.id)) {
-        toDeleteLocally.push(`workspaces/${w.id}/workspace.json`);
-      } else {
-        const openedWs = await workspaces.open(w.id);
-        if (openedWs.ok) {
-          const rows = await openedWs.value.store.query<{ id: string }>("SELECT id FROM pages");
-          for (const row of rows) {
-            const pagePath = `workspaces/${w.id}/data/${row.id}.json`;
-            if (!files.has(pagePath)) toDeleteLocally.push(pagePath);
-          }
-        }
-      }
-    }
-    const res = await applyRemoteSync(
-      {
-        workspaces,
-        assetsFor: backup.assetsFor,
-        activeWorkspaceId: openedRef.current?.workspace.id ?? null,
-        onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
-                    ...personalDictionaryHooks,
-      },
-      {
-        toApplyLocally: files,
-        toDeleteLocally,
-        toUpload: new Map(),
-        toRemoveRemotely: [],
-        mergedTombstones: [],
-        conflicts: [],
-        warnings: [],
-      },
-    );
-    if (!res.ok) return res;
-    await handleRemoteAppliedRef.current(res.value);
-    return res;
-  }, [backup, workspaces]);
-
-  const handleInspectDestination = useCallback(async () => {
-    const dest = await configuredDestination();
-    if (!dest.ok) return dest;
-    return inspectDestination(dest.value);
-  }, [configuredDestination]);
-
-  const handleResolveOnboarding = useCallback(async (strategy: InitialSyncStrategy) => {
-    if (!unified || !unifiedBackup?.syncState || !unifiedBackup.rollback || !backup || !appBackupService) return;
-    const dest = await configuredDestination();
-    if (!dest.ok) throw new Error(coreText(dest.error.message));
-    const existingState = await unifiedBackup.syncState.load();
-    const res = await resolveInitialSync(
-      {
-        dest: dest.value,
-        service: appBackupService,
-        workspaces,
-        assetsFor: backup.assetsFor,
-        rollbackStore: unifiedBackup.rollback,
-        syncStateStore: unifiedBackup.syncState,
-        clock,
-        device: {
-          deviceId: existingState?.deviceId ?? "dev-local",
-          deviceName: existingState?.deviceName ?? "Equipo",
-        },
-        activeWorkspaceId: openedRef.current?.workspace.id ?? null,
-        editorGuard,
-        onPreferencesApplied: (prefs) => applyRemotePreferencesRef.current(prefs),
-                    ...personalDictionaryHooks,
-      },
-      strategy,
-    );
-    if (!res.ok) throw new Error(coreText(res.error.message));
-    if (res.value.strategy === "start_fresh") {
-      unified.setContinuous(false);
-      saveUnifiedConfig(preferences, { ...loadUnifiedConfig(preferences), continuous: false });
-    } else {
-      if ("applied" in res.value) {
-        await handleRemoteAppliedRef.current(res.value.applied);
-      }
-      await refreshLatestRollback();
-    }
-  }, [unified, unifiedBackup, backup, appBackupService, configuredDestination, workspaces, clock, editorGuard, preferences, refreshLatestRollback]);
-
-  const handleListRevisions = useCallback(async () => {
-    const dest = await configuredDestination();
-    if (!dest.ok) return dest;
-    return listRemoteRevisions(dest.value);
-  }, [configuredDestination]);
-
-  const handleRestoreRevision = useCallback(async (opts: { revisionId: string; propagateToRemote: boolean }) => {
-    if (!unified || !unifiedBackup?.rollback || !appBackupService) return;
-    const dest = await configuredDestination();
-    if (!dest.ok) throw new Error(coreText(dest.error.message));
-    const res = await restoreFromRevision({
-      dest: dest.value,
-      revisionId: opts.revisionId,
-      rollbackStore: unifiedBackup.rollback,
-      buildCurrentSnapshot: () => appBackupService.buildSnapshot(),
-      applySnapshot,
-      clock,
-      propagateToRemote: opts.propagateToRemote,
-      onPropagate: async () => {
-        if (unifiedBackup.syncState && backup) {
-          const existingState = await unifiedBackup.syncState.load();
-          const pushRes = await resolveInitialSync(
-            {
-              dest: dest.value,
-              service: appBackupService,
-              workspaces,
-              assetsFor: backup.assetsFor,
-              rollbackStore: unifiedBackup.rollback!,
-              syncStateStore: unifiedBackup.syncState,
-              clock,
-              device: {
-                deviceId: existingState?.deviceId ?? "dev-local",
-                deviceName: existingState?.deviceName ?? "Equipo",
-              },
-            },
-            "push_overwrite",
-          );
-          if (!pushRes.ok) throw new Error(coreText(pushRes.error.message));
-        } else {
-          await unified.syncNow();
-        }
-      },
-      onPauseSync: () => {
-        unified.setContinuous(false);
-        saveUnifiedConfig(preferences, { ...loadUnifiedConfig(preferences), continuous: false });
-      },
-    });
-    if (!res.ok) throw new Error(coreText(res.error.message));
-    await refreshLatestRollback();
-  }, [unified, unifiedBackup, appBackupService, configuredDestination, applySnapshot, clock, backup, workspaces, preferences, refreshLatestRollback]);
-
-  const handleExportSnapshot = useCallback(async () => {
-    if (!appBackupService) return;
-    const res = await exportManualSnapshot({ buildCurrentSnapshot: () => appBackupService.buildSnapshot(), clock });
-    if (!res.ok) throw new Error(coreText(res.error.message));
-    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
-    const blob = new Blob([res.value.bytes as Uint8Array<ArrayBuffer>], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    try {
-      const a = document.createElement("a");
-      a.href = url;
-      const d = new Date(res.value.createdAt);
-      const pad = (n: number) => String(n).padStart(2, "0");
-      a.download = `v-note-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  }, [appBackupService, clock]);
-
-  const handleImportSnapshot = useCallback(async (bytes: Uint8Array) => {
-    if (!unifiedBackup?.rollback || !appBackupService) return;
-    const res = await importManualSnapshot({
-      bytes,
-      rollbackStore: unifiedBackup.rollback,
-      buildCurrentSnapshot: () => appBackupService.buildSnapshot(),
-      applySnapshot,
-      clock,
-    });
-    if (!res.ok) throw new Error(coreText(res.error.message));
-    await refreshLatestRollback();
-  }, [unifiedBackup, appBackupService, applySnapshot, clock, refreshLatestRollback]);
-
-  const handleRevertRollback = useCallback(async () => {
-    if (!unifiedBackup?.rollback) return;
-    const res = await restoreLatestRollback({
-      store: unifiedBackup.rollback,
-      applySnapshot,
-    });
-    if (!res.ok) throw new Error(coreText(res.error.message));
-    await refreshLatestRollback();
-  }, [unifiedBackup, applySnapshot, refreshLatestRollback]);
+  const {
+    latestRollback, handleInspectDestination, handleResolveOnboarding, handleListRevisions,
+    handleRestoreRevision, handleExportSnapshot, handleImportSnapshot, handleRevertRollback,
+  } = useSnapshotActions({
+    backup, unifiedBackup, unified, appBackupService, configuredDestination, workspaces, clock, editorGuard,
+    preferences, openedRef, applyRemotePreferencesRef, handleRemoteAppliedRef, personalDictionaryHooks,
+  });
 
   // Sin «Sincronizar ahora» aparte: el botón Guardar de la cabecera guarda y sincroniza (en vistas sin Guardar, la insignia lo ofrece).
   const syncBadge = useMemo(() => unified ? (
@@ -1244,63 +688,5 @@ function Main({
       {view === "page" && opened && <PageZoom preferences={preferences}><PageArea controller={opened.controller} workspace={opened.workspace} renderPageBody={renderPageBody} {...(exporter ? { exporter } : {})} /></PageZoom>}
     </AppShell>
     </GlobalShortcutProvider>
-  );
-}
-
-
-function findPage(nodes: readonly PageNode[], id: string): PageNode["page"] | null {
-  for (const n of nodes) {
-    if (n.page.id === id) return n.page;
-    const f = findPage(n.children, id);
-    if (f) return f;
-  }
-  return null;
-}
-
-function findKind(nodes: readonly { page: { id: string; kind: string }; children: readonly never[] }[] | readonly PageNode[], id: string): string | null {
-  for (const n of nodes as readonly PageNode[]) {
-    if (n.page.id === id) return n.page.kind;
-    const k = findKind(n.children, id);
-    if (k) return k;
-  }
-  return null;
-}
-
-function PageArea({ controller, workspace, renderPageBody, exporter }: { controller: WorkspaceController; workspace: Workspace; renderPageBody: AppProps["renderPageBody"]; exporter?: NonNullable<ReturnType<typeof useServices>["exporter"]> }) {
-  const { t } = useTranslation();
-  const snap = useWorkspace(controller);
-  const { backup, exporter: exporterSvc } = useServices();
-  // Los archivos de la portada viven en el almacén del espacio (escritorio y web los aportan por el respaldo o la exportación).
-  // Una sola instancia por espacio: si cambiara en cada render, la imagen de la portada se volvería a cargar (parpadeo).
-  const assetsRuntime = backup ?? exporterSvc;
-  const assets = useMemo(() => assetsRuntime?.assetsFor(workspace.location), [assetsRuntime, workspace.location]);
-  const [exporting, setExporting] = useState<string | null>(null);
-  // Sin página abierta (espacio nuevo, o tras eliminar la que se veía) se dice qué hacer en vez de dejar el área en blanco.
-  if (!snap.selectedId) return (
-    <div className="flex min-h-96 items-center justify-center p-8">
-      <EmptyState illustration="pages" title={t("page.noneOpen")} hint={t("page.noneOpenHint")} action={{ label: t("page.createFirst"), onClick: () => void controller.createPage(null) }} />
-    </div>
-  );
-  const kind = findKind(snap.tree, snap.selectedId);
-  const pageStyle = findPage(snap.tree, snap.selectedId)?.style ?? {};
-  const dialog = exporting && exporter ? (
-    <ExportDialog key={exporting} controller={controller} pageId={exporting} assets={exporter.assetsFor(workspace.location)} runtime={exporter.runtime} onClose={() => setExporting(null)} />
-  ) : null;
-  const onExport = exporter ? (id: string) => setExporting(id) : undefined;
-  if (kind === "database" || kind === "board") {
-    return (
-      <PageStyleScope as="article" style={pageStyle} className="mx-auto max-w-6xl p-6">
-        <PageHeader controller={controller} pageId={snap.selectedId} assets={assets} workspaceName={workspace.name} {...(onExport ? { onExport } : {})} />
-        <DatabasePage key={snap.selectedId} controller={controller} pageId={snap.selectedId} assets={assets} />
-        {dialog}
-      </PageStyleScope>
-    );
-  }
-  return (
-    <PageBody style={pageStyle}>
-      <PageHeader controller={controller} pageId={snap.selectedId} assets={assets} workspaceName={workspace.name} {...(onExport ? { onExport } : {})} />
-      {renderPageBody?.(snap.selectedId, controller, workspace)}
-      {dialog}
-    </PageBody>
   );
 }

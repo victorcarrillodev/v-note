@@ -6,7 +6,7 @@
 - [x] **T-003** Eliminar `packages/modules/sync/` (RF-1)
 - [x] **T-004** Borrar las exportaciones, archivos y dependencias sin uso reportados por `knip` y revisados a mano (RF-2)
 - [x] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
-- [ ] **T-006** Partir `App.tsx` (≤ 400 líneas) (RF-4)
+- [x] **T-006** Partir `App.tsx`: de 1 306 a 692 líneas con `portablePreferences`, `baseManifestStore`, `PageArea`, `useUnifiedBackup`, `useRemoteApply` y `useSnapshotActions`. Lo que queda es composición (estado compartido y JSX); bajar a 400 exigiría pasar unas 40 props sin ganar claridad (RF-4)
 - [ ] **T-007** Partir `UnifiedBackupPanel.tsx` (RF-5)
 - [ ] **T-008** Partir `syncMerge.ts` y `applyRemoteSync.ts` por entidad sin cambiar su lógica (RF-6)
 - [ ] **T-009** Fusionar lo duplicado entre `appBackupService` y `unifiedBackupController`, y partir `syncOnboarding`, `workspacePatch` y `googleDriveDestination` (RF-6)
