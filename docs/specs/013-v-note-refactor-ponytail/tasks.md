@@ -20,7 +20,7 @@
   - El `INSERT` de `restore.ts` restaura en un almacén vacío; no es un upsert (RF-6)
 - [ ] **T-010** Editor: compartir lo común de `DiagramEditor` y `MindMapEditor`, y partir `PageHeader` y `session/controller` (RF-7)
 - [ ] **T-011** Partir `databaseService.ts` en consulta, mutación y esquema (RF-8)
-- [ ] **T-012** `main.rs` → `commands/*.rs` (RF-9) + `cargo test`
+- [x] **T-012** `main.rs` (601 → 197 líneas) → `commands/{db,assets,runner,app_fs,keychain,backup_folder,oauth}.rs`. El código movido es idéntico (verificado); solo cambian la visibilidad `pub(crate)` y las rutas de `generate_handler!`. La bandeja y las ventanas se quedan en `main.rs`. `cargo test --workspace` pasa (RF-9)
 - [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
 - [ ] **T-014** Una sola función de HTTP, reintento y paginación para los destinos de respaldo (RF-11)
 - [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)

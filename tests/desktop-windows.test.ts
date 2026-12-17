@@ -11,7 +11,9 @@ describe("escritorio en Windows", () => {
   });
 
   it("las direcciones se abren con el manejador de protocolos, no con explorer (falla con parámetros)", () => {
-    const open = main.slice(main.indexOf("fn open_in_browser"), main.indexOf("fn open_release_url"));
+    const appFs = read("src/commands/app_fs.rs");
+    const open = appFs.slice(appFs.indexOf("fn open_in_browser"), appFs.indexOf("fn open_release_url"));
+    expect(open).toContain("fn open_in_browser");
     expect(open).toContain("url.dll,FileProtocolHandler");
     expect(open).not.toContain('"explorer"');
   });
