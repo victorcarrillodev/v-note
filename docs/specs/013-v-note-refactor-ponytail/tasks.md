@@ -39,7 +39,7 @@
   - GitHub no se une: su cliente usa token fijo y clasifica errores propios (límite de tasa con `retryAt`, ref en conflicto).
   - La paginación es distinta en cada API (`nextPageToken`, `cursor`/`has_more`, árbol de git); unificarla sería un adaptador nuevo, no una deduplicación
 - [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
-- [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMergeAppFiles.ts` (antes en `syncMerge.ts`) (RF-13)
+- [x] **T-016** Se reconfirma el `shortcut:` de `syncMergeAppFiles.ts`. Para propagar borrados del diccionario hace falta el contenido base, y `MergeInput.base` solo trae hashes. Resolverlo exige guardar la lista base en el estado local, que es un cambio de formato y de comportamiento y queda fuera de un refactor. El comentario ya explica el motivo (RF-13)
 - [x] **T-017** Coherencia UI: la línea base baja de 3 a 2 (RF-14).
   - El `text-white` ×5 de la portada pasa al token nuevo `--c-on-media`, definido en ambos temas.
   - Quedan las 2 `ownOverlay` documentadas en la guía. `ReminderPopup` es una ventana del sistema. `CanvasFrame` amplía el mismo lienzo; pasarlo a `Dialog` lo desmontaría y perdería su estado. Quitarlas cambiaría el comportamiento

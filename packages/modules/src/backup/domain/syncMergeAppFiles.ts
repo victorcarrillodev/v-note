@@ -33,7 +33,8 @@ const canonicalWords = (b: Uint8Array | undefined): string => (b ? serializeWord
 
 /**
  * Diccionario personal: si solo un lado cambió, gana ese; si cambiaron los dos, se une (sin duplicados).
- * shortcut: la unión no propaga borrados cuando ambos lados editaron a la vez; revisar si se piden bajas sincronizadas.
+ * shortcut: la unión no propaga borrados cuando ambos lados editaron a la vez. La base solo guarda hashes, no las palabras;
+ * para bajas sincronizadas habría que guardar la lista base en el estado local (reconfirmado en spec 013, T-016).
  */
 export function mergeDictionaryPath(params: {
   input: MergeInput;
