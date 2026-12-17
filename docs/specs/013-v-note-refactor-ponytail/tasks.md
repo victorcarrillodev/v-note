@@ -8,7 +8,7 @@
 - [x] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
 - [x] **T-006** Partir `App.tsx`: de 1 306 a 692 líneas con `portablePreferences`, `baseManifestStore`, `PageArea`, `useUnifiedBackup`, `useRemoteApply` y `useSnapshotActions`. Lo que queda es composición (estado compartido y JSX); bajar a 400 exigiría pasar unas 40 props sin ganar claridad (RF-4)
 - [x] **T-007** Partir `UnifiedBackupPanel.tsx`: de 1 157 a 874 líneas; selector, estado y secciones OAuth y GitHub pasan a `UnifiedBackupSections.tsx` (presentación pura). Se quitan `driveFolders` y `loadingFolders`, que nunca se leían, y la llamada a `listDriveFolders` que los llenaba. Los flujos de conexión siguen en el panel porque comparten estado (RF-5)
-- [ ] **T-008** Partir `syncMerge.ts` y `applyRemoteSync.ts` por entidad sin cambiar su lógica (RF-6)
+- [x] **T-008** Partir `syncMerge.ts` (958 → 437 líneas; `syncMergeShared`, `syncMergeDatabases`, `syncMergeAppFiles`) y `applyRemoteSync.ts` (663 → 249; `remotePageRows`, `applyWorkspaceFiles`). Se comprobó línea a línea que el código movido es idéntico. `computeThreeWayMerge` sigue siendo una sola función de 383 líneas: partirla sería reescribirla (RF-6)
 - [ ] **T-009** Fusionar lo duplicado entre `appBackupService` y `unifiedBackupController`, y partir `syncOnboarding`, `workspacePatch` y `googleDriveDestination` (RF-6)
 - [ ] **T-010** Editor: compartir lo común de `DiagramEditor` y `MindMapEditor`, y partir `PageHeader` y `session/controller` (RF-7)
 - [ ] **T-011** Partir `databaseService.ts` en consulta, mutación y esquema (RF-8)
@@ -16,6 +16,6 @@
 - [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
 - [ ] **T-014** Una sola función de HTTP, reintento y paginación para los destinos de respaldo (RF-11)
 - [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
-- [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMerge.ts` (RF-13)
+- [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMergeAppFiles.ts` (antes en `syncMerge.ts`) (RF-13)
 - [ ] **T-017** Dejar en 0 la línea base de coherencia UI (RF-14), invocando antes la skill `vnote-ui`
 - [ ] **T-018** Cierre: nueva medición contra T-001, `tests/architecture.test.ts`, `coherence.test.ts`, `bun run typecheck`, `bun run test` y `bun run test:e2e` (RNF-1..5)
