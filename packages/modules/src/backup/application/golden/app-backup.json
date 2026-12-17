@@ -1,0 +1,13 @@
+{
+  "app/preferences.json": "{\n  \"entries\": {\n    \"lang\": {\n      \"deviceId\": \"dev-a\",\n      \"updatedAt\": 1797508802000,\n      \"value\": \"es-MX\"\n    },\n    \"theme\": {\n      \"deviceId\": \"dev-a\",\n      \"updatedAt\": 1797508802000,\n      \"value\": \"forest\"\n    }\n  },\n  \"version\": 2\n}\n",
+  "app/workspaces.json": "{\n  \"version\": 3,\n  \"workspaces\": [\n    {\n      \"color\": \"#ff5500\",\n      \"id\": \"ws-1\",\n      \"isCaptureDefault\": true,\n      \"name\": \"Estudio\"\n    }\n  ]\n}\n",
+  "workspaces/ws-1/assets/039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81": "\u0001\u0002\u0003",
+  "workspaces/ws-1/data/00000000-0000-4000-8000-000000000001.json": "{\n  \"blocks\": [],\n  \"cover\": null,\n  \"createdAt\": 1797508800000,\n  \"deletedAt\": null,\n  \"deletedRootId\": null,\n  \"favorite\": false,\n  \"icon\": null,\n  \"id\": \"00000000-0000-4000-8000-000000000001\",\n  \"kind\": \"note\",\n  \"parentId\": null,\n  \"position\": \"a0\",\n  \"title\": \"Sistemas operativos\",\n  \"updatedAt\": 1797508800000\n}\n",
+  "workspaces/ws-1/data/00000000-0000-4000-8000-000000000002.json": "{\n  \"blocks\": [],\n  \"cover\": null,\n  \"createdAt\": 1797508801000,\n  \"deletedAt\": null,\n  \"deletedRootId\": null,\n  \"favorite\": false,\n  \"icon\": null,\n  \"id\": \"00000000-0000-4000-8000-000000000002\",\n  \"kind\": \"note\",\n  \"parentId\": \"00000000-0000-4000-8000-000000000001\",\n  \"position\": \"a0\",\n  \"title\": \"Procesos\",\n  \"updatedAt\": 1797508801000\n}\n",
+  "workspaces/ws-1/data/00000000-0000-4000-8000-000000000003.json": "{\n  \"blocks\": [],\n  \"cover\": null,\n  \"createdAt\": 1797508802000,\n  \"deletedAt\": null,\n  \"deletedRootId\": null,\n  \"favorite\": false,\n  \"icon\": null,\n  \"id\": \"00000000-0000-4000-8000-000000000003\",\n  \"kind\": \"note\",\n  \"parentId\": null,\n  \"position\": \"a1\",\n  \"title\": \"Memoria virtual\",\n  \"updatedAt\": 1797508802000\n}\n",
+  "workspaces/ws-1/pages/memoria-virtual--00000000.md": "",
+  "workspaces/ws-1/pages/sistemas-operativos--00000000.md": "",
+  "workspaces/ws-1/pages/sistemas-operativos--00000000/procesos--00000000.md": "",
+  "workspaces/ws-1/trash.json": "[]\n",
+  "workspaces/ws-1/workspace.json": "{\n  \"formatVersion\": 2,\n  \"id\": \"ws-1\",\n  \"name\": \"Estudio\",\n  \"pageCount\": 3\n}\n"
+}
