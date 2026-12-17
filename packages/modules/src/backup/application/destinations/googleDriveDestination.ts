@@ -1,5 +1,6 @@
 import { err, ok } from "@vnote/shared";
 import type { FetchLike } from "./githubClient";
+import { authFetch, type AuthFetchInit } from "./authFetch";
 import {
   MANIFEST_PATH,
   sha256Hex,
@@ -34,17 +35,8 @@ export class GoogleDriveDestination implements BackupDestination {
     },
   ) {}
 
-  private async authFetch(
-    url: string,
-    init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array; signal?: AbortSignal } = {},
-  ): Promise<Awaited<ReturnType<FetchLike>> | null> {
-    const token = await this.d.getAccessToken();
-    if (!token) return null;
-    const res = await this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
-    if (res.status !== 401) return res;
-    const fresh = await this.d.getAccessToken(true);
-    if (!fresh) return res;
-    return this.d.fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${fresh}` } });
+  private authFetch(url: string, init: AuthFetchInit = {}) {
+    return authFetch(this.d, url, init);
   }
 
   private resolvedFolder: string | null = null;

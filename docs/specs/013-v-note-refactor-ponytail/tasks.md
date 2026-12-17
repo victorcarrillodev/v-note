@@ -26,7 +26,9 @@
 - [x] **T-011** `databaseService.ts` (533 → 139 líneas) queda como una cadena de clases: `DatabaseQueries` (lectura y cálculo, 200) ← `DatabaseSchema` (bases, propiedades y fórmulas, 216) ← `DatabaseService` (filas y celdas). Los cuerpos de los métodos son idénticos (verificado); `private` pasa a `protected` y la API pública no cambia (RF-8)
 - [x] **T-012** `main.rs` (601 → 197 líneas) → `commands/{db,assets,runner,app_fs,keychain,backup_folder,oauth}.rs`. El código movido es idéntico (verificado); solo cambian la visibilidad `pub(crate)` y las rutas de `generate_handler!`. La bandeja y las ventanas se quedan en `main.rs`. `cargo test --workspace` pasa (RF-9)
 - [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
-- [ ] **T-014** Una sola función de HTTP, reintento y paginación para los destinos de respaldo (RF-11)
+- [x] **T-014** `destinations/authFetch.ts`: Drive y Dropbox comparten la petición autenticada con su reintento tras renovar el token al recibir 401 (RF-11).
+  - GitHub no se une: su cliente usa token fijo y clasifica errores propios (límite de tasa con `retryAt`, ref en conflicto).
+  - La paginación es distinta en cada API (`nextPageToken`, `cursor`/`has_more`, árbol de git); unificarla sería un adaptador nuevo, no una deduplicación
 - [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
 - [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMergeAppFiles.ts` (antes en `syncMerge.ts`) (RF-13)
 - [x] **T-017** Coherencia UI: la línea base baja de 3 a 2 (RF-14).
