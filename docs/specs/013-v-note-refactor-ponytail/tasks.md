@@ -1,0 +1,21 @@
+# Tareas — Spec 013 Refactor «ponytail»
+
+- [x] **T-000** Dejar `bun run test` en verde antes de refactorizar: hoy fallan 9 pruebas (`brand-hardcode`, `architecture.modules` ramas por SO, `baseControls`, `AppBackup` y `AppUnifiedBackup`) (RNF-1)
+- [x] **T-001** Medición base: `git ls-files | xargs wc -l`, salida de `bunx knip` y `bunx jscpd`, conteo de `any`; se guarda en esta carpeta como `baseline.md` (RNF-5)
+- [ ] **T-002** Red de seguridad de respaldo: manifiesto de referencia de un espacio de ejemplo y prueba que lo compara (RNF-3)
+- [ ] **T-003** Eliminar `packages/modules/sync/` (RF-1)
+- [ ] **T-004** Borrar las exportaciones, archivos y dependencias sin uso reportados por `knip` y revisados a mano (RF-2)
+- [ ] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
+- [ ] **T-006** Partir `App.tsx` (≤ 400 líneas) (RF-4)
+- [ ] **T-007** Partir `UnifiedBackupPanel.tsx` (RF-5)
+- [ ] **T-008** Partir `syncMerge.ts` y `applyRemoteSync.ts` por entidad sin cambiar su lógica (RF-6)
+- [ ] **T-009** Fusionar lo duplicado entre `appBackupService` y `unifiedBackupController`, y partir `syncOnboarding`, `workspacePatch` y `googleDriveDestination` (RF-6)
+- [ ] **T-010** Editor: compartir lo común de `DiagramEditor` y `MindMapEditor`, y partir `PageHeader` y `session/controller` (RF-7)
+- [ ] **T-011** Partir `databaseService.ts` en consulta, mutación y esquema (RF-8)
+- [ ] **T-012** `main.rs` → `commands/*.rs` (RF-9) + `cargo test`
+- [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
+- [ ] **T-014** Una sola función de HTTP, reintento y paginación para los destinos de respaldo (RF-11)
+- [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
+- [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMerge.ts` (RF-13)
+- [ ] **T-017** Dejar en 0 la línea base de coherencia UI (RF-14), invocando antes la skill `vnote-ui`
+- [ ] **T-018** Cierre: nueva medición contra T-001, `tests/architecture.test.ts`, `coherence.test.ts`, `bun run typecheck`, `bun run test` y `bun run test:e2e` (RNF-1..5)
