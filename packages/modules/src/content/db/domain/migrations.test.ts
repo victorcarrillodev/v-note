@@ -21,3 +21,17 @@ describe("migración 001", () => {
     await expect(db.exec("INSERT INTO pages(id, parent_id, position, created_at, updated_at) VALUES ('a','zzz','a0',0,0)")).rejects.toThrow();
   });
 });
+
+describe("migración 016 (post-its)", () => {
+  it("crea sticky_boards, sticky_groups y sticky_notes con sus restricciones", async () => {
+    const db = await createNodeSqliteStore(":memory:");
+    const res = await migrate(db, migrations);
+    expect(res.ok).toBe(true);
+    const cols = async (t: string) => (await db.query<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name);
+    expect(await cols("sticky_boards")).toEqual(["id", "name", "view_mode", "sort_order", "created_at", "updated_at"]);
+    expect(await cols("sticky_groups")).toEqual(["id", "board_id", "title", "color", "x", "y", "width", "height"]);
+    expect(await cols("sticky_notes")).toContain("reminder_at");
+    await expect(db.exec("INSERT INTO sticky_boards(id, name, view_mode, created_at, updated_at) VALUES ('b1','Tablero','invalido',0,0)")).rejects.toThrow();
+    await expect(db.exec("INSERT INTO sticky_notes(id, board_id, created_at, updated_at) VALUES ('n1','no-existe',0,0)")).rejects.toThrow();
+  });
+});

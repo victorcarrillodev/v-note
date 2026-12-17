@@ -8,6 +8,7 @@ import { Icon, PlainButton, SCRIM } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { TagFilter } from "@vnote/modules/tags/ui";
 
+export type StickySearchHit = { id: string; boardId: string; title: string; snippet: string };
 export type PaletteAction = { id: string; label: string; run: () => void; /** Atajo ya formateado para la plataforma. */ shortcut?: string; /** Valor para `aria-keyshortcuts`. */ ariaShortcut?: string };
 type Props = {
   controller: PaletteUiPort;
@@ -17,6 +18,8 @@ type Props = {
   actions: PaletteAction[];
   /** Si se da, cuando no hay resultados se ofrece crear una página con el texto buscado. */
   onCreatePage?: (title: string) => void;
+  searchStickies?: (query: string) => Promise<StickySearchHit[]>;
+  onOpenSticky?: (boardId: string, noteId: string) => void;
 };
 type Within = "any" | "today" | "week" | "month";
 const DAYS: Record<Within, number | undefined> = { any: undefined, today: 1, week: 7, month: 30 };
@@ -51,7 +54,7 @@ function FilterChip({ label, pressed, onClick }: { label: string; pressed: boole
 const ITEM = "flex cursor-pointer items-start gap-2 rounded border-l-2 border-transparent px-2 py-1.5 text-[length:var(--text-ui-size)] data-[selected=true]:border-[var(--c-accent)] data-[selected=true]:bg-[var(--c-raised)]";
 
 /** Paleta de comandos (RF-9): recientes y acciones sin texto, búsqueda en vivo con filtros como chips. La búsqueda es siempre del espacio abierto. */
-export function CommandPalette({ controller, open, onClose, onOpenPage, actions, onCreatePage }: Props) {
+export function CommandPalette({ controller, open, onClose, onOpenPage, actions, onCreatePage, searchStickies, onOpenSticky }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<PageKind | "any">("any");
@@ -59,6 +62,7 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
   const [trash, setTrash] = useState(false);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [hits, setHits] = useState<SearchHit[]>([]);
+  const [stickyHits, setStickyHits] = useState<StickySearchHit[]>([]);
   const [recent, setRecent] = useState<RecentPage[]>([]);
   const [searched, setSearched] = useState(false);
   const [paths, setPaths] = useState<Record<string, string>>({});
@@ -86,13 +90,18 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
   useEffect(() => {
     if (!open) return;
     const mine = ++seq.current;
-    if (query.trim() === "" && tagIds.length === 0) { setHits([]); setSearched(false); return; }
+    if (query.trim() === "" && tagIds.length === 0) { setHits([]); setStickyHits([]); setSearched(false); return; }
     const days = DAYS[within];
     void controller
       .search({ query, ...(kind !== "any" ? { kind } : {}), ...(days ? { withinDays: days } : {}), includeTrashed: trash, ...(tagIds.length ? { tagIds } : {}) })
       .then((r) => { if (mine === seq.current) { setHits(r); setSearched(true); } })
       .catch(() => { if (mine === seq.current) { setHits([]); setSearched(true); } });
-  }, [open, query, kind, within, trash, tagIds, controller]);
+    if (searchStickies && query.trim() !== "") {
+      void searchStickies(query).then((s) => { if (mine === seq.current) setStickyHits(s); }).catch(() => { if (mine === seq.current) setStickyHits([]); });
+    } else {
+      setStickyHits([]);
+    }
+  }, [open, query, kind, within, trash, tagIds, controller, searchStickies]);
 
   // Ruta (padres) de cada resultado visible
   useEffect(() => {
@@ -106,7 +115,7 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
   const shownActions = q === "" ? actions : actions.filter((a) => a.label.toLowerCase().includes(q));
   const choosePage = (id: string) => { onOpenPage(id); onClose(); };
   const title = (s: string) => (s === "" ? t("palette.untitled") : s);
-  const nothing = (q !== "" || tagIds.length > 0) && searched && hits.length === 0 && shownActions.length === 0;
+  const nothing = (q !== "" || tagIds.length > 0) && searched && hits.length === 0 && stickyHits.length === 0 && shownActions.length === 0;
   const toggleKind = (k: PageKind) => setKind((cur) => (cur === k ? "any" : k));
   const toggleWithin = (w: Within) => setWithin((cur) => (cur === w ? "any" : w));
 
@@ -158,6 +167,24 @@ export function CommandPalette({ controller, open, onClose, onOpenPage, actions,
                   </small>
                 </span>
                 {h.trashed && <em className="ml-2 text-[length:var(--text-note-size)] not-italic text-[var(--c-text-muted)]">{t("palette.inTrash")}</em>}
+              </Command.Item>
+            ))}
+          </Command.Group>
+        )}
+        {q !== "" && stickyHits.length > 0 && (
+          <Command.Group heading={t("stickies.title")}>
+            {stickyHits.map((s) => (
+              <Command.Item
+                key={s.id}
+                value={`sticky-${s.id}`}
+                onSelect={() => { onOpenSticky?.(s.boardId, s.id); onClose(); }}
+                className={ITEM}
+              >
+                <span className="mt-0.5 text-[var(--c-text-muted)]"><Icon name="stickyNote" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{s.title || t("stickies.untitled")}</span>
+                  {s.snippet && <small className="block truncate text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{s.snippet}</small>}
+                </span>
               </Command.Item>
             ))}
           </Command.Group>

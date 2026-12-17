@@ -39,4 +39,27 @@ describe("Lightbox", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+  it("admite contenido personalizado por página", async () => {
+    function CustomHost() {
+      const [i, setI] = useState(0);
+      return (
+        <TooltipProvider>
+          <Lightbox
+            open
+            onOpenChange={() => {}}
+            items={[
+              { alt: "Página 1", render: () => <div data-testid="custom-p1">P1</div> },
+              { alt: "Página 2", render: () => <div data-testid="custom-p2">P2</div> },
+            ]}
+            index={i}
+            onIndexChange={setI}
+          />
+        </TooltipProvider>
+      );
+    }
+    render(<CustomHost />);
+    expect(screen.getByTestId("custom-p1")).toBeTruthy();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByTestId("custom-p2")).toBeTruthy();
+  });
 });

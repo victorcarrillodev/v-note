@@ -25,6 +25,7 @@ import {
   type SqlStore,
 } from "@vnote/modules/content";
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
+import { insertStickies, validateStickies, type StickiesBackup } from "../domain/stickies";
 import { insertDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
 import { upsertPageInTx, type ParsedPage } from "./remotePageRows";
@@ -239,6 +240,17 @@ export async function applyWorkspacePatch(
     assetNotesToSet = [];
   }
 
+  let stickiesToSet: StickiesBackup | undefined = undefined;
+  if (ops.put.has("stickies.json")) {
+    let raw: unknown;
+    try { raw = JSON.parse(dec.decode(ops.put.get("stickies.json")!)); } catch { return invalid("stickies.json está dañado"); }
+    const validated = validateStickies(raw);
+    if (!validated.ok) return validated;
+    stickiesToSet = validated.value;
+  } else if (removedSet.has("stickies.json")) {
+    stickiesToSet = { boards: [], groups: [], notes: [] };
+  }
+
   let diagramDefaultsToSet: DiagramDefaults | undefined = undefined;
   if (ops.put.has("diagram-defaults.json")) {
     let raw: unknown;
@@ -295,6 +307,13 @@ export async function applyWorkspacePatch(
       if (assetNotesToSet !== undefined) {
         await tx.exec("DELETE FROM asset_notes");
         await insertAssetNotes(tx, assetNotesToSet);
+      }
+
+      if (stickiesToSet !== undefined) {
+        await tx.exec("DELETE FROM sticky_notes");
+        await tx.exec("DELETE FROM sticky_groups");
+        await tx.exec("DELETE FROM sticky_boards");
+        await insertStickies(tx, stickiesToSet);
       }
 
       if (diagramDefaultsToSet !== undefined) {

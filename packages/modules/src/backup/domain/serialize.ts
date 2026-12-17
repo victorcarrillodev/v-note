@@ -4,6 +4,7 @@ import { DocStore } from "@vnote/modules/content";
 import { systemClock } from "@vnote/shared";
 import { serializeTags } from "./tags";
 import { serializeAssetNotes } from "./assetNotes";
+import { serializeStickies } from "./stickies";
 import { loadDiagramDefaults, serializeDiagramDefaults } from "@vnote/modules/content";
 import { fromYjs } from "@vnote/modules/content";
 import { stableJson } from "@vnote/shared";
@@ -77,6 +78,8 @@ export async function serializeWorkspace(
   if (tags) put("tags.json", tags);
   const assetNotes = await serializeAssetNotes(store);
   if (assetNotes) put("asset-notes.json", assetNotes);
+  const stickies = await serializeStickies(store);
+  if (stickies) put("stickies.json", stickies);
   // Estilos predeterminados de diagramas del espacio (spec 003): solo si se definieron; sin ellos el respaldo es idéntico al de antes.
   const diagramDefaults = serializeDiagramDefaults(await loadDiagramDefaults(store));
   if (diagramDefaults) put("diagram-defaults.json", diagramDefaults);

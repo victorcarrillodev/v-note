@@ -18,6 +18,7 @@ import { assetsEn } from "@vnote/modules/content";
 import { planningEn } from "@vnote/modules/content";
 import { remindersEn } from "@vnote/modules/reminders";
 import { unsplashEn } from "@vnote/modules/unsplash";
+import { stickiesEn } from "@vnote/modules/stickies";
 import type { esMX } from "./es-MX";
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -110,4 +111,5 @@ export const en: Widen<typeof esMX> = {
   ...captureEn,
   ...graphEn,
   ...assetsEn,
+  ...stickiesEn,
 };

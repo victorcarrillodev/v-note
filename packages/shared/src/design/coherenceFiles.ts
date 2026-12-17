@@ -6,11 +6,20 @@ import { declaredVars } from "./coherence";
 /** Archivos de interfaz que vigilan las puertas: fuera `shared/design` (ahí vive el sistema) y las pruebas. */
 export const coherenceFiles = (): string[] => uiSourceFiles(/\.(?:tsx?|css)$/, { skipDesign: true });
 
+const SKIP_DIR = new Set(["node_modules", "dist", "target", "src-tauri"]);
+const walkSource = (dir: string, out: string[] = []): string[] => {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    if (ent.isDirectory()) {
+      if (!SKIP_DIR.has(ent.name)) walkSource(join(dir, ent.name), out);
+    } else if (/\.(?:tsx?|css)$/.test(ent.name)) {
+      out.push(join(dir, ent.name));
+    }
+  }
+  return out;
+};
+
 /** Código fuente de todo el monorepo (para saber qué variables CSS se declaran, aunque sea desde dominio o desde el propio sistema). */
-const allSource = (): string[] =>
-  ["packages", "apps"].flatMap((d) => (readdirSync(join(repoRoot, d), { recursive: true }) as string[])
-    .filter((f) => /\.(?:tsx?|css)$/.test(f) && !/(?:^|[\\/])(?:node_modules|dist|target|src-tauri)[\\/]/.test(f))
-    .map((f) => join(repoRoot, d, f)));
+const allSource = (): string[] => ["packages", "apps"].flatMap((d) => walkSource(join(repoRoot, d)));
 
 /** Todas las variables CSS declaradas en el repo (tokens, hojas de estilo y estilos en línea). */
 export function definedVars(): Set<string> {

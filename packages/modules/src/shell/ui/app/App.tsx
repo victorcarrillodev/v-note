@@ -6,6 +6,8 @@ import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/captur
 import { indexPendingPdfs } from "@vnote/modules/content/ui";
 import { QuickCaptureView } from "@vnote/modules/capture/ui";
 import { GraphView } from "@vnote/modules/graph/ui";
+import { SqliteStickyRepo, StickyService } from "@vnote/modules/stickies";
+import { QuickStickyDialog, StickiesView } from "@vnote/modules/stickies/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type InstanceLockHandle } from "@vnote/modules/content";
@@ -62,7 +64,7 @@ import { useSnapshotActions } from "./useSnapshotActions";
 import { useRemoteApply } from "./useRemoteApply";
 import { useUnifiedBackup } from "./useUnifiedBackup";
 
-export type View = "loading" | "page" | "trash" | "workspaces" | "backup" | "restore" | "restoreAll" | "locked" | "reminders" | "graph" | "import" | "tags" | "review";
+export type View = "loading" | "page" | "trash" | "workspaces" | "backup" | "restore" | "restoreAll" | "locked" | "reminders" | "graph" | "import" | "tags" | "review" | "stickies";
 export type Opened = { workspace: Workspace; controller: WorkspaceController };
 
 
@@ -134,6 +136,8 @@ function Main({
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [quickStickyOpen, setQuickStickyOpen] = useState(false);
+  const [activeStickyBoardId, setActiveStickyBoardId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shortcutState = useGlobalShortcut(globalShortcut?.service, preferences, globalShortcut?.command ?? "");
   const viewRef = useRef(view);
@@ -257,6 +261,11 @@ function Main({
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const combo = comboFromEvent(e);
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n" && openedRef.current) {
+        e.preventDefault();
+        setQuickStickyOpen(true);
+        return;
+      }
       if (!combo) return;
       const id = Object.entries(loadBindings(preferences)).find(([, c]) => c === combo)?.[0];
       const run = id ? actions.current[id] : undefined;
@@ -269,8 +278,10 @@ function Main({
   const bindings = loadBindings(preferences);
   const shortcutOf = (id: string) => formatCombo(bindings[id] ?? null, detectPlatform());
   const ariaOf = (id: string) => toAriaShortcut(bindings[id] ?? null, detectPlatform());
+  const stickyService = useMemo(() => (opened ? new StickyService(new SqliteStickyRepo(opened.controller.store), clock) : null), [opened, clock]);
   const paletteActions: PaletteAction[] = [
     { id: "page.new", label: t("shortcuts.pageNew"), run: () => actions.current["page.new"]?.(), shortcut: shortcutOf("page.new"), ariaShortcut: ariaOf("page.new") },
+    { id: "stickies.quick", label: t("stickies.quick.shortcut"), run: () => setQuickStickyOpen(true), shortcut: "Ctrl+Shift+N" },
     { id: "theme.toggle", label: t("shortcuts.themeToggle"), run: () => actions.current["theme.toggle"]?.(), shortcut: shortcutOf("theme.toggle"), ariaShortcut: ariaOf("theme.toggle") },
     { id: "capture.open", label: t("shortcuts.captureOpen"), run: () => setCaptureOpen(true), shortcut: shortcutOf("capture.open"), ariaShortcut: ariaOf("capture.open") },
     { id: "settings.open", label: t("settings.title"), run: () => setSettingsOpen(true) },
@@ -512,6 +523,7 @@ function Main({
           <SidebarLinks
             groups={[[
               { id: "capture", label: t("capture.open"), icon: "inbox", onClick: () => setCaptureOpen(true) },
+              { id: "stickies", label: t("stickies.title"), icon: "stickyNote", onClick: () => setView("stickies") },
               { id: "graph", label: t("graph.title"), icon: "graph", onClick: () => setView("graph") },
               { id: "review", label: t("study.review.title"), icon: "flashcard", onClick: () => setView("review") },
               { id: "tags", label: t("tags.title"), icon: "tag", onClick: () => setView("tags") },
@@ -616,6 +628,28 @@ function Main({
         <GraphView controller={opened.controller} currentPageId={opened.controller.getSnapshot().selectedId}
           onOpen={(id) => void (async () => { await opened.controller.select(id); setView("page"); })()} />
       )}
+      {view === "stickies" && opened && stickyService && (
+        <StickiesView
+          service={stickyService}
+          activeBoardId={activeStickyBoardId}
+          onSelectBoard={setActiveStickyBoardId}
+          onConvertToPage={async (title) => {
+            const res = await opened.controller.createPage(null, title);
+            if (!res.ok) return "";
+            await opened.controller.select(res.value.id);
+            setView("page");
+            return res.value.id;
+          }}
+          onOpenPageLink={(title) => {
+            void opened.controller.findPages(title).then((found) => {
+              if (found[0]) {
+                void opened.controller.select(found[0].id);
+                setView("page");
+              }
+            });
+          }}
+        />
+      )}
       <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
@@ -672,6 +706,10 @@ function Main({
           onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }}
           actions={paletteActions}
           onCreatePage={(title) => { void opened.controller.createPage(null, title).then(() => setView("page")); }}
+          {...(stickyService ? {
+            searchStickies: async (q: string) => (await stickyService.search(q)).map((n) => ({ id: n.id, boardId: n.boardId, title: n.title, snippet: n.body.slice(0, 80) })),
+            onOpenSticky: (boardId: string) => { setActiveStickyBoardId(boardId); setView("stickies"); },
+          } : {})}
         />
       )}
       <WelcomeModal
@@ -684,6 +722,15 @@ function Main({
           <QuickCaptureView manager={workspaces} clock={clock} embedded onClose={() => setCaptureOpen(false)}
             onSaved={(id) => { setCaptureOpen(false); if (opened?.workspace.id === id) void opened.controller.refresh(); }} />
         </Dialog>
+      )}
+      {opened && stickyService && (
+        <QuickStickyDialog
+          open={quickStickyOpen}
+          onOpenChange={setQuickStickyOpen}
+          service={stickyService}
+          defaultBoardId={activeStickyBoardId}
+          onCreated={(boardId) => { setActiveStickyBoardId(boardId); setView("stickies"); }}
+        />
       )}
       {view === "page" && opened && <PageZoom preferences={preferences}><PageArea controller={opened.controller} workspace={opened.workspace} renderPageBody={renderPageBody} {...(exporter ? { exporter } : {})} /></PageZoom>}
     </AppShell>

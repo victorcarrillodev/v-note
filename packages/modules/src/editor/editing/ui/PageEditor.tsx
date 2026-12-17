@@ -55,6 +55,8 @@ import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
 import { ImageWrapButtons } from "./ImageWrapButtons";
 import { ImageViewButton } from "./ImageViewButton";
+import { PdfLightbox } from "./PdfLightbox";
+import { isPdfFile, PdfViewButton, type PdfViewerTarget } from "./PdfViewButton";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { Lightbox, type LightboxItem } from "@vnote/shared/design";
 import "./underline.css";
@@ -210,7 +212,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <Button variant="ghost" size="sm" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</Button>
         </p>
       ))}
-      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} assets={assets ?? null} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>
@@ -225,7 +227,7 @@ function isLongPage(editor: { prosemirrorState?: { doc: { firstChild: { childCou
   return (editor.prosemirrorState?.doc.firstChild?.childCount ?? 0) >= LONG_PAGE_BLOCKS;
 }
 
-function Editor({ session, pageId, spellOverride, locked, handlers, findPages }: { session: DocSession; pageId: string; spellOverride: readonly string[] | undefined; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
+function Editor({ session, pageId, spellOverride, locked, handlers, assets, findPages }: { session: DocSession; pageId: string; spellOverride: readonly string[] | undefined; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; assets: AssetStore | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
   const { i18n, t } = useTranslation();
   const { resolved } = useTheme();
   const collaboration = useMemo(
@@ -298,22 +300,33 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
     return () => window.removeEventListener(GENERATE_CARDS_EVENT, generateCards);
   }, [generateCards]);
   const items = async (query: string) => buildSlashItems(editor, t, query);
-  // Visor de imagen a pantalla completa: doble clic en una imagen (un clic si la página está bloqueada) o botón de la barra.
+  // Visor de imagen y PDF a pantalla completa: doble clic (un clic si la página está bloqueada) o botón de la barra.
   const [viewer, setViewer] = useState<LightboxItem | null>(null);
-  const onImageClick = (e: ReactMouseEvent, wanted: number) => {
+  const [pdfViewer, setPdfViewer] = useState<PdfViewerTarget | null>(null);
+  const onMediaClick = (e: ReactMouseEvent, wanted: number) => {
+    if (e.detail !== wanted) return;
     const img = e.target instanceof HTMLImageElement ? e.target : null;
     const holder = img?.closest('[data-content-type="image"]');
-    if (!img || !holder || e.detail !== wanted || !img.src) return;
-    const caption = holder.querySelector(".bn-file-caption")?.textContent ?? "";
-    setViewer({ src: img.src, alt: caption || img.alt || t("gallery.image"), ...(caption ? { caption } : {}) });
+    if (img && holder && img.src) {
+      const caption = holder.querySelector(".bn-file-caption")?.textContent ?? "";
+      setViewer({ src: img.src, alt: caption || img.alt || t("gallery.image"), ...(caption ? { caption } : {}) });
+      return;
+    }
+    const fileEl = e.target instanceof Element ? e.target.closest('[data-content-type="file"]') : null;
+    const id = fileEl?.closest("[data-id]")?.getAttribute("data-id");
+    const block = id ? editor.getBlock(id) : undefined;
+    if (block?.type === "file" && typeof block.props.url === "string" && block.props.url !== "" && isPdfFile(block.props.name as string | undefined, block.props.url)) {
+      const caption = (block.props.caption as string | undefined) ?? "";
+      setPdfViewer({ url: block.props.url, name: (block.props.name as string) || t("pdfView.untitled"), ...(caption ? { caption } : {}) });
+    }
   };
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
-  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />], [editor, t]);
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />, <PdfViewButton key="pdfViewButton" onView={setPdfViewer} />], [editor, t]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
   return (
-    <div onClick={(e) => { if (locked) onImageClick(e, 1); }} onDoubleClickCapture={(e) => onImageClick(e, 2)}>
+    <div onClick={(e) => { if (locked) onMediaClick(e, 1); }} onDoubleClickCapture={(e) => onMediaClick(e, 2)}>
     <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
       <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
@@ -335,6 +348,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
         onClose={() => setSpellMenu(null)} />
     )}
     <Lightbox open={viewer !== null} onOpenChange={(o) => { if (!o) setViewer(null); }} items={viewer ? [viewer] : []} index={0} />
+    <PdfLightbox target={pdfViewer} assets={assets} resolveUrl={handlers?.resolveFileUrl} onClose={() => setPdfViewer(null)} />
     </div>
   );
 }
