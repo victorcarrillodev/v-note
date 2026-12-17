@@ -1,10 +1,10 @@
 import * as D from "@radix-ui/react-dialog";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "./IconButton";
 import { registerModal } from "./modalStack";
 
-export type LightboxItem = { src: string; alt: string; caption?: string };
+export type LightboxItem = { src?: string; alt: string; caption?: string; render?: () => ReactNode };
 
 const MIN = 1;
 const MAX = 8;
@@ -70,13 +70,22 @@ export function Lightbox({ open, onOpenChange, items, index, onIndexChange }: {
             onPointerMove={(e) => { const d = drag.current; if (d) setPan({ x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y }); }}
             onPointerUp={() => { drag.current = null; }}
           >
-            <img
-              src={item.src}
-              alt={item.alt}
-              draggable={false}
-              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-              className="max-h-full max-w-full select-none rounded-[var(--radius-md)] object-contain shadow-[var(--elevation-4)]"
-            />
+            {item.render ? (
+              <div
+                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+                className="flex max-h-full max-w-full select-none items-center justify-center overflow-hidden rounded-[var(--radius-md)] shadow-[var(--elevation-4)]"
+              >
+                {item.render()}
+              </div>
+            ) : (
+              <img
+                src={item.src}
+                alt={item.alt}
+                draggable={false}
+                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+                className="max-h-full max-w-full select-none rounded-[var(--radius-md)] object-contain shadow-[var(--elevation-4)]"
+              />
+            )}
             {many && (
               <>
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 rounded-[var(--radius-md)] bg-[var(--c-card)] shadow-[var(--elevation-2)]"><IconButton icon="expand" label={t("lightbox.prev", { defaultValue: "Anterior" })} onClick={() => go(-1)} className="rotate-180" /></span>

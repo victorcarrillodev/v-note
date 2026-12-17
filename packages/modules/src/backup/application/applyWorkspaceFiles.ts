@@ -12,6 +12,7 @@ import {
 } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
+import { insertStickies, validateStickies, type StickiesBackup } from "../domain/stickies";
 import { insertDatabases, validateDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { FORMAT_VERSION } from "../domain/serialize";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
@@ -113,6 +114,16 @@ export async function applyIncrementalWorkspaceFiles(
     validatedNotes = notesRes.value;
   }
 
+  let validatedStickies: StickiesBackup = { boards: [], groups: [], notes: [] };
+  const hasStickies = relFiles.has("stickies.json");
+  if (hasStickies) {
+    const s = parseJsonObject(relFiles.get("stickies.json")!, "stickies.json");
+    if (!s.ok) return s;
+    const stickiesRes = validateStickies(s.value);
+    if (!stickiesRes.ok) return stickiesRes;
+    validatedStickies = stickiesRes.value;
+  }
+
   let diagramDefaults: DiagramDefaults | null = null;
   if (relFiles.has("diagram-defaults.json")) {
     const r = parseJsonObject(relFiles.get("diagram-defaults.json")!, "diagram-defaults.json");
@@ -157,6 +168,12 @@ export async function applyIncrementalWorkspaceFiles(
     if (hasAssetNotes) {
       await tx.exec("DELETE FROM asset_notes");
       await insertAssetNotes(tx, validatedNotes);
+    }
+    if (hasStickies) {
+      await tx.exec("DELETE FROM sticky_notes");
+      await tx.exec("DELETE FROM sticky_groups");
+      await tx.exec("DELETE FROM sticky_boards");
+      await insertStickies(tx, validatedStickies);
     }
     if (diagramDefaults !== null) {
       await restoreDiagramDefaults(tx, diagramDefaults);

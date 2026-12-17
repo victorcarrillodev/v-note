@@ -273,4 +273,53 @@ export const migrations: Migration[] = [
       await tx.exec("CREATE INDEX asset_notes_hash ON asset_notes(hash)");
     },
   },
+  {
+    version: 16,
+    name: "post-its y tableros",
+    up: async (tx) => {
+      // Spec 014: tableros, grupos visuales y post-its independientes con vista de cuadrícula o lienzo libre.
+      await tx.exec(`CREATE TABLE sticky_boards(
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        view_mode TEXT NOT NULL DEFAULT 'grid' CHECK (view_mode IN ('grid','canvas')),
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`);
+      await tx.exec(`CREATE TABLE sticky_groups(
+        id TEXT PRIMARY KEY,
+        board_id TEXT NOT NULL REFERENCES sticky_boards(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        color TEXT NOT NULL DEFAULT 'gray',
+        x REAL NOT NULL DEFAULT 0,
+        y REAL NOT NULL DEFAULT 0,
+        width REAL NOT NULL DEFAULT 320,
+        height REAL NOT NULL DEFAULT 240
+      )`);
+      await tx.exec("CREATE INDEX sticky_groups_board ON sticky_groups(board_id)");
+      await tx.exec(`CREATE TABLE sticky_notes(
+        id TEXT PRIMARY KEY,
+        board_id TEXT NOT NULL REFERENCES sticky_boards(id) ON DELETE CASCADE,
+        group_id TEXT REFERENCES sticky_groups(id) ON DELETE SET NULL,
+        title TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL DEFAULT '',
+        color TEXT NOT NULL DEFAULT 'yellow',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        pinned INTEGER NOT NULL DEFAULT 0,
+        archived INTEGER NOT NULL DEFAULT 0,
+        trashed_at INTEGER,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        x REAL NOT NULL DEFAULT 40,
+        y REAL NOT NULL DEFAULT 40,
+        width REAL NOT NULL DEFAULT 240,
+        height REAL NOT NULL DEFAULT 200,
+        reminder_at TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`);
+      await tx.exec("CREATE INDEX sticky_notes_board ON sticky_notes(board_id)");
+      await tx.exec("CREATE INDEX sticky_notes_trashed ON sticky_notes(trashed_at)");
+      await tx.exec("CREATE INDEX sticky_notes_reminder ON sticky_notes(reminder_at)");
+    },
+  },
 ];

@@ -184,6 +184,7 @@ export const editorEn = {
   },
   columns: { slash2: "2 columns", hint2: "Content in two columns", slash3: "3 columns", hint3: "Content in three columns" },
   imageView: { open: "View full size", short: "⤢ View" },
+  pdfView: { open: "View PDF", short: "⤢ View", untitled: "PDF document", loading: "Loading PDF…", failed: "Could not open this PDF." },
   imageWrap: { left: "Image on the left with text around", right: "Image on the right with text around", leftShort: "◧ Text", rightShort: "Text ◨" },
   databases: {
     newOption: "New option",

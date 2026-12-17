@@ -13,6 +13,7 @@ import { systemClock } from "@vnote/shared";
 import { FORMAT_VERSION } from "../domain/serialize";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
+import { insertStickies, validateStickies, type StickiesBackup } from "../domain/stickies";
 import { insertDatabases, validateDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import type { BackupError, CommitSummary, GitHubClient } from "./destinations/githubClient";
 import { parseStyle, styleToText, type PageStyle } from "@vnote/modules/content";
@@ -35,7 +36,7 @@ export async function listBackups(client: GitHubClient, branch: string): Promise
   return r.ok ? ok(r.value) : fromBackupError(r.error);
 }
 
-const NEEDED = (p: string) => p === "workspace.json" || p === "page-defaults.json" || p === "trash.json" || p === "reminders.json" || p === "tags.json" || p === "asset-notes.json" || p === "diagram-defaults.json" || p.startsWith("databases/") || p.startsWith("data/") || p.startsWith("assets/");
+const NEEDED = (p: string) => p === "workspace.json" || p === "page-defaults.json" || p === "trash.json" || p === "reminders.json" || p === "tags.json" || p === "asset-notes.json" || p === "stickies.json" || p === "diagram-defaults.json" || p.startsWith("databases/") || p.startsWith("data/") || p.startsWith("assets/");
 
 /** Descarga de un commit los archivos necesarios para restaurar (no los Markdown, que son solo de lectura). */
 export async function readBackup(client: GitHubClient, commitSha: string): Promise<Result<Map<string, Uint8Array>>> {
@@ -69,7 +70,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const styleFrom = (v: unknown): PageStyle => (isRecord(v) ? parseStyle(JSON.stringify(v)) : {});
 
 /** Valida TODO el respaldo antes de escribir nada. Los campos de estilo dañados se descartan sin abortar (RNF-5). */
-export async function validateBackup(files: Map<string, Uint8Array>): Promise<Result<{ diagramDefaults: DiagramDefaults; pageDefaultStyle: PageStyle; pages: PageData[]; assets: [string, Uint8Array][]; databases: DbFile[]; reminders: RemindersFile | null; tags: TagsFile | null; assetNotes: AssetNoteRow[] }>> {
+export async function validateBackup(files: Map<string, Uint8Array>): Promise<Result<{ diagramDefaults: DiagramDefaults; pageDefaultStyle: PageStyle; pages: PageData[]; assets: [string, Uint8Array][]; databases: DbFile[]; reminders: RemindersFile | null; tags: TagsFile | null; assetNotes: AssetNoteRow[]; stickies: StickiesBackup }>> {
   const ws = parseJson(files.get("workspace.json"), "workspace.json");
   if (!ws.ok) return ws;
   if (typeof ws.value.formatVersion !== "number") return invalid("workspace.json no indica la versión del formato");
@@ -145,6 +146,14 @@ export async function validateBackup(files: Map<string, Uint8Array>): Promise<Re
   }
   const assetNotes = validateAssetNotes(notesRaw);
   if (!assetNotes.ok) return assetNotes;
+  let stickiesRaw: unknown;
+  if (files.has("stickies.json")) {
+    const r = parseJson(files.get("stickies.json"), "stickies.json");
+    if (!r.ok) return r;
+    stickiesRaw = r.value;
+  }
+  const stickies = validateStickies(stickiesRaw);
+  if (!stickies.ok) return stickies;
   let diagramDefaults: DiagramDefaults = {};
   if (files.has("diagram-defaults.json")) {
     const r = parseJson(files.get("diagram-defaults.json"), "diagram-defaults.json");
@@ -157,7 +166,7 @@ export async function validateBackup(files: Map<string, Uint8Array>): Promise<Re
   if (files.has("page-defaults.json")) {
     try { pageDefaultStyle = styleFrom(JSON.parse(dec.decode(files.get("page-defaults.json")))); } catch { /* dañado: se ignora */ }
   }
-  return ok({ pageDefaultStyle, pages, assets, databases: dbs.value.databases, reminders: dbs.value.reminders, tags: tags.value, assetNotes: assetNotes.value, diagramDefaults });
+  return ok({ pageDefaultStyle, pages, assets, databases: dbs.value.databases, reminders: dbs.value.reminders, tags: tags.value, assetNotes: assetNotes.value, stickies: stickies.value, diagramDefaults });
 }
 
 async function writeValidatedWorkspace(
@@ -198,6 +207,7 @@ async function writeValidatedWorkspace(
       await insertDatabases(tx, validated.databases, validated.reminders);
       await insertTags(tx, validated.tags);
       await insertAssetNotes(tx, validated.assetNotes);
+      await insertStickies(tx, validated.stickies);
       await restoreDiagramDefaults(tx, validated.diagramDefaults);
       await savePageDefaultStyle(tx, validated.pageDefaultStyle);
     });

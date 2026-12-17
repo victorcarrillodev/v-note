@@ -18,6 +18,7 @@ import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
 import { pagesEsMX } from "@vnote/modules/content";
 import { settingsEsMX } from "@vnote/modules/settings";
+import { stickiesEsMX } from "@vnote/modules/stickies";
 export const esMX = {
   ...appEsMX,
   ...editorEsMX,
@@ -106,4 +107,5 @@ export const esMX = {
   ...captureEsMX,
   ...graphEsMX,
   ...assetsEsMX,
+  ...stickiesEsMX,
 } as const;

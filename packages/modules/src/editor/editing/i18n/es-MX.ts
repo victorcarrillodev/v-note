@@ -184,6 +184,7 @@ export const editorEsMX = {
   },
   columns: { slash2: "2 columnas", hint2: "Contenido en dos columnas", slash3: "3 columnas", hint3: "Contenido en tres columnas" },
   imageView: { open: "Ver imagen completa", short: "⤢ Ver" },
+  pdfView: { open: "Ver PDF", short: "⤢ Ver", untitled: "Documento PDF", loading: "Cargando PDF…", failed: "No se pudo abrir este PDF." },
   imageWrap: { left: "Imagen a la izquierda con texto alrededor", right: "Imagen a la derecha con texto alrededor", leftShort: "◧ Texto", rightShort: "Texto ◨" },
   databases: {
     newOption: "Nueva opción",
