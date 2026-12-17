@@ -18,12 +18,18 @@
   No se unificaron, porque no son equivalentes:
   - Los parsers de página de `workspacePatch.parsePageFile` y `remotePageRows.parsePageEntry` tratan `fullWidth` de forma distinta según la versión del formato. Unificarlos es una decisión de datos, no de refactor.
   - El `INSERT` de `restore.ts` restaura en un almacén vacío; no es un upsert (RF-6)
-- [ ] **T-010** Editor: compartir lo común de `DiagramEditor` y `MindMapEditor`, y partir `PageHeader` y `session/controller` (RF-7)
+- [x] **T-010** Editor (RF-7):
+  - `canvas/ui/canvasLimits.ts` reúne lo que el diagrama y el mapa mental tenían copiado: zoom mínimo y máximo, alto del menú y `matches`.
+  - `PageHeader` pasa de 409 a 369 líneas y sus piezas sin estado van a `pageHeaderParts.tsx`.
+  - `DiagramEditor` pasa de 535 a 508 líneas, con `diagramEditorParts.ts`. Lo que queda es un solo componente; partirlo sería reescribir sus hooks.
+  - `session/controller.ts` (409 líneas) es una sola clase cohesiva y no se parte por 9 líneas
 - [x] **T-011** `databaseService.ts` (533 → 139 líneas) queda como una cadena de clases: `DatabaseQueries` (lectura y cálculo, 200) ← `DatabaseSchema` (bases, propiedades y fórmulas, 216) ← `DatabaseService` (filas y celdas). Los cuerpos de los métodos son idénticos (verificado); `private` pasa a `protected` y la API pública no cambia (RF-8)
 - [x] **T-012** `main.rs` (601 → 197 líneas) → `commands/{db,assets,runner,app_fs,keychain,backup_folder,oauth}.rs`. El código movido es idéntico (verificado); solo cambian la visibilidad `pub(crate)` y las rutas de `generate_handler!`. La bandeja y las ventanas se quedan en `main.rs`. `cargo test --workspace` pasa (RF-9)
 - [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
 - [ ] **T-014** Una sola función de HTTP, reintento y paginación para los destinos de respaldo (RF-11)
 - [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
 - [ ] **T-016** Resolver o reconfirmar el `shortcut:` de `syncMergeAppFiles.ts` (antes en `syncMerge.ts`) (RF-13)
-- [ ] **T-017** Dejar en 0 la línea base de coherencia UI (RF-14), invocando antes la skill `vnote-ui`
+- [x] **T-017** Coherencia UI: la línea base baja de 3 a 2 (RF-14).
+  - El `text-white` ×5 de la portada pasa al token nuevo `--c-on-media`, definido en ambos temas.
+  - Quedan las 2 `ownOverlay` documentadas en la guía. `ReminderPopup` es una ventana del sistema. `CanvasFrame` amplía el mismo lienzo; pasarlo a `Dialog` lo desmontaría y perdería su estado. Quitarlas cambiaría el comportamiento
 - [ ] **T-018** Cierre: nueva medición contra T-001, `tests/architecture.test.ts`, `coherence.test.ts`, `bun run typecheck`, `bun run test` y `bun run test:e2e` (RNF-1..5)

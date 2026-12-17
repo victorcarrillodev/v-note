@@ -16,6 +16,7 @@
   --c-warning: #9A4F08;
   --c-danger: #C0312F;
   --c-scrim: rgba(0, 0, 0, 0.4);
+  --c-on-media: #FFFFFF; /* texto sobre portada o velo oscuro: blanco en todos los temas */
   --chip-info-fg: #0B5CAD;
   --chip-info-bg: #DCEBFA;
   --chip-success-fg: #145E4F;
@@ -198,6 +199,7 @@
   --c-warning: #E08A3C;
   --c-danger: #EC6A67;
   --c-scrim: rgba(0, 0, 0, 0.6);
+  --c-on-media: #FFFFFF;
   --chip-info-fg: #8EC3E8;
   --chip-info-bg: #1D3447;
   --chip-success-fg: #7BD0AE;

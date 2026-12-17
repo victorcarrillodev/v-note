@@ -197,7 +197,7 @@ describe("texto sobre la portada y «Cambiar portada» (E-103)", () => {
   it("el título lleva texto blanco con sombra", async () => {
     await setup({ style: over });
     const title = screen.getByRole("textbox", { name: "Título de la página" });
-    expect(title.className).toContain("text-white");
+    expect(title.className).toContain("text-[var(--c-on-media)]");
     expect(title.className).toContain("text-shadow");
   });
   it("«Cambiar portada» solo se ve con puntero o foco, y siempre en táctil", async () => {

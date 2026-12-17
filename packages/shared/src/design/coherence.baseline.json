@@ -2,9 +2,6 @@
   "packages/modules/src/editor/canvas/ui/CanvasFrame.tsx": {
     "ownOverlay": 1
   },
-  "packages/modules/src/editor/page/ui/PageHeader.tsx": {
-    "twScale": 5
-  },
   "packages/modules/src/reminders/ui/reminders/ReminderPopup.tsx": {
     "ownOverlay": 1
   }

@@ -10,6 +10,7 @@ import { CanvasFrame } from "../../canvas/ui/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../../canvas/ui/FloatingMenu";
 import { useGridPrefs } from "../../canvas/ui/gridPrefs";
 import { useAltHeld } from "../../canvas/ui/useAltHeld";
+import { MAX_ZOOM, MENU_MIN_HEIGHT, MIN_ZOOM, matches } from "../../canvas/ui/canvasLimits";
 import { fillFor, strokeFor } from "@vnote/shared/design";
 import { Button, IconButton, Tooltip, cx } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
@@ -18,13 +19,10 @@ import { ColorPicker } from "./ColorPicker";
 import { hasLowContrast } from "./diagramContrast";
 import { useRecents } from "./StylePanels";
 
-const MIN_ZOOM = 0.02, MAX_ZOOM = 4, DRAG_THRESHOLD = 5, PAD = 40;
+const DRAG_THRESHOLD = 5, PAD = 40;
 /** Zoom mínimo al que aún se encuadra el mapa entero al revelar un globo nuevo; por debajo solo se centra el globo. */
 const REVEAL_MIN_ZOOM = 0.6;
-/** Alto que el menú del globo puede ocupar aunque el lienzo sea bajo: cabe el selector de color sin desplazarse. */
-const MENU_MIN_HEIGHT = 260;
 const theme = (): "light" | "dark" => (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-const matches = (q: string) => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(q).matches;
 
 type MindData = {
   id: string; text: string; style: TStyle | undefined; hasChildren: boolean; collapsed: boolean; hidden: number; isRoot: boolean; selected: boolean; editing: boolean; draft: string; label: string; placeholder: string; editLabel: string; side: "left" | "right"; addLabel: string;

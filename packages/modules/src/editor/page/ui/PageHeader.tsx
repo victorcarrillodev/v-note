@@ -3,7 +3,7 @@ import { ExternalLink } from "@vnote/shared/design";
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePageZoom } from "./zoom/zoomContext";
 import { useTranslation } from "react-i18next";
-import { accentSwatch, type AssetStore, type CornerRadius, type Page, type PageNode, type StylePatch } from "@vnote/modules/content";
+import { accentSwatch, type AssetStore, type CornerRadius, type StylePatch } from "@vnote/modules/content";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { useUndoToast } from "@vnote/shared/feedback";
 import { PageTags } from "@vnote/modules/tags/ui";
@@ -23,53 +23,12 @@ import { PageIcon } from "./icon/PageIcon";
 import { importIconImage, type IconImportDeps, type IconImportError } from "./icon/importIconImage";
 import { usePageUiStore } from "./pageUiStore";
 import { usePagePropsUndo } from "./usePagePropsUndo";
-import { relativeParts } from "@vnote/modules/settings/ui";
 import { useWorkspace } from "../../session/ui/useController";
 import { Icon } from "@vnote/shared/design";
 import { cx } from "@vnote/shared/design";
 
 /** Acciones de la página: discretas (texto atenuado) hasta pasar el puntero, como en un editor de notas. */
-const ACTION = "gap-1.5 !text-[var(--c-text-muted)] hover:!text-[var(--c-text)] [@media(pointer:coarse)]:h-11";
-const MENU_ITEM = "w-full justify-start gap-2 [@media(pointer:coarse)]:h-11";
-/** Botón translúcido sobre la portada: visible al pasar el puntero o con foco dentro de la cabecera; siempre en pantallas táctiles (RF-1.7). */
-const COVER_BTN = "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2.5 text-[length:var(--text-ui-small-size)] text-white opacity-0 backdrop-blur-sm transition-opacity duration-100 hover:backdrop-brightness-50 focus-visible:opacity-100 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:opacity-100";
-/** Texto blanco con sombra suave sobre la imagen oscurecida (RF-1.7, DP-16). */
-const ON_COVER = "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]";
-const DEFAULT_ROUNDED_RADIUS = 16;
-const IMAGE_TYPES = /^image\/(png|jpeg|webp)$/;
-
-/** Busca una página en el árbol y devuelve su ruta de ancestros (iterativo). */
-function locate(tree: readonly PageNode[], id: string): { page: Page; ancestors: Page[] } | null {
-  const stack: { node: PageNode; ancestors: Page[] }[] = tree.map((node) => ({ node, ancestors: [] }));
-  while (stack.length) {
-    const { node, ancestors } = stack.pop()!;
-    if (node.page.id === id) return { page: node.page, ancestors };
-    for (const c of node.children) stack.push({ node: c, ancestors: [...ancestors, node.page] });
-  }
-  return null;
-}
-
-const grow = (el: HTMLTextAreaElement) => { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; };
-
-/**
- * Aire sobre el contenido cuando el título va encima de la portada. Si etiquetas, título y descripción ya superan el alto mínimo,
- * esto mantiene distintas las opciones bajo, medio y alto.
- */
-const CARD_TOP_SPACE = { low: "pt-4", medium: "pt-20", high: "pt-40" } as const;
-
-/** Fecha de actualización relativa («hoy», «ayer», «hace 3 días») con la fecha exacta al pasar el puntero o enfocarla (RF-1.5). */
-function UpdatedLabel({ at, now, onCover }: { at: number; now: number; onCover: boolean }) {
-  const { t, i18n } = useTranslation();
-  const p = relativeParts(Math.max(0, now - at));
-  const days = Math.floor(Math.max(0, now - at) / 86_400_000);
-  const when = p.key !== "days" ? t("pageHeader.today") : days <= 1 ? t("pageHeader.yesterday") : t("pageHeader.daysAgo", { count: days });
-  const exact = t("pageHeader.updatedExact", { date: new Date(at).toLocaleString(i18n.language, { dateStyle: "long", timeStyle: "short" }) });
-  return (
-    <Tooltip label={exact}>
-      <time dateTime={new Date(at).toISOString()} tabIndex={0} className={cx("rounded-[var(--radius-xs)] text-[length:var(--text-ui-small-size)]", onCover ? ON_COVER : "text-[var(--c-text-muted)]")}>{t("pageHeader.updated", { when })}</time>
-    </Tooltip>
-  );
-}
+import { ACTION, CARD_TOP_SPACE, COVER_BTN, DEFAULT_ROUNDED_RADIUS, IMAGE_TYPES, MENU_ITEM, ON_COVER, UpdatedLabel, grow, locate } from "./pageHeaderParts";
 
 export function PageHeader({ controller, pageId, onExport, assets, workspaceName = "", now, optimize, iconEncode }: {
   controller: WorkspaceController; pageId: string; onNavigate?: (id: string) => void; onExport?: (id: string) => void;
@@ -231,7 +190,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
       aria-label={t("page.titleLabel")} placeholder={t("page.titlePlaceholder")}
       value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onTitleKey}
       onInput={(e) => grow(e.currentTarget)}
-      className={cx("min-w-0 flex-1 resize-none overflow-hidden break-words bg-transparent text-[length:var(--text-page-title-size)] font-bold leading-tight outline-none", onCover ? cx(ON_COVER, "placeholder:text-white/70") : "placeholder:text-[var(--c-text-muted)]")}
+      className={cx("min-w-0 flex-1 resize-none overflow-hidden break-words bg-transparent text-[length:var(--text-page-title-size)] font-bold leading-tight outline-none", onCover ? cx(ON_COVER, "placeholder:text-[var(--c-on-media)]/70") : "placeholder:text-[var(--c-text-muted)]")}
     />
   );
 
@@ -285,7 +244,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
 
   const repositionBar = repositioning && (
     <div className="absolute inset-x-0 bottom-3 z-[var(--z-sticky)] flex flex-col items-center gap-2">
-      <p className="rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2 py-1 text-[length:var(--text-note-size)] text-white">{t("cover.repositionHint")}</p>
+      <p className="rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2 py-1 text-[length:var(--text-note-size)] text-[var(--c-on-media)]">{t("cover.repositionHint")}</p>
       <div className="flex gap-2">
         <Button variant="primary" size="sm" onClick={saveReposition}>{t("cover.repositionSave")}</Button>
         <Button size="sm" onClick={() => setRepositioning(null)} className="bg-[var(--c-card)]">{t("cover.repositionCancel")}</Button>
@@ -339,7 +298,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
             )}
             {repositionBar}
             {page.coverCredit && page.cover?.startsWith("asset:") && (
-              <p data-testid="cover-credit" style={{ bottom: pad(2, 6), right: pad(2, 12) }} className="absolute bottom-1.5 right-3 z-[var(--z-sticky)] rounded-[var(--radius-xs)] bg-[var(--c-scrim)] px-1.5 py-0.5 text-[length:var(--text-note-size)] text-white">
+              <p data-testid="cover-credit" style={{ bottom: pad(2, 6), right: pad(2, 12) }} className="absolute bottom-1.5 right-3 z-[var(--z-sticky)] rounded-[var(--radius-xs)] bg-[var(--c-scrim)] px-1.5 py-0.5 text-[length:var(--text-note-size)] text-[var(--c-on-media)]">
                 {t("cover.creditBy")}{" "}
                 <ExternalLink href={page.coverCredit.authorUrl} className="underline">{page.coverCredit.author}</ExternalLink>{" "}
                 {t("cover.creditOn")}{" "}

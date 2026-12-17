@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
 import { useFlowPageZoom } from "../../page/ui/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
-import { DiagramHistory, SHAPES, UML_SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addEdge, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, isAttached, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, addControlPoint, connectorPath, curvatureForPoint, insertIndexFor, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type Attached, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
+import { DiagramHistory, SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, connectorPath, curvatureForPoint, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
 import { AnchorOverlay } from "./AnchorOverlay";
 import { CanvasFrame } from "../../canvas/ui/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../../canvas/ui/FloatingMenu";
 import { useGridPrefs } from "../../canvas/ui/gridPrefs";
 import { useAltHeld } from "../../canvas/ui/useAltHeld";
+import { MAX_ZOOM, MENU_MIN_HEIGHT, MIN_ZOOM, matches } from "../../canvas/ui/canvasLimits";
 import { ConnectorLayer } from "./ConnectorLayer";
 import { EdgeEnds } from "./EdgeEnds";
 import { RouteControls } from "./RouteControls";
@@ -23,36 +24,8 @@ import { BARE_FIELD, PANEL_BUTTON } from "./panelStyles";
 import { endLabel, nodeLabel } from "./labels";
 import { NodePageLink } from "./NodePageLink";
 import { useLinks } from "../../editing/ui/LinkContext";
-
-const MIN_ZOOM = 0.02, MAX_ZOOM = 4;
+import { type Drag, RESIZE_CORNER_CSS, useLatest } from "./diagramEditorParts";
 const nodeTypes = { shape: ShapeNode };
-/**
- * Los tiradores de redimensión de las esquinas coinciden con los anclajes de las esquinas: se desplazan 14 px (en cada eje) hacia afuera, fuera del área activa del anclaje para que ambos
- * se puedan usar. (Los lados conservan su línea de arrastre; el área activa de un anclaje manda cerca de su punto.)
- */
-const RESIZE_CORNER_CSS = [
-  ".vn-diagram .react-flow__resize-control.handle.top.left{translate:-14px -14px}",
-  ".vn-diagram .react-flow__resize-control.handle.top.right{translate:14px -14px}",
-  ".vn-diagram .react-flow__resize-control.handle.bottom.left{translate:-14px 14px}",
-  ".vn-diagram .react-flow__resize-control.handle.bottom.right{translate:14px 14px}",
-].join("");
-const matches = (q: string) => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(q).matches;
-
-/** Gesto en curso: crear un conector desde un anclaje o mover un extremo de uno existente. Se confirma (un solo paso) al soltar. */
-type Drag =
-  | { kind: "new"; from: Attached; point: Point }
-  | { kind: "end"; edgeId: string; end: "from" | "to"; point: Point }
-  /** Ajuste del trazado de un conector (tramo, curvatura o punto de control): `apply` calcula el diagrama para cada posición del puntero. */
-  | { kind: "edit"; edgeId: string; point: Point; apply: (d: Diagram, p: Point) => Diagram };
-
-/** Funciones con identidad estable que siempre llaman a la versión más reciente: permite memorizar capas hijas sin perder datos nuevos. */
-function useLatest<T extends Record<string, (...args: never[]) => unknown>>(fns: T): T {
-  const ref = useRef(fns); ref.current = fns;
-  return useMemo(() => Object.fromEntries(Object.keys(fns).map((k) => [k, (...args: never[]) => (ref.current[k] as (...a: never[]) => unknown)(...args)])) as T, []); // eslint-disable-line react-hooks/exhaustive-deps
-}
-
-/** Alto que el menú puede ocupar aunque el lienzo sea bajo: plegado es una fila; con una sección abierta cabe sin desplazarse. */
-const MENU_MIN_HEIGHT = 260;
 
 function Inner({ value, onChange }: { value: string; onChange: (data: string) => void }) {
   const { t, i18n } = useTranslation();
