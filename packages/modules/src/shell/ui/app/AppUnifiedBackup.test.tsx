@@ -275,7 +275,7 @@ describe("respaldo unificado en la aplicación", () => {
     );
 
     // Desde la pantalla de bienvenida abre directamente el panel unificado
-    await user.click(await screen.findByRole("button", { name: /restaurar/i }));
+    await user.click(await screen.findByRole("button", { name: /Otras opciones/i }));
     await user.click(await screen.findByRole("button", { name: "Elegir carpeta" }));
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
 
@@ -483,9 +483,10 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await waitFor(() => expect(focusSpy).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(syncSpy.mock.calls.length).toBeGreaterThan(syncCallsAfterStart));
 
-    const syncCallsBeforeOnline = syncSpy.mock.calls.length;
+    const notifySpy = vi.spyOn(UnifiedBackupController.prototype, "notifyOnline");
     act(() => { window.dispatchEvent(new Event("online")); });
-    await waitFor(() => expect(syncSpy.mock.calls.length).toBeGreaterThan(syncCallsBeforeOnline));
+    // Con todo al día, «online» solo avisa al controlador; no fuerza otra sincronización (63b1f50).
+    await waitFor(() => expect(notifySpy).toHaveBeenCalledTimes(1));
 
     // Al desmontar, no deben dispararse nuevos eventos
     const focusCallsBeforeUnmount = focusSpy.mock.calls.length;
@@ -500,7 +501,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
   }, 30_000);
 
   it("T-073: ActiveEditorGuard difiere la página en edición activa y la aplica al terminar de editar", async () => {
-    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
+    const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, continuous: true, workspaces: ["Personal"] });
     await user.click(await screen.findByRole("button", { name: "Nueva página" }));
     const titleBox = await screen.findByLabelText("Título de la página");
     await user.type(titleBox, "Borrador local{Enter}");
@@ -509,6 +510,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     // Primer sync para subir la página
     await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(disk.has("backup-manifest.json")).toBe(true), { timeout: 15_000 });
+    // En modo continuo espera a que termine la subida antes de leer el destino.
+    await waitFor(() => expect(screen.getByText("Al día")).toBeInTheDocument(), { timeout: 15_000 });
     const st = await syncState!.load();
     const list = (await workspaces.list()) as { ok: true; value: { id: string }[] };
     const wsId = list.value[0]!.id;
@@ -530,8 +533,9 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await user.click(titleBox);
     expect(titleBox).toHaveFocus();
 
-    // Disparamos sync mientras edita activamente (window online) sin mover el foco fuera del editor
-    act(() => { window.dispatchEvent(new Event("online")); });
+    // Disparamos sync mientras edita activamente (window focus tras el enfriamiento) sin mover el foco fuera del editor
+    clock.advance(40_000);
+    act(() => { window.dispatchEvent(new Event("focus")); });
     await waitFor(() => expect(screen.getByText("Al día")).toBeInTheDocument(), { timeout: 15_000 });
     await new Promise((r) => setTimeout(r, 150));
     // El título en edición NO fue sobrescrito

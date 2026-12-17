@@ -6,7 +6,7 @@ import { WelcomeModal } from "./WelcomeModal";
 
 const es = {
   welcomeModal: {
-    title: "Primeros pasos en v-note",
+    title: "Primeros pasos en {{app}}",
     subtitle: "Recorrido rápido ({{current}} de {{total}})",
     stepBadge: "Paso {{current}} de {{total}}",
     prev: "Anterior",

@@ -1,4 +1,5 @@
 // T-104/T-105 (prueba primero): la aplicación compuesta funciona de punta a punta con puertos en memoria.
+import { brand } from "@vnote/shared";
 import { describe, it, expect } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -35,7 +36,7 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /Sincronizar con GitHub/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Solo en este equipo/i }));
     // Se abre el Espacio de Bienvenida en «Introducción rápida» con el modal de bienvenida encima.
-    expect(await screen.findByRole("dialog", { name: "Primeros pasos en v-note" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: `Primeros pasos en ${brand.name}` })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Omitir" }));
     expect(screen.getAllByRole("button", { name: /Introducción rápida/i }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole("button", { name: /Guía completa a detalle/i }).length).toBeGreaterThanOrEqual(1);
@@ -43,7 +44,7 @@ describe("App", () => {
   it("primer inicio: además del espacio personal «Mis apuntes», crea la guía con 2 páginas raíz", async () => {
     const { user, workspaces } = await mount();
     await user.click(await screen.findByRole("button", { name: /Solo en este equipo/i }));
-    await screen.findByRole("dialog", { name: "Primeros pasos en v-note" });
+    await screen.findByRole("dialog", { name: `Primeros pasos en ${brand.name}` });
     await waitFor(async () => { const l = await workspaces.list(); expect(l.ok && l.value.length).toBe(2); });
     const list = await workspaces.list();
     const all = list.ok ? list.value : [];

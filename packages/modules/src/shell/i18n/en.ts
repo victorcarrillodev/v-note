@@ -38,7 +38,7 @@ export const en: Widen<typeof esMX> = {
     personalWorkspaceName: "My notes",
   },
   welcomeModal: {
-    title: "Getting started with v-note",
+    title: "Getting started with {{app}}",
     subtitle: "Quick tour ({{current}} of {{total}})",
     stepBadge: "Step {{current}} of {{total}}",
     prev: "Previous",

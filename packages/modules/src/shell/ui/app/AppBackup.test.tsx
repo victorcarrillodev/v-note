@@ -91,10 +91,10 @@ describe("restauración en la aplicación", () => {
     await user.click(await screen.findByRole("button", { name: "Restaurar desde GitHub" }));
     expect(await screen.findByRole("heading", { name: "Restaurar desde GitHub" })).toBeInTheDocument();
   });
-  it("primer inicio sin espacios: la pantalla inicial ofrece «Restaurar desde GitHub» (equipo nuevo)", async () => {
+  it("primer inicio sin espacios: la pantalla inicial ofrece sincronizar con GitHub (equipo nuevo)", async () => {
     const { user } = await mount({ existing: false });
     expect(await screen.findByRole("heading", { name: "Tu cuaderno de notas, solo tuyo" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Restaurar desde GitHub" }));
+    await user.click(screen.getByRole("button", { name: /Sincronizar con GitHub/i }));
     expect(await screen.findByLabelText("Token de GitHub")).toBeInTheDocument();
   });
   it("cancelar la restauración vuelve a donde se estaba", async () => {

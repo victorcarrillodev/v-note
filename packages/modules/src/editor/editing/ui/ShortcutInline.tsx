@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { parseShortcutKeys, type ShortcutPlatform } from "@vnote/modules/content";
-import { Button, Input } from "@vnote/shared/design";
-
-function detectShortcutPlatform(): ShortcutPlatform {
-  if (typeof navigator === "undefined") return "other";
-  return /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent) ? "mac" : "other";
-}
+import { parseShortcutKeys } from "@vnote/modules/content";
+import { Button, Input, detectPlatform } from "@vnote/shared/design";
 
 /**
  * Atajo de teclado en línea (`[[kbd:Ctrl+K]]` o `/atajo`): muestra cada tecla como una
@@ -55,7 +50,7 @@ export function ShortcutInlineView({
     );
   }
 
-  const parts = parseShortcutKeys(keys, detectShortcutPlatform());
+  const parts = parseShortcutKeys(keys, detectPlatform());
   return (
     <Button
       variant="ghost"

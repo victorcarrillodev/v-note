@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { brand } from "@vnote/shared";
 import { Button, Chip, Dialog, Icon, type IconName } from "@vnote/shared/design";
 
 export interface WelcomeModalProps {
@@ -47,7 +48,7 @@ export function WelcomeModal({ open, onClose, onFinish }: WelcomeModalProps) {
     <Dialog
       open={open}
       onOpenChange={(next) => { if (!next) skip(); }}
-      title={t("welcomeModal.title")}
+      title={t("welcomeModal.title", { app: brand.name })}
       description={t("welcomeModal.subtitle", { current: step + 1, total: STEPS.length })}
       footer={
         <div className="flex w-full items-center justify-between gap-2">
