@@ -27,6 +27,7 @@ import {
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
 import { insertDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
+import { upsertPageInTx } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
@@ -280,45 +281,7 @@ export async function applyWorkspacePatch(
     await target.store.transaction(async (tx) => {
       await tx.exec("PRAGMA defer_foreign_keys = ON");
 
-      for (const p of pagesToUpsert) {
-        await tx.exec(
-          `INSERT INTO pages(id, parent_id, position, title, icon, cover, kind, favorite, style, description, locked, cover_credit, created_at, updated_at, deleted_at, deleted_root_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(id) DO UPDATE SET
-             parent_id = excluded.parent_id,
-             position = excluded.position,
-             title = excluded.title,
-             icon = excluded.icon,
-             cover = excluded.cover,
-             kind = excluded.kind,
-             favorite = excluded.favorite,
-             style = excluded.style,
-             description = excluded.description,
-             locked = excluded.locked,
-             cover_credit = excluded.cover_credit,
-             created_at = excluded.created_at,
-             updated_at = excluded.updated_at,
-             deleted_at = excluded.deleted_at,
-             deleted_root_id = excluded.deleted_root_id`,
-          [
-            p.id, p.parentId, p.position, p.title, p.icon, p.cover, p.kind, p.favorite ? 1 : 0,
-            styleToText(p.style), p.description, p.locked ? 1 : 0,
-            p.coverCredit ? JSON.stringify(p.coverCredit) : null,
-            p.createdAt, p.updatedAt, p.deletedAt, p.deletedRootId,
-          ],
-        );
-        await tx.exec("DELETE FROM page_docs WHERE page_id = ?", [p.id]);
-        if (p.blocks.length) {
-          const doc = new Y.Doc();
-          toYjs(p.blocks, doc.getXmlFragment("doc"));
-          await tx.exec(
-            "INSERT INTO page_docs(page_id, seq, kind, data, created_at) VALUES (?, 0, 'snapshot', ?, ?)",
-            [p.id, Y.encodeStateAsUpdate(doc), p.updatedAt],
-          );
-        }
-        await index.upsertIn(tx, p.id, p.title, blocksToPlainText(p.blocks));
-        await indexPageLinksIn(tx, p.id, p.blocks);
-      }
+      for (const p of pagesToUpsert) await upsertPageInTx(tx, index, p);
 
       for (const id of removedPageIds) {
         await tx.exec("DELETE FROM page_text WHERE page_id = ?", [id]);

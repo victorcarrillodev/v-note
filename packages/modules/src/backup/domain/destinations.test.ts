@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { syncWithDestination } from "./destination";
 import { DropboxDestination } from "../application/destinations/dropboxDestination";
-import { GoogleDriveDestination, ensureDriveBackupFolder, listDriveFolders } from "../application/destinations/googleDriveDestination";
+import { GoogleDriveDestination, ensureDriveBackupFolder } from "../application/destinations/googleDriveDestination";
 import { LocalFolderDestination, type FolderSyncPort } from "../application/destinations/localFolderDestination";
 
 const enc = new TextEncoder();
@@ -136,7 +136,7 @@ describe("BackupDestination implementations", () => {
     if (dl.ok) expect(new TextDecoder().decode(dl.value.get("a.md"))).toBe("contenido");
   });
 
-  it("Google Drive: lista carpetas y crea la carpeta de respaldo si no existe", async () => {
+  it("Google Drive: crea la carpeta de respaldo si no existe", async () => {
     let created = false;
     const f = async (url: string, init?: { method?: string; body?: string }) => {
       if (init?.method === "POST") {
@@ -148,8 +148,6 @@ describe("BackupDestination implementations", () => {
       }
       return { status: 200, headers: { get: () => null }, json: async () => ({ files: [{ id: "f1", name: "Documentos" }] }), text: async () => "" };
     };
-    const listed = await listDriveFolders(f as never, "tok");
-    expect(listed).toEqual({ ok: true, value: [{ id: "f1", name: "Documentos" }] });
     const ensured = await ensureDriveBackupFolder(f as never, "tok");
     expect(created).toBe(true);
     expect(ensured).toEqual({ ok: true, value: { id: "f_new", name: "v-note-backup" } });

@@ -1,12 +1,10 @@
-import { appError, err, ok, type Clock, type ErrorCode, type Result } from "@vnote/shared";
+import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import type { AssetStore } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
 import {
   diffManifest,
   validateRemoteManifest,
   type BackupDestination,
-  type DestinationInfo,
-  type DestResult,
   type RemoteManifest,
   type SyncReceipt,
 } from "../domain/destination";
@@ -19,7 +17,6 @@ import {
   type SyncDeviceInfo,
   type SyncWarning,
 } from "../domain/syncMerge";
-import type { BackupError } from "../ports/http";
 import type { RollbackMeta, RollbackStore } from "../ports/rollbackPort";
 import type { ConflictRecord, LocalSyncState, SyncStateStore } from "../ports/syncStatePort";
 import type { AppBackupService } from "./appBackupService";
@@ -29,16 +26,7 @@ import {
   type ApplyRemoteSyncResult,
 } from "./applyRemoteSync";
 import { createSafetyRollback, summarizeSnapshotFiles } from "./rollbackService";
-
-export type DestinationInspection =
-  | { kind: "empty"; info: DestinationInfo }
-  | { kind: "unsupported_version"; info: DestinationInfo; manifest: RemoteManifest; message: string }
-  | {
-      kind: "has_data";
-      info: DestinationInfo;
-      manifest: RemoteManifest;
-      summary: { workspaceCount: number; pageCount: number; updatedAt: number; deviceName?: string };
-    };
+import { WS_DATA_RE, fromBackupError } from "./inspectDestination";
 
 export type InitialSyncStrategy = "pull_replace" | "merge" | "push_overwrite" | "start_fresh";
 
@@ -76,31 +64,6 @@ export type InitialSyncResult =
   | { strategy: "push_overwrite"; status: "synced"; baseManifest: RemoteManifest; receipt?: SyncReceipt };
 
 const dec = new TextDecoder();
-const WS_META_RE = /^workspaces\/([^/]+)\/workspace\.json$/;
-const WS_DATA_RE = /^workspaces\/([^/]+)\/data\/([^/]+)\.json$/;
-
-function fromBackupError(e: BackupError): Result<never> {
-  const code: ErrorCode =
-    e.kind === "UNSUPPORTED_VERSION"
-      ? "UNSUPPORTED_VERSION"
-      : e.kind === "INVALID"
-        ? "INVALID"
-        : e.kind === "REF_CONFLICT"
-          ? "CONFLICT"
-          : "STORAGE";
-  return err(appError(code, e.message, { kind: e.kind }));
-}
-
-function inferSummaryFromFiles(manifest: RemoteManifest): { workspaceCount: number; pageCount: number } {
-  if (manifest.summary) return manifest.summary;
-  let workspaceCount = 0;
-  let pageCount = 0;
-  for (const path of Object.keys(manifest.files)) {
-    if (WS_META_RE.test(path)) workspaceCount++;
-    else if (WS_DATA_RE.test(path)) pageCount++;
-  }
-  return { workspaceCount, pageCount };
-}
 
 function collectRemoteWorkspaceIds(remoteFiles: Map<string, Uint8Array>): Set<string> {
   const ids = new Set<string>();
@@ -150,60 +113,6 @@ async function persistSyncState(
     tombstones: next.tombstones ?? [],
     pendingConflicts: next.pendingConflicts,
     lastSyncAt: deps.clock.now(),
-  });
-}
-
-/**
- * Inspecciona un destino de respaldo en modo solo lectura (sin escribir nada)
- * para saber si está vacío, tiene datos compatibles o pertenece a una versión futura.
- */
-export async function inspectDestination(
-  dest: BackupDestination,
-  opts: { supportedFormatVersion?: number; signal?: AbortSignal } = {},
-): Promise<DestResult<DestinationInspection>> {
-  if (opts.signal?.aborted) {
-    return { ok: false, error: { kind: "UNKNOWN", message: "Cancelado", retryable: false } };
-  }
-
-  const infoRes = await dest.checkConnection(opts.signal);
-  if (!infoRes.ok) return infoRes;
-  if (opts.signal?.aborted) {
-    return { ok: false, error: { kind: "UNKNOWN", message: "Cancelado", retryable: false } };
-  }
-
-  const manRes = await dest.readManifest(opts.signal);
-  if (!manRes.ok) return manRes;
-
-  const manifest = manRes.value;
-  if (!manifest || Object.keys(manifest.files).length === 0) {
-    return ok({ kind: "empty", info: infoRes.value });
-  }
-
-  const supported = opts.supportedFormatVersion ?? FORMAT_VERSION;
-  const valid = validateRemoteManifest(manifest, supported);
-  if (!valid.ok) {
-    if (valid.error.kind === "UNSUPPORTED_VERSION") {
-      return ok({
-        kind: "unsupported_version",
-        info: infoRes.value,
-        manifest,
-        message: valid.error.message,
-      });
-    }
-    return valid;
-  }
-
-  const counts = inferSummaryFromFiles(manifest);
-  return ok({
-    kind: "has_data",
-    info: infoRes.value,
-    manifest,
-    summary: {
-      workspaceCount: counts.workspaceCount,
-      pageCount: counts.pageCount,
-      updatedAt: manifest.updatedAt,
-      ...(manifest.deviceName !== undefined ? { deviceName: manifest.deviceName } : {}),
-    },
   });
 }
 
@@ -454,3 +363,5 @@ export async function resolveInitialSync(
     ...(receipt ? { receipt } : {}),
   });
 }
+export { inspectDestination } from "./inspectDestination";
+export type { DestinationInspection } from "./inspectDestination";
