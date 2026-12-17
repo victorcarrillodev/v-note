@@ -7,7 +7,7 @@
 - [x] **T-004** Borrar las exportaciones, archivos y dependencias sin uso reportados por `knip` y revisados a mano (RF-2)
 - [x] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
 - [x] **T-006** Partir `App.tsx`: de 1 306 a 692 líneas con `portablePreferences`, `baseManifestStore`, `PageArea`, `useUnifiedBackup`, `useRemoteApply` y `useSnapshotActions`. Lo que queda es composición (estado compartido y JSX); bajar a 400 exigiría pasar unas 40 props sin ganar claridad (RF-4)
-- [ ] **T-007** Partir `UnifiedBackupPanel.tsx` (RF-5)
+- [x] **T-007** Partir `UnifiedBackupPanel.tsx`: de 1 157 a 874 líneas; selector, estado y secciones OAuth y GitHub pasan a `UnifiedBackupSections.tsx` (presentación pura). Se quitan `driveFolders` y `loadingFolders`, que nunca se leían, y la llamada a `listDriveFolders` que los llenaba. Los flujos de conexión siguen en el panel porque comparten estado (RF-5)
 - [ ] **T-008** Partir `syncMerge.ts` y `applyRemoteSync.ts` por entidad sin cambiar su lógica (RF-6)
 - [ ] **T-009** Fusionar lo duplicado entre `appBackupService` y `unifiedBackupController`, y partir `syncOnboarding`, `workspacePatch` y `googleDriveDestination` (RF-6)
 - [ ] **T-010** Editor: compartir lo común de `DiagramEditor` y `MindMapEditor`, y partir `PageHeader` y `session/controller` (RF-7)
