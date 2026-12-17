@@ -5,7 +5,7 @@
 - [x] **T-002** Red de seguridad de respaldo: manifiesto de referencia de un espacio de ejemplo y prueba que lo compara (RNF-3)
 - [x] **T-003** Eliminar `packages/modules/sync/` (RF-1)
 - [x] **T-004** Borrar las exportaciones, archivos y dependencias sin uso reportados por `knip` y revisados a mano (RF-2)
-- [ ] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
+- [x] **T-005** Decidir y aplicar el destino de `BackupPanel` y `backupService` heredados (RF-3)
 - [ ] **T-006** Partir `App.tsx` (≤ 400 líneas) (RF-4)
 - [ ] **T-007** Partir `UnifiedBackupPanel.tsx` (RF-5)
 - [ ] **T-008** Partir `syncMerge.ts` y `applyRemoteSync.ts` por entidad sin cambiar su lógica (RF-6)

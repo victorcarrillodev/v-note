@@ -1,4 +1,3 @@
-export * from "./BackupPanel";
 export * from "./ConflictNotice";
 export * from "./RestoreAllPanel";
 export * from "./RestoreWizard";

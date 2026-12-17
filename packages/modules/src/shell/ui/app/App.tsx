@@ -78,7 +78,7 @@ import { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
 import { EmptyState } from "@vnote/shared/feedback";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
-import { BackupPanel, ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig } from "@vnote/modules/backup/ui";
+import { ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig } from "@vnote/modules/backup/ui";
 import { GENERATE_CARDS_EVENT } from "@vnote/modules/editor/ui";
 import { RunnerProvider } from "@vnote/modules/runner/ui";
 import { createBrowserRunner } from "@vnote/modules/runner/ui";
@@ -1175,34 +1175,30 @@ function Main({
       <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
-      {view === "backup" && backup && (
-        unified && unifiedBackup ? (
-          <UnifiedBackupPanel
-            controller={unified}
-            preferences={preferences}
-            keychain={unifiedBackup.keychain}
-            fetch={unifiedBackup.fetch}
-            pickFolder={unifiedBackup.pickFolder}
-            oauth={unifiedBackup.oauth}
-            openAuthUrl={unifiedBackup.openAuthUrl}
-            platform={backup.platform}
-            onRestoreAll={() => setView("restoreAll")}
-            syncState={unifiedBackup.syncState}
-            hasLocalData={hasLocalData}
-            onInspectDestination={handleInspectDestination}
-            onListRevisions={handleListRevisions}
-            onExportSnapshot={handleExportSnapshot}
-            {...(unifiedBackup.syncState && unifiedBackup.rollback ? { onResolveOnboarding: handleResolveOnboarding } : {})}
-            {...(unifiedBackup.rollback ? {
-              onRestoreRevision: handleRestoreRevision,
-              onImportSnapshot: handleImportSnapshot,
-              latestRollback,
-              onRevertRollback: handleRevertRollback,
-            } : {})}
-          />
-        ) : opened ? (
-          <BackupPanelFor ws={opened.workspace} workspaces={workspaces} serviceFor={serviceFor} platform={backup.platform} />
-        ) : null
+      {view === "backup" && backup && unified && unifiedBackup && (
+        <UnifiedBackupPanel
+          controller={unified}
+          preferences={preferences}
+          keychain={unifiedBackup.keychain}
+          fetch={unifiedBackup.fetch}
+          pickFolder={unifiedBackup.pickFolder}
+          oauth={unifiedBackup.oauth}
+          openAuthUrl={unifiedBackup.openAuthUrl}
+          platform={backup.platform}
+          onRestoreAll={() => setView("restoreAll")}
+          syncState={unifiedBackup.syncState}
+          hasLocalData={hasLocalData}
+          onInspectDestination={handleInspectDestination}
+          onListRevisions={handleListRevisions}
+          onExportSnapshot={handleExportSnapshot}
+          {...(unifiedBackup.syncState && unifiedBackup.rollback ? { onResolveOnboarding: handleResolveOnboarding } : {})}
+          {...(unifiedBackup.rollback ? {
+            onRestoreRevision: handleRestoreRevision,
+            onImportSnapshot: handleImportSnapshot,
+            latestRollback,
+            onRevertRollback: handleRevertRollback,
+          } : {})}
+        />
       )}
       {view === "restoreAll" && unified && (
         <RestoreAllPanel restore={restoreAll} onDone={() => {
@@ -1251,17 +1247,6 @@ function Main({
   );
 }
 
-function BackupPanelFor({ ws, workspaces, serviceFor, platform }: {
-  ws: Workspace; workspaces: ReturnType<typeof useServices>["workspaces"];
-  serviceFor: (ws: Workspace, store: Parameters<NonNullable<ReturnType<typeof useServices>["backup"]>["createService"]>[1]) => BackupService | null;
-  platform: "desktop" | "web";
-}) {
-  const [service, setService] = useState<BackupService | null>(null);
-  useEffect(() => {
-    void workspaces.open(ws.id).then((o) => { if (o.ok) setService(serviceFor(o.value.workspace, o.value.store)); });
-  }, [ws.id, workspaces, serviceFor]);
-  return service ? <BackupPanel service={service} platform={platform} /> : null;
-}
 
 function findPage(nodes: readonly PageNode[], id: string): PageNode["page"] | null {
   for (const n of nodes) {

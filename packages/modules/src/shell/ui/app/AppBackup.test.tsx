@@ -22,6 +22,7 @@ async function mount(opts: { platform?: "desktop" | "web"; existing?: boolean } 
   const assets = new Map<string, AssetStore>();
   const assetsFor = (l: string) => { if (!assets.has(l)) assets.set(l, new MemoryAssetStore()); return assets.get(l)!; };
   const tickers = new Set<() => void>();
+  const createService = (ws: { id: string; name: string; location: string }, store: ConstructorParameters<typeof BackupService>[0]["store"]) => new BackupService({ store, assets: assetsFor(ws.location), clock, workspace: { id: ws.id, name: ws.name }, tokens: new GitHubTokenStore(keychain, ws.id), fetch: gh.fetch });
   const i18n = await createI18n();
   const user = userEvent.setup();
   render(
@@ -32,7 +33,7 @@ async function mount(opts: { platform?: "desktop" | "web"; existing?: boolean } 
           backup: {
             platform: opts.platform ?? "desktop",
             assetsFor,
-            createService: (ws, store) => new BackupService({ store, assets: assetsFor(ws.location), clock, workspace: { id: ws.id, name: ws.name }, tokens: new GitHubTokenStore(keychain, ws.id), fetch: gh.fetch }),
+            createService: (ws, store) => createService(ws, store),
             createRestoreSource: () => new RestoreSource({ fetch: gh.fetch }),
             onTick: (cb) => { tickers.add(cb); return () => tickers.delete(cb); },
           },
@@ -41,26 +42,24 @@ async function mount(opts: { platform?: "desktop" | "web"; existing?: boolean } 
       />
     </I18nextProvider>,
   );
-  return { gh, user, workspaces, clock, tick: async () => { for (const t of [...tickers]) t(); await Promise.resolve(); } };
+  return { gh, user, workspaces, clock, createService, tick: async () => { for (const t of [...tickers]) t(); await Promise.resolve(); } };
 }
-const connectBackup = async (user: ReturnType<typeof userEvent.setup>, gh: FakeGithub) => {
-  await user.click(await screen.findByRole("button", { name: "Respaldo" }));
-  await user.type(await screen.findByLabelText("Token de GitHub"), gh.token);
-  await user.type(screen.getByLabelText("Propietario"), "yo");
-  await user.type(screen.getByLabelText("Repositorio"), "respaldo");
-  await user.click(screen.getByRole("button", { name: "Conectar" }));
-  await screen.findByText("yo/respaldo");
+// El panel por espacio se retiró (spec 013, T-005); el respaldo periódico heredado se conecta por la API del servicio.
+const connectBackup = async ({ gh, workspaces, createService }: Awaited<ReturnType<typeof mount>>) => {
+  const list = await workspaces.list();
+  if (!list.ok) throw new Error("list");
+  const opened = await workspaces.open(list.value[0]!.id);
+  if (!opened.ok) throw new Error("open");
+  const r = await createService(opened.value.workspace, opened.value.store).connect({ token: gh.token, owner: "yo", repo: "respaldo" });
+  expect(r.ok).toBe(true);
 };
 
 describe("respaldo en la aplicación", () => {
-  it("hay un acceso a la vista de respaldo desde la barra lateral", async () => {
-    const { user } = await mount();
-    await user.click(await screen.findByRole("button", { name: "Respaldo" }));
-    expect(await screen.findByRole("heading", { name: "Respaldo en GitHub" })).toBeInTheDocument();
-  });
   it("conectado, el tic ejecuta el respaldo cuando vence (RF-15)", async () => {
-    const { user, gh, tick } = await mount();
-    await connectBackup(user, gh);
+    const m = await mount();
+    const { gh, tick } = m;
+    await screen.findByRole("button", { name: "Respaldo" });
+    await connectBackup(m);
     expect(gh.headSha()).toBeNull();
     await tick();
     await waitFor(() => expect(gh.headSha()).not.toBeNull());
@@ -70,18 +69,6 @@ describe("respaldo en la aplicación", () => {
     await screen.findByRole("button", { name: "Respaldo" });
     await tick();
     expect(gh.requests).toEqual([]);
-  });
-  it("en la web avisa que los respaldos programados solo corren con la app abierta y que web y escritorio no comparten datos (RF-19)", async () => {
-    const { user } = await mount({ platform: "web" });
-    await user.click(await screen.findByRole("button", { name: "Respaldo" }));
-    expect(await screen.findByText(/solo se ejecutan mientras la aplicación esté abierta/i)).toBeInTheDocument();
-    expect(screen.getByText(/no comparten datos/i)).toBeInTheDocument();
-  });
-  it("en el escritorio no muestra ese aviso", async () => {
-    const { user } = await mount({ platform: "desktop" });
-    await user.click(await screen.findByRole("button", { name: "Respaldo" }));
-    await screen.findByRole("heading", { name: "Respaldo en GitHub" });
-    expect(screen.queryByText(/solo se ejecutan mientras/i)).toBeNull();
   });
 });
 
@@ -108,13 +95,14 @@ describe("restauración en la aplicación", () => {
 // T-221: recorrido completo a través de la interfaz contra el servidor GitHub falso (respaldo y luego restauración como espacio nuevo).
 describe("respaldo y restauración de extremo a extremo (T-221; RF-15, RF-17)", () => {
   it("crea una página, la respalda, y la restaura como espacio nuevo con la misma página", async () => {
-    const { user, gh, tick, workspaces } = await mount();
+    const m = await mount();
+    const { user, gh, tick, workspaces } = m;
     await user.click(await screen.findByRole("button", { name: "Nueva página" }));
     const title = await screen.findByLabelText("Título de la página");
     await user.type(title, "Receta de mole{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Receta de mole" }).length).toBeGreaterThan(0));
 
-    await connectBackup(user, gh);
+    await connectBackup(m);
     await tick();
     await waitFor(() => expect(gh.headSha()).not.toBeNull());
     const files = [...gh.trees.get(gh.commits.get(gh.headSha()!)!.tree)!.keys()];
