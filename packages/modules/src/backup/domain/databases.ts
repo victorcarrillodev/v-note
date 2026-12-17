@@ -1,5 +1,6 @@
 // Respaldo de bases de datos (databases/<id>.json) y de recordatorios (reminders.json): serializar, validar y restaurar.
 import { appError, err, ok, type Result } from "@vnote/shared";
+import { isLooseJson } from "./looseJson";
 import type { SqlExecutor, SqlStore } from "@vnote/modules/content";
 import { PROPERTY_TYPES } from "@vnote/modules/content";
 import { VIEW_TYPES } from "@vnote/modules/content";
@@ -55,7 +56,7 @@ export async function serializeReminders(store: SqlStore): Promise<Uint8Array | 
   return enc.encode(stableJson(file));
 }
 
-const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v); // eslint-disable-line @typescript-eslint/no-explicit-any
+const isObj = isLooseJson;
 
 /** Valida las bases de datos y los recordatorios del respaldo contra las páginas que traen. No escribe nada. */
 export function validateDatabases(parsed: { path: string; data: unknown }[], reminders: unknown | undefined, pageIds: Set<string>): Result<{ databases: DbFile[]; reminders: RemindersFile | null }> {

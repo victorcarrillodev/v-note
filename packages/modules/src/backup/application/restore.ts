@@ -1,4 +1,5 @@
 import { parseDiagramDefaults, restoreDiagramDefaults, type DiagramDefaults } from "@vnote/modules/content";
+import type { LooseJson } from "../domain/looseJson";
 import * as Y from "yjs";
 import { appError, err, ok, type AppError, type Result } from "@vnote/shared";
 import type { AssetStore } from "@vnote/modules/content";
@@ -53,7 +54,7 @@ export async function readBackup(client: GitHubClient, commitSha: string): Promi
 
 type PageData = ParsedPage;
 
-function parseJson(bytes: Uint8Array | undefined, what: string): Result<Record<string, any>> { // eslint-disable-line @typescript-eslint/no-explicit-any
+function parseJson(bytes: Uint8Array | undefined, what: string): Result<LooseJson> {
   if (!bytes) return invalid(`Falta ${what} en el respaldo`);
   try {
     const v = JSON.parse(dec.decode(bytes));

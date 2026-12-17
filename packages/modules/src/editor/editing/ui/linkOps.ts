@@ -1,10 +1,9 @@
 import { embedFor, hostOf, resolvePreview, type LinkForm } from "@vnote/modules/weblinks";
+import type { LooseEditor } from "./looseEditor";
 import type { WeblinkServices } from "@vnote/modules/weblinks/ui";
 
 // Operaciones del editor sobre ligas (spec 010): cambiar de forma conservando la URL y rellenar metadatos.
-// El editor se tipa suelto: el esquema propio de la app no es el genérico de BlockNote (como en el resto de la capa de edición).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Ed = any;
+type Ed = LooseEditor;
 
 export interface LinkInfo { url: string; title: string }
 

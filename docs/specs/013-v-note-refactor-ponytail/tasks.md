@@ -38,7 +38,15 @@
 - [x] **T-014** `destinations/authFetch.ts`: Drive y Dropbox comparten la petición autenticada con su reintento tras renovar el token al recibir 401 (RF-11).
   - GitHub no se une: su cliente usa token fijo y clasifica errores propios (límite de tasa con `retryAt`, ref en conflicto).
   - La paginación es distinta en cada API (`nextPageToken`, `cursor`/`has_more`, árbol de git); unificarla sería un adaptador nuevo, no una deduplicación
-- [ ] **T-015** Bajar de 55 a ≤ 10 los `any`, `@ts-ignore` y `eslint-disable` (RF-12)
+- [~] **T-015** El conteo baja de 52 a 43 (no se llega a ≤ 10) (RF-12).
+  - `LooseJson` reúne los 4 `Record<string, any>` de lectura de respaldos.
+  - `LooseEditor` reúne los 3 `type Ed = any`.
+  - `CommentsPanel` se tipa con `Transaction` (4 → 0).
+
+  De lo que queda:
+  - 23 son `react-hooks/exhaustive-deps`: dependencias parciales a propósito. Además, el repo no tiene linter, así que esos comentarios solo documentan la intención. Quitarlas cambiaría cuándo corren los efectos.
+  - 5 están en `testSupport` o son `no-control-regex` legítimos.
+  - 15 son `any` reales en fronteras externas (JSON de GitHub y Unsplash, sqlite-wasm, eventos de `SpellField`). Tiparlos exige validadores nuevos, fuera de un refactor sin cambios
 - [x] **T-016** Se reconfirma el `shortcut:` de `syncMergeAppFiles.ts`. Para propagar borrados del diccionario hace falta el contenido base, y `MergeInput.base` solo trae hashes. Resolverlo exige guardar la lista base en el estado local, que es un cambio de formato y de comportamiento y queda fuera de un refactor. El comentario ya explica el motivo (RF-13)
 - [x] **T-017** Coherencia UI: la línea base baja de 3 a 2 (RF-14).
   - El `text-white` ×5 de la portada pasa al token nuevo `--c-on-media`, definido en ambos temas.

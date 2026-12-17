@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { LooseEditor } from "./looseEditor";
 import { useTranslation } from "react-i18next";
 import { ActionBar, Button, Icon, MUTED, Popover, Segmented, TextArea, TextField, Tooltip } from "@vnote/shared/design";
 import { embedFor, hostOf, loneUrl, LINK_FORMS, type LinkForm } from "@vnote/modules/weblinks";
@@ -7,8 +8,7 @@ import { canEmbed, convertBlock, convertRange, fillCard, fillMention, type LinkI
 
 // Vistas de las ligas web (spec 010): tarjeta, embed y mención, con el selector de forma de cada una.
 // Solo componentes y tokens del sistema de diseño (spec 011): sin CSS propio.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Ed = any;
+type Ed = LooseEditor;
 
 const WRAP = "w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] transition-colors hover:border-[var(--c-accent)] focus-within:border-[var(--c-accent)]";
 

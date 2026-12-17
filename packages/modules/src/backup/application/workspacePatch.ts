@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { isLooseJson } from "../domain/looseJson";
 import { appError, err, newId, ok, systemClock, type AppError, type Result } from "@vnote/shared";
 import {
   PROPERTY_TYPES,
@@ -30,7 +31,7 @@ import { upsertPageInTx, type ParsedPage } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
-const isObj = (v: unknown): v is Record<string, any> => typeof v === "object" && v !== null && !Array.isArray(v); // eslint-disable-line @typescript-eslint/no-explicit-any
+const isObj = isLooseJson;
 const styleFrom = (v: unknown): PageStyle => (isObj(v) ? parseStyle(JSON.stringify(v)) : {});
 const invalid = (message: string, details?: Record<string, unknown>) => err(appError("INVALID", message, details));
 

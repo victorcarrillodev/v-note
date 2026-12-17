@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBlockNoteEditor } from "@blocknote/react";
 import type * as Y from "yjs";
+import type { Transaction } from "prosemirror-state";
 import { addReply, addThread, COMMENT_STYLE_KEY, commentsOf, listThreads, removeComment, removeThread, setResolved, type CommentThread } from "@vnote/modules/content";
 import { Button, Icon, IconButton, Tooltip } from "@vnote/shared/design";
 import { useCommentsUi } from "./commentsUi";
@@ -40,9 +41,9 @@ function Composer({ placeholder, onSend, onCancel }: { placeholder: string; onSe
 }
 
 /** Quita la marca de comentario de un hilo en todo el documento. */
-function unmark(editor: any, id: string) {
-  editor.transact((tr: any) => {
-    tr.doc.descendants((node: any, pos: number) => {
+function unmark(editor: { transact: (fn: (tr: Transaction) => void) => void }, id: string) {
+  editor.transact((tr) => {
+    tr.doc.descendants((node, pos) => {
       for (const m of node.marks) if (m.type.name === COMMENT_STYLE_KEY && m.attrs.stringValue === id) tr.removeMark(pos, pos + node.nodeSize, m);
     });
   });
@@ -74,7 +75,7 @@ export function CommentsPanel({ doc }: { doc: Y.Doc }) {
   const jump = (id: string) => { show(id); document.querySelector(`.vn-comment[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); };
   const create = (text: string) => {
     const id = newId();
-    if (draft) editor.transact((tr: any) => tr.addMark(draft.from, draft.to, editor.pmSchema.marks[COMMENT_STYLE_KEY]!.create({ stringValue: id })));
+    if (draft) editor.transact((tr) => tr.addMark(draft.from, draft.to, editor.pmSchema.marks[COMMENT_STYLE_KEY]!.create({ stringValue: id })));
     addThread(map, { id, quote: draft?.quote ?? "", resolved: false, comments: [{ id: newId(), text, at: Date.now() }] });
     clearDraft(); setTab("open"); show(id);
   };

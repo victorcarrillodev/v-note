@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import type { LooseJson } from "../domain/looseJson";
 import { appError, err, ok, type Result } from "@vnote/shared";
 import {
   blocksToPlainText,
@@ -51,7 +52,7 @@ export type ParsedPage = {
   blocks: Block[];
 };
 
-export function parseJsonObject(bytes: Uint8Array, what: string): Result<Record<string, any>> { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function parseJsonObject(bytes: Uint8Array, what: string): Result<LooseJson> {
   try {
     const parsed = JSON.parse(dec.decode(bytes));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)

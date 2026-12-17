@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { LooseEditor } from "./looseEditor";
 import { useTranslation } from "react-i18next";
 import { Button, FloatingToolbar, TextField } from "@vnote/shared/design";
 import { loneUrl, type LinkForm } from "@vnote/modules/weblinks";
@@ -7,8 +8,7 @@ import { FormSwitch } from "./WebLinkViews";
 import { convertRange } from "./linkOps";
 
 // Menú flotante de una liga de texto (spec 010, RF-2 / T-011): cambiar forma, copiar, abrir y quitar.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Ed = any;
+type Ed = LooseEditor;
 interface Hit { from: number; to: number; href: string; text: string; x: number; y: number }
 
 /** Rango continuo con la misma liga alrededor del cursor, o null si el cursor no está dentro de una. */
