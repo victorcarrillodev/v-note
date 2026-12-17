@@ -11,6 +11,7 @@ export * from "./controls/ChoiceMenu";
 export * from "./controls/ConfirmDialog";
 export * from "./controls/ContextMenu";
 export * from "./controls/Dialog";
+export * from "./controls/Lightbox";
 export * from "./controls/Disclosure";
 export * from "./controls/Drawer";
 export * from "./controls/EmptyState";

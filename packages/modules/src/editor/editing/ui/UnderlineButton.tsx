@@ -78,7 +78,7 @@ export function UnderlineButton() {
     <span ref={root} className="inline-flex items-center">
       <span className="inline-flex" onPointerEnter={() => hover("button", true)} onPointerLeave={() => hover("button", false)}>
       <Components.FormattingToolbar.Button
-        className="bn-button" label={t("editor.underline.button")} mainTooltip={t("editor.underline.button")} secondaryTooltip={t("editor.underline.shortcut")}
+        className="bn-button vn-tool-highlight" label={t("editor.underline.button")} mainTooltip={t("editor.underline.button")} secondaryTooltip={t("editor.underline.shortcut")}
         icon={<Icon name="highlighter" size={16} />} isSelected={active !== null || open} onClick={() => setOpen((o) => !o)}
       />
       </span>

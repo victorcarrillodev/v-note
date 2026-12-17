@@ -208,3 +208,14 @@
   padding: 0.1em 0.35em;
 }
 .bn-container [data-text-color] code { color: inherit; }
+
+/* Barra de formato: algunos íconos con color propio (tokens del tema) para encontrarlos de un vistazo; el resto queda neutro. */
+.bn-toolbar [data-test="bold"] { color: var(--block-orange-text); }
+.bn-toolbar [data-test="italic"] { color: var(--block-purple-text); }
+.bn-toolbar [data-test="strike"] { color: var(--block-red-text); }
+.bn-toolbar [data-test="code"] { color: var(--block-green-text); }
+.bn-toolbar [data-test="createLink"] { color: var(--block-blue-text); }
+.bn-toolbar .vn-tool-colors { color: var(--block-pink-text); }
+.bn-toolbar .vn-tool-highlight { color: var(--block-yellow-text); }
+.bn-toolbar .vn-tool-comment { color: var(--block-brown-text); }
+.bn-toolbar .vn-tool-shortcut { color: var(--block-gray-text); }

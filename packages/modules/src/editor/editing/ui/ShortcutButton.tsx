@@ -14,7 +14,7 @@ export function ShortcutButton() {
   };
 
   return (
-    <Components.FormattingToolbar.Button
+    <Components.FormattingToolbar.Button className="bn-button vn-tool-shortcut"
       mainTooltip={t("editor.shortcut.toolbar")}
       label={t("editor.shortcut.toolbar")}
       icon={<Icon name="keyboard" size={16} />}

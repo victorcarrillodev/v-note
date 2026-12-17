@@ -15,7 +15,7 @@ import { InlineAlert } from "@vnote/shared/design";
 import { Menu } from "@vnote/shared/design";
 import { Popover } from "@vnote/shared/design";
 import { ActionBar, ColorInput, Disclosure, EmptyState, FloatingToolbar, Radio, SettingsSection, Tooltip } from "@vnote/shared/design";
-import { Dialog } from "@vnote/shared/design";
+import { Dialog, Lightbox } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
 import { SidePanel } from "@vnote/shared/design";
 import { ChoiceMenu, ContextMenu, Drawer, ProgressIndicator, ScrollRegion, ViewLayout, ViewSection } from "@vnote/shared/design";
@@ -40,6 +40,7 @@ function ModalDemo() {
   const [confirm, setConfirm] = useState(false);
   const [panel, setPanel] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [viewer, setViewer] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       <Button onClick={() => setOpen(true)}>Abrir modal</Button>
@@ -49,6 +50,8 @@ function ModalDemo() {
         <TextField label="Título" value="" onChange={() => {}} />
       </Dialog>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="¿Eliminar definitivamente?" description="No se puede deshacer." confirmLabel="Eliminar" cancelLabel="Cancelar" onConfirm={() => setConfirm(false)} />
+      <Button onClick={() => setViewer(true)}>Abrir visor de imagen</Button>
+      <Lightbox open={viewer} onOpenChange={setViewer} items={[{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400'%3E%3Crect width='640' height='400' fill='%23888'/%3E%3C/svg%3E", alt: "Imagen de ejemplo", caption: "Imagen de ejemplo" }]} index={0} />
       <Button onClick={() => setDrawer(true)}>Abrir cajón</Button>
       <Drawer open={drawer} onOpenChange={setDrawer} title="Propiedades"><p>Contenido del cajón.</p></Drawer>
       <SidePanel open={panel} onClose={() => setPanel(false)} title="Detalle"><p>Contenido del panel.</p></SidePanel>

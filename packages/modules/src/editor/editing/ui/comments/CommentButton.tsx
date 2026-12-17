@@ -15,5 +15,5 @@ export function CommentButton() {
     if (from === to) return;
     startDraft({ from, to, quote: editor.getSelectedText() });
   };
-  return <Components.FormattingToolbar.Button className="bn-button" label={t("comments.add")} mainTooltip={t("comments.add")} icon={<Icon name="comment" size={16} />} onClick={comment} />;
+  return <Components.FormattingToolbar.Button className="bn-button vn-tool-comment" label={t("comments.add")} mainTooltip={t("comments.add")} icon={<Icon name="comment" size={16} />} onClick={comment} />;
 }

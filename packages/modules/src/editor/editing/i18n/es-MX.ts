@@ -121,6 +121,7 @@ export const editorEsMX = {
     },
   },
   gallery: {
+    view: "Ver completa",
     imageOptions: "Opciones de {{name}}", size: "Tamaño", wider: "Ensanchar", narrower: "Estrechar", taller: "Alargar", shorter: "Acortar", removeImage: "Quitar imagen",
     fitLabel: "Ajuste", imageFit: "Ajuste de {{name}}", fitInherit: "Como la galería ({{fit}})", height: "Altura", small: "Baja", medium: "Media", large: "Alta",
     fit: { cover: "Rellenar", contain: "Contener", fill: "Estirar", none: "Original", "scale-down": "Reducir" },
@@ -182,6 +183,7 @@ export const editorEsMX = {
     saveFailed: "No se pudo guardar el cambio: {{message}}. Se reintentará automáticamente.",
   },
   columns: { slash2: "2 columnas", hint2: "Contenido en dos columnas", slash3: "3 columnas", hint3: "Contenido en tres columnas" },
+  imageView: { open: "Ver imagen completa", short: "⤢ Ver" },
   imageWrap: { left: "Imagen a la izquierda con texto alrededor", right: "Imagen a la derecha con texto alrededor", leftShort: "◧ Texto", rightShort: "Texto ◨" },
   databases: {
     newOption: "Nueva opción",

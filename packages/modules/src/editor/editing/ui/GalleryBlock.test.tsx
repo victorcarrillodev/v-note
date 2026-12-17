@@ -56,4 +56,13 @@ describe("GalleryView", () => {
     const figs = document.querySelectorAll("[data-gallery-item]");
     expect((figs[0] as HTMLElement).style.gridColumn).toBe("span 1");
   });
+
+  it("abre la imagen pulsada a pantalla completa", async () => {
+    await renderWithI18n(<GalleryView {...base} />);
+    const first = (await screen.findAllByRole("img"))[1]!;
+    await waitFor(() => expect(first.getAttribute("src")).toBe("blob:asset:2"));
+    await userEvent.click(first);
+    expect(await screen.findByRole("button", { name: /Cerrar|Close/ })).toBeTruthy();
+    expect(document.querySelector("[data-lightbox]")).not.toBeNull();
+  });
 });

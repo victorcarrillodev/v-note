@@ -6,7 +6,7 @@ import { clampSpan, GALLERY_FITS, galleryCarouselRem, galleryFitOf, galleryLayou
 import { Button, IconButton } from "@vnote/shared/design";
 import { ChoiceMenu } from "@vnote/shared/design";
 import { Segmented } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
+import { Icon, Lightbox, type LightboxItem } from "@vnote/shared/design";
 
 type Resolve = (url: string) => Promise<string>;
 
@@ -18,9 +18,9 @@ const ITEM = "flex h-8 cursor-pointer items-center gap-2 rounded px-2 outline-no
 const GROUP_LABEL = "px-2 pb-0.5 pt-1.5 text-[length:var(--text-label-size)] font-semibold uppercase text-[var(--c-text-muted)]";
 
 /** Menú de una imagen: tamaño en el mosaico personalizado, ajuste y quitar. Un solo botón, para que quepa en cualquier celda. */
-function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove }: {
+function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove, onView }: {
   label: string; image: GalleryImage; fit: GalleryFit; sizable: boolean;
-  onSpan: (cols: number, rows: number) => void; onFit: (fit: GalleryFit | "") => void; onRemove: () => void;
+  onSpan: (cols: number, rows: number) => void; onFit: (fit: GalleryFit | "") => void; onRemove: () => void; onView: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -30,6 +30,8 @@ function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove }: {
       </D.Trigger>
       <D.Portal>
         <D.Content sideOffset={4} align="end" className={MENU} onFocusOutside={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()}>
+          <D.Item className={ITEM} onSelect={onView}><Icon name="fullscreen" />{t("gallery.view")}</D.Item>
+          <D.Separator className="my-1 h-px bg-[var(--c-border)]" />
           {sizable && (
             <>
               <D.Label className={GROUP_LABEL}>{t("gallery.size")} · {image.cols}×{image.rows}</D.Label>
@@ -58,9 +60,9 @@ function ImageMenu({ label, image, fit, sizable, onSpan, onFit, onRemove }: {
 }
 
 /** Una imagen de la galería: resuelve su dirección `asset:` a una URL que el navegador pueda mostrar. */
-function GalleryImageView({ image, resolve, layout, custom, fit, carouselRem, editable, onRemove, onSpan, onFit }: {
+function GalleryImageView({ image, resolve, layout, custom, fit, carouselRem, editable, onRemove, onSpan, onFit, onView }: {
   image: GalleryImage; resolve: Resolve; layout: GalleryLayout; custom: boolean; fit: GalleryFit; carouselRem: number; editable: boolean;
-  onRemove: () => void; onSpan: (cols: number, rows: number) => void; onFit: (fit: GalleryFit | "") => void;
+  onRemove: () => void; onSpan: (cols: number, rows: number) => void; onFit: (fit: GalleryFit | "") => void; onView: () => void;
 }) {
   const { t } = useTranslation();
   const [src, setSrc] = useState<string | null>(() => RESOLVED.get(image.url) ?? null);
@@ -80,11 +82,11 @@ function GalleryImageView({ image, resolve, layout, custom, fit, carouselRem, ed
   const fitCls = grid ? "h-full" : "h-auto";
   return (
     <figure data-gallery-item data-cols={image.cols} data-rows={image.rows} style={style} className={`group relative m-0 ${cls}`}>
-      {src ? <img src={src} alt={label} loading="eager" draggable={false} style={imgStyle} className={`block w-full rounded-[var(--radius-md)] bg-[var(--c-raised)] ${fitCls}`} /> : <div role="img" aria-label={label} className={`w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--c-raised)] ${grid ? "h-full" : "aspect-[4/3]"}`} />}
+      {src ? <img src={src} alt={label} loading="eager" draggable={false} style={imgStyle} onClick={onView} className={`block w-full cursor-pointer rounded-[var(--radius-md)] bg-[var(--c-raised)] ${fitCls}`} /> : <div role="img" aria-label={label} className={`w-full animate-pulse rounded-[var(--radius-md)] bg-[var(--c-raised)] ${grid ? "h-full" : "aspect-[4/3]"}`} />}
       {image.caption && <figcaption className={grid ? "absolute inset-x-0 bottom-0 rounded-b-[var(--radius-md)] bg-[var(--c-card)]/80 px-2 py-1 text-center text-[length:var(--text-ui-small-size)]" : "mt-1 text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]"}>{image.caption}</figcaption>}
       {editable && (
         <span className="absolute right-1.5 top-1.5 opacity-70 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
-          <ImageMenu label={label} image={image} fit={fit} sizable={grid && custom} onSpan={onSpan} onFit={onFit} onRemove={onRemove} />
+          <ImageMenu label={label} image={image} fit={fit} sizable={grid && custom} onSpan={onSpan} onFit={onFit} onRemove={onRemove} onView={onView} />
         </span>
       )}
     </figure>
@@ -116,6 +118,18 @@ export function GalleryView({ images, layout, mosaicStyle, fit, rowHeight, edita
   const track = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [shown, setShown] = useState<LightboxItem[]>([]);
+  const resolveRef = useRef(resolve);
+  resolveRef.current = resolve;
+  const open = viewing !== null;
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void Promise.all(parseGallery(images).map(async (g) => ({ src: RESOLVED.get(g.url) ?? await resolveRef.current(g.url), alt: g.caption || g.name || t("gallery.image"), ...(g.caption ? { caption: g.caption } : {}) })))
+      .then((r) => { if (alive) setShown(r); }).catch(() => { if (alive) setViewing(null); });
+    return () => { alive = false; };
+  }, [open, images, t]);
 
   const add = async (files: File[]) => {
     const pics = files.filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, MAX_GALLERY_IMAGES - list.length));
@@ -143,7 +157,7 @@ export function GalleryView({ images, layout, mosaicStyle, fit, rowHeight, edita
         {list.map((g, i) => (
           <GalleryImageView key={`${g.url}-${i}`} image={g} resolve={resolve} layout={mode} custom={custom} fit={baseFit} carouselRem={galleryCarouselRem(rowHeight)} editable={editable}
             onRemove={() => onChange({ images: serializeGallery(list.filter((_, j) => j !== i)) })}
-            onFit={(f) => edit(i, { fit: f })}
+            onFit={(f) => edit(i, { fit: f })} onView={() => setViewing(i)}
             onSpan={(cols, rows) => edit(i, { cols: clampSpan(cols), rows: clampSpan(rows) })} />
         ))}
       </div>
@@ -192,6 +206,7 @@ export function GalleryView({ images, layout, mosaicStyle, fit, rowHeight, edita
           </div>
         </div>
       )}
+      <Lightbox open={open && shown.length > 0} onOpenChange={(o) => { if (!o) { setViewing(null); setShown([]); } }} items={shown} index={viewing ?? 0} onIndexChange={setViewing} />
       {error && <p role="alert" className="px-3 pt-2 text-[length:var(--text-note-size)] text-[var(--c-danger)]">{t("gallery.failed")}</p>}
       <div className="relative p-3">
         {body}

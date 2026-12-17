@@ -23,6 +23,7 @@
 | `FloatingToolbar` | Panel flotante anclado a un punto de la pantalla (p. | `controls/FloatingToolbar.tsx` |
 | `IconButton` | Botón solo de ícono: el nombre accesible es OBLIGATORIO (también se muestra como tooltip). | `controls/IconButton.tsx` |
 | `InlineAlert` | Aviso persistente en el lugar donde ocurre algo (nivel 2 y 3 de la matriz de avisos). | `controls/InlineAlert.tsx` |
+| `Lightbox` | Visor de imagen a pantalla completa: zoom, arrastre con zoom y, si hay varias, navegación con flechas. | `controls/Lightbox.tsx` |
 | `Menu` | Menú de acciones con teclado completo (flechas, Inicio, Fin, búsqueda por letra, Escape devuelve el foco). | `controls/Menu.tsx` |
 | `Popover` | Popover con detección de colisiones (se voltea y desplaza), Escape y devolución de foco. | `controls/Popover.tsx` |
 | `ProgressIndicator` | Progreso con porcentaje y «Cancelar» para operaciones largas; solo aparece tras el retardo. | `controls/ProgressIndicator.tsx` |

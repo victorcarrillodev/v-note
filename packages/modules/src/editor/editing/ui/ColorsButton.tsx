@@ -68,7 +68,7 @@ export function ColorsButton() {
   );
   return (
     <span ref={root} className="inline-flex items-center">
-      <Components.FormattingToolbar.Button className="bn-button" label={t("editor.colorsMenu.button")} mainTooltip={t("editor.colorsMenu.button")} icon={<Icon name="palette" size={16} />} isSelected={open || !!styles.textColor || !!styles.backgroundColor} onClick={() => setOpen((o) => !o)} />
+      <Components.FormattingToolbar.Button className="bn-button vn-tool-colors" label={t("editor.colorsMenu.button")} mainTooltip={t("editor.colorsMenu.button")} icon={<Icon name="palette" size={16} />} isSelected={open || !!styles.textColor || !!styles.backgroundColor} onClick={() => setOpen((o) => !o)} />
       {open && createPortal(
         <div ref={panel} role="group" aria-label={t("editor.colorsMenu.button")} onMouseDown={(e) => e.preventDefault()}
           style={{ position: "fixed", left: at?.left ?? 0, top: at?.top ?? 0, visibility: at ? "visible" : "hidden" }}

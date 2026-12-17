@@ -121,6 +121,7 @@ export const editorEn = {
     },
   },
   gallery: {
+    view: "View full size",
     imageOptions: "Options for {{name}}", size: "Size", wider: "Widen", narrower: "Narrow", taller: "Make taller", shorter: "Shorten", removeImage: "Remove image",
     fitLabel: "Fit", imageFit: "Fit of {{name}}", fitInherit: "Like gallery ({{fit}})", height: "Height", small: "Short", medium: "Medium", large: "Tall",
     fit: { cover: "Fill (crop)", contain: "Contain", fill: "Stretch", none: "Original size", "scale-down": "Scale down" },
@@ -182,6 +183,7 @@ export const editorEn = {
     saveFailed: "The change could not be saved: {{message}}. It will be retried automatically.",
   },
   columns: { slash2: "2 columns", hint2: "Content in two columns", slash3: "3 columns", hint3: "Content in three columns" },
+  imageView: { open: "View full size", short: "⤢ View" },
   imageWrap: { left: "Image on the left with text around", right: "Image on the right with text around", leftShort: "◧ Text", rightShort: "Text ◨" },
   databases: {
     newOption: "New option",

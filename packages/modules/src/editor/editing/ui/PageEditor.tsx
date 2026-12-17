@@ -54,6 +54,9 @@ import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
 import { ImageWrapButtons } from "./ImageWrapButtons";
+import { ImageViewButton } from "./ImageViewButton";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { Lightbox, type LightboxItem } from "@vnote/shared/design";
 import "./underline.css";
 
 function findPage(tree: readonly PageNode[], id: string): Page | null {
@@ -295,13 +298,22 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
     return () => window.removeEventListener(GENERATE_CARDS_EVENT, generateCards);
   }, [generateCards]);
   const items = async (query: string) => buildSlashItems(editor, t, query);
+  // Visor de imagen a pantalla completa: doble clic en una imagen (un clic si la página está bloqueada) o botón de la barra.
+  const [viewer, setViewer] = useState<LightboxItem | null>(null);
+  const onImageClick = (e: ReactMouseEvent, wanted: number) => {
+    const img = e.target instanceof HTMLImageElement ? e.target : null;
+    const holder = img?.closest('[data-content-type="image"]');
+    if (!img || !holder || e.detail !== wanted || !img.src) return;
+    const caption = holder.querySelector(".bn-file-caption")?.textContent ?? "";
+    setViewer({ src: img.src, alt: caption || img.alt || t("gallery.image"), ...(caption ? { caption } : {}) });
+  };
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
-  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />], [editor, t]);
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />], [editor, t]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
   return (
-    <>
+    <div onClick={(e) => { if (locked) onImageClick(e, 1); }} onDoubleClickCapture={(e) => onImageClick(e, 2)}>
     <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
       <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
@@ -322,6 +334,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, findPages }:
         onIgnoreAll={spellAct(() => speller.ignoreInPage(spellMenu.hit.text))}
         onClose={() => setSpellMenu(null)} />
     )}
-    </>
+    <Lightbox open={viewer !== null} onOpenChange={(o) => { if (!o) setViewer(null); }} items={viewer ? [viewer] : []} index={0} />
+    </div>
   );
 }
