@@ -19,7 +19,6 @@ import {
   toYjs,
   type AssetStore,
   type Block,
-  type CoverCredit,
   type DiagramDefaults,
   type PageStyle,
   type SqlStore,
@@ -27,7 +26,7 @@ import {
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
 import { insertDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
-import { upsertPageInTx } from "./remotePageRows";
+import { upsertPageInTx, type ParsedPage } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
@@ -35,25 +34,7 @@ const isObj = (v: unknown): v is Record<string, any> => typeof v === "object" &&
 const styleFrom = (v: unknown): PageStyle => (isObj(v) ? parseStyle(JSON.stringify(v)) : {});
 const invalid = (message: string, details?: Record<string, unknown>) => err(appError("INVALID", message, details));
 
-export type ParsedPageFile = {
-  id: string;
-  parentId: string | null;
-  position: string;
-  title: string;
-  icon: string | null;
-  cover: string | null;
-  kind: string;
-  favorite: boolean;
-  style: PageStyle;
-  description: string | null;
-  locked: boolean;
-  coverCredit: CoverCredit | null;
-  createdAt: number;
-  updatedAt: number;
-  deletedAt: number | null;
-  deletedRootId: string | null;
-  blocks: Block[];
-};
+export type ParsedPageFile = ParsedPage;
 
 export function parsePageFile(bytes: Uint8Array, expectedPath?: string): Result<ParsedPageFile, AppError> {
   const label = expectedPath ?? "data/pagina.json";

@@ -25,7 +25,16 @@
   - `session/controller.ts` (409 líneas) es una sola clase cohesiva y no se parte por 9 líneas
 - [x] **T-011** `databaseService.ts` (533 → 139 líneas) queda como una cadena de clases: `DatabaseQueries` (lectura y cálculo, 200) ← `DatabaseSchema` (bases, propiedades y fórmulas, 216) ← `DatabaseService` (filas y celdas). Los cuerpos de los métodos son idénticos (verificado); `private` pasa a `protected` y la API pública no cambia (RF-8)
 - [x] **T-012** `main.rs` (601 → 197 líneas) → `commands/{db,assets,runner,app_fs,keychain,backup_folder,oauth}.rs`. El código movido es idéntico (verificado); solo cambian la visibilidad `pub(crate)` y las rutas de `generate_handler!`. La bandeja y las ventanas se quedan en `main.rs`. `cargo test --workspace` pasa (RF-9)
-- [ ] **T-013** Unificar los 8 duplicados de `jscpd` (15 o más líneas, ver `baseline.md`) (RF-10)
+- [x] **T-013** Unificados 6 de los 8 duplicados de `jscpd` (RF-10):
+  - El upsert de página (T-009) y `authFetch` (T-014).
+  - El tipo de página leída: `ParsedPage` se reutiliza en `workspacePatch` y `restore`.
+  - `withoutDestination` en el puerto de sincronización, usado por los almacenes de Tauri y web.
+  - El hook `useToolbarPanel`, compartido por `ColorsButton` y `UnderlineButton`.
+
+  Quedan sin unificar:
+  - Lectura y `INSERT` de `restore.ts`: valida otra cosa y escribe en un almacén vacío.
+  - `main.tsx` de escritorio y web: código de arranque de cada app.
+  - `AttachmentViewer`/`PdfLightbox`: trabajo de otra sesión, aún sin commit
 - [x] **T-014** `destinations/authFetch.ts`: Drive y Dropbox comparten la petición autenticada con su reintento tras renovar el token al recibir 401 (RF-11).
   - GitHub no se une: su cliente usa token fijo y clasifica errores propios (límite de tasa con `retryAt`, ref en conflicto).
   - La paginación es distinta en cada API (`nextPageToken`, `cursor`/`has_more`, árbol de git); unificarla sería un adaptador nuevo, no una deduplicación

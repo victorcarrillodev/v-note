@@ -1,4 +1,4 @@
-import type { LocalSyncState, SyncStateStore } from "@vnote/modules/backup";
+import { withoutDestination, type LocalSyncState, type SyncStateStore } from "@vnote/modules/backup";
 
 /** Puerto mínimo de archivos para persistencia local atómica en Tauri. */
 export interface TauriFsPort {
@@ -44,14 +44,6 @@ export class TauriSyncStateStore implements SyncStateStore {
   async clearDestinationState(): Promise<void> {
     const current = await this.load();
     if (!current) return;
-    await this.save({
-      deviceId: current.deviceId,
-      deviceName: current.deviceName,
-      destinationFingerprint: null,
-      baseManifest: null,
-      tombstones: [],
-      pendingConflicts: [],
-      lastSyncAt: null,
-    });
+    await this.save(withoutDestination(current));
   }
 }

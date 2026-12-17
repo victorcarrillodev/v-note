@@ -20,6 +20,7 @@ export * from "./domain/portablePrefs";
 export * from "./domain/snapshotPackage";
 export * from "./domain/syncMerge";
 export type { ConflictRecord, LocalSyncState, SyncStateStore } from "./ports/syncStatePort";
+export { withoutDestination } from "./ports/syncStatePort";
 export type { RollbackMeta, RollbackStore } from "./ports/rollbackPort";
 export * from "./application/appBackupService";
 export * from "./application/idleScheduler";

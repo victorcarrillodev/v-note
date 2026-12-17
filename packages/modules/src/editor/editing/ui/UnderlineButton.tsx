@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBlockNoteEditor, useComponentsContext, useEditorSelectionChange } from "@blocknote/react";
 import { UNDERLINE_COLORS, UNDERLINE_KINDS, type UnderlineColor, type UnderlineKind } from "@vnote/modules/content";
 import { activeUnderline, applyUnderline, lastUnderline, removeUnderline, type UnderlineEditor } from "./underlineActions";
 import { Button, Icon, Tooltip } from "@vnote/shared/design";
+import { useToolbarPanel } from "./useToolbarPanel";
 import { cx } from "@vnote/shared/design";
 
 const OPTION = "min-h-8 !rounded-[var(--radius-md)] border border-transparent !px-2 text-[length:var(--text-ui-size)] focus-visible:bg-[var(--c-raised)] aria-pressed:border-[var(--c-accent)] aria-pressed:bg-[var(--c-raised)]";
@@ -20,26 +21,9 @@ export function UnderlineButton() {
   const { t } = useTranslation();
   const editor = useBlockNoteEditor();
   const Components = useComponentsContext();
-  const [open, setOpen] = useState(false);
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const { open, setOpen, at, root, panel } = useToolbarPanel(256);
   const [, bump] = useState(0);
-  const root = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
   useEditorSelectionChange(() => bump((n) => n + 1), editor);
-  // Colocar el panel bajo el botón (y dentro de la ventana) al abrir y mientras se desplaza o cambia el tamaño.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const r = root.current?.getBoundingClientRect();
-      if (!r) return;
-      const w = panel.current?.offsetWidth ?? 256;
-      setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), top: r.bottom + 6 });
-    };
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => { window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
-  }, [open]);
   // Se cierra al sacar el cursor del botón y del panel (con un pequeño margen para cruzar el hueco entre ambos); elegir una opción NO lo cierra.
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const over = useRef({ button: false, panel: false });
@@ -53,15 +37,6 @@ export function UnderlineButton() {
   };
   useEffect(() => { if (!open) { entered.current = false; over.current = { button: false, panel: false }; cancelLeave(); } }, [open]);
   useEffect(() => cancelLeave, []);
-  // Cerrar con Escape o al pulsar fuera del botón y su panel.
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => { const n = e.target as Node; if (!root.current?.contains(n) && !panel.current?.contains(n)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
-    document.addEventListener("pointerdown", away, true);
-    document.addEventListener("keydown", esc, true);
-    return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", esc, true); };
-  }, [open]);
   if (!Components || !editor.isEditable) return null;
 
   const blocks = editor.getSelection()?.blocks ?? [editor.getTextCursorPosition().block];

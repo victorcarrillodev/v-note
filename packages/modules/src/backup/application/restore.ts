@@ -4,7 +4,6 @@ import { appError, err, ok, type AppError, type Result } from "@vnote/shared";
 import type { AssetStore } from "@vnote/modules/content";
 import { sha256Hex } from "@vnote/modules/content";
 import type { SqlStore } from "@vnote/modules/content";
-import type { Block } from "@vnote/modules/content";
 import { toYjs } from "@vnote/modules/content";
 import { blocksToPlainText } from "@vnote/modules/content";
 import { SearchIndex } from "@vnote/modules/content";
@@ -16,9 +15,10 @@ import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../doma
 import { insertDatabases, validateDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import type { BackupError, CommitSummary, GitHubClient } from "./destinations/githubClient";
 import { parseStyle, styleToText, type PageStyle } from "@vnote/modules/content";
-import { parseCover, parseCoverCredit, type CoverCredit } from "@vnote/modules/content";
+import { parseCover, parseCoverCredit } from "@vnote/modules/content";
 import { cleanDescription } from "@vnote/modules/content";
 import { savePageDefaultStyle } from "@vnote/modules/content";
+import type { ParsedPage } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
@@ -51,10 +51,7 @@ export async function readBackup(client: GitHubClient, commitSha: string): Promi
   return ok(files);
 }
 
-type PageData = {
-  id: string; parentId: string | null; position: string; title: string; icon: string | null; cover: string | null; kind: string;
-  favorite: boolean; style: PageStyle; description: string | null; locked: boolean; coverCredit: CoverCredit | null; createdAt: number; updatedAt: number; deletedAt: number | null; deletedRootId: string | null; blocks: Block[];
-};
+type PageData = ParsedPage;
 
 function parseJson(bytes: Uint8Array | undefined, what: string): Result<Record<string, any>> { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!bytes) return invalid(`Falta ${what} en el respaldo`);
