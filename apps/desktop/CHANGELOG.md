@@ -1,5 +1,19 @@
 # @vnote/desktop
 
+## 0.3.0-beta.1
+
+### Minor Changes
+
+- Visor a pantalla completa para imágenes y PDFs, colores semánticos en la barra de formato, nuevo módulo de Post-its (cuadrícula y lienzo libre 2D, captura rápida, respaldo y búsqueda) y cierre de refactor ponytail.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @vnote/modules@0.3.0-beta.1
+  - @vnote/platform-tauri@0.3.0-beta.1
+  - @vnote/platform-web@0.3.0-beta.1
+  - @vnote/shared@0.3.0-beta.1
+
 ## 0.2.1-beta.0
 
 ### Minor Changes
