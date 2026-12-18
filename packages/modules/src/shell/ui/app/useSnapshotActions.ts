@@ -133,6 +133,8 @@ export function useSnapshotActions({
       unified.setContinuous(false);
       saveUnifiedConfig(preferences, { ...loadUnifiedConfig(preferences), continuous: false });
     } else {
+      saveUnifiedConfig(preferences, { ...loadUnifiedConfig(preferences), continuous: true });
+      unified.setContinuous(true);
       if ("applied" in res.value) {
         await handleRemoteAppliedRef.current(res.value.applied);
       }

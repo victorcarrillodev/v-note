@@ -46,7 +46,13 @@ function inertRest(el: HTMLElement): () => void {
     if (!parent) break;
     if (parent.closest("[contenteditable='true']")) { node = parent; continue; }
     for (const sib of Array.from(parent.children) as HTMLElement[]) {
-      if (sib === node || sib.hasAttribute("inert") || sib.querySelector("[data-floating-menu]") || sib.matches("script, style, link")) continue;
+      if (
+        sib === node ||
+        sib.hasAttribute("inert") ||
+        sib.hasAttribute("data-radix-popper-content-wrapper") ||
+        sib.querySelector("[data-floating-menu], [data-pop], [data-radix-popper-content-wrapper]") ||
+        sib.matches("script, style, link")
+      ) continue;
       sib.setAttribute("inert", ""); marked.push(sib);
     }
     node = parent;

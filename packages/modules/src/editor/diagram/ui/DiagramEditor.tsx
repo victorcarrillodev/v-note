@@ -121,25 +121,34 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
     addAt(shape, p);
   };
 
-  // Arrastrar una forma desde la paleta con el puntero (también funciona con ratón real automatizado)
+  // Arrastrar una forma desde la paleta con el puntero (robusto en Windows/WebView2: maneja pointercancel, umbral DPI y supresión solo del clic residual de ESA misma forma)
+  const suppressClickFor = useRef<{ shape: Shape; until: number } | null>(null);
   const dragShape = (shape: Shape) => (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
-    suppressClick.current = false;
     const sx = e.clientX, sy = e.clientY;
     let moved = false;
-    const onMove = (m: PointerEvent) => { if (Math.abs(m.clientX - sx) + Math.abs(m.clientY - sy) > 5) moved = true; };
-    const onUp = (u: PointerEvent) => {
+    const onMove = (m: PointerEvent) => { if (Math.abs(m.clientX - sx) + Math.abs(m.clientY - sy) > 8) moved = true; };
+    const cleanup = () => {
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+    };
+    const onCancel = () => {
+      cleanup();
+      if (moved) suppressClickFor.current = { shape, until: Date.now() + 250 };
+    };
+    const onUp = (u: PointerEvent) => {
+      cleanup();
       if (!moved) return; // un clic simple lo gestiona el botón (añade en el centro)
+      suppressClickFor.current = { shape, until: Date.now() + 250 }; // evita que un clic tardío sobre este mismo botón cree una segunda forma
       const r = box.current?.getBoundingClientRect();
       if (r && u.clientX >= r.left && u.clientX <= r.right && u.clientY >= r.top && u.clientY <= r.bottom) addAt(shape, rf.screenToFlowPosition({ x: u.clientX, y: u.clientY }));
-      suppressClick.current = true; // si el navegador lanza un clic tras soltar sobre el botón, no se añade otra forma
-      setTimeout(() => { suppressClick.current = false; }, 0);
     };
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp, { once: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   };
-  const suppressClick = useRef(false);
 
   const removeSelection = (nodeIds: string[], edgeIds: string[]) => {
     let d = history.current.current;
@@ -444,7 +453,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
     <>
       {SHAPES.filter((s) => uml || !isUmlShape(s)).map((s) => (
         <Tooltip key={s} label={shapeName(s)}>
-          <Button variant="ghost" data-shape-button={s} aria-label={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
+          <Button variant="ghost" data-shape-button={s} aria-label={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { const sup = suppressClickFor.current; if (sup && sup.shape === s && Date.now() < sup.until) { suppressClickFor.current = null; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
             <ShapeGlyph shape={s} />
           </Button>
         </Tooltip>

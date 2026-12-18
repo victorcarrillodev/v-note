@@ -157,6 +157,8 @@ export const editorEsMX = {
     codeBlockType: "Bloque de código",
     turnInto: "Convertir en",
     copyBlock: "Copiar",
+    moveUp: "Mover arriba",
+    moveDown: "Mover abajo",
     blockNames: {
       paragraph: "Párrafo", heading1: "Título 1", heading2: "Título 2", heading3: "Título 3", heading4: "Título 4", heading5: "Título 5", heading6: "Título 6",
       quote: "Cita", bulletListItem: "Lista con viñetas", numberedListItem: "Lista numerada", checkListItem: "Lista de tareas", toggleListItem: "Lista desplegable",

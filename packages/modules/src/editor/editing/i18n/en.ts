@@ -157,6 +157,8 @@ export const editorEn = {
     codeBlockType: "Code block",
     turnInto: "Turn into",
     copyBlock: "Copy",
+    moveUp: "Move up",
+    moveDown: "Move down",
     blockNames: {
       paragraph: "Paragraph", heading1: "Heading 1", heading2: "Heading 2", heading3: "Heading 3", heading4: "Heading 4", heading5: "Heading 5", heading6: "Heading 6",
       quote: "Quote", bulletListItem: "Bulleted list", numberedListItem: "Numbered list", checkListItem: "Task list", toggleListItem: "Toggle list",

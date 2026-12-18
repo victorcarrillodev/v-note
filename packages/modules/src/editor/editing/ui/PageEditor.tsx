@@ -299,7 +299,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
     window.addEventListener(GENERATE_CARDS_EVENT, generateCards);
     return () => window.removeEventListener(GENERATE_CARDS_EVENT, generateCards);
   }, [generateCards]);
-  const items = async (query: string) => buildSlashItems(editor, t, query);
+  const items = useCallback(async (query: string) => buildSlashItems(editor, t, query), [editor, t]);
   // Visor de imagen y PDF a pantalla completa: doble clic (un clic si la página está bloqueada) o botón de la barra.
   const [viewer, setViewer] = useState<LightboxItem | null>(null);
   const [pdfViewer, setPdfViewer] = useState<PdfViewerTarget | null>(null);
@@ -322,6 +322,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
   };
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
   const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />, <PdfViewButton key="pdfViewButton" onView={setPdfViewer} />], [editor, t]);
+  const renderFormattingToolbar = useCallback(() => <FormattingToolbar>{formattingItems}</FormattingToolbar>, [formattingItems]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
@@ -331,7 +332,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
       <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
       {!locked && <BlockSideMenu />}
-      {!locked && <FormattingToolbarController formattingToolbar={() => <FormattingToolbar>{formattingItems}</FormattingToolbar>} />}
+      {!locked && <FormattingToolbarController formattingToolbar={renderFormattingToolbar} />}
       {!locked && <SuggestionMenuController triggerCharacter="/" getItems={items} />}
       {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
       {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}

@@ -71,7 +71,17 @@ export function FloatingMenu({ open, anchor, area: areaProp, label, regionLabel,
           onFocusOutside={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => {
             const t = e.target as Element | null;
-            if (t && ((element && element.contains(t)) || keepOpenOn?.(t))) { e.preventDefault(); return; }
+            if (
+              t &&
+              (
+                (element && element.contains(t)) ||
+                t.closest("[data-radix-popper-content-wrapper], [data-pop], [role='menu'], [role='listbox']") !== null ||
+                keepOpenOn?.(t)
+              )
+            ) {
+              e.preventDefault();
+              return;
+            }
             onClose();
           }}
           onKeyDown={onKeyDown}

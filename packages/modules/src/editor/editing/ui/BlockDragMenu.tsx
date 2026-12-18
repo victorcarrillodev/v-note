@@ -1,7 +1,7 @@
 import { BlockColorsItem, DragHandleMenu, RemoveBlockItem, SideMenu, SideMenuController, TableColumnHeaderItem, TableRowHeaderItem, useBlockNoteEditor, useComponentsContext, useExtensionState } from "@blocknote/react";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { SideMenuExtension } from "@blocknote/core/extensions";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { blockNameKey } from "./blockLabel";
@@ -14,7 +14,7 @@ function TurnIntoItem() {
   const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
   if (!block || editor.schema.blockSchema[block.type]?.content !== "inline") return null;
   return (
-    <Components.Generic.Menu.Root position="right" sub portalElement={null}>
+    <Components.Generic.Menu.Root position="right" sub portalElement={typeof document !== "undefined" ? document.body : null}>
       <Components.Generic.Menu.Trigger sub>
         <Components.Generic.Menu.Item className="bn-menu-item" subTrigger>{t("editor.turnInto")}</Components.Generic.Menu.Item>
       </Components.Generic.Menu.Trigger>
@@ -74,31 +74,31 @@ function BlockHeader() {
   );
 }
 
+/** Mueve el bloque una posición hacia arriba o hacia abajo (alternativa fiable al arrastre en Windows/WebView2). */
+function moveBlock(editor: BlockNoteEditor<any, any, any>, id: string, dir: "up" | "down") {
+  editor.setSelection(id, id);
+  editor.focus();
+  if (dir === "up") editor.moveBlocksUp();
+  else editor.moveBlocksDown();
+}
+
 function BlockMenu() {
   const { t } = useTranslation();
   const editor = useBlockNoteEditor<any, any, any>();
   const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
   const Components = useComponentsContext()!;
   const dict = editor.dictionary.drag_handle;
-  // BlockNote cierra los submenús con retardo. Al pasar a otra opción se remontan los demás para que se quiten de inmediato.
-  const active = useRef("");
-  const [keys, setKeys] = useState({ turn: 0, colors: 0 });
-  const enter = (item: "turn" | "colors" | "other") => () => {
-    if (active.current === item) return;
-    active.current = item;
-    setKeys((k) => ({ turn: item === "turn" ? k.turn : k.turn + 1, colors: item === "colors" ? k.colors : k.colors + 1 }));
-  };
   return (
     <DragHandleMenu>
       <BlockHeader />
-      <div onMouseEnter={enter("turn")}><TurnIntoItem key={keys.turn} /></div>
-      <div onMouseEnter={enter("colors")}><BlockColorsItem key={keys.colors}>{dict.colors_menuitem}</BlockColorsItem></div>
-      <div onMouseEnter={enter("other")}>
-        <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(editor, block.id)}>{t("editor.copyBlock")} <span className="ml-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">Ctrl+C</span></Components.Generic.Menu.Item>
-        <TableRowHeaderItem>{dict.header_row_menuitem}</TableRowHeaderItem>
-        <TableColumnHeaderItem>{dict.header_column_menuitem}</TableColumnHeaderItem>
-        <RemoveBlockItem><span className="text-[var(--c-danger)]">{dict.delete_menuitem}</span></RemoveBlockItem>
-      </div>
+      <TurnIntoItem />
+      <BlockColorsItem>{dict.colors_menuitem}</BlockColorsItem>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "up")}>{t("editor.moveUp")}</Components.Generic.Menu.Item>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "down")}>{t("editor.moveDown")}</Components.Generic.Menu.Item>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(editor, block.id)}>{t("editor.copyBlock")} <span className="ml-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">Ctrl+C</span></Components.Generic.Menu.Item>
+      <TableRowHeaderItem>{dict.header_row_menuitem}</TableRowHeaderItem>
+      <TableColumnHeaderItem>{dict.header_column_menuitem}</TableColumnHeaderItem>
+      <RemoveBlockItem><span className="text-[var(--c-danger)]">{dict.delete_menuitem}</span></RemoveBlockItem>
     </DragHandleMenu>
   );
 }

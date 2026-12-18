@@ -72,6 +72,17 @@ describe("cierre (R-035, RF-1, CL-2)", () => {
     await userEvent.pointer({ keys: "[MouseLeft]", target: other });
     expect(onClose).not.toHaveBeenCalled();
   });
+  it("un clic en un portal desplegable (ChoiceMenu/Popover) no cierra el menú flotante", async () => {
+    const portal = document.createElement("div");
+    portal.setAttribute("data-pop", "");
+    const item = document.createElement("button");
+    item.textContent = "Opción";
+    portal.appendChild(item);
+    document.body.appendChild(portal);
+    const { onClose } = setup(); await screen.findByRole("dialog");
+    await userEvent.pointer({ keys: "[MouseLeft]", target: item });
+    expect(onClose).not.toHaveBeenCalled();
+  });
   it("cambiar de elemento ancla mantiene el menú abierto con el contenido nuevo (CL-2)", async () => {
     const other = document.createElement("div"); document.body.appendChild(other); other.getBoundingClientRect = () => rect(600, 100, 80, 40) as DOMRect;
     const { rerenderWith, onClose } = setup(); await screen.findByRole("dialog");

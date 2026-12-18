@@ -142,6 +142,43 @@ describe("UnifiedBackupPanel", () => {
     expect(controller.syncNow).toHaveBeenCalled();
   });
 
+  it("Google Drive con respaldos existentes abre el modal de bienvenida de sync y NO dispara syncNow antes de elegir", async () => {
+    const f = async (url: string, init?: { method?: string }) => {
+      if (url.includes("oauth2.googleapis.com/token")) {
+        return { status: 200, headers: { get: () => null }, json: async () => ({ access_token: "A", refresh_token: "R", expires_in: 3600 }), text: async () => "" };
+      }
+      if (url.includes("drive/v3/about")) {
+        return { status: 200, headers: { get: () => null }, json: async () => ({ user: { displayName: "Ana", emailAddress: "ana@example.com" } }), text: async () => "" };
+      }
+      if (init?.method === "POST" && url.includes("drive/v3/files")) {
+        return { status: 200, headers: { get: () => null }, json: async () => ({ id: "f_backup", name: "v-note-backup" }), text: async () => "" };
+      }
+      return { status: 200, headers: { get: () => null }, json: async () => ({ files: [{ id: "f_backup", name: "v-note-backup" }] }), text: async () => "" };
+    };
+    const onResolveOnboarding = vi.fn().mockResolvedValue(undefined);
+    const { user, controller } = await setup({
+      fetch: f as never,
+      oauth: {
+        redirectUri: "http://127.0.0.1:1/cb",
+        authorize: async (url: string) => `http://127.0.0.1:1/cb?code=c&state=${new URL(url).searchParams.get("state")}`,
+      },
+      onInspectDestination: async () => ({
+        ok: true,
+        value: {
+          kind: "has_data" as const,
+          info: { kind: "google-drive" as const, label: "Google Drive", fingerprint: "gdrive:f_backup", writable: true },
+          manifest: { format: "vnote-backup", version: 4, updatedAt: 1000, files: {} } as never,
+          summary: { workspaceCount: 2, pageCount: 15, updatedAt: 1000, deviceName: "PC anterior" },
+        },
+      }),
+      onResolveOnboarding,
+    });
+    await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+    await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(controller.syncNow).not.toHaveBeenCalled();
+  });
+
   it("mientras espera la autorización avisa que se abrió el navegador, ofrece reabrir la página y cancelar", async () => {
     let finish: (v: string) => void = () => {};
     let authUrl = "";

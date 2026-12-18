@@ -281,24 +281,28 @@ export function UnifiedBackupPanel({
 
   const activeOption = options.find((o) => o.value === kind);
 
-  const runInspectDestination = useCallback(async () => {
-    if (!onInspectDestination || !onResolveOnboarding) return;
+  const runInspectDestination = useCallback(async (): Promise<"has_data" | "empty" | "unsupported_version" | "error" | "skipped"> => {
+    if (!onInspectDestination || !onResolveOnboarding) return "skipped";
     try {
       const res = await onInspectDestination();
       if (!res.ok) {
         setMsg({ tone: "error", text: coreText(res.error.message) });
-        return;
+        return "error";
       }
       if (res.value.kind === "has_data") {
         setOnboarding({
           summary: res.value.summary,
           providerLabel: activeOption?.label ?? res.value.info.label,
         });
+        return "has_data";
       } else if (res.value.kind === "unsupported_version") {
         setMsg({ tone: "error", text: res.value.message });
+        return "unsupported_version";
       }
+      return "empty";
     } catch (err) {
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
+      return "error";
     }
   }, [onInspectDestination, onResolveOnboarding, activeOption]);
 
@@ -432,7 +436,6 @@ export function UnifiedBackupPanel({
         } catch { /* mejor esfuerzo */ }
         commit({
           ...cfg,
-          continuous: true,
           destination: {
             kind: "google-drive",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -444,7 +447,6 @@ export function UnifiedBackupPanel({
       } else {
         commit({
           ...cfg,
-          continuous: true,
           destination: {
             kind: "dropbox",
             ...(form.clientId.trim() || clientIdOf(d) ? { clientId: form.clientId.trim() || clientIdOf(d) } : {}),
@@ -452,10 +454,15 @@ export function UnifiedBackupPanel({
           },
         });
       }
-      controller.setContinuous(true);
-      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
-      await runInspectDestination();
+      // Inspeccionar ANTES de sincronizar: si ya hay datos en la nube, debemos mostrar SyncOnboardingDialog sin que un syncNow() en segundo plano desmonte el modal.
+      const inspection = await runInspectDestination();
+      if (inspection !== "has_data" && inspection !== "unsupported_version" && inspection !== "error") {
+        const latest = cfgRef.current;
+        if (!latest.continuous) commit({ ...latest, continuous: true });
+        controller.setContinuous(true);
+        void controller.syncNow();
+      }
     } else {
       setMsg({ tone: "error", text: coreText(r.message) });
     }
@@ -508,14 +515,14 @@ export function UnifiedBackupPanel({
       await setGitHubToken(polled.accessToken);
       setGhConnected(true);
       await loadGitHubState(cfg);
-      const latest = cfgRef.current;
-      if (!latest.continuous) {
-        commit({ ...latest, continuous: true });
-      }
-      controller.setContinuous(true);
-      void controller.syncNow();
       setMsg({ tone: "success", text: t("backupAll.connected") });
-      await runInspectDestination();
+      const inspection = await runInspectDestination();
+      if (inspection !== "has_data" && inspection !== "unsupported_version" && inspection !== "error") {
+        const latest = cfgRef.current;
+        if (!latest.continuous) commit({ ...latest, continuous: true });
+        controller.setContinuous(true);
+        void controller.syncNow();
+      }
     } catch (err) {
       setGhDevice(null);
       setMsg({ tone: "error", text: err instanceof Error ? err.message : String(err) });
