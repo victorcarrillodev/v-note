@@ -1,6 +1,6 @@
 # @vnote/shared
 
-## 0.3.0-beta.2
+## 0.3.2-beta.0
 
 ### Patch Changes
 

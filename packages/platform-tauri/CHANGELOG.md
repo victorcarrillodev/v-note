@@ -1,13 +1,13 @@
 # @vnote/platform-tauri
 
-## 0.3.0-beta.2
+## 0.3.2-beta.0
 
 ### Patch Changes
 
 - Bienvenida visual sin tecnicismos con tour Spotlight interactivo y guía renovada, rediseño completo a Sticky notes con conexión total a páginas/búsqueda/etiquetas/recordatorios/grafo, mejoras del corrector ortográfico, corrección del modal de respaldo al iniciar desde cero y correcciones de selectores y movimiento de componentes en Windows.
 - Updated dependencies []:
-  - @vnote/modules@0.3.0-beta.2
-  - @vnote/shared@0.3.0-beta.2
+  - @vnote/modules@0.3.2-beta.0
+  - @vnote/shared@0.3.2-beta.0
 
 ## 0.3.0-beta.1
 

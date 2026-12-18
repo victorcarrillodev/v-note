@@ -4821,7 +4821,7 @@ dependencies = [
 
 [[package]]
 name = "vnote-desktop"
-version = "0.3.0-beta.2"
+version = "0.3.2-beta.0"
 dependencies = [
  "base64 0.22.1",
  "keyring",
