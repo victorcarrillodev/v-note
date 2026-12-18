@@ -50,7 +50,7 @@ export async function setValue(p: Page, selector: string, value: string): Promis
 
 /** Crea el espacio si es el primer inicio y espera la barra lateral. */
 export async function ensureSpace(p: Page, name = "Personal") {
-  const localBtnExpr = `[...document.querySelectorAll('button')].find(b => b.textContent?.includes('Solo en este equipo'))`;
+  const localBtnExpr = `[...document.querySelectorAll('button')].find(b => b.textContent?.toLowerCase().includes('solo en este equipo'))`;
   await p.waitFor(`!!${SPACE_INPUT_EXPR} || !!${localBtnExpr} || document.querySelector('aside nav')`, 20000);
   if (await p.eval<boolean>(`!!${localBtnExpr}`)) {
     await p.eval(`(${localBtnExpr}).click()`);

@@ -73,6 +73,14 @@ export class SearchIndex {
     await ex.exec("INSERT INTO page_text(page_id, title, body) VALUES (?, ?, ?)", [pageId, title, body]);
   }
 
+  /** Título y texto de todas las páginas que no están en la papelera (para revisiones de todo el espacio). */
+  async allText(): Promise<{ pageId: string; title: string; text: string }[]> {
+    const rows = await this.db.query<{ id: string; title: string; body: string }>(
+      "SELECT pages.id AS id, pages.title AS title, page_text.body AS body FROM page_text JOIN pages ON pages.id = page_text.page_id WHERE pages.deleted_at IS NULL ORDER BY pages.title",
+    );
+    return rows.map((r) => ({ pageId: r.id, title: r.title, text: r.body }));
+  }
+
   /** Elimina del índice las filas de páginas que ya no existen (tras un borrado definitivo). */
   async cleanOrphans(): Promise<void> {
     await this.db.exec("DELETE FROM page_text WHERE page_id NOT IN (SELECT id FROM pages)");

@@ -1,7 +1,7 @@
 import { newId, systemClock, type Clock } from "@vnote/shared";
 import { stickyBoardToMarkdown, stickyNoteToMarkdown } from "../domain/exportMarkdown";
 import { clampStickyPosition, clampStickySize, nextFreeCanvasPosition } from "../domain/layout";
-import { extractInlineTags, toggleChecklistLine } from "../domain/markdown";
+import { extractInlineTags, extractPageLinks, toggleChecklistLine } from "../domain/markdown";
 import {
   boardViewModeOf,
   DEFAULT_GROUP_SIZE,
@@ -23,6 +23,8 @@ export type CreateStickyInput = {
   tags?: readonly string[];
   groupId?: string | null;
   reminderAt?: string | null;
+  x?: number;
+  y?: number;
 };
 
 export type UpdateStickyPatch = Partial<
@@ -44,7 +46,7 @@ export class StickyService {
     return this.repo.listBoards();
   }
 
-  async ensureDefaultBoard(defaultName = "Post-its"): Promise<StickyBoard> {
+  async ensureDefaultBoard(defaultName = "Sticky notes"): Promise<StickyBoard> {
     const boards = await this.repo.listBoards();
     if (boards.length > 0) return boards[0]!;
     return this.createBoard(defaultName, "grid");
@@ -55,7 +57,7 @@ export class StickyService {
     const now = this.clock.now();
     const board: StickyBoard = {
       id: this.makeId(),
-      name: name.trim() || "Post-its",
+      name: name.trim() || "Sticky notes",
       viewMode: boardViewModeOf(viewMode),
       sortOrder: boards.length,
       createdAt: now,
@@ -142,7 +144,10 @@ export class StickyService {
   async createNote(boardId: string, input: CreateStickyInput = {}): Promise<StickyNote> {
     const existing = await this.repo.listNotes(boardId);
     const active = existing.filter((n) => n.trashedAt === null);
-    const pos = nextFreeCanvasPosition(active);
+    const pos =
+      input.x !== undefined && input.y !== undefined
+        ? clampStickyPosition(input.x, input.y)
+        : nextFreeCanvasPosition(active);
     const now = this.clock.now();
     const body = input.body ?? "";
     const tags = normalizeTags([...(input.tags ?? []), ...extractInlineTags(body)]);
@@ -284,10 +289,41 @@ export class StickyService {
     return stickyBoardToMarkdown(board, notes);
   }
 
+  async listByTag(tag: string): Promise<StickyNote[]> {
+    const target = tag.trim().replace(/^#+/, "").toLowerCase();
+    if (!target) return [];
+    const all = await this.repo.listAllActiveNotes();
+    return all.filter((n) => n.tags.some((t) => t.toLowerCase() === target));
+  }
+
+  async listWithReminders(): Promise<StickyNote[]> {
+    const all = await this.repo.listAllActiveNotes();
+    return all
+      .filter((n) => Boolean(n.reminderAt))
+      .sort((a, b) => (a.reminderAt ?? "").localeCompare(b.reminderAt ?? ""));
+  }
+
+  async listLinkedToPage(pageTitle: string): Promise<StickyNote[]> {
+    const target = pageTitle.trim().toLowerCase();
+    if (!target) return [];
+    const all = await this.repo.listAllActiveNotes();
+    return all.filter((n) => extractPageLinks(n.body).some((l) => l.toLowerCase() === target));
+  }
+
+  async listLinkedNotes(): Promise<{ note: StickyNote; pageTitles: string[] }[]> {
+    const all = await this.repo.listAllActiveNotes();
+    const out: { note: StickyNote; pageTitles: string[] }[] = [];
+    for (const note of all) {
+      const pageTitles = extractPageLinks(note.body);
+      if (pageTitles.length > 0) out.push({ note, pageTitles });
+    }
+    return out;
+  }
+
   async convertToPage(id: string, createPage: (title: string, markdown: string) => Promise<string>): Promise<string | null> {
     const found = await this.repo.getNote(id);
     if (!found) return null;
-    const title = found.title.trim() || found.body.split("\n")[0]?.trim() || "Post-it";
+    const title = found.title.trim() || found.body.split("\n")[0]?.trim() || "Sticky note";
     return createPage(title, found.body);
   }
 }

@@ -23,7 +23,8 @@ const INTERROGATIVE_ACCENT: Record<string, string> = {
   porque: "por qué",
 };
 
-const PREPOSITIONS = new Set(["a", "de", "en", "con", "por", "para", "hacia", "desde", "hasta", "sobre"]);
+// Palabras que pueden preceder al interrogativo: «¿Por qué…?», «¿Y cómo…?», «¿Pero qué…?».
+const PREPOSITIONS = new Set(["a", "de", "en", "con", "por", "para", "hacia", "desde", "hasta", "sobre", "entre", "sin", "tras", "según", "y", "e", "o", "u", "pero", "pues", "entonces", "bueno", "ahora"]);
 
 function preserveCase(original: string, accented: string): string {
   if (!original) return accented;
@@ -75,7 +76,7 @@ function isUrlQuestionMark(text: string, qIdx: number): boolean {
   return next !== undefined && /[a-zA-Z0-9_=&]/.test(next);
 }
 
-function clauseStartBefore(text: string, idx: number): number {
+export function clauseStartBefore(text: string, idx: number): number {
   let i = idx - 1;
   while (i >= 0) {
     const ch = text[i]!;
@@ -87,11 +88,11 @@ function clauseStartBefore(text: string, idx: number): number {
   return 0;
 }
 
-function isSentenceStart(text: string, idx: number): boolean {
+export function isSentenceStart(text: string, idx: number): boolean {
   const before = text.slice(0, idx).trimEnd();
   if (!before) return true;
   const last = before[before.length - 1]!;
-  return last === "." || last === "!" || last === "?" || last === "\n" || last === ":";
+  return last === "." || last === "!" || last === "?" || last === "\n"; // tras «:» ambas grafías valen
 }
 
 /**
@@ -177,11 +178,17 @@ export function analyzeSpanishQuestions(text: string): QuestionFinding[] {
     if (!/[\p{L}]/u.test(body)) continue;
     const end = i + 1;
     const fixed = `¿${fixLeadingInterrogative(body, isSentenceStart(text, start))}?`;
+    // «Juan, cómo estás?»: la pregunta suele empezar tras la última coma.
+    const comma = body.lastIndexOf(",");
+    const tail = comma >= 0 ? body.slice(comma + 1).trimStart() : "";
+    const alt = tail ? `${body.slice(0, comma + 1)} ¿${fixLeadingInterrogative(tail, false)}?` : "";
+    const [w1 = "", w2 = ""] = tail.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").split(/[^\p{L}]+/u);
+    const tailIsQuestion = w1 in INTERROGATIVE_ACCENT || (PREPOSITIONS.has(w1) && w2 in INTERROGATIVE_ACCENT);
     out.push({
       text: text.slice(start, end),
       start,
       end,
-      suggestions: [fixed],
+      suggestions: !alt ? [fixed] : tailIsQuestion ? [alt, fixed] : [fixed, alt],
       reason: "missingOpen",
     });
   }

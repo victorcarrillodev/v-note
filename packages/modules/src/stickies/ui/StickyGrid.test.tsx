@@ -33,8 +33,8 @@ describe("StickyGrid", () => {
       </TooltipProvider>,
     );
 
-    expect(screen.getByRole("region", { name: /Fijados|Pinned/ })).toBeTruthy();
-    expect(screen.getByRole("region", { name: /Notas|Notes/ })).toBeTruthy();
+    expect(screen.getByRole("region", { name: /Fijadas|Pinned/ })).toBeTruthy();
+    expect(screen.getByRole("region", { name: /Otras|Others/ })).toBeTruthy();
 
     const card2 = screen.getByTestId("sticky-card-2").parentElement!;
     const card3 = screen.getByTestId("sticky-card-3").parentElement!;

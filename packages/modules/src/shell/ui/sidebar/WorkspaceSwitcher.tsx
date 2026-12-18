@@ -22,7 +22,7 @@ export function WorkspaceSwitcher({ manager, active, onOpen, onManage, refreshKe
   return (
     <D.Root open={open} onOpenChange={setOpen}>
       <D.Trigger asChild>
-        <PlainButton className="flex h-9 w-full items-center gap-2 rounded px-2 text-left hover:bg-[var(--c-raised)]">
+        <PlainButton data-tour="workspace-switcher" className="flex h-9 w-full items-center gap-2 rounded px-2 text-left hover:bg-[var(--c-raised)]">
           <WorkspaceAvatar name={active.name} color={colors.get(active.id)} size={20} />
           <span className="sr-only">{t("workspace.activeLabel")}</span>{" "}
           <span className="min-w-0 flex-1 truncate text-[length:var(--text-ui-size)] font-semibold">{active.name}</span>

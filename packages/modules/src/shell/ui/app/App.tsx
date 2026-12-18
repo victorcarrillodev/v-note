@@ -1,16 +1,18 @@
+import { newId } from "@vnote/shared";
 import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
 import { Button, Dialog, InlineAlert } from "@vnote/shared/design";
+import { commitImport } from "@vnote/modules/import";
 import { ImportView } from "@vnote/modules/import/ui";
 import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
 import { indexPendingPdfs } from "@vnote/modules/content/ui";
 import { QuickCaptureView } from "@vnote/modules/capture/ui";
 import { GraphView } from "@vnote/modules/graph/ui";
-import { SqliteStickyRepo, StickyService } from "@vnote/modules/stickies";
-import { QuickStickyDialog, StickiesView } from "@vnote/modules/stickies/ui";
+import { parseStickyLines, SqliteStickyRepo, StickyService } from "@vnote/modules/stickies";
+import { QuickStickyDialog, StickiesView, type LinkablePage } from "@vnote/modules/stickies/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { type InstanceLockHandle } from "@vnote/modules/content";
+import { type AssetStore, type Block, type InstanceLockHandle, type PageNode } from "@vnote/modules/content";
 import { type Workspace } from "@vnote/modules/workspaces";
 import {
   restoreAllFromBackup,
@@ -31,7 +33,7 @@ import { AppShell } from "@vnote/modules/settings/ui";
 import { AppHeader } from "../layout/AppHeader";
 import { applyAppearance, loadAppearance, saveStatusStore, useStorageSync } from "@vnote/modules/settings/ui";
 import { WelcomeScreen } from "@vnote/modules/settings/ui";
-import { loadGuideShots, seedGuideWorkspace, WelcomeModal } from "@vnote/modules/guide/ui";
+import { loadGuideShots, seedGuideWorkspace, seedPersonalStarterPages, SpotlightTour, type GuideFeatureId } from "@vnote/modules/guide/ui";
 import { WorkspaceSwitcher } from "../sidebar/WorkspaceSwitcher";
 import { SidebarLinks } from "../sidebar/SidebarLinks";
 import { useDensity, rowHeightFor } from "@vnote/shared/design";
@@ -50,7 +52,8 @@ import { Sidebar } from "../sidebar/Sidebar";
 import { WorkspaceAssetsContext } from "@vnote/modules/workspaces/ui";
 import { TrashView } from "@vnote/modules/content/ui";
 import { TagsView } from "@vnote/modules/tags/ui";
-import { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
+import { WorkspaceReviewHost, useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
+import { createSpellSession } from "@vnote/modules/spellcheck";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
 import { ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, loadUnifiedConfig } from "@vnote/modules/backup/ui";
@@ -123,6 +126,8 @@ function Main({
   const theme = useTheme();
   const { workspaces, clock, backup, unifiedBackup, updates, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
   const spell = useSpellcheckServices();
+  // Revisión de todo el espacio: no pertenece a una página, así que no hay «ignorar en la página».
+  const workspaceSpell = useMemo(() => (spell ? createSpellSession(spell, () => ({ pageId: "workspace" })) : null), [spell]);
   const personalDictionaryHooks = useMemo(() => (spell ? { onPersonalDictionaryApplied: (words: string[]) => spell.personal.replaceAll(words) } : {}), [spell]);
   const [view, setView] = useState<View>("loading");
   // La pantalla de carga se quita solo cuando la app ya puede usarse (sale de "loading").
@@ -137,11 +142,15 @@ function Main({
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [quickStickyOpen, setQuickStickyOpen] = useState(false);
+  const [quickStickyLinkedPage, setQuickStickyLinkedPage] = useState<string | null>(null);
   const [activeStickyBoardId, setActiveStickyBoardId] = useState<string | null>(null);
+  const [activeStickyNoteId, setActiveStickyNoteId] = useState<string | null>(null);
+  const [stickiesVersion, setStickiesVersion] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const shortcutState = useGlobalShortcut(globalShortcut?.service, preferences, globalShortcut?.command ?? "");
   const viewRef = useRef(view);
   viewRef.current = view;
+  const workspaceText = useCallback(() => opened?.controller.pagesText() ?? Promise.resolve([]), [opened]);
   const openedRef = useRef(opened);
   openedRef.current = opened;
   const suppressPrefNotifyRef = useRef(false);
@@ -296,6 +305,15 @@ function Main({
     const personal = await workspaces.create({ name: personalName });
     if (!personal.ok) { setError(coreText(personal.error.message)); return; }
     await workspaces.setCaptureDefault(personal.value.id).catch(() => {});
+    const lang = i18n.language.startsWith("en") ? "en" : "es";
+    await seedPersonalStarterPages({
+      workspaces,
+      clock,
+      workspaceId: personal.value.id,
+      location: personal.value.location,
+      lang,
+      ...(backup ? { assetsFor: backup.assetsFor } : {}),
+    });
     setNoWorkspaces(false);
 
     const guideName = tRef.current("guide.workspaceName");
@@ -548,13 +566,172 @@ function Main({
 
   const header = opened && view === "page" ? (
     <AppHeader controller={opened.controller} now={() => clock.now()} onNavigate={(id) => { void opened.controller.select(id); setView("page"); }}
-      status={syncBadge} {...(unified ? { onSave: () => void unified.syncNow() } : {})} />
+      status={syncBadge} onRepeatTour={() => setWelcomeModalOpen(true)} onOpenGuide={() => void openGuide()} {...(unified ? { onSave: () => void unified.syncNow() } : {})} />
   ) : syncBadge ? (
     <>
       <div className="flex-1" />
       {syncBadge}
     </>
   ) : undefined;
+
+  const openSticky = useCallback((boardId: string, noteId?: string) => {
+    setActiveStickyBoardId(boardId);
+    setActiveStickyNoteId(noteId ?? null);
+    setView("stickies");
+  }, []);
+
+  const availablePages = useMemo<LinkablePage[]>(() => {
+    if (!opened) return [];
+    const out: LinkablePage[] = [];
+    const walk = (nodes: readonly PageNode[], parentTitle?: string) => {
+      for (const n of nodes) {
+        if (n.page.deletedAt === null) {
+          const title = n.page.title.trim();
+          if (title) out.push({ id: n.page.id, title, ...(parentTitle ? { parentTitle } : {}) });
+          walk(n.children, title || parentTitle);
+        }
+      }
+    };
+    walk(opened.controller.getSnapshot().tree);
+    return out;
+  }, [opened, view, workspacesVersion]);
+
+  const stickyTagsIntegration = useMemo(
+    () =>
+      stickyService
+        ? {
+            listByTag: async (tagName: string) =>
+              (await stickyService.listByTag(tagName)).map((n) => ({ id: n.id, boardId: n.boardId, title: n.title })),
+            onOpenSticky: (boardId: string, noteId: string) => openSticky(boardId, noteId),
+          }
+        : undefined,
+    [stickyService, openSticky],
+  );
+
+  const stickyRemindersIntegration = useMemo(
+    () =>
+      stickyService
+        ? {
+            list: async () =>
+              (await stickyService.listWithReminders()).map((n) => ({
+                id: n.id,
+                boardId: n.boardId,
+                title: n.title,
+                reminderAt: n.reminderAt ?? "",
+              })),
+            onOpenSticky: (boardId: string, noteId: string) => openSticky(boardId, noteId),
+            onClearReminder: async (id: string) => {
+              await stickyService.updateNote(id, { reminderAt: null });
+              setStickiesVersion((v) => v + 1);
+            },
+          }
+        : undefined,
+    [stickyService, openSticky],
+  );
+
+  const stickyGraphIntegration = useMemo(
+    () =>
+      stickyService
+        ? {
+            listLinked: async () =>
+              (await stickyService.listLinkedNotes()).map(({ note, pageTitles }) => ({
+                id: note.id,
+                boardId: note.boardId,
+                title: note.title,
+                linkedPageTitles: pageTitles,
+              })),
+            onOpenSticky: (boardId: string, noteId: string) => openSticky(boardId, noteId),
+          }
+        : undefined,
+    [stickyService, openSticky],
+  );
+
+  const convertStickyToPage = async (title: string, markdown: string, parentId: string | null = null): Promise<string> => {
+    if (!opened) return "";
+    const baseProps = { textColor: "default", textAlignment: "left", backgroundColor: "default" };
+    const blocks: Block[] = parseStickyLines(markdown).map((line) => {
+      if (line.kind === "check") {
+        return {
+          id: newId(),
+          type: "checkListItem",
+          props: { checked: line.checked, ...baseProps },
+          content: [{ type: "text", text: line.text, styles: {} }],
+          children: [],
+        };
+      }
+      if (line.kind === "bullet") {
+        return {
+          id: newId(),
+          type: "bulletListItem",
+          props: baseProps,
+          content: [{ type: "text", text: line.text, styles: {} }],
+          children: [],
+        };
+      }
+      return {
+        id: newId(),
+        type: "paragraph",
+        props: baseProps,
+        content: [{ type: "text", text: line.text, styles: {} }],
+        children: [],
+      };
+    });
+    const pageId = newId();
+    const fallbackAssets: AssetStore = {
+      put: () => Promise.reject(new Error("no assets")),
+      get: () => Promise.resolve(null),
+      has: () => Promise.resolve(false),
+      delete: () => Promise.resolve(),
+      list: () => Promise.resolve([]),
+    };
+    const assets = backup ? backup.assetsFor(opened.workspace.location) : fallbackAssets;
+    const imported = await commitImport(
+      {
+        root: { id: pageId, title, blocks, children: [] },
+        pageCount: 1,
+        assets: new Map(),
+        report: { source: "markdown", imported: [], approximated: [], omitted: [], brokenLinks: [] },
+      },
+      { store: opened.controller.store, assets, clock, parentId },
+    );
+    if (!imported.ok) return "";
+    await opened.controller.refresh();
+    await opened.controller.select(pageId);
+    setView("page");
+    return pageId;
+  };
+
+  if (view === "workspaces" && noWorkspaces && !opened) {
+    return (
+      <GlobalShortcutProvider value={shortcutState}>
+        <main id="contenido" className="min-h-screen w-screen overflow-y-auto bg-[var(--c-canvas)]">
+          <WelcomeScreen
+            busy={onboardingBusy}
+            error={error}
+            onStartLocal={() => void startLocalOnboarding()}
+            onConnectGoogleDrive={openCloudBackupSetup}
+            onConnectGitHub={openCloudBackupSetup}
+            onOtherOptions={openCloudBackupSetup}
+          />
+        </main>
+      </GlobalShortcutProvider>
+    );
+  }
+
+  const goToPersonalWorkspace = async () => {
+    const personalName = tRef.current("guide.personalWorkspaceName");
+    const list = await workspaces.list();
+    const found = list.ok ? list.value.find((w) => w.name === personalName) : undefined;
+    if (found) await openWorkspace(found.id);
+  };
+
+  const tryGuideFeature = (feature: GuideFeatureId) => {
+    if (!opened) return;
+    if (feature === "board") void opened.controller.createDatabase(null, "board").then((r) => { if (r.ok) setView("page"); });
+    else if (feature === "database") void opened.controller.createDatabase(null).then((r) => { if (r.ok) setView("page"); });
+    else if (feature === "graph") setView("graph");
+    else if (feature === "flashcards") setView("review");
+  };
 
   return (
     <GlobalShortcutProvider value={shortcutState}>
@@ -615,7 +792,12 @@ function Main({
         <div className="m-4"><InlineAlert tone="warning" action={{ label: t("workspace.retry"), onClick: () => void openWorkspace(lockedId) }}>{t("workspace.lockedElsewhere")}</InlineAlert></div>
       )}
       {view === "reminders" && center && (
-        <RemindersView center={center} activeWorkspaceId={opened?.workspace.id ?? null} onOpen={(wsId, pageId) => void openPageInWorkspace(wsId, pageId)} />
+        <RemindersView
+          center={center}
+          activeWorkspaceId={opened?.workspace.id ?? null}
+          onOpen={(wsId, pageId) => void openPageInWorkspace(wsId, pageId)}
+          {...(stickyRemindersIntegration ? { stickyReminders: stickyRemindersIntegration } : {})}
+        />
       )}
       {view === "review" && opened && (
         <ReviewView controller={opened.controller} now={clock.now.bind(clock)} onOpenPage={(id) => void opened.controller.select(id).then(() => setView("page"))} />
@@ -625,34 +807,52 @@ function Main({
           onOpen={(id) => void (async () => { await opened.controller.refresh(); await opened.controller.select(id); setView("page"); })()} />
       )}
       {view === "graph" && opened && (
-        <GraphView controller={opened.controller} currentPageId={opened.controller.getSnapshot().selectedId}
-          onOpen={(id) => void (async () => { await opened.controller.select(id); setView("page"); })()} />
+        <GraphView
+          controller={opened.controller}
+          currentPageId={opened.controller.getSnapshot().selectedId}
+          onOpen={(id) => void (async () => { await opened.controller.select(id); setView("page"); })()}
+          {...(stickyGraphIntegration ? { stickyNodes: stickyGraphIntegration } : {})}
+        />
       )}
       {view === "stickies" && opened && stickyService && (
         <StickiesView
           service={stickyService}
           activeBoardId={activeStickyBoardId}
+          initialNoteId={activeStickyNoteId}
+          onInitialNoteHandled={() => setActiveStickyNoteId(null)}
+          availablePages={availablePages}
           onSelectBoard={setActiveStickyBoardId}
-          onConvertToPage={async (title) => {
+          onBoardsChanged={() => setStickiesVersion((v) => v + 1)}
+          onConvertToPage={(title, markdown, parentId) => convertStickyToPage(title, markdown, parentId ?? null)}
+          onOpenPageLink={async (title) => {
+            const found = await opened.controller.findPages(title);
+            const exact = found.find((p) => p.title.trim().toLowerCase() === title.trim().toLowerCase()) ?? found[0];
+            if (exact) {
+              await opened.controller.select(exact.id);
+              setView("page");
+              return true;
+            }
+            return false;
+          }}
+          onCreateLinkedPage={async (title) => {
             const res = await opened.controller.createPage(null, title);
-            if (!res.ok) return "";
+            if (!res.ok) return null;
             await opened.controller.select(res.value.id);
             setView("page");
             return res.value.id;
-          }}
-          onOpenPageLink={(title) => {
-            void opened.controller.findPages(title).then((found) => {
-              if (found[0]) {
-                void opened.controller.select(found[0].id);
-                setView("page");
-              }
-            });
           }}
         />
       )}
       <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
-      {view === "tags" && opened && <TagsView controller={opened.controller} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
+      {opened && workspaceSpell && <WorkspaceReviewHost source={workspaceText} session={workspaceSpell} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
+      {view === "tags" && opened && (
+        <TagsView
+          controller={opened.controller}
+          onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }}
+          {...(stickyTagsIntegration ? { stickyTags: stickyTagsIntegration } : {})}
+        />
+      )}
       {view === "backup" && backup && unified && unifiedBackup && (
         <UnifiedBackupPanel
           controller={unified}
@@ -708,11 +908,11 @@ function Main({
           onCreatePage={(title) => { void opened.controller.createPage(null, title).then(() => setView("page")); }}
           {...(stickyService ? {
             searchStickies: async (q: string) => (await stickyService.search(q)).map((n) => ({ id: n.id, boardId: n.boardId, title: n.title, snippet: n.body.slice(0, 80) })),
-            onOpenSticky: (boardId: string) => { setActiveStickyBoardId(boardId); setView("stickies"); },
+            onOpenSticky: (boardId: string, noteId: string) => openSticky(boardId, noteId),
           } : {})}
         />
       )}
-      <WelcomeModal
+      <SpotlightTour
         open={welcomeModalOpen}
         onClose={() => { preferences.set("welcome_modal_seen", "1"); setWelcomeModalOpen(false); }}
         onFinish={() => { preferences.set("welcome_modal_seen", "1"); }}
@@ -726,13 +926,38 @@ function Main({
       {opened && stickyService && (
         <QuickStickyDialog
           open={quickStickyOpen}
-          onOpenChange={setQuickStickyOpen}
+          onOpenChange={(o) => {
+            setQuickStickyOpen(o);
+            if (!o) setQuickStickyLinkedPage(null);
+          }}
           service={stickyService}
           defaultBoardId={activeStickyBoardId}
-          onCreated={(boardId) => { setActiveStickyBoardId(boardId); setView("stickies"); }}
+          initialLinkedPage={quickStickyLinkedPage}
+          onCreated={(boardId, noteId) => {
+            setStickiesVersion((v) => v + 1);
+            if (!quickStickyLinkedPage) openSticky(boardId, noteId);
+          }}
         />
       )}
-      {view === "page" && opened && <PageZoom preferences={preferences}><PageArea controller={opened.controller} workspace={opened.workspace} renderPageBody={renderPageBody} {...(exporter ? { exporter } : {})} /></PageZoom>}
+      {view === "page" && opened && (
+        <PageZoom preferences={preferences}>
+          <PageArea
+            controller={opened.controller}
+            workspace={opened.workspace}
+            renderPageBody={renderPageBody}
+            onGoToPersonal={() => void goToPersonalWorkspace()}
+            onTryFeature={tryGuideFeature}
+            stickyService={stickyService}
+            stickiesVersion={stickiesVersion}
+            onOpenSticky={openSticky}
+            onCreateStickyForPage={(pageTitle) => {
+              setQuickStickyLinkedPage(pageTitle);
+              setQuickStickyOpen(true);
+            }}
+            {...(exporter ? { exporter } : {})}
+          />
+        </PageZoom>
+      )}
     </AppShell>
     </GlobalShortcutProvider>
   );

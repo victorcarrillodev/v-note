@@ -58,3 +58,20 @@ Incorporar un sistema de **Post-its** (*Sticky notes*) como entidad independient
 | Color de tarjeta | Fondo completo con tokens `--block-*-bg` / `--block-*-text` del tema |
 | Edición | Inline directa + `Dialog` ampliado (`StickyDetailDialog`) + captura rápida (`Ctrl+Shift+N`) |
 | Borrado | Papelera recuperable + deshacer; `ConfirmDialog` en borrado definitivo |
+
+
+---
+
+## Actualización (2026-12-18): Rediseño a Sticky notes e integración total
+
+- **Nomenclatura unificada:** el módulo pasa a llamarse **Sticky notes** en toda la interfaz (`es-MX` y `en`), barra lateral, paleta de comandos y captura rápida.
+- **UI/UX renovada (`StickiesView`, `StickyComposer`, `StickyCard`, `StickyDetailDialog`, `StickyCanvas`):**
+  - Cabecera en 2 niveles con gestión directa de tableros (crear, renombrar, eliminar), buscador con ícono y bolitas clicables para filtrar por color en 1 clic.
+  - Barra rápida superior estilo Google Keep con botón de **Checklist en 1 clic**, selector de color y enlace a páginas.
+  - Tarjetas pastel limpias sin asa de arrastre muerta en Cuadrícula, botón real de **Fijar** arriba a la derecha, acciones discretas en hover/foco y `#etiquetas` sin duplicar como chips clicables al pie.
+  - Edición en modal centrado teñido con el color de la nota y **autoguardado al cerrar**.
+  - Lienzo libre con barra flotante abajo a la derecha, visible incluso vacío y creación con **doble clic**.
+- **Conectividad con el resto de la aplicación:**
+  - **Convertir en página o subpágina (`StickyConvertDialog`):** conserva todo el contenido (párrafos, viñetas y checklists como bloques reales) permitiendo elegir raíz o subpágina y archivar la sticky note original.
+  - **Enlace bidireccional con páginas/subpáginas (`StickyPageLinkPicker`, `PageRelatedStickies`):** selector buscable + autocompletado `@`/`[[`, creación opcional si la página no existe y sección de **Sticky notes vinculadas** al pie de cada página con botón para crear una nueva ligada a ella.
+  - **Búsqueda (`Ctrl+K`), Etiquetas, Recordatorios y Grafo:** abrir una sticky note desde `Ctrl+K` despliega directamente su modal; las etiquetas y recordatorios aparecen en las vistas globales de **Etiquetas** y **Recordatorios**; y el **Grafo** ofrece el interruptor **Mostrar sticky notes**.

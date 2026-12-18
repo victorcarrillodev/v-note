@@ -7,6 +7,8 @@ export interface SpellSettings {
   primaryLang?: Language;
   /** Cuando el idioma principal es español, permite palabras en inglés sin marcarlas como error. */
   allowEnglish?: boolean;
+  /** Corrige al escribir palabras que no existen en español (p. ej. «tambien»). Apagado por defecto. */
+  autoCorrect?: boolean;
 }
 
 export const DEFAULT_SPELL_SETTINGS: SpellSettings = {
@@ -35,7 +37,7 @@ export function resolveAllowEnglish(s: Pick<SpellSettings, "allowEnglish" | "lan
 
 export function parseSpellSettings(raw: string | null): SpellSettings {
   try {
-    const p = JSON.parse(raw ?? "null") as { enabled?: unknown; langs?: unknown; primaryLang?: unknown; allowEnglish?: unknown } | null;
+    const p = JSON.parse(raw ?? "null") as { enabled?: unknown; langs?: unknown; primaryLang?: unknown; allowEnglish?: unknown; autoCorrect?: unknown } | null;
     if (!p || typeof p !== "object") return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
     const langs = Array.isArray(p.langs) ? validLangs(p.langs) : [];
     const resolvedLangs = langs.length ? langs : [...DEFAULT_SPELL_SETTINGS.langs];
@@ -43,7 +45,7 @@ export function parseSpellSettings(raw: string | null): SpellSettings {
       ? (p.primaryLang as Language)
       : (resolvedLangs.find(isSpanishLang) ?? resolvedLangs[0] ?? "es-MX");
     const allowEnglish = typeof p.allowEnglish === "boolean" ? p.allowEnglish : true;
-    return { enabled: p.enabled !== false, primaryLang, allowEnglish, langs: resolvedLangs };
+    return { enabled: p.enabled !== false, primaryLang, allowEnglish, ...(p.autoCorrect === true ? { autoCorrect: true } : {}), langs: resolvedLangs };
   } catch {
     return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
   }
@@ -53,6 +55,7 @@ export const serializeSpellSettings = (s: SpellSettings): string => JSON.stringi
   enabled: s.enabled,
   primaryLang: resolvePrimaryLang(s),
   allowEnglish: resolveAllowEnglish(s),
+  autoCorrect: s.autoCorrect === true,
   langs: validLangs(s.langs),
 });
 

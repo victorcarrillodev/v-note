@@ -29,6 +29,13 @@ export function SpellReviewHost({ getView, session }: { getView: () => EditorVie
     return () => window.removeEventListener(SPELL_REVIEW_EVENT, onOpen);
   }, [getView]);
 
+  // F7 abre la revisión, como en Word.
+  useEffect(() => {
+    const f7 = (e: KeyboardEvent) => { if (e.key === "F7") { e.preventDefault(); window.dispatchEvent(new Event(SPELL_REVIEW_EVENT)); } };
+    window.addEventListener("keydown", f7);
+    return () => window.removeEventListener("keydown", f7);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const id = setInterval(reload, 350);
@@ -50,6 +57,17 @@ export function SpellReviewHost({ getView, session }: { getView: () => EditorVie
     reload();
   };
 
+  const replaceAll = (e: SpellError, replacement: string) => {
+    const v = getView();
+    if (!v) return;
+    const same = collectFindings(v.state).filter((f) => f.text === e.text && f.kind === e.kind);
+    const tr = v.state.tr;
+    for (const f of same.sort((a, b) => b.from - a.from)) tr.insertText(replacement, f.from, f.to);
+    v.dispatch(tr);
+    refreshSpell(v);
+    reload();
+  };
+
   const runSessionAction = async (fn: () => void | Promise<void>) => {
     await fn();
     const v = getView();
@@ -63,6 +81,7 @@ export function SpellReviewHost({ getView, session }: { getView: () => EditorVie
         errors={errors}
         onJump={jump}
         onReplace={replace}
+        onReplaceAll={replaceAll}
         {...(session ? {
           onIgnore: (e) => { void runSessionAction(() => session.ignoreOnce(e.text)); },
           onIgnoreAll: (e) => { void runSessionAction(() => session.ignoreInPage(e.text)); },

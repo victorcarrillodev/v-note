@@ -492,3 +492,26 @@ Tu elección de color de acento, portada y estilo de cada página se conserva en
 ### 19.2 Exportar con el tema
 
 En el diálogo de **Exportar** (sección 13), el grupo **Aspecto** ofrece **Estándar** y **Tema actual**. Con «Tema actual» el HTML y el PDF salen con los colores del tema que estés usando (si tienes «Sistema», con el Claro u Oscuro que muestre el sistema en ese momento). En los temas oscuros los diagramas van sobre una tarjeta clara para que se lean, y el PDF conserva el fondo. La elección vale solo para esa exportación: al volver a abrir el diálogo regresa a **Estándar**.
+
+
+---
+
+## 16. Bienvenida visual y guía interactiva
+
+Al abrir la aplicación por primera vez sin espacios creados verás una pantalla limpia dividida en dos columnas: una vista previa animada de cómo escribir y organizar notas, junto con controles rápidos de **Tema (Claro/Oscuro)** e **Idioma (ES/EN)** y dos opciones claras: **Guardar solo en este equipo** o **Conectar con la nube** (Google Drive, Dropbox, Carpeta en tu equipo y GitHub como opción avanzada).
+
+Al entrar, un recorrido interactivo tipo **Spotlight** te guía por 4 pasos esenciales (*Espacio*, *Nueva página*, comando `/` y búsqueda rápida `Ctrl+K`) avanzando al hacer cada acción. Puedes repetir el recorrido o volver a la **Guía interactiva** en cualquier momento desde el botón de **Ayuda** en la barra superior. Tu espacio personal **Mis apuntes** incluye dos notas de ejemplo listas para editar o borrar.
+
+---
+
+## 17. Sticky notes conectadas con tu espacio
+
+La vista **Sticky notes** (en la barra lateral) te permite capturar ideas rápidas y conectarlas con tus páginas y subpáginas:
+
+- **Creación rápida:** escribe directamente en la barra superior (*Escribe una sticky note…*), agrega un **Checklist en 1 clic**, elige color o vincula una página sin salir de la vista.
+- **Tableros y vistas:** crea, renombra o cambia entre tableros desde la cabecera, filtra por color en 1 clic con las bolitas de color, y alterna entre **Cuadrícula** y **Lienzo libre** (en el lienzo puedes hacer **doble clic** para crear una sticky note en cualquier punto).
+- **Edición y autoguardado:** haz clic en cualquier sticky note para abrirla ampliada con su mismo color, editar título, checklists, etiquetas o fecha de recordatorio; los cambios se guardan automáticamente al cerrar.
+- **Conexión con el resto de la app:**
+  - **Vincular páginas y subpáginas:** usa el botón **Vincular página** o escribe `@` / `[[` para enlazar páginas existentes (o crear una si no existe). Al abrir esa página verás sus **Sticky notes vinculadas** al pie junto con un botón para crear una nueva ligada a ella.
+  - **Convertir en página o subpágina:** desde el menú `…` de una sticky note puedes convertir todo su texto y checklists en una página nueva en la raíz o como subpágina de otra existente.
+  - **Búsqueda, Etiquetas, Recordatorios y Grafo:** buscar con `Ctrl+K` abre directamente la sticky note elegida; sus etiquetas y recordatorios aparecen en las vistas globales de **Etiquetas** y **Recordatorios**; y en el **Grafo** puedes activar **Mostrar sticky notes** para ver cómo conectan con tus páginas.

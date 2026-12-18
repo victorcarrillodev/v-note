@@ -71,3 +71,14 @@
 - `guidePlan.test.ts` verifica cobertura de las 19 secciones del manual y las 2 páginas raíz en `seedGuide.test.ts`.
 - `golden.test.ts`, `exportCss.test.ts`, `coherence.test.ts` y `tests/architecture.test.ts` en verde.
 - `bun run typecheck` y `bun run test` pasan sin errores.
+
+
+---
+
+## Actualización (2026-12-18): Bienvenida visual, tour Spotlight y guía interactiva
+
+Se rediseñó la primera experiencia del usuario eliminando tecnicismos y haciéndola visual e interactiva:
+
+- **Primera pantalla limpia a pantalla completa (`WelcomeScreen` + `WelcomePreview`):** sin barra lateral ni controles de sincronización antes de elegir almacenamiento; diseño en 2 columnas con simulación animada en bucle suave (*«Escribe rápido, organiza sin esfuerzo»*), selector rápido de **Tema (Claro/Oscuro)** e **Idioma (ES/EN)** y 2 opciones principales (*Guardar solo en este equipo* vs *Conectar con la nube* → sub-flujo con Google Drive recomendado, Dropbox, Carpeta en tu equipo y GitHub en bloque desplegable avanzado).
+- **Tour Spotlight interactivo (`SpotlightTour`):** recorrido no bloqueante de 4 pasos reales (**Espacio**, **Nueva página**, **Comando `/`** y **Búsqueda rápida `Ctrl+K`**) que avanza automáticamente al realizar la acción indicada con feedback celebratorio y botón de Ayuda (`?`) en `AppHeader` para repetir el recorrido o abrir la guía.
+- **Guía interactiva y ejemplos iniciales (`GuideInteractivePanel`, `quickIntroPage`, `seedPersonalStarterPages`):** limpieza de sintaxis cruda (`[[kbd:...]]`), tarjetas visuales de **Espacio / Página / Bloque**, retos prácticos con micro-celebración y botón **Empezar en Mis apuntes**, tarjetas con demos animadas ampliables en *Guía completa a detalle* y 2 notas de ejemplo iniciales (*Apuntes de ejemplo* y *Lista de pendientes*) en *Mis apuntes*.

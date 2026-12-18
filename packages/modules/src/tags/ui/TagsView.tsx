@@ -12,9 +12,15 @@ import { AccentPicker } from "@vnote/modules/content/ui";
 import { TagChip, tagSwatch } from "./TagChip";
 
 type PageRef = { id: string; title: string };
+type StickyTagRef = { id: string; boardId: string; title: string };
 
-/** Etiquetas del espacio: ver todas, renombrar, cambiar el color, eliminar y listar las páginas que las usan. */
-export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; onOpenPage: (id: string) => void }) {
+export interface StickyTagsIntegration {
+  listByTag: (tagName: string) => Promise<StickyTagRef[]>;
+  onOpenSticky: (boardId: string, noteId: string) => void;
+}
+
+/** Etiquetas del espacio: ver todas, renombrar, cambiar el color, eliminar y listar las páginas y sticky notes que las usan. */
+export function TagsView({ controller, onOpenPage, stickyTags }: { controller: TagsUiPort; onOpenPage: (id: string) => void; stickyTags?: StickyTagsIntegration }) {
   const { t } = useTranslation();
   const [tags, setTags] = useState<TagWithUses[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -22,6 +28,7 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [pages, setPages] = useState<PageRef[]>([]);
+  const [stickies, setStickies] = useState<StickyTagRef[]>([]);
   const [pending, setPending] = useState<TagWithUses | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -29,12 +36,13 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
   const reload = useCallback(async () => setTags(await controller.tags.list()), [controller]);
   useEffect(() => { void reload(); }, [reload]);
 
-  const showPages = async (id: string) => {
+  const showPages = async (id: string, name: string) => {
     if (open === id) { setOpen(null); return; }
     const ids = await controller.tags.pagesWith(id);
     const refs: PageRef[] = [];
     for (const pid of ids) { const p = await controller.getPage(pid); if (p) refs.push({ id: pid, title: p.title }); }
-    setPages(refs); setOpen(id);
+    const st = stickyTags ? await stickyTags.listByTag(name) : [];
+    setPages(refs); setStickies(st); setOpen(id);
   };
   const save = async (x: TagWithUses) => {
     const r = await controller.tags.rename(x.id, draft);
@@ -83,7 +91,7 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
                       <TagChip name={x.name} color={x.color} />
                       <span className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("tags.uses", { count: x.uses })}</span>
                       <span className="ml-auto flex items-center gap-1">
-                        <Button size="sm" aria-expanded={open === x.id} onClick={() => void showPages(x.id)}>{t("tags.showPages")}</Button>
+                        <Button size="sm" aria-expanded={open === x.id} onClick={() => void showPages(x.id, x.name)}>{t("tags.showPages")}</Button>
                         <IconButton icon="edit" label={t("tags.renameTag", { name: x.name })} onClick={() => { setEditing(x.id); setDraft(x.name); setError(null); }} />
                         <IconButton icon="delete" label={t("tags.deleteTag", { name: x.name })} onClick={() => setPending(x)} />
                       </span>
@@ -95,12 +103,30 @@ export function TagsView({ controller, onOpenPage }: { controller: TagsUiPort; o
                   <div className="w-80 max-w-full"><AccentPicker label={t("tags.colorOf", { name: x.name })} allowDefault={false} value={x.color as never} onChange={(v) => { if (v) void recolor(x.id, v); }} /></div>
                 </Popover>
                 {open === x.id && (
-                  <ul aria-label={t("tags.pagesOf", { name: x.name })} className="flex flex-col gap-0.5">
-                    {pages.length === 0 && <li className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("tags.noPages")}</li>}
-                    {pages.map((p) => (
-                      <li key={p.id}><Button variant="ghost" size="sm" onClick={() => onOpenPage(p.id)} className="justify-start">{p.title.trim() === "" ? t("app.untitled") : p.title}</Button></li>
-                    ))}
-                  </ul>
+                  <div className="flex flex-col gap-2">
+                    <ul aria-label={t("tags.pagesOf", { name: x.name })} className="flex flex-col gap-0.5">
+                      {pages.length === 0 && stickies.length === 0 && <li className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("tags.noPages")}</li>}
+                      {pages.map((p) => (
+                        <li key={p.id}><Button variant="ghost" size="sm" onClick={() => onOpenPage(p.id)} className="justify-start">{p.title.trim() === "" ? t("app.untitled") : p.title}</Button></li>
+                      ))}
+                    </ul>
+                    {stickies.length > 0 && stickyTags && (
+                      <div className="flex flex-col gap-1 border-t border-[var(--c-border)] pt-2">
+                        <span className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wide text-[var(--c-text-muted)]">
+                          {t("stickies.integration.tagsSection")}
+                        </span>
+                        <ul className="flex flex-col gap-0.5">
+                          {stickies.map((s) => (
+                            <li key={s.id}>
+                              <Button variant="ghost" size="sm" onClick={() => stickyTags.onOpenSticky(s.boardId, s.id)} className="justify-start">
+                                {s.title.trim() === "" ? t("stickies.untitled") : s.title}
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 )}
               </li>
             ))}

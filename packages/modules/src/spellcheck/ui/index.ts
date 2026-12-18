@@ -8,3 +8,4 @@ export * from "./SpellcheckContext";
 export * from "./SpellcheckSettings";
 export * from "./SpellReviewHost";
 export * from "./SpellField";
+export * from "./WorkspaceReviewHost";

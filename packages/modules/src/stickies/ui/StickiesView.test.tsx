@@ -35,7 +35,9 @@ describe("StickiesView", () => {
     );
 
     expect(await screen.findByTestId("stickies-view")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /Nuevo post-it|New sticky note/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Escribe una sticky note|Write a sticky note/ }));
+    await userEvent.type(screen.getByLabelText(/Título|Title/), "Mi idea");
+    await userEvent.click(screen.getByRole("button", { name: /^Guardar$|^Save$/ }));
     await waitFor(() => expect(screen.getByTestId("sticky-card-id-2")).toBeTruthy());
 
     await userEvent.click(screen.getByRole("radio", { name: /Lienzo libre|Free canvas/ }));

@@ -1,22 +1,25 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, ChoiceMenu, Dialog, TextField } from "@vnote/shared/design";
+import { AreaInput, Button, ChoiceMenu, Dialog, IconButton, Input } from "@vnote/shared/design";
+import { appendChecklistLine } from "../domain/markdown";
 import type { StickyBoard, StickyColor } from "../domain/types";
 import type { StickyService } from "../application/stickyService";
 import { StickyColorPicker } from "./StickyColorPicker";
 
-/** Diálogo de captura rápida global (Ctrl+Shift+N) para crear un post-it sin salir de la página actual. */
+/** Diálogo de captura rápida global (Ctrl+Shift+N) para crear una sticky note sin salir de la página actual. */
 export function QuickStickyDialog({
   open,
   onOpenChange,
   service,
   defaultBoardId,
+  initialLinkedPage,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   service: StickyService;
   defaultBoardId?: string | null;
+  initialLinkedPage?: string | null;
   onCreated?: (boardId: string, noteId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -29,7 +32,7 @@ export function QuickStickyDialog({
   useEffect(() => {
     if (!open) return;
     setTitle("");
-    setBody("");
+    setBody(initialLinkedPage ? `[[${initialLinkedPage}]]\n` : "");
     setColor("yellow");
     void (async () => {
       let list = await service.listBoards();
@@ -38,7 +41,7 @@ export function QuickStickyDialog({
       const preferred = list.find((b) => b.id === defaultBoardId) ?? list[0]!;
       setBoardId(preferred.id);
     })();
-  }, [open, service, defaultBoardId, t]);
+  }, [open, service, defaultBoardId, initialLinkedPage, t]);
 
   const save = async () => {
     if (!boardId) return;
@@ -72,12 +75,37 @@ export function QuickStickyDialog({
             options={boards.map((b) => ({ value: b.id, label: b.name }))}
           />
         )}
-        <TextField label={t("stickies.titlePlaceholder")} value={title} onChange={setTitle} />
-        <label className="flex flex-col gap-1">
-          <span className="text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text-muted)]">{t("stickies.othersSection")}</span>
-          <AreaInput rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("stickies.bodyPlaceholder")} />
-        </label>
-        <StickyColorPicker value={color} onChange={setColor} />
+        <div
+          style={{ backgroundColor: `var(--block-${color}-bg)` }}
+          className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] p-4"
+        >
+          <Input
+            bare
+            aria-label={t("stickies.titlePlaceholder")}
+            placeholder={t("stickies.titlePlaceholder")}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full bg-transparent text-[length:var(--text-ui-size)] font-semibold text-[var(--c-text)] outline-none"
+          />
+          <AreaInput
+            bare
+            autoFocus
+            rows={4}
+            aria-label={t("stickies.bodyPlaceholder")}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder={t("stickies.bodyPlaceholder")}
+            className="w-full resize-none bg-transparent text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2">
+            <StickyColorPicker value={color} onChange={setColor} />
+            <IconButton
+              icon="taskDone"
+              label={t("stickies.composer.addChecklist")}
+              onClick={() => setBody((b) => appendChecklistLine(b))}
+            />
+          </div>
+        </div>
       </div>
     </Dialog>
   );

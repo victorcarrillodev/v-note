@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cx } from "@vnote/shared/design";
 import { reorderGridIds } from "../domain/layout";
 import type { StickyNote } from "../domain/types";
 import { StickyCard, type StickyCardActions } from "./StickyCard";
 
-/** Cuadrícula responsiva de post-its con sección superior de fijados y reordenamiento por arrastre. */
+/** Cuadrícula responsiva de sticky notes con sección superior de fijadas y reordenamiento por arrastre. */
 export function StickyGrid({
   notes,
   actions,
@@ -23,11 +24,12 @@ export function StickyGrid({
   const others = notes.filter((n) => !n.pinned);
 
   const renderList = (list: readonly StickyNote[]) => (
-    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((note) => (
         <div
           key={note.id}
           draggable={reorderable}
+          className={cx(draggingId === note.id && "opacity-60")}
           onDragStart={() => setDraggingId(note.id)}
           onDragOver={(e) => {
             if (reorderable && draggingId && draggingId !== note.id) e.preventDefault();
@@ -41,11 +43,7 @@ export function StickyGrid({
           }}
           onDragEnd={() => setDraggingId(null)}
         >
-          <StickyCard
-            note={note}
-            actions={actions}
-            dragHandleProps={reorderable ? { "data-drag-handle": note.id } : undefined}
-          />
+          <StickyCard note={note} actions={actions} />
         </div>
       ))}
     </div>
@@ -54,15 +52,15 @@ export function StickyGrid({
   if (pinned.length === 0) return renderList(others);
 
   return (
-    <div className="flex flex-col gap-5">
-      <section aria-label={t("stickies.pinnedSection")} className="flex flex-col gap-2">
+    <div className="flex flex-col gap-6">
+      <section aria-label={t("stickies.pinnedSection")} className="flex flex-col gap-2.5">
         <h2 className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wide text-[var(--c-text-muted)]">
           {t("stickies.pinnedSection")}
         </h2>
         {renderList(pinned)}
       </section>
       {others.length > 0 && (
-        <section aria-label={t("stickies.othersSection")} className="flex flex-col gap-2">
+        <section aria-label={t("stickies.othersSection")} className="flex flex-col gap-2.5">
           <h2 className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wide text-[var(--c-text-muted)]">
             {t("stickies.othersSection")}
           </h2>

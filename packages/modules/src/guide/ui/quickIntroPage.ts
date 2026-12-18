@@ -49,15 +49,13 @@ export function buildQuickIntroPage(lang: GuideLang, detailedGuide: { id: string
         text(l({ es: " para buscar páginas o ejecutar cualquier comando.", en: " to search pages or run any command." })),
       ]),
       p([
-        text(l({ es: "• Documenta tus propios atajos de teclado escribiendo ", en: "• Document your own keyboard shortcuts by typing " })),
-        kbd("[[kbd:Ctrl+Shift+P]]"),
-        text(l({ es: " o usando ", en: " or using " })),
+        text(l({ es: "• Documenta atajos de teclado visuales escribiendo ", en: "• Document visual keyboard shortcuts by typing " })),
         kbd("/atajo"),
-        text("."),
+        text(l({ es: " en cualquier línea.", en: " on any line." })),
       ]),
       h(2, { es: "Tus primeros pasos", en: "Your first steps" }),
       todo({ es: "Marca esta casilla de verificación", en: "Tick this checklist item" }),
-      todo({ es: "Prueba escribir /atajo o [[kbd:Ctrl+S]] debajo", en: "Try typing /atajo or [[kbd:Ctrl+S]] below" }),
+      todo({ es: "Prueba escribir / en una línea vacía debajo", en: "Try typing / on an empty line below" }),
       todo({ es: "Abre tu espacio «Mis apuntes» cuando quieras comenzar a escribir", en: "Open your “My notes” workspace whenever you are ready to write" }),
       h(2, { es: "¿Quieres ver cada función a profundidad?", en: "Want to explore every feature in depth?" }),
       p([

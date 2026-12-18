@@ -12,23 +12,38 @@ import { useUndoToast } from "@vnote/shared/feedback";
 import type { ReminderCenter, Summary, SummaryItem } from "./reminderCenter";
 import { Dropdown } from "@vnote/shared/design";
 
-/** Recordatorios: vencidos de todos los espacios, tareas de hoy y agenda del espacio activo (RF-11, RF-12). */
-export function RemindersView({ center, activeWorkspaceId, onOpen }: { center: ReminderCenter; activeWorkspaceId: string | null; onOpen: (workspaceId: string, pageId: string) => void }) {
+export interface StickyReminderItem {
+  id: string;
+  boardId: string;
+  title: string;
+  reminderAt: string;
+}
+
+export interface StickyRemindersIntegration {
+  list: () => Promise<StickyReminderItem[]>;
+  onOpenSticky: (boardId: string, noteId: string) => void;
+  onClearReminder: (id: string) => Promise<void>;
+}
+
+/** Recordatorios: vencidos de todos los espacios, tareas de hoy, sticky notes con recordatorio y agenda del espacio activo (RF-11, RF-12). */
+export function RemindersView({ center, activeWorkspaceId, onOpen, stickyReminders }: { center: ReminderCenter; activeWorkspaceId: string | null; onOpen: (workspaceId: string, pageId: string) => void; stickyReminders?: StickyRemindersIntegration }) {
   const { t } = useTranslation();
   const snap = useSyncExternalStore(center.subscribe, center.getSnapshot, center.getSnapshot);
   const [summary, setSummary] = useState<Summary | null>(null);
   const announce = useUndoToast();
   const complete = (wsId: string, taskId: string) => void center.completeUndoable(wsId, taskId).then((undo) => { if (undo) announce("task-done", t("toast.taskDone"), undo); });
   const [agenda, setAgenda] = useState<Task[]>([]);
+  const [stickyItems, setStickyItems] = useState<StickyReminderItem[]>([]);
 
   const reload = useCallback(async () => {
     setSummary(await center.summary());
     setAgenda(activeWorkspaceId ? await center.agenda(activeWorkspaceId) : []);
-  }, [center, activeWorkspaceId]);
+    setStickyItems(stickyReminders ? await stickyReminders.list() : []);
+  }, [center, activeWorkspaceId, stickyReminders]);
   useEffect(() => { void reload(); }, [reload, snap.version]);
 
   if (!summary) return null;
-  const empty = summary.overdue.length === 0 && summary.today.length === 0;
+  const empty = summary.overdue.length === 0 && summary.today.length === 0 && stickyItems.length === 0;
   const when = (o: SummaryItem) => o.occurrence.replace("T", " ");
   return (
     <ViewLayout title={t("reminders.title")}>
@@ -73,6 +88,28 @@ export function RemindersView({ center, activeWorkspaceId, onOpen }: { center: R
                 <span className="min-w-0 flex-1 truncate"><span className="font-medium">{o.task.title}</span> <small className={MUTED}>· {o.workspace.name}</small></span>
                 <Button size="sm" variant="primary" aria-label={t("reminders.markDone", { title: o.task.title })} onClick={() => complete(o.workspace.id, o.task.id)}>{t("reminders.done")}</Button>
                 <Button size="sm" aria-label={t("reminders.open", { title: o.task.title })} onClick={() => onOpen(o.workspace.id, o.task.pageId)}>{t("reminders.openShort")}</Button>
+              </li>
+            ))}
+          </ul>
+        </ViewSection>
+      )}
+
+      {stickyItems.length > 0 && stickyReminders && (
+        <ViewSection title={t("stickies.integration.remindersSection")} flush>
+          <ul aria-label={t("stickies.integration.remindersSection")} className="flex flex-col">
+            {stickyItems.map((item) => (
+              <li key={item.id} className={VIEW_ROW}>
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--c-warning)]" />
+                <div className="min-w-0 flex-1">
+                  <strong className="block truncate font-medium">{item.title.trim() || t("stickies.untitled")}</strong>
+                  <small className={MUTED}>{item.reminderAt.replace("T", " ")}</small>
+                </div>
+                <Button size="sm" onClick={() => stickyReminders.onOpenSticky(item.boardId, item.id)}>
+                  {t("reminders.openShort")}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void stickyReminders.onClearReminder(item.id).then(reload)}>
+                  {t("reminders.dismissShort")}
+                </Button>
               </li>
             ))}
           </ul>

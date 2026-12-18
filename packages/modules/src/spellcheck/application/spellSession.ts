@@ -1,5 +1,5 @@
 import type { Language } from "../domain/languages";
-import { effectiveSpellConfig, type SpellSettings } from "../domain/spellSettings";
+import { effectiveSpellConfig, isSpanishLang, type SpellSettings } from "../domain/spellSettings";
 import type { SpellEngine } from "../ports/spellEngine";
 import { analyzeText, checkText, suggestFor, type Misspelling } from "./checkText";
 import type { PersonalDictionary } from "./personalDictionary";
@@ -18,6 +18,11 @@ export function createSpellSession(services: SpellServices, page: () => PageSpel
   };
   return {
     langs,
+    /** ¿Se autocorrige al escribir? Solo con el corrector activo y español como idioma principal. */
+    autoCorrect: () => {
+      const cfg = config();
+      return services.settings().autoCorrect === true && cfg.primaryLang !== null && isSpanishLang(cfg.primaryLang);
+    },
     async check(text: string): Promise<Misspelling[]> {
       const cfg = config();
       await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
@@ -58,3 +63,6 @@ export type SpellSession = ReturnType<typeof createSpellSession>;
 
 /** Evento de ventana que pide abrir el panel de revisión ortográfica de la página abierta. */
 export const SPELL_REVIEW_EVENT = "vnote:spell-review";
+
+/** Evento de ventana que pide abrir la revisión de todas las páginas del espacio. */
+export const SPELL_WORKSPACE_EVENT = "vnote:spell-workspace";

@@ -36,3 +36,16 @@ describe("analyzeSpanishQuestions", () => {
     expect(analyzeSpanishQuestions("Revisa https://example.com?page=1")).toEqual([]);
   });
 });
+
+describe("preguntas: casos añadidos", () => {
+  it("acentúa el interrogativo tras conjunción", () => {
+    expect(analyzeSpanishQuestions("¿Y como lo hiciste?")[0]).toMatchObject({ text: "como", suggestions: ["cómo"] });
+  });
+  it("tras «:» no exige mayúscula", () => {
+    expect(analyzeSpanishQuestions("Pregunta: ¿cómo estás?")).toEqual([]);
+  });
+  it("sin apertura, ofrece abrir tras la coma", () => {
+    const [f] = analyzeSpanishQuestions("Juan, cómo estás?");
+    expect(f!.suggestions[0]).toBe("Juan, ¿cómo estás?");
+  });
+});

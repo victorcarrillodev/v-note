@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Chip, type ChipTone } from "@vnote/shared/design";
+import { Button, Card, Chip, TextField, type ChipTone } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import type { SpellKind } from "../application/checkText";
+import { SPELL_WORKSPACE_EVENT } from "../application/spellSession";
 import type { SpellError } from "./spellPlugin";
 
 export interface ReviewPanelProps {
   errors: SpellError[];
   onJump: (e: SpellError) => void;
   onReplace?: (e: SpellError, replacement: string) => void;
+  /** Reemplaza todas las apariciones iguales del documento. */
+  onReplaceAll?: (e: SpellError, replacement: string) => void;
   onIgnore?: (e: SpellError) => void;
   onIgnoreAll?: (e: SpellError) => void;
   onAdd?: (e: SpellError) => void;
@@ -21,6 +24,11 @@ const KIND_TONE: Record<SpellKind, ChipTone> = {
   doubt: "warning",
   english: "info",
   question: "info",
+  joined: "warning",
+  repeated: "warning",
+  spacing: "info",
+  capital: "info",
+  grammar: "warning",
 };
 
 const KIND_KEY: Record<SpellKind, string> = {
@@ -28,14 +36,40 @@ const KIND_KEY: Record<SpellKind, string> = {
   doubt: "spell.kind.doubt",
   english: "spell.kind.english",
   question: "spell.kind.question",
+  joined: "spell.kind.joined",
+  repeated: "spell.kind.repeated",
+  spacing: "spell.kind.spacing",
+  capital: "spell.kind.capital",
+  grammar: "spell.kind.grammar",
 };
 
-const FILTERS: Filter[] = ["all", "spelling", "doubt", "english", "question"];
+// Solo las palabras sueltas se agregan al diccionario; las reglas de redacción no.
+const canAdd = (k: SpellKind) => k === "spelling" || k === "doubt" || k === "english" || k === "joined";
+
+const FILTERS: Filter[] = ["all", "spelling", "doubt", "english", "question", "joined", "repeated", "spacing", "capital", "grammar"];
+
+/** «Cambiar por»: campo libre, con la primera sugerencia ya escrita (como Word). */
+function ChangeBox({ initial, onChange, onChangeAll }: { initial: string; onChange: (v: string) => void; onChangeAll?: ((v: string) => void) | undefined }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(initial);
+  useEffect(() => setValue(initial), [initial]);
+  const ok = value.trim() !== "";
+  return (
+    <form className="flex flex-col gap-1" onSubmit={(e) => { e.preventDefault(); if (ok) onChange(value); }}>
+      <TextField label={t("spell.panel.changeTo")} value={value} onChange={setValue} />
+      <div className="flex flex-wrap gap-1">
+        <Button size="sm" variant="secondary" type="submit" disabled={!ok}>{t("spell.panel.change")}</Button>
+        {onChangeAll && <Button size="sm" variant="secondary" disabled={!ok} onClick={() => onChangeAll(value)}>{t("spell.panel.changeAll")}</Button>}
+      </div>
+    </form>
+  );
+}
 
 export function ReviewPanel({
   errors,
   onJump,
   onReplace,
+  onReplaceAll,
   onIgnore,
   onIgnoreAll,
   onAdd,
@@ -46,6 +80,7 @@ export function ReviewPanel({
   const [at, setAt] = useState(-1);
   const [loadedSuggestions, setLoadedSuggestions] = useState<Record<string, string[]>>({});
 
+  const count = (f: Filter) => (f === "all" ? errors.length : errors.filter((e) => (e.kind ?? "spelling") === f).length);
   const visible = useMemo(
     () => (filter === "all" ? errors : errors.filter((e) => (e.kind ?? "spelling") === filter)),
     [errors, filter],
@@ -93,21 +128,22 @@ export function ReviewPanel({
       </div>
 
       <div className="flex flex-wrap gap-1" role="group" aria-label={t("spell.panel.title")}>
-        {FILTERS.map((f) => (
+        {FILTERS.filter((f) => f === "all" || f === filter || count(f) > 0).map((f) => (
           <Button
             key={f}
             size="sm"
             variant={filter === f ? "secondary" : "ghost"}
             onClick={() => { setFilter(f); setAt(-1); }}
           >
-            {t(`spell.panel.filter.${f}`)}
+            {t(`spell.panel.filter.${f}`)} {count(f)}
           </Button>
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={visible.length === 0} onClick={() => step(-1)}>{t("spell.panel.prev")}</Button>
         <Button size="sm" disabled={visible.length === 0} onClick={() => step(1)}>{t("spell.panel.next")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new Event(SPELL_WORKSPACE_EVENT))}>{t("spell.workspace.button")}</Button>
       </div>
 
       {active && (
@@ -119,6 +155,15 @@ export function ReviewPanel({
 
           {activeKind === "english" && active.isError === false && (
             <p className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("spell.panel.englishNote")}</p>
+          )}
+
+          {onReplace && (
+            <ChangeBox
+              key={`${active.from}:${active.text}`}
+              initial={activeSuggestions[0] ?? ""}
+              onChange={(v) => onReplace(active, v)}
+              onChangeAll={onReplaceAll ? (v) => onReplaceAll(active, v) : undefined}
+            />
           )}
 
           {onReplace && (
@@ -142,7 +187,7 @@ export function ReviewPanel({
             <div className="flex flex-wrap gap-1 pt-1">
               {onIgnore && <Button size="sm" variant="ghost" onClick={() => onIgnore(active)}>{t("spell.menu.ignore")}</Button>}
               {onIgnoreAll && <Button size="sm" variant="ghost" onClick={() => onIgnoreAll(active)}>{t("spell.menu.ignoreAll")}</Button>}
-              {onAdd && activeKind !== "question" && (
+              {onAdd && canAdd(activeKind) && (
                 <Button size="sm" variant="ghost" onClick={() => onAdd(active)}>{t("spell.menu.add")}</Button>
               )}
             </div>

@@ -133,6 +133,9 @@ export class WorkspaceController {
   }
 
   /** Una página por id, o `null` si no existe. */
+  /** Texto de todas las páginas activas, para revisar la ortografía de todo el espacio. */
+  pagesText(): Promise<{ pageId: string; title: string; text: string }[]> { return this.searchIndex.allText(); }
+
   async getPage(id: string): Promise<Page | null> {
     const r = await this.pages.get(id);
     return r.ok ? r.value : null;

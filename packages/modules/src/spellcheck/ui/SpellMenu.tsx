@@ -13,6 +13,11 @@ const KIND_TONE: Record<SpellKind, ChipTone> = {
   doubt: "warning",
   english: "info",
   question: "info",
+  joined: "warning",
+  repeated: "warning",
+  spacing: "info",
+  capital: "info",
+  grammar: "warning",
 };
 
 export function SpellMenu({ word, suggestions, x, y, above, kind, onReplace, onAdd, onIgnore, onIgnoreAll, onClose }: SpellMenuProps) {
@@ -38,7 +43,7 @@ export function SpellMenu({ word, suggestions, x, y, above, kind, onReplace, onA
         ? <MenuItem disabled>{t("spell.menu.none")}</MenuItem>
         : suggestions.map((s) => <MenuItem key={s} onClick={run(() => onReplace(s))}>{s}</MenuItem>)}
       <hr className="my-1 border-0 border-t border-[var(--c-border)]" />
-      {kind !== "question" && <MenuItem onClick={run(onAdd)}>{t("spell.menu.add")}</MenuItem>}
+      {(!kind || kind === "spelling" || kind === "doubt" || kind === "english" || kind === "joined") && <MenuItem onClick={run(onAdd)}>{t("spell.menu.add")}</MenuItem>}
       <MenuItem onClick={run(onIgnore)}>{t("spell.menu.ignore")}</MenuItem>
       <MenuItem onClick={run(onIgnoreAll)}>{t("spell.menu.ignoreAll")}</MenuItem>
     </FloatingToolbar>

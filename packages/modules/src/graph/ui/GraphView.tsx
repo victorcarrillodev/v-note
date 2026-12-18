@@ -22,14 +22,21 @@ const categoryOf = (n: { kind: PageKind; trashed: boolean; subpage?: boolean | u
 
 type Scope = "local" | "all";
 
+export interface StickyGraphIntegration {
+  listLinked: () => Promise<{ id: string; boardId: string; title: string; linkedPageTitles: string[] }[]>;
+  onOpenSticky: (boardId: string, noteId: string) => void;
+}
+
 /** Vista de grafo (RF-7): páginas como nodos y enlaces como conexiones, dibujados en canvas con zoom y arrastre. */
-export function GraphView({ controller, currentPageId, onOpen }: { controller: GraphUiPort; currentPageId: string | null; onOpen: (pageId: string) => void }) {
+export function GraphView({ controller, currentPageId, onOpen, stickyNodes }: { controller: GraphUiPort; currentPageId: string | null; onOpen: (pageId: string) => void; stickyNodes?: StickyGraphIntegration }) {
   const { t } = useTranslation();
   const { themeKey } = useTheme(); // cambia también entre temas de la misma variante: los colores se leen de nuevo
   const [scope, setScope] = useState<Scope>(currentPageId ? "local" : "all");
   const [depth, setDepth] = useState(1);
   const [includeTrashed, setIncludeTrashed] = useState(false);
   const [hideOrphans, setHideOrphans] = useState(false);
+  const [showStickies, setShowStickies] = useState(false);
+  const [stickyMap, setStickyMap] = useState<Map<string, { boardId: string; noteId: string }>>(() => new Map());
   const [kind, setKind] = useState<"" | PageKind>("");
   const [data, setData] = useState<GraphData | null>(null);
   const [positions, setPositions] = useState<Positions>(new Map());
@@ -52,8 +59,41 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
     setBusy(true);
     autoFit.current = true;
     void (async () => {
-      const g = await controller.buildGraph({ ...(local ? { local } : {}), includeTrashed, hideOrphans, ...(kind ? { kinds: [kind] } : {}) });
+      const base = await controller.buildGraph({ ...(local ? { local } : {}), includeTrashed, hideOrphans, ...(kind ? { kinds: [kind] } : {}) });
       if (ac.signal.aborted) return;
+      const nextStickyMap = new Map<string, { boardId: string; noteId: string }>();
+      let g: GraphData = base;
+      if (showStickies && stickyNodes) {
+        const linked = await stickyNodes.listLinked();
+        if (ac.signal.aborted) return;
+        const pageByTitle = new Map(base.nodes.map((n) => [n.title.trim().toLowerCase(), n]));
+        const extraNodes = [...base.nodes];
+        const extraEdges = [...base.edges];
+        for (const s of linked) {
+          const targets = s.linkedPageTitles
+            .map((title) => pageByTitle.get(title.trim().toLowerCase()))
+            .filter((n): n is NonNullable<typeof n> => Boolean(n));
+          if (targets.length === 0) continue;
+          const nodeId = `sticky:${s.id}`;
+          nextStickyMap.set(nodeId, { boardId: s.boardId, noteId: s.id });
+          extraNodes.push({
+            id: nodeId,
+            title: s.title.trim() || t("stickies.untitled"),
+            kind: "board",
+            trashed: false,
+            degree: targets.length,
+          });
+          for (const tgt of targets) {
+            extraEdges.push({ from: nodeId, to: tgt.id });
+          }
+        }
+        g = {
+          nodes: extraNodes,
+          edges: extraEdges,
+          hasLinks: base.hasLinks || extraEdges.length > 0,
+        };
+      }
+      setStickyMap(nextStickyMap);
       const pos = await computeLayout(g, ac.signal);
       if (!pos || ac.signal.aborted) return;
       setData(g); setPositions(pos); setSelected(null);
@@ -61,7 +101,7 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
       setBusy(false);
     })();
     return () => ac.abort();
-  }, [controller, localKey, includeTrashed, hideOrphans, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [controller, localKey, includeTrashed, hideOrphans, kind, showStickies, stickyNodes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sizeRef = useRef(size);
   sizeRef.current = size;
@@ -205,6 +245,9 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
         </label>
         <Checkbox className="text-[length:var(--text-ui-small-size)]" label={t("graph.hideOrphans")} checked={hideOrphans} onChange={setHideOrphans} />
         <Checkbox className="text-[length:var(--text-ui-small-size)]" label={t("graph.includeTrash")} checked={includeTrashed} onChange={setIncludeTrashed} />
+        {stickyNodes && (
+          <Checkbox className="text-[length:var(--text-ui-small-size)]" label={t("stickies.integration.graphToggle")} checked={showStickies} onChange={setShowStickies} />
+        )}
         <span role="group" aria-label={t("graph.zoom")} className="ml-auto inline-flex items-center">
           <IconButton icon="zoomIn" label={t("graph.zoomIn")} onClick={() => zoomBy(1.4)} />
           <IconButton icon="zoomOut" label={t("graph.zoomOut")} onClick={() => zoomBy(1 / 1.4)} />
@@ -229,7 +272,15 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
           ref={canvas} data-testid="graph-canvas" role="img" aria-label={t("graph.canvas", { nodes: data?.nodes.length ?? 0, edges: data?.edges.length ?? 0 })}
           className="vn-grab rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)]" style={{ width: size.w, height: size.h, touchAction: "none" }}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-          onDoubleClick={(e) => { if (!data) return; const r = canvas.current!.getBoundingClientRect(); const hit = hitNode(data, positions, tf, { x: e.clientX - r.left, y: e.clientY - r.top }); if (hit) onOpen(hit); }}
+          onDoubleClick={(e) => {
+            if (!data) return;
+            const r = canvas.current!.getBoundingClientRect();
+            const hit = hitNode(data, positions, tf, { x: e.clientX - r.left, y: e.clientY - r.top });
+            if (!hit) return;
+            const sticky = stickyMap.get(hit);
+            if (sticky && stickyNodes) stickyNodes.onOpenSticky(sticky.boardId, sticky.noteId);
+            else onOpen(hit);
+          }}
         />
         {/* Alternativa accesible: la misma información como lista operable con teclado */}
         <ul aria-label={t("graph.nodeList")} className="sr-only">
@@ -245,7 +296,18 @@ export function GraphView({ controller, currentPageId, onOpen }: { controller: G
             <p><strong className="font-semibold">{selNode.title.trim() || t("app.untitled")}</strong>{selNode.trashed ? ` ${t("graph.inTrash")}` : ""}</p>
             <p className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("graph.connections", { count: neighbours.length })}{neighbours.length ? `: ${neighbours.map((n) => n.title.trim() || t("app.untitled")).join(", ")}` : ""}</p>
           </div>
-          {!selNode.trashed && <Button variant="primary" onClick={() => onOpen(selNode.id)}>{t("graph.open")}</Button>}
+          {!selNode.trashed && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                const sticky = stickyMap.get(selNode.id);
+                if (sticky && stickyNodes) stickyNodes.onOpenSticky(sticky.boardId, sticky.noteId);
+                else onOpen(selNode.id);
+              }}
+            >
+              {t("graph.open")}
+            </Button>
+          )}
         </div>
       )}
     </ViewLayout>

@@ -6,6 +6,7 @@ import { Plugin, PluginKey, type EditorState } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import type { Node as PMNode } from "prosemirror-model";
 import type { Misspelling, SpellKind } from "../application/checkText";
+import { autoCorrectWord } from "../domain/autoCorrect";
 import { createReviewCache } from "../application/reviewCache";
 
 export interface SpellHit {
@@ -34,6 +35,8 @@ export interface SpellPluginOptions {
   maskCode?: (text: string, language: string) => string;
   onMisspelledMenu: (hit: SpellHit) => void;
   debounceMs?: number;
+  /** Si devuelve true, al escribir un separador se corrige la palabra anterior (lista segura). */
+  autoCorrect?: () => boolean;
 }
 
 type Cache = ReturnType<typeof createReviewCache>;
@@ -81,8 +84,8 @@ export function refreshSpell(view: EditorView): void {
 }
 
 function classForKind(kind?: SpellKind): string {
-  if (kind === "doubt") return "vn-spell-doubt";
-  if (kind === "question") return "vn-spell-question";
+  if (kind === "doubt" || kind === "joined" || kind === "repeated" || kind === "grammar") return "vn-spell-doubt";
+  if (kind === "question" || kind === "spacing" || kind === "capital") return "vn-spell-question";
   return "vn-misspelled";
 }
 
@@ -106,6 +109,16 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
       return { update: (v) => sync(v.state), destroy: () => { cache.dispose(); current = null; } };
     },
     props: {
+      handleTextInput: (view, from, to, text) => {
+        if (!opts.autoCorrect?.() || !/^[\s.,;:!?]$/.test(text)) return false;
+        const $from = view.state.doc.resolve(from);
+        if ($from.parent.type.spec.code) return false;
+        const word = /[\p{L}]+$/u.exec($from.parent.textBetween(0, $from.parentOffset, undefined, "￼"))?.[0];
+        const fix = word && autoCorrectWord(word);
+        if (!word || !fix) return false;
+        view.dispatch(view.state.tr.insertText(fix, from - word.length, from).insertText(text, from - word.length + fix.length, to - word.length + fix.length));
+        return true;
+      },
       // shortcut: se recalcula en cada transacción (lookups en caché); si una página enorme lo siente, memoizar por doc.
       decorations: (state) => DecorationSet.create(
         state.doc,

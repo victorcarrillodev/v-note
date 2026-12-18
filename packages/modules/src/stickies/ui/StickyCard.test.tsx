@@ -61,7 +61,7 @@ describe("StickyCard", () => {
     expect(screen.queryByRole("button", { name: /Listo|Done/ })).toBeNull();
   });
 
-  it("permite edición inline y guarda al confirmar", async () => {
+  it("al hacer clic abre el modal de detalle y permite fijar la tarjeta", async () => {
     const actions = makeActions();
     await renderSticky(
       <TooltipProvider>
@@ -70,14 +70,9 @@ describe("StickyCard", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Lista" }));
-    const titleInput = screen.getByLabelText(/Título|Title/);
-    await userEvent.clear(titleInput);
-    await userEvent.type(titleInput, "Nuevo título");
-    await userEvent.click(screen.getByRole("button", { name: /Listo|Done/ }));
+    expect(actions.onExpand).toHaveBeenCalledWith(sampleNote);
 
-    expect(actions.onUpdate).toHaveBeenCalledWith("n1", {
-      title: "Nuevo título",
-      body: sampleNote.body,
-    });
+    await userEvent.click(screen.getByRole("button", { name: /Fijar arriba|Pin to top/ }));
+    expect(actions.onPin).toHaveBeenCalledWith("n1", true);
   });
 });

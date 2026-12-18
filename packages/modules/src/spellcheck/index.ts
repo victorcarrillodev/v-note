@@ -18,3 +18,4 @@ export * from "./domain/spanishDoubts";
 export * from "./application/spellPrefs";
 export * from "./domain/pageChoice";
 export * from "./application/spellSession";
+export * from "./application/reviewWorkspace";

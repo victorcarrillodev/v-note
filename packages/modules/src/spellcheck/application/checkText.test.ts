@@ -62,3 +62,22 @@ describe("suggestFor", () => {
     expect(await suggestFor("x", ["es-MX"], many)).toHaveLength(5);
   });
 });
+
+describe("palabras pegadas y redacción", () => {
+  it("clasifica «joined» y pone la partición primero", async () => {
+    const e = new FakeEngine({ "es-MX": ["de", "casa", "hola"] });
+    await e.load("es-MX");
+    const [f] = await checkText("hola decasa", { engine: e, personal, langs: ["es-MX"], pageId: "p" });
+    expect(f).toMatchObject({ kind: "joined", text: "decasa", suggestions: ["de casa"] });
+  });
+  it("incluye palabra repetida y espacios como hallazgos", async () => {
+    const r = await checkText("hola hola,mundo", { engine, personal, langs: ["es-MX"], pageId: "p" });
+    expect(r.map((f) => f.kind).sort()).toEqual(["repeated", "spacing"]);
+  });
+  it("«aqui» es corrección de tilde, no palabras pegadas", async () => {
+    const e = new FakeEngine({ "es-MX": ["a", "qui", "hola"] }, { "es-MX:aqui": ["aquí"] });
+    await e.load("es-MX");
+    const [f] = await checkText("hola aqui", { engine: e, personal, langs: ["es-MX"], pageId: "p" });
+    expect(f).toMatchObject({ kind: "spelling", suggestions: ["aquí"] });
+  });
+});

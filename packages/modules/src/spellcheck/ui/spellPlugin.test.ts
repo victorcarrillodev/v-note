@@ -116,3 +116,24 @@ describe("spellPlugin", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("autocorrección al escribir", () => {
+  const type = (text: string) => {
+    const pos = view.state.doc.content.size - 1;
+    return view.someProp("handleTextInput", (f) => f(view, pos, pos, text, () => view.state.tr));
+  };
+  beforeEach(() => { host = document.createElement("div"); document.body.append(host); });
+  afterEach(() => { view?.destroy(); host.remove(); });
+  it("corrige la palabra anterior al escribir un separador, si está activada", () => {
+    mount(doc(["paragraph", "Hola tambien"]), { autoCorrect: () => true });
+    expect(type(" ")).toBe(true);
+    expect(view.state.doc.textContent).toBe("Hola también ");
+  });
+  it("apagada o en código no hace nada", () => {
+    mount(doc(["paragraph", "tambien"]), { autoCorrect: () => false });
+    expect(type(" ")).toBeFalsy();
+    view.destroy();
+    mount(doc(["codeBlock", "tambien"]), { autoCorrect: () => true });
+    expect(type(" ")).toBeFalsy();
+  });
+});

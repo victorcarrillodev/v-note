@@ -19,7 +19,7 @@ export function stickyBoardToMarkdown(board: StickyBoard, notes: readonly Sticky
   const active = notes
     .filter((n) => n.trashedAt === null && !n.archived)
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sortOrder - b.sortOrder);
-  const header = `# ${board.name.trim() || "Post-its"}`;
+  const header = `# ${board.name.trim() || "Sticky notes"}`;
   if (active.length === 0) return `${header}\n`;
   return `${header}\n\n${active.map(stickyNoteToMarkdown).join("\n\n---\n\n")}\n`;
 }

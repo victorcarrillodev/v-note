@@ -214,6 +214,15 @@ describe("reconstrucción (T-082)", () => {
   });
 });
 
+describe("texto de todo el espacio", () => {
+  it("devuelve título y texto de las páginas activas, sin las de la papelera", async () => {
+    await newPage("Alfa", "uno dos");
+    const b = await newPage("Beta", "tres");
+    await pages.trash(b.id);
+    expect(await index.allText()).toEqual([expect.objectContaining({ title: "Alfa", text: expect.stringContaining("uno dos") })]);
+  });
+});
+
 describe("rendimiento con 5 000 páginas (T-083)", () => {
   it("abrir una página < 100 ms y buscar < 100 ms", async () => {
     const big = await createNodeSqliteStore(":memory:");

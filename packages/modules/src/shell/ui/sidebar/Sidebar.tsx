@@ -60,14 +60,14 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
   return (
     <nav aria-label={t("sidebar.pages")} className="flex h-full flex-col gap-2 p-2">
       {onSearch && (
-        <PlainButton onClick={onSearch} className="flex h-8 items-center gap-2 rounded bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
+        <PlainButton data-tour="search-trigger" onClick={onSearch} className="flex h-8 items-center gap-2 rounded bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
           <Icon name="search" />
           <span className="flex-1">{t("app.search")}</span>
           {searchCombo && <kbd className="rounded-[var(--radius-xs)] bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{searchCombo}</kbd>}
         </PlainButton>
       )}
       <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="ghost" onClick={() => void create(null)}><Icon name="create" />{t("sidebar.newPage")}</Button>
+        <Button data-tour="new-page" size="sm" variant="ghost" onClick={() => void create(null)}><Icon name="create" />{t("sidebar.newPage")}</Button>
         <Button size="sm" variant="ghost" disabled={!snap.selectedId} onClick={() => void create(snap.selectedId)}><Icon name="create" />{t("sidebar.newSubpage")}</Button>
         <Button size="sm" variant="ghost" onClick={() => void controller.createDatabase(null).then((r) => { if (r.ok) { onPageOpened?.(r.value.id); closeOverlay(); } })}><Icon name="database" />{t("sidebar.newDatabase")}</Button>
         <Button size="sm" variant="ghost" onClick={() => void controller.createDatabase(null, "board").then((r) => { if (r.ok) { onPageOpened?.(r.value.id); closeOverlay(); } })}><Icon name="board" />{t("sidebar.newBoard")}</Button>

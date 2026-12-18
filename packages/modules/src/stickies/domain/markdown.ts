@@ -86,3 +86,27 @@ export function extractPageLinks(body: string): string[] {
   }
   return out;
 }
+
+/** Agrega una línea de casilla `- [ ] ` al cuerpo sin requerir que el usuario conozca Markdown. */
+export function appendChecklistLine(body: string): string {
+  const trimmedEnd = body.replace(/\s+$/, "");
+  return trimmedEnd ? `${trimmedEnd}\n- [ ] ` : "- [ ] ";
+}
+
+/** Agrega un enlace `[[título]]` a una página si aún no está presente. */
+export function appendPageLink(body: string, pageTitle: string): string {
+  const clean = pageTitle.trim();
+  if (!clean) return body;
+  const existing = extractPageLinks(body);
+  if (existing.some((t) => t.toLowerCase() === clean.toLowerCase())) return body;
+  const trimmedEnd = body.replace(/\s+$/, "");
+  return trimmedEnd ? `${trimmedEnd}\n[[${clean}]]` : `[[${clean}]]`;
+}
+
+/** Detecta si una línea contiene únicamente etiquetas `#tag` (para no duplicarlas sobre el pie de la tarjeta). */
+export function isTagOnlyLine(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  const tokens = parseInlineTokens(trimmed);
+  return tokens.length > 0 && tokens.every((tok) => tok.kind === "tag" || (tok.kind === "text" && tok.text.trim() === ""));
+}

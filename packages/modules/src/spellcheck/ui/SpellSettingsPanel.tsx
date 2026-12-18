@@ -45,6 +45,9 @@ export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSett
             onChange={() => onChange({ ...settings, allowEnglish: !allowEnglish })}
           />
         )}
+        {isSpanishLang(primary) && (
+          <Checkbox label={t("spell.settings.autoCorrect")} checked={settings.autoCorrect === true} onChange={() => onChange({ ...settings, autoCorrect: !settings.autoCorrect })} />
+        )}
         {LANGUAGES.map((l) => (
           <Checkbox key={l} label={t(LABEL[l])} checked={settings.langs.includes(l)} onChange={() => toggle(l)} />
         ))}

@@ -28,29 +28,31 @@ async function mount(opts: { existing?: string[]; lng?: string } = {}) {
 }
 
 describe("App", () => {
-  it("primer inicio sin espacios: ofrece elegir almacenamiento y abre la bienvenida con «Introducción rápida» y el modal", async () => {
+  it("primer inicio sin espacios: ofrece elegir almacenamiento y abre la bienvenida con «Introducción rápida» y el recorrido", async () => {
     const { user } = await mount();
-    // La pantalla de bienvenida (spec 012) ofrece Solo en este equipo, Google Drive y GitHub.
     expect(await screen.findByRole("heading", { name: "Tu cuaderno de notas, solo tuyo" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sincronizar con Google Drive/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sincronizar con GitHub/i })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Solo en este equipo/i }));
-    // Se abre el Espacio de Bienvenida en «Introducción rápida» con el modal de bienvenida encima.
-    expect(await screen.findByRole("dialog", { name: `Primeros pasos en ${brand.name}` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Guardar solo en este equipo/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Conectar con la nube/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Guardar solo en este equipo/i }));
+    // Se abre el Espacio de Bienvenida en «Introducción rápida» con el recorrido interactivo Spotlight.
+    expect(await screen.findByRole("region", { name: `Primeros pasos en ${brand.name}` })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Omitir" }));
     expect(screen.getAllByRole("button", { name: /Introducción rápida/i }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole("button", { name: /Guía completa a detalle/i }).length).toBeGreaterThanOrEqual(1);
   });
-  it("primer inicio: además del espacio personal «Mis apuntes», crea la guía con 2 páginas raíz", async () => {
+  it("primer inicio: además del espacio personal «Mis apuntes» con ejemplos, crea la guía con 2 páginas raíz", async () => {
     const { user, workspaces } = await mount();
-    await user.click(await screen.findByRole("button", { name: /Solo en este equipo/i }));
-    await screen.findByRole("dialog", { name: `Primeros pasos en ${brand.name}` });
+    await user.click(await screen.findByRole("button", { name: /Guardar solo en este equipo/i }));
+    await screen.findByRole("region", { name: `Primeros pasos en ${brand.name}` });
     await waitFor(async () => { const l = await workspaces.list(); expect(l.ok && l.value.length).toBe(2); });
     const list = await workspaces.list();
     const all = list.ok ? list.value : [];
     expect(all.map((w) => w.name).sort()).toEqual(["Guía de la app", "Mis apuntes"]);
     const personal = all.find((w) => w.name === "Mis apuntes")!;
     expect(personal.isCaptureDefault).toBe(true); // la captura rápida va al espacio personal
+    const personalOpen = await workspaces.open(personal.id);
+    const starterRows = personalOpen.ok ? await personalOpen.value.store.query<{ title: string }>("SELECT title FROM pages WHERE deleted_at IS NULL") : [];
+    expect(starterRows.map((x) => x.title)).toEqual(expect.arrayContaining(["Apuntes de ejemplo", "Lista de pendientes"]));
     const guide = await workspaces.open(all.find((w) => w.name === "Guía de la app")!.id);
     const roots = guide.ok ? await guide.value.store.query<{ title: string }>("SELECT title FROM pages WHERE parent_id IS NULL AND deleted_at IS NULL") : [];
     expect(roots.map((x) => x.title)).toEqual(["Introducción rápida", "Guía completa a detalle"]);

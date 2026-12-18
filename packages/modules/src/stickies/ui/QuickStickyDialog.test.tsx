@@ -31,7 +31,7 @@ describe("QuickStickyDialog", () => {
 
     await userEvent.type(screen.getByLabelText(/Título|Title/), "Idea rápida");
     await userEvent.click(screen.getByRole("button", { name: /Azul|Blue/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Crear post-it|Create sticky note/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Crear sticky note|Create sticky note/ }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     const notes = await service.listAllActiveNotes();

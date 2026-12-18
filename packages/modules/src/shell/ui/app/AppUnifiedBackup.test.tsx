@@ -274,8 +274,9 @@ describe("respaldo unificado en la aplicación", () => {
       </I18nextProvider>,
     );
 
-    // Desde la pantalla de bienvenida abre directamente el panel unificado
-    await user.click(await screen.findByRole("button", { name: /Otras opciones/i }));
+    // Desde la pantalla de bienvenida abre el sub-flujo de nube y entra al panel unificado
+    await user.click(await screen.findByRole("button", { name: /Conectar con la nube/i }));
+    await user.click(await screen.findByRole("button", { name: /Carpeta en tu equipo/i }));
     await user.click(await screen.findByRole("button", { name: "Elegir carpeta" }));
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
 

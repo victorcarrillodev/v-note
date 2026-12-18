@@ -8,7 +8,7 @@ const PROTECTED = [
   /@[\w.-]+/g,
 ];
 
-function protectedSpans(text: string): Array<[number, number]> {
+export function protectedSpans(text: string): Array<[number, number]> {
   return PROTECTED.flatMap((re) => Array.from(text.matchAll(re), (m): [number, number] => [m.index, m.index + m[0].length]));
 }
 

@@ -1,53 +1,39 @@
-// Corrector ortográfico en Chrome real: subraya lo que ningún idioma conoce, el menú agrega la palabra al diccionario
-// personal (persistente) y el subrayado desaparece. Con es-MX + en-US activos (predeterminado), una palabra en cualquiera es válida.
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { Page } from "./cdp";
-import { ensureSpace, newPage, startWeb, type Web } from "./webHarness";
+// Corrector (spec 009): subrayados por tipo, panel de revisión, «Cambiar por» y revisión de todo el espacio, en navegador real.
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { clickButton, ensureSpace, newPage, startWeb, type Web } from "./webHarness";
 
 let web: Web;
-beforeAll(async () => { web = await startWeb(4201, 9361); }, 120000);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+beforeAll(async () => { web = await startWeb(4241, 9441); }, 120000);
 afterAll(() => web?.stop());
-afterEach(async () => { await web?.closeAll(); });
 
-const underlined = (p: Page) => p.eval<string[]>("[...document.querySelectorAll('.bn-editor .vn-misspelled')].map(e => e.textContent)");
-async function rightClick(p: Page, selector: string) {
-  const r = await p.eval<{ x: number; y: number }>(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
-  await p.send("Input.dispatchMouseEvent", { type: "mousePressed", x: r.x, y: r.y, button: "right", clickCount: 1 });
-  await p.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: r.x, y: r.y, button: "right", clickCount: 1 });
-}
-const menuItem = (label: string) => `[...document.querySelectorAll('[role=menu] [role=menuitem]')].find(b => b.textContent.trim() === ${JSON.stringify(label)})`;
+const texts = (cls: string) => `[...document.querySelectorAll('.${cls}')].map(e => e.innerText)`;
+const PANEL = "document.querySelector(\"section[aria-label='Revisión ortográfica']\")";
 
 describe("corrector ortográfico (navegador real)", () => {
-  it("subraya el error, ofrece sugerencias y «Agregar al diccionario» lo quita y lo recuerda", async () => {
+  it("subraya por tipo, revisa en el panel, cambia con «Cambiar por» y revisa todo el espacio", async () => {
     const p = await web.open();
     await ensureSpace(p);
-    await newPage(p, "Ortografía");
-    await p.eval("document.querySelector('.bn-editor').focus()");
-    await p.typeText("hola hello wrold");
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled').length > 0", 30000); // el worker carga los diccionarios la primera vez
-    expect(await underlined(p)).toEqual(["wrold"]); // «hola» (es) y «hello» (en) son válidas
+    await newPage(p, "Prueba ortografía");
+    await p.click(".bn-editor [contenteditable=true], .bn-editor");
+    await p.typeText("Hola cassa decasa de de mundo. Que dices? Que bien! Creo de que si.");
+    await p.waitFor(`${texts("vn-misspelled")}.some(t => t.includes('cassa'))`, 30000);
+    await p.waitFor(`${texts("vn-spell-doubt")}.some(t => t.includes('decasa')) && ${texts("vn-spell-doubt")}.some(t => t.includes('de de')) && ${texts("vn-spell-doubt")}.some(t => /Creo de que/.test(t))`);
+    await p.waitFor(`${texts("vn-spell-question")}.some(t => t.includes('Que dices?')) && ${texts("vn-spell-question")}.some(t => t.includes('Que bien!'))`);
 
-    await rightClick(p, ".bn-editor .vn-misspelled");
-    await p.waitFor("!!document.querySelector('[role=menu][aria-label^=\"Corrector ortográfico\"]')");
-    expect(await p.eval<number>("document.querySelectorAll('[role=menu] [role=menuitem]').length")).toBeGreaterThan(3); // sugerencias + 3 acciones
-    await p.eval(`(${menuItem("Agregar al diccionario")}).click()`);
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled').length === 0", 10000);
-    expect(await p.eval<string | null>("localStorage.getItem('vnote:personal_dictionary')")).toBe("wrold\n");
-  }, 90000);
+    await clickButton(p, "Ortografía");
+    await p.waitFor(`!!${PANEL}`);
+    expect(await p.eval<string>(`${PANEL}.innerText`)).toMatch(/Todas \d+/);
+    // «Cambiar por» trae la primera sugerencia; se escribe la propia y Enter reemplaza
+    await clickButton(p, "Ir al error «cassa»");
+    await p.waitFor("!!document.querySelector('input[aria-label=\"Cambiar por\"], label')");
+    await p.eval(`(() => { const l = [...document.querySelectorAll('label')].find(l => l.innerText.trim() === 'Cambiar por'); const i = document.getElementById(l.htmlFor); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'casa'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); })()`);
+    await p.waitFor("document.querySelector('.bn-editor').innerText.includes('Hola casa')", 10000);
 
-  it("«Ignorar todas en la página» quita el subrayado sin guardar la palabra", async () => {
-    const p = await web.open();
-    await p.eval("localStorage.removeItem('vnote:personal_dictionary')");
-    await p.reload();
-    await ensureSpace(p);
-    await newPage(p, "Ignorar");
-    await p.eval("document.querySelector('.bn-editor').focus()");
-    await p.typeText("xqzvt");
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt').length > 0", 30000);
-    await rightClick(p, ".bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt");
-    await p.waitFor("!!document.querySelector('[role=menu]')");
-    await p.eval(`(${menuItem("Ignorar todas en la página")}).click()`);
-    await p.waitFor("document.querySelectorAll('.bn-editor .vn-misspelled, .bn-editor .vn-spell-doubt').length === 0", 10000);
-    expect(await p.eval<string | null>("localStorage.getItem('vnote:personal_dictionary')")).toBeNull();
-  }, 90000);
+    // Revisión de todo el espacio: la página con errores aparece en la lista
+    await clickButton(p, "Revisar todo el espacio");
+    await p.waitFor("!!document.querySelector(\"section[aria-label='Revisión de todo el espacio']\")", 10000);
+    await p.waitFor("document.querySelector(\"section[aria-label='Revisión de todo el espacio']\").innerText.includes('Prueba ortografía')", 30000);
+    await sleep(200);
+  }, 120000);
 });

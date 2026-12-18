@@ -58,7 +58,25 @@ describe("ReviewPanel", () => {
     expect(await screen.findByText("3 errores")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reemplazar por «casa»" }));
     expect(onReplace).toHaveBeenCalledWith(rich[0], "casa");
-    await user.click(screen.getByRole("button", { name: "Inglés" }));
+    await user.click(screen.getByRole("button", { name: /^Inglés \d/ }));
     expect(screen.getByText("Palabra reconocida en inglés; no se marca como error ortográfico.")).toBeInTheDocument();
+  });
+});
+
+describe("ReviewPanel: Cambiar por", () => {
+  const withSug = [{ text: "cassa", from: 1, to: 6, kind: "spelling" as const, suggestions: ["casa", "caza"] }];
+  it("trae la primera sugerencia, permite editarla y cambia con Enter", async () => {
+    const onReplace = vi.fn(); const user = userEvent.setup();
+    render(<ReviewPanel errors={withSug} onJump={() => {}} onReplace={onReplace} />);
+    const box = await screen.findByRole("textbox", { name: "Cambiar por" });
+    expect(box).toHaveValue("casa");
+    await user.clear(box); await user.type(box, "cosa{Enter}");
+    expect(onReplace).toHaveBeenCalledWith(withSug[0], "cosa");
+  });
+  it("«Cambiar todas» usa el texto del campo", async () => {
+    const onReplaceAll = vi.fn();
+    render(<ReviewPanel errors={withSug} onJump={() => {}} onReplace={() => {}} onReplaceAll={onReplaceAll} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Cambiar todas" }));
+    expect(onReplaceAll).toHaveBeenCalledWith(withSug[0], "casa");
   });
 });
