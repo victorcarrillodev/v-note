@@ -6,6 +6,8 @@ import { dropTarget, type BlockRect, type DropTarget } from "../domain/dropTarge
 const HANDLE = '.bn-side-menu [draggable="true"]';
 /** Distancia mínima antes de empezar a arrastrar: un clic corto sigue abriendo el menú del asa. */
 const THRESHOLD_PX = 4;
+/** Tolerancia a los lados del editor antes de considerar que se soltó fuera. */
+const SIDE_MARGIN_PX = 64;
 
 /** Contenido visible de cada bloque (sin sus hijos), de arriba abajo, excepto el arrastrado y sus descendientes. */
 function blockRects(root: ParentNode, dragged: Element | null): BlockRect[] {
@@ -43,10 +45,13 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
     const root = editor.domElement?.closest(".bn-container") ?? document;
     let drag: { id: string; startY: number; active: boolean; cancelled: boolean; target: DropTarget | null; line: HTMLElement | null } | null = null;
 
-    /** Fuera del área del editor no hay destino: soltar ahí cancela (RF-9). */
+    /**
+     * Fuera del área del editor no hay destino: soltar ahí cancela (RF-9). Se mide el contenedor (incluye el menú lateral)
+     * con margen horizontal, porque el asa queda a la izquierda del texto y un arrastre vertical normal no debe cancelarse.
+     */
     const outside = (e: PointerEvent) => {
-      const r = editor.domElement?.getBoundingClientRect();
-      return !!r && r.width > 0 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+      const r = (root instanceof Element ? root : editor.domElement)?.getBoundingClientRect();
+      return !!r && r.width > 0 && (e.clientX < r.left - SIDE_MARGIN_PX || e.clientX > r.right + SIDE_MARGIN_PX || e.clientY < r.top || e.clientY > r.bottom);
     };
 
     const onDragStart = (e: DragEvent) => {

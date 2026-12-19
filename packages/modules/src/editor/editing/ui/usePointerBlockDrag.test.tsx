@@ -48,13 +48,27 @@ describe("usePointerBlockDrag (RF-7, RF-8)", () => {
 
   it("soltar fuera del editor cancela sin mover (RF-9)", () => {
     const editor = setup();
-    editor.domElement!.getBoundingClientRect = () => ({ top: 0, bottom: 80, left: 0, right: 100, width: 100 }) as DOMRect;
+    document.querySelector<HTMLElement>(".bn-container")!.getBoundingClientRect = () => ({ top: 0, bottom: 80, left: 100, right: 300, width: 200 }) as DOMRect;
     renderHook(() => usePointerBlockDrag(editor as never, "a"));
-    fire("pointerdown", 5, document.getElementById("handle")!);
-    fire("pointermove", 75);
-    document.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientY: 75, clientX: 400 }));
-    document.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientY: 75, clientX: 400 }));
+    const at = (type: string, clientX: number, clientY: number, target: EventTarget = document) =>
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0 }));
+    at("pointerdown", 60, 5, document.getElementById("handle")!); // el asa, a la izquierda del contenedor
+    at("pointermove", 60, 75);
+    at("pointermove", 500, 75);
+    at("pointerup", 500, 75);
     expect(editor.insertBlocks).not.toHaveBeenCalled();
+  });
+
+  it("arrastrar en vertical a la altura del asa (a la izquierda del texto) no cancela", () => {
+    const editor = setup();
+    document.querySelector<HTMLElement>(".bn-container")!.getBoundingClientRect = () => ({ top: 0, bottom: 80, left: 100, right: 300, width: 200 }) as DOMRect;
+    renderHook(() => usePointerBlockDrag(editor as never, "a"));
+    const at = (type: string, clientY: number, target: EventTarget = document) =>
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 60, clientY, button: 0 }));
+    at("pointerdown", 5, document.getElementById("handle")!);
+    at("pointermove", 75);
+    at("pointerup", 75);
+    expect(editor.insertBlocks).toHaveBeenCalledWith([{ id: "a" }], "c", "after");
   });
 });
 

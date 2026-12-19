@@ -65,7 +65,7 @@ Cada tarea es atómica (3 a 5 minutos), toca uno o dos archivos y se verifica so
 - [x] **T-056** Integrar `encrypt` en el constructor de instantáneas del respaldo cuando el ajuste esté activo. (RF-16)
 - [ ] **T-057** Integrar `decrypt` en la restauración. *Si falla, entonces deberá avisar sin tocar los datos locales.* (RF-18)
 - [ ] **T-058** Textos i18n del cifrado, incluido el aviso de contraseña irrecuperable. (RNF-4)
-- [ ] **T-059** Interruptor y campo de contraseña con doble confirmación en `UnifiedBackupPanel`. (RF-16, RF-17)
+- [ ] **T-059** Interruptor y campo de contraseña con doble confirmación en `UnifiedBackupPanel`. (RF-16, RF-17) Al activarlo, avisar si algún espacio tiene el respaldo antiguo por espacio a GitHub (`BackupService`, tic en `shell/ui/app/App.tsx`), que no se cifra; y dejar claro que `backup-manifest.json` queda en claro con las rutas (títulos).
 - [ ] **T-060** Prueba UI del panel: activar cifrado guarda en el llavero y no en la configuración. (RF-17)
 
 ## Fase C: Estudio y uso diario
