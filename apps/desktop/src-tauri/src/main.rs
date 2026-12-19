@@ -148,6 +148,11 @@ fn main() {
                 Ok(()) => TRAY_OK.store(true, Ordering::SeqCst),
                 Err(e) => eprintln!("bandeja no disponible: {e}"),
             }
+            // RF-6: sin estado guardado (primer arranque) la ventana principal abre maximizada; si existe, el plugin ya restauró tamaño, posición y maximizado.
+            // No va como `"maximized": true` en tauri.conf.json porque en Linux (GTK) el plugin no puede desmaximizar y nunca restauraría un tamaño normal.
+            use tauri_plugin_window_state::AppHandleExt;
+            let saved = app.path().app_config_dir().map(|d| d.join(app.handle().filename()).exists()).unwrap_or(false);
+            if !saved { if let Some(w) = app.get_webview_window("main") { let _ = w.maximize(); } }
             if std::env::args().any(|a| a == CAPTURE_ARG) { show_capture(app.handle()); }
             let handle = app.handle().clone();
             ticker::spawn(ticker::interval_from(std::env::var("VNOTE_TICK_MS").ok()), move |kind| {
@@ -160,6 +165,8 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Solo la ventana principal: restaurar la de recordatorio le daría el foco (RF-11) y la captura se centra cada vez.
+        .plugin(tauri_plugin_window_state::Builder::new().with_denylist(&["capture", "reminder"]).build())
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             // `--capture` (desde un atajo del sistema) abre la captura rápida en la instancia que ya corre.
             if argv.iter().any(|a| a == CAPTURE_ARG) {

@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export function brandOverrides() {
-  const brand = JSON.parse(readFileSync(fileURLToPath(new URL("../brand.config.json", import.meta.url)), "utf8"));
-  return JSON.stringify({ productName: brand.name, identifier: brand.appId, app: { windows: [{ label: "main", title: brand.name, width: 1100, height: 750 }] } });
+  const read = (rel) => JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8"));
+  const brand = read("../brand.config.json");
+  // --config reemplaza el arreglo `windows` entero (JSON Merge Patch): se copia el de tauri.conf.json y solo cambia el título.
+  const windows = read("../apps/desktop/src-tauri/tauri.conf.json").app.windows.map((w) => (w.label === "main" ? { ...w, title: brand.name } : w));
+  return JSON.stringify({ productName: brand.name, identifier: brand.appId, app: { windows } });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.stdout.write(brandOverrides());

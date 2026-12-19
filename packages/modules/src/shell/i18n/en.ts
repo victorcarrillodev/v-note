@@ -10,6 +10,7 @@ import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
 import { pagesEn } from "@vnote/modules/content";
+import { historyEn } from "@vnote/modules/content";
 import { settingsEn } from "@vnote/modules/settings";
 import { feedbackEn } from "@vnote/shared/feedback";
 import { importEn } from "@vnote/modules/import";
@@ -133,6 +134,7 @@ export const en: Widen<typeof esMX> = {
   },
   ...unsplashEn,
   ...pagesEn,
+  ...historyEn,
   ...feedbackEn,
   ...planningEn,
   ...remindersEn,

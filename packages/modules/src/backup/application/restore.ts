@@ -179,6 +179,9 @@ async function writeValidatedWorkspace(
     const index = new SearchIndex(target.store, systemClock);
     await target.store.transaction(async (tx) => {
       await tx.exec("PRAGMA defer_foreign_keys = ON");
+      // El historial de versiones no viaja en el respaldo: se guarda antes de borrar (la cascada lo eliminaría) y vuelve para las páginas restauradas.
+      type SnapRow = { id: string; page_id: string; created_at: number; content: Uint8Array };
+      const history = opts.clearExisting ? await tx.query<SnapRow>("SELECT id, page_id, created_at, content FROM page_snapshots") : [];
       if (opts.clearExisting) {
         await tx.exec("DELETE FROM page_text");
         await tx.exec("DELETE FROM reminder_state");
@@ -210,6 +213,10 @@ async function writeValidatedWorkspace(
       await insertStickies(tx, validated.stickies);
       await restoreDiagramDefaults(tx, validated.diagramDefaults);
       await savePageDefaultStyle(tx, validated.pageDefaultStyle);
+      const restored = new Set(validated.pages.map((p) => p.id));
+      for (const h of history) {
+        if (restored.has(h.page_id)) await tx.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES (?, ?, ?, ?)", [h.id, h.page_id, h.created_at, h.content]);
+      }
     });
     return ok({ pages: validated.pages.length, assets: validated.assets.length });
   } catch (e) {

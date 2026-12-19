@@ -42,10 +42,11 @@ export function useUnifiedBackup({
   /** Destino según la configuración vigente (se lee de las preferencias en cada uso, para respetar cambios al instante). */
   const configuredDestination = useCallback(() => {
     if (!unifiedBackup) return Promise.resolve({ ok: false as const, error: { kind: "INVALID" as const, message: "", retryable: false } });
-    return createDestination(loadUnifiedConfig(preferences).destination, {
+    const cfg = loadUnifiedConfig(preferences);
+    return createDestination(cfg.destination, {
       fetch: unifiedBackup.fetch, keychain: unifiedBackup.keychain,
       folderPort: () => { const path = loadUnifiedConfig(preferences).folderPath; return path && unifiedBackup.folderPort ? unifiedBackup.folderPort(path) : null; },
-    });
+    }, { encrypted: cfg.encrypted === true });
   }, [unifiedBackup, preferences]);
   const appBackupService = useMemo(() => {
     if (!unifiedBackup || !backup) return null;

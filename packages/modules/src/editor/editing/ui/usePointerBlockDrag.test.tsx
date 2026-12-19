@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { usePointerBlockDrag } from "./usePointerBlockDrag";
+
+/** Editor con tres bloques de 20 px de alto cada 30 px y un asa en el menú lateral. Sin diseño en jsdom: se fijan los rectángulos. */
+function setup() {
+  document.body.innerHTML = `<div class="bn-container"><div class="bn-editor">
+    ${["a", "b", "c"].map((id) => `<div class="bn-block-outer" data-id="${id}"><div class="bn-block"><div class="bn-block-content"></div></div></div>`).join("")}
+  </div><div class="bn-side-menu"><span draggable="true" id="handle"></span></div></div>`;
+  document.querySelectorAll<HTMLElement>(".bn-block-content").forEach((el, i) => {
+    el.getBoundingClientRect = () => ({ top: i * 30, bottom: i * 30 + 20, left: 0, width: 100 }) as DOMRect;
+  });
+  const editor = {
+    domElement: document.querySelector(".bn-editor"),
+    transact: (fn: () => void) => fn(),
+    getBlock: (id: string) => ({ id }),
+    removeBlocks: vi.fn(),
+    insertBlocks: vi.fn(),
+  };
+  return editor;
+}
+
+const fire = (type: string, clientY: number, target: EventTarget = document) =>
+  target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 }));
+
+describe("usePointerBlockDrag (RF-7, RF-8)", () => {
+  it("arrastrar el asa del bloque a debajo de c lo mueve allí y la línea desaparece al soltar", () => {
+    const editor = setup();
+    renderHook(() => usePointerBlockDrag(editor as never, "a"));
+    fire("pointerdown", 5, document.getElementById("handle")!);
+    fire("pointermove", 40);
+    expect(document.querySelector("[data-drop-indicator]")).not.toBeNull();
+    fire("pointermove", 75);
+    fire("pointerup", 75);
+    expect(editor.removeBlocks).toHaveBeenCalledWith(["a"]);
+    expect(editor.insertBlocks).toHaveBeenCalledWith([{ id: "a" }], "c", "after");
+    expect(document.querySelector("[data-drop-indicator]")).toBeNull();
+  });
+
+  it("un clic sin moverse no mueve nada (abre el menú del asa como siempre)", () => {
+    const editor = setup();
+    renderHook(() => usePointerBlockDrag(editor as never, "a"));
+    fire("pointerdown", 5, document.getElementById("handle")!);
+    fire("pointerup", 6);
+    expect(editor.insertBlocks).not.toHaveBeenCalled();
+  });
+});

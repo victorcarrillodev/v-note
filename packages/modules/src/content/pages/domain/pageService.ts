@@ -10,16 +10,20 @@ import { PagesRepo, type Page, type PageKind } from "./pagesRepo";
 import { SearchIndex } from "../../search/domain/searchIndex";
 import { indexPageTasksIn } from "../../tasks/domain/taskIndex";
 import { indexPageLinksIn } from "../../links/domain/linkIndex";
+import { HistoryService } from "../../history/application/historyService";
+import { SqliteSnapshotRepo } from "../../history/domain/sqliteSnapshotRepo";
 
 /** Fachada que mantiene coherentes páginas, documentos y el índice de búsqueda (todo en la misma transacción). */
 export class PageService {
   private pages: PagesRepo;
   private docs: DocStore;
   private index: SearchIndex;
+  private history: HistoryService;
   constructor(private db: SqlStore, private clock: Clock) {
     this.pages = new PagesRepo(db, clock);
     this.docs = new DocStore(db, clock);
     this.index = new SearchIndex(db, clock);
+    this.history = new HistoryService(new SqliteSnapshotRepo(db, clock), clock);
   }
 
   async create(input: { parentId?: string | null; title?: string; kind?: PageKind }): Promise<Result<Page>> {
@@ -31,11 +35,13 @@ export class PageService {
 
   /** Guarda una actualización del documento y reindexa el texto en una sola transacción. */
   async saveUpdate(pageId: string, update: Uint8Array): Promise<Result<void>> {
+    const saved: { doc?: Y.Doc } = {}; // el documento ya cargado en la transacción, para el historial
     try {
-      return await this.db.transaction(async (tx) => {
-        const saved = await this.docs.appendUpdateIn(tx, pageId, update);
-        if (!saved.ok) return saved;
+      const r = await this.db.transaction(async (tx): Promise<Result<void>> => {
+        const appended = await this.docs.appendUpdateIn(tx, pageId, update);
+        if (!appended.ok) return appended;
         const doc = await this.docs.loadIn(tx, pageId);
+        saved.doc = doc;
         const title = (await tx.query<{ title: string }>("SELECT title FROM pages WHERE id = ?", [pageId]))[0]?.title ?? "";
         const blocks = fromYjs(doc.getXmlFragment("doc"));
         await this.index.upsertIn(tx, pageId, title, await searchBodyIn(tx, blocks));
@@ -44,6 +50,10 @@ export class PageService {
         await tx.exec("UPDATE pages SET updated_at = ? WHERE id = ?", [this.clock.now(), pageId]);
         return ok(undefined);
       });
+      // Historial (spec 015, RF-12): fuera de la transacción; nunca lanza ni deshace el guardado.
+      const doc = saved.doc;
+      if (r.ok && doc) await this.history.onPageSaved(pageId, () => Y.encodeStateAsUpdate(doc));
+      return r;
     } catch (e) {
       return err(appError("STORAGE", "No se pudo guardar la página", { cause: String(e) }));
     }

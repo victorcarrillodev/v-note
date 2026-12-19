@@ -15,7 +15,7 @@ import { Switch } from "@vnote/shared/design";
 import { Select, TextField } from "@vnote/shared/design";
 import { hasCover } from "../cover";
 import { usePageUiStore } from "../pageUiStore";
-import { AccentPicker } from "@vnote/modules/content/ui";
+import { AccentPicker, VersionsPanel } from "@vnote/modules/content/ui";
 import { FontSelect } from "./FontSelect";
 
 function find(tree: readonly PageNode[], id: string): Page | null {
@@ -47,6 +47,7 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
   const toasts = useToasts();
   const spell = useSpellcheckServices();
   const [open, setOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const [stats, setStats] = useState<PageStats | null>(null);
   // Al pasar a otro panel (selector o ajustes de la portada) el foco no vuelve a este botón: lo recibe el panel nuevo.
   const handoff = useRef(false);
@@ -151,10 +152,12 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
             <Button size="sm" disabled={Object.keys(style).length === 0}
               onClick={() => void controller.resetPageStyle(page.id).then((r) => { if (r.ok) undoToast(t("pageOptions.page.resetDone")); })}>{t("pageOptions.page.reset")}</Button>
             <Button size="sm" onClick={() => void controller.usePageStyleAsDefault(page.id).then((r) => { if (r.ok) toasts.add({ key: "page-default", tone: "success", message: t("pageOptions.page.defaultSaved") }); })}>{t("pageOptions.page.setDefault")}</Button>
+            <Button size="sm" onClick={() => { setOpen(false); setVersionsOpen(true); }}>{t("versions.open")}</Button>
           </div>
         </Section>
       </div>
     </Drawer>
+    <VersionsPanel open={versionsOpen} onClose={() => setVersionsOpen(false)} pageId={page.id} versions={controller} />
     </>
   );
 }

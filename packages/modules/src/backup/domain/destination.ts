@@ -38,6 +38,8 @@ export type RemoteManifest = {
   files: Record<string, ManifestEntry>;
   /** Paquetes físicos empaquetados (p. ej. datos y adjuntos) cuando el destino agrupa el respaldo. */
   bundleFiles?: Record<string, ManifestEntry>;
+  /** Los paquetes físicos van cifrados (RF-16); si no coincide con el ajuste, se reescriben todos. */
+  encrypted?: boolean;
 };
 
 export type FileChange = {

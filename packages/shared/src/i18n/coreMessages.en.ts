@@ -138,6 +138,11 @@ export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
   ["Falta autorización de Google Drive", "Google Drive authorization is missing"],
   ["Falta el código de autorización", "The authorization code is missing"],
   ["Falta el token de GitHub", "The GitHub token is missing"],
+  ["Falta la contraseña del respaldo cifrado", "The encrypted backup password is missing"],
+  ["No se pudo leer el llavero: ${detail}", "Could not read the keychain: {0}"],
+  ["No se encontró ${p} en el destino", "{0} was not found in the destination"],
+  ["El archivo no es un respaldo cifrado válido", "The file is not a valid encrypted backup"],
+  ["Contraseña incorrecta o respaldo dañado", "Wrong password or damaged backup"],
   ["Fecha no válida", "Invalid date"],
   ["Fila «${m.title}» de una base de datos", "Row «{0}» of a database"],
   ["Función de rollup desconocida", "Unknown rollup function"],
@@ -299,4 +304,6 @@ export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
   ["tags.json tiene una asignación que apunta a algo que no existe", "tags.json has an assignment pointing to something that does not exist"],
   ["tags.json tiene una etiqueta inválida", "tags.json has an invalid tag"],
   ["workspace.json no indica la versión del formato", "workspace.json does not state the format version"],
+  ["La versión no existe", "The version does not exist"],
+  ["No se pudo restaurar la versión", "Could not restore the version"],
 ];

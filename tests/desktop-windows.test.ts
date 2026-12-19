@@ -24,3 +24,14 @@ describe("escritorio en Windows", () => {
     expect(runner.match(/hide_console\(&mut /g)).toHaveLength(2);
   });
 });
+
+describe("configuración de marca del instalador", () => {
+  it("conserva las opciones de la ventana de tauri.conf.json (--config reemplaza el arreglo entero)", async () => {
+    // @ts-expect-error script .mjs sin tipos
+    const { brandOverrides } = await import("../scripts/brand-overrides.mjs");
+    const base = JSON.parse(read("tauri.conf.json")).app.windows;
+    const windows = JSON.parse(brandOverrides()).app.windows;
+    expect(windows.map(({ title, ...w }: { title: string }) => w)).toEqual(base.map(({ title, ...w }: { title: string }) => w));
+    expect(windows[0].dragDropEnabled).toBe(false);
+  });
+});

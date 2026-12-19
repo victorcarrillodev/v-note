@@ -58,6 +58,27 @@ Spec completa: `docs/architecture.md`. Scream architecture con módulos vertical
 - Respaldo multi-destino: los tokens y credenciales van solo en el llavero del sistema, nunca en el repo, en logs ni en archivos de configuración. Exporta de forma determinista e incremental al destino configurado por el usuario (Carpeta local, Google Drive, Dropbox, GitHub, etc.) actualizando in-place sin copias basura.
 - Nunca escribas datos del usuario fuera de su workspace local ni los envíes a servicios externos no configurados explícitamente por el usuario para respaldo o funciones opcionales (Unsplash).
 
+## Skills y hooks
+
+Skills en `.claude/skills/<nombre>/SKILL.md`. Invócalas antes de empezar el trabajo que cubren:
+
+| Skill | Cuándo usarla |
+|---|---|
+| `vnote-feature` | Al empezar una funcionalidad o un cambio que cree archivos o módulos: ficha ODD → estructura del módulo → puertos y adaptadores → i18n → pruebas → cierre. |
+| `vnote-ui` | Antes de crear o cambiar cualquier interfaz o estilo. |
+| `vnote-i18n` | Al agregar, cambiar o borrar textos visibles, o al crear el `i18n/` de un módulo. |
+| `vnote-platform` | Antes de tocar `platform-*`, `src-tauri`, atajos, arrastre, rutas o procesos hijos (diferencias entre Windows, Linux y macOS). |
+| `vnote-verify-desktop` | Para comprobar en la app de escritorio real (Linux y Windows) un cambio que la afecte. |
+| `vnote-release` | Para preparar o consultar releases, versiones y notas de versión. |
+| `ponytail` | Para cualquier tarea de código: el cambio completo más pequeño. |
+
+Hooks en `.claude/settings.json` (scripts en `scripts/claude/`). Corren solos; no los desactives:
+
+- **SessionStart:** muestra los pendientes abiertos de `odd/backlog.md`.
+- **PreToolUse (Edit/Write):** `guardBaselines.ts` bloquea la edición si crece una línea base (`tests/architecture.legacy.json`, `coherence.baseline.json`, `looseValues.baseline.json`, `cssAllowlist.json`).
+- **PostToolUse (Edit/Write):** `packages/shared/src/design/check-file.ts` avisa de infracciones de coherencia visual nuevas. `postEdit.ts` corre las pruebas de arquitectura tras editar TS de `packages/` o `apps/`, y la paridad es/en si el archivo está en `i18n/`.
+- **Stop:** `stopCheck.ts` corre `tsc -b` y `vitest related` sobre los TS cambiados antes de dar la tarea por terminada.
+
 ## Al terminar cualquier tarea
 
 - Ejecuta `bun run typecheck` y `bun run test` y confirma en tu respuesta que todo pasa.

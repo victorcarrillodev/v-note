@@ -31,6 +31,11 @@ describe("normalización", () => {
     expect(comboFromEvent({ key: "N", ctrlKey: false, metaKey: true, altKey: false, shiftKey: true })).toBe("Mod+Shift+N");
     expect(comboFromEvent({ key: "Control", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false })).toBeNull();
   });
+  it("AltGr (Ctrl+Alt en Windows) escribe un carácter, no es atajo (RF-1)", () => {
+    const ev = (altGr: boolean) => ({ key: "\\", ctrlKey: true, metaKey: false, altKey: true, shiftKey: false, getModifierState: (k: string) => altGr && k === "AltGraph" });
+    expect(comboFromEvent(ev(true))).toBeNull();
+    expect(comboFromEvent(ev(false))).toBe("Mod+Alt+\\");
+  });
 });
 
 describe("conflictos y reasignación (T-142)", () => {

@@ -322,4 +322,18 @@ export const migrations: Migration[] = [
       await tx.exec("CREATE INDEX sticky_notes_reminder ON sticky_notes(reminder_at)");
     },
   },
+  {
+    version: 17,
+    name: "instantáneas de página",
+    up: async (tx) => {
+      // Spec 015 (RF-12, RF-13): historial de versiones. CASCADE: borrar la página (papelera, restaurar respaldo) borra su historial.
+      await tx.exec(`CREATE TABLE page_snapshots(
+        id TEXT PRIMARY KEY,
+        page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL,
+        content BLOB NOT NULL
+      )`);
+      await tx.exec("CREATE INDEX page_snapshots_page ON page_snapshots(page_id, created_at)");
+    },
+  },
 ];

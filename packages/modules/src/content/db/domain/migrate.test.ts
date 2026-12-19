@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createNodeSqliteStore } from "../application/testSupport/nodeSqliteStore";
 import { migrate, type Migration } from "./migrate";
+import { migrations } from "./migrations";
 
 const sample: Migration[] = [
   { version: 1, name: "crea a", up: async (tx) => tx.exec("CREATE TABLE a(id INTEGER)") },
@@ -88,5 +89,28 @@ describe("migrate", () => {
     expect(r.ok === false && r.error.details).toEqual({ found: 9, supported: 3 });
     expect(await version(db)).toBe(9);
     expect(backup).not.toHaveBeenCalled();
+  });
+});
+
+describe("migración 017 (instantáneas de página, spec 015 T-042)", () => {
+  it("una base en la 16 sube a la 17 y crea page_snapshots con su índice", async () => {
+    const db = await createNodeSqliteStore(":memory:");
+    await migrate(db, migrations.slice(0, 16));
+    const r = await migrate(db, migrations);
+    expect(r).toEqual({ ok: true, value: { from: 16, to: 17, applied: [17] } });
+    const cols = (await db.query<{ name: string }>("PRAGMA table_info(page_snapshots)")).map((c) => c.name);
+    expect(cols).toEqual(["id", "page_id", "created_at", "content"]);
+    const idx = await db.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='page_snapshots' AND name='page_snapshots_page'");
+    expect(idx).toHaveLength(1);
+  });
+
+  it("exige una página existente y se borra en cascada con la página", async () => {
+    const db = await createNodeSqliteStore(":memory:");
+    await migrate(db, migrations);
+    await expect(db.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES ('s0','no-existe',0,x'00')")).rejects.toThrow();
+    await db.exec("INSERT INTO pages(id, position, created_at, updated_at) VALUES ('p','a0',0,0)");
+    await db.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES ('s1','p',0,x'00')");
+    await db.exec("DELETE FROM pages WHERE id = 'p'");
+    expect(await db.query("SELECT id FROM page_snapshots")).toEqual([]);
   });
 });

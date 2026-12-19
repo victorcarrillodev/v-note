@@ -15,7 +15,7 @@ import { GitHubClient } from "../application/destinations/githubClient";
 import { runBackup } from "../application/runBackup";
 import { serializeWorkspace } from "../domain/serialize";
 import { stableJson } from "@vnote/shared";
-import { listBackups, readBackup, restoreFromFiles } from "./restore";
+import { listBackups, overwriteFromFiles, readBackup, restoreFromFiles } from "./restore";
 import type { SqlStore } from "@vnote/modules/content";
 
 const DAY = 86_400_000;
@@ -226,5 +226,18 @@ describe("las menciones sobreviven al respaldo y se reindexan (T-360, RF-6)", ()
     const target = await fresh();
     must(await restoreFromFiles(files, target));
     expect(await target.store.query("SELECT from_page_id, to_page_id FROM links")).toEqual([{ from_page_id: b.id, to_page_id: a.id }]);
+  });
+});
+
+describe("sobrescribir con un respaldo (spec 015, historial)", () => {
+  it("conserva las versiones de las páginas que siguen existiendo", async () => {
+    const { a } = await seed(); await backup();
+    await db.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES ('v1', ?, 1, ?)", [a.id, new Uint8Array([1, 2])]);
+    const all = () => db.query<{ id: string; page_id: string }>("SELECT id, page_id FROM page_snapshots ORDER BY id");
+    const before = await all();
+    expect(before).toContainEqual({ id: "v1", page_id: a.id });
+    const files = must(await readBackup(client, gh.headSha()!));
+    must(await overwriteFromFiles(files, { store: db, assets }));
+    expect(await all()).toEqual(before);
   });
 });

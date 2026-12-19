@@ -5,7 +5,7 @@ import type { PreferenceStore } from "@vnote/modules/settings/ui";
 const KEY = "backup_unified";
 
 /** Configuración del respaldo unificado. Solo datos no sensibles: los tokens viven en el llavero del sistema. */
-export type UnifiedConfig = { destination: DestinationConfig; folderPath: string | null; continuous: boolean };
+export type UnifiedConfig = { destination: DestinationConfig; folderPath: string | null; continuous: boolean; /** Cifrado del respaldo (RF-16); la contraseña va al llavero. */ encrypted?: boolean };
 
 /** Se evalúa en cada lectura: la ruta por defecto la fija el adaptador de la plataforma al arrancar. */
 const defaults = (): UnifiedConfig => ({ destination: { kind: "local-folder" }, folderPath: getBackupPath(), continuous: false });
@@ -19,6 +19,7 @@ export function loadUnifiedConfig(prefs: PreferenceStore): UnifiedConfig {
       destination: p.destination && typeof p.destination === "object" && "kind" in p.destination ? p.destination : defaults().destination,
       folderPath: typeof p.folderPath === "string" ? p.folderPath : getBackupPath(),
       continuous: p.continuous === true,
+      ...(p.encrypted === true ? { encrypted: true } : {}),
     };
   } catch {
     return defaults();

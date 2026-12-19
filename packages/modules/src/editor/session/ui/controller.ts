@@ -1,6 +1,6 @@
 import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
-import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, PagesRepo, PageService, SearchIndex, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry } from "@vnote/modules/content";
+import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, HistoryService, PagesRepo, PageService, SearchIndex, SqliteSnapshotRepo, type SnapshotInfo, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry } from "@vnote/modules/content";
 import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcome, type ExportPalette } from "@vnote/modules/export";
 import { QuickCapture } from "@vnote/modules/capture";
 import { trashWithUndo, duplicateWithUndo, moveWithUndo } from "@vnote/modules/undo";
@@ -31,6 +31,7 @@ export class WorkspaceController {
   private propsHistory: PagePropsHistory;
   private links: LinkService;
   private graph: GraphService;
+  private history: HistoryService;
   /** Etiquetas del espacio (RF-5.9). */
   readonly tags: TagService;
   private listeners = new Set<() => void>();
@@ -46,6 +47,7 @@ export class WorkspaceController {
     this.links = new LinkService(store);
     this.graph = new GraphService(store);
     this.tags = new TagService(store, clock);
+    this.history = new HistoryService(new SqliteSnapshotRepo(store, clock), clock);
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -146,8 +148,39 @@ export class WorkspaceController {
   }
 
   /** Abre una sesión de edición del documento de una página; guarda automáticamente y avisa si algo falla (RF-4). */
-  openDocument(pageId: string, onError?: (message: string) => void, onStatus?: DocSessionOptions["onStatus"]): Promise<DocSession> {
-    return DocSession.open(this.svc, this.docs, pageId, { ...(onError ? { onError } : {}), ...(onStatus ? { onStatus } : {}) });
+  async openDocument(pageId: string, onError?: (message: string) => void, onStatus?: DocSessionOptions["onStatus"]): Promise<DocSession> {
+    const s = await DocSession.open(this.svc, this.docs, pageId, { ...(onError ? { onError } : {}), ...(onStatus ? { onStatus } : {}) });
+    this.openSessions.set(s, pageId);
+    const dispose = s.dispose.bind(s);
+    s.dispose = () => { this.openSessions.delete(s); return dispose(); };
+    return s;
+  }
+
+  /** Sesiones abiertas: restaurar una versión guarda antes lo pendiente del editor para no perderlo. */
+  private readonly openSessions = new Map<DocSession, string>();
+
+  /** Versiones guardadas de la página (spec 015, RF-14). */
+  listVersions(pageId: string): Promise<SnapshotInfo[]> {
+    return this.history.list(pageId);
+  }
+
+  versionPreview(snapshotId: string): Promise<string | null> {
+    return this.history.previewText(snapshotId);
+  }
+
+  /** RF-15: guarda el estado actual como versión y reemplaza el contenido; el editor abierto recarga como con un cambio remoto. */
+  async restoreVersion(pageId: string, snapshotId: string): Promise<Result<void>> {
+    const page = await this.pages.get(pageId);
+    if (!page.ok) return page;
+    if (page.value.locked) return err(appError("LOCKED", "La página está bloqueada"));
+    await Promise.all([...this.openSessions].filter(([, id]) => id === pageId).map(([s]) => s.flush()));
+    const doc = await this.docs.loadIn(this.store, pageId);
+    const replaced = await this.history.restore(pageId, snapshotId, doc);
+    if (!replaced.ok) return replaced;
+    const saved = await this.svc.saveUpdate(pageId, replaced.value);
+    if (!saved.ok) return saved;
+    await this.notifyRemoteChanges([pageId]);
+    return ok(undefined);
   }
 
   /** Exporta la página (y, si se pide, sus hijas) a un documento HTML autocontenido (RF-24). Se puede cancelar y informa el avance. */

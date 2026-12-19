@@ -8,6 +8,8 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "cd apps/desktop && bun run dev",
+    "tauri": "cd apps/desktop && bun run tauri",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "vitest run -c vitest.e2e.config.ts",

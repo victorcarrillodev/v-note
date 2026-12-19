@@ -17,6 +17,7 @@ import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
 import { pagesEsMX } from "@vnote/modules/content";
+import { historyEsMX } from "@vnote/modules/content";
 import { settingsEsMX } from "@vnote/modules/settings";
 import { stickiesEsMX } from "@vnote/modules/stickies";
 export const esMX = {
@@ -129,6 +130,7 @@ export const esMX = {
   },
   ...unsplashEsMX,
   ...pagesEsMX,
+  ...historyEsMX,
   ...feedbackEsMX,
   ...planningEsMX,
   ...remindersEsMX,

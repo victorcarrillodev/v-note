@@ -7,7 +7,7 @@ Orden de ejecución: **A (plataforma) → D (flujo IA) → B (confiabilidad) →
 - `apps/desktop/src-tauri/crates/vnote-runner/src/lib.rs`: ejecutable `main.exe` en Windows (RF-2) y variables de sistema en `clean_env` (RF-3).
 - `apps/desktop/src-tauri/src/commands/app_fs.rs`: `reveal_path` normaliza `/` → `\` en Windows (RF-4).
 - `apps/desktop/src-tauri/src/main.rs`: `WEBKIT_DISABLE_DMABUF_RENDERER=1` en Linux si no está definido (RF-5).
-- Ventana (RF-6): `"maximized": true` en `tauri.conf.json` y plugin `tauri-plugin-window-state`. El plugin restaura el estado guardado y la primera apertura cae en el maximizado de la configuración.
+- Ventana (RF-6): plugin `tauri-plugin-window-state` (solo ventana `main`). Sin `"maximized"` en `tauri.conf.json`: en GTK el plugin no puede desmaximizar y nunca restauraría un tamaño normal. `main.rs` maximiza solo en el primer arranque (no existe el archivo de estado). Ver `odd/tasks/015-window-state.md`.
 - Arrastre por punteros (RF-7..9): módulo `editor/editing`.
   - `domain/dropTarget.ts` (puro): dado `clientY` y los rectángulos de los bloques, devuelve `{ id, side: "before" | "after" }`.
   - `ui/usePointerBlockDrag.ts`: en `pointerdown` sobre el asa cancela `dragstart`, sigue `pointermove`, pinta el indicador y en `pointerup` llama a `editor.moveBlocks`, o a `removeBlocks` + `insertBlocks`. Escape cancela.
