@@ -1,7 +1,19 @@
 {
   "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && echo 'Pendientes abiertos (odd/backlog.md):' && grep -E '^- \\[ \\]' odd/backlog.md || true" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bun \"$CLAUDE_PROJECT_DIR/scripts/claude/guardBaselines.ts\"" }] }
+    ],
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bun packages/shared/src/design/check-file.ts" }] }
+      { "matcher": "Edit|Write", "hooks": [
+        { "type": "command", "command": "bun \"$CLAUDE_PROJECT_DIR/packages/shared/src/design/check-file.ts\"" },
+        { "type": "command", "command": "bun \"$CLAUDE_PROJECT_DIR/scripts/claude/postEdit.ts\"" }
+      ] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "bun \"$CLAUDE_PROJECT_DIR/scripts/claude/stopCheck.ts\"", "timeout": 300 }] }
     ]
   }
 }

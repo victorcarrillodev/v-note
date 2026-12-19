@@ -43,7 +43,7 @@ export function AppShell({ sidebar, header, children, preferences }: { sidebar: 
   // Atajo del marco (Ctrl/Cmd + \) y Escape para cerrar el panel superpuesto.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") { e.preventDefault(); toggle(); }
+      if ((e.ctrlKey || e.metaKey) && !e.getModifierState("AltGraph") && e.key === "\\") { e.preventDefault(); toggle(); }
       else if (e.key === "Escape" && overlay && overlayOpen) setOverlayOpen(false);
     };
     window.addEventListener("keydown", key);

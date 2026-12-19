@@ -66,6 +66,8 @@ pub(crate) fn path_exists(path: String) -> bool { std::path::Path::new(&path).ex
 /// Abre una carpeta en el explorador de archivos del sistema (sin dependencias adicionales). Solo acepta carpetas existentes.
 #[tauri::command]
 pub(crate) fn reveal_path(path: String) -> Result<(), String> {
+    // El explorador de Windows ignora rutas con «/» (abre Documentos): se unifican los separadores.
+    let path = if cfg!(windows) { path.replace('/', "\\") } else { path };
     let p = std::path::Path::new(&path);
     if !p.is_dir() { return Err("La carpeta no existe".into()); }
     #[cfg(target_os = "linux")]

@@ -34,12 +34,13 @@ export function normalizeCombo(combo: string): string {
   return [...MOD_ORDER.filter((m) => mods.has(m)), key].join("+");
 }
 
-export type KeyEventLike = { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean };
+export type KeyEventLike = { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; getModifierState?: (k: string) => boolean };
 const MODIFIER_KEYS = new Set(["Control", "Meta", "Alt", "Shift", "AltGraph"]);
 
 /** Atajo que representa un evento de teclado; `null` si solo se pulsó un modificador. */
 export function comboFromEvent(e: KeyEventLike): string | null {
-  if (MODIFIER_KEYS.has(e.key)) return null;
+  // En Windows, AltGr llega como Ctrl+Alt: es una letra (p. ej. «\\», «@»), no un atajo.
+  if (MODIFIER_KEYS.has(e.key) || e.getModifierState?.("AltGraph")) return null;
   const parts: string[] = [];
   if (e.ctrlKey || e.metaKey) parts.push("Mod");
   if (e.altKey) parts.push("Alt");

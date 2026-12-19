@@ -48,7 +48,7 @@ fn find_tool(tool: &str, path: &str) -> Option<std::path::PathBuf> {
 /// Entorno mínimo: solo lo que las herramientas necesitan para funcionar. Nada de variables de la persona (tokens, claves…).
 fn clean_env(cmd: &mut Command, path: &str, dir: &Path) {
     cmd.env_clear().env("PATH", path).env("LANG", "C.UTF-8").env("TMPDIR", dir).env("TEMP", dir).env("TMP", dir);
-    for k in ["HOME", "USERPROFILE", "SYSTEMROOT", "GOCACHE", "GOPATH", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME"] {
+    for k in ["HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "GOCACHE", "GOPATH", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME"] {
         if let Some(v) = std::env::var_os(k) { cmd.env(k, v); }
     }
 }
@@ -149,7 +149,7 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
     let mut out = Outcome::default();
     let last = steps.len() - 1;
     for (i, s) in steps.iter().enumerate() {
-        let program = if s.local { dir.join("main") } else { find_tool(s.program, path).unwrap() };
+        let program = if s.local { dir.join(if cfg!(windows) { "main.exe" } else { "main" }) } else { find_tool(s.program, path).unwrap() };
         let mut cmd = Command::new(&program);
         cmd.args(s.args).current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         clean_env(&mut cmd, path, &dir);

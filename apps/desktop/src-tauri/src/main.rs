@@ -137,6 +137,9 @@ fn window_visible(app: tauri::AppHandle) -> bool {
 }
 
 fn main() {
+    // WebKitGTK con el renderizador DMABUF deja la ventana en blanco o la cierra al abrir en varios equipos Linux (Wayland/NVIDIA/Mesa).
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1"); }
     tauri::Builder::default()
         .setup(|app| {
             // Bandeja del sistema: cerrar la ventana la oculta (los respaldos programados siguen corriendo) y desde aquí se reabre o se sale.
