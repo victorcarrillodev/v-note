@@ -10,3 +10,4 @@ export * from "./spellcheck/spellWorker";
 export * from "./spellcheck/dictionaryLoader";
 export * from "./spellcheck/webDictionaryLoader";
 export * from "./spellcheck/webPersonalDictionaryStore";
+export * from "./settings/webSystemInfo";

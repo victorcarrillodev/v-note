@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
+import { BlockNoteEditor } from "@blocknote/core";
 import { usePointerBlockDrag } from "./usePointerBlockDrag";
 
 /** Editor con tres bloques de 20 px de alto cada 30 px y un asa en el menú lateral. Sin diseño en jsdom: se fijan los rectángulos. */
-function setup() {
+function setup(ids = ["a", "b", "c"]) {
   document.body.innerHTML = `<div class="bn-container"><div class="bn-editor">
-    ${["a", "b", "c"].map((id) => `<div class="bn-block-outer" data-id="${id}"><div class="bn-block"><div class="bn-block-content"></div></div></div>`).join("")}
+    ${ids.map((id) => `<div class="bn-block-outer" data-id="${id}"><div class="bn-block"><div class="bn-block-content"></div></div></div>`).join("")}
   </div><div class="bn-side-menu"><span draggable="true" id="handle"></span></div></div>`;
   document.querySelectorAll<HTMLElement>(".bn-block-content").forEach((el, i) => {
     el.getBoundingClientRect = () => ({ top: i * 30, bottom: i * 30 + 20, left: 0, width: 100 }) as DOMRect;
@@ -43,5 +44,47 @@ describe("usePointerBlockDrag (RF-7, RF-8)", () => {
     fire("pointerdown", 5, document.getElementById("handle")!);
     fire("pointerup", 6);
     expect(editor.insertBlocks).not.toHaveBeenCalled();
+  });
+
+  it("soltar fuera del editor cancela sin mover (RF-9)", () => {
+    const editor = setup();
+    editor.domElement!.getBoundingClientRect = () => ({ top: 0, bottom: 80, left: 0, right: 100, width: 100 }) as DOMRect;
+    renderHook(() => usePointerBlockDrag(editor as never, "a"));
+    fire("pointerdown", 5, document.getElementById("handle")!);
+    fire("pointermove", 75);
+    document.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientY: 75, clientX: 400 }));
+    document.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientY: 75, clientX: 400 }));
+    expect(editor.insertBlocks).not.toHaveBeenCalled();
+  });
+});
+
+/** T-020: con un editor BlockNote real, el orden del documento cambia de verdad (o no cambia con Escape). */
+describe("reordenar bloques con BlockNote (T-020)", () => {
+  function real() {
+    const editor = BlockNoteEditor.create({ initialContent: ["uno", "dos", "tres"].map((text) => ({ type: "paragraph" as const, content: text })) });
+    const ids = editor.document.map((b) => b.id);
+    setup(ids);
+    const order = () => editor.document.map((b) => (b.content as { text: string }[])[0]!.text);
+    return { editor, ids, order };
+  }
+
+  it("arrastrar el bloque 1 debajo del 3 cambia el orden", () => {
+    const { editor, ids, order } = real();
+    renderHook(() => usePointerBlockDrag(editor, ids[0]));
+    fire("pointerdown", 5, document.getElementById("handle")!);
+    fire("pointermove", 75);
+    fire("pointerup", 75);
+    expect(order()).toEqual(["dos", "tres", "uno"]);
+  });
+
+  it("Escape durante el arrastre lo deja igual (RF-9)", () => {
+    const { editor, ids, order } = real();
+    renderHook(() => usePointerBlockDrag(editor, ids[0]));
+    fire("pointerdown", 5, document.getElementById("handle")!);
+    fire("pointermove", 75);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(document.querySelector("[data-drop-indicator]")).toBeNull();
+    fire("pointerup", 75);
+    expect(order()).toEqual(["uno", "dos", "tres"]);
   });
 });

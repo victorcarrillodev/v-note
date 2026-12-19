@@ -5,6 +5,7 @@ import { useEffect, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { blockNameKey } from "./blockLabel";
+import { usePointerBlockDrag } from "./usePointerBlockDrag";
 
 /** «Convertir en» del menú del asa: solo en bloques con texto, para no perder contenido. */
 function TurnIntoItem() {
@@ -106,6 +107,19 @@ function BlockMenu() {
 // Componente estable (fuera del render): si se creara en cada redibujado, el menú abierto se remontaría y se cerraría solo.
 const CustomSideMenu = (props: ComponentProps<typeof SideMenu>) => <SideMenu {...props} dragHandleMenu={BlockMenu} />;
 
+/** Arrastre del asa por punteros (RF-7): sustituye al HTML5 de BlockNote, que falla en WebKitGTK y WebView2. */
+function PointerBlockDrag() {
+  const editor = useBlockNoteEditor<any, any, any>();
+  const blockId = useExtensionState(SideMenuExtension, { selector: (state) => state?.block?.id });
+  usePointerBlockDrag(editor, blockId);
+  return null;
+}
+
 export function BlockSideMenu() {
-  return <SideMenuController sideMenu={CustomSideMenu} />;
+  return (
+    <>
+      <SideMenuController sideMenu={CustomSideMenu} />
+      <PointerBlockDrag />
+    </>
+  );
 }

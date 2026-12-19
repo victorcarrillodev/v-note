@@ -31,8 +31,9 @@ function placeLine(line: HTMLElement, root: ParentNode, t: DropTarget) {
 }
 
 /**
- * RF-7/RF-8: reordena bloques arrastrando el asa con eventos de puntero, sin el arrastre HTML5
+ * RF-7/RF-8/RF-9: reordena bloques arrastrando el asa con eventos de puntero, sin el arrastre HTML5
  * (que falla en WebKitGTK y WebView2). `blockId` es el bloque cuyo menú lateral está visible.
+ * Escape o soltar fuera del editor cancelan sin tocar el documento.
  */
 export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, blockId: string | undefined) {
   const blockRef = useRef(blockId);
@@ -40,20 +41,27 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
 
   useEffect(() => {
     const root = editor.domElement?.closest(".bn-container") ?? document;
-    let drag: { id: string; startY: number; active: boolean; target: DropTarget | null; line: HTMLElement | null } | null = null;
+    let drag: { id: string; startY: number; active: boolean; cancelled: boolean; target: DropTarget | null; line: HTMLElement | null } | null = null;
+
+    /** Fuera del área del editor no hay destino: soltar ahí cancela (RF-9). */
+    const outside = (e: PointerEvent) => {
+      const r = editor.domElement?.getBoundingClientRect();
+      return !!r && r.width > 0 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
 
     const onDragStart = (e: DragEvent) => {
-      if ((e.target as Element | null)?.closest?.(HANDLE)) e.preventDefault();
+      // Se corta también la propagación: el `blockDragStart` de BlockNote no llega a empezar un arrastre HTML5 a medias.
+      if ((e.target as Element | null)?.closest?.(HANDLE)) { e.preventDefault(); e.stopPropagation(); }
     };
 
     const onPointerDown = (e: PointerEvent) => {
       const id = blockRef.current;
       if (e.button !== 0 || !id || !(e.target as Element | null)?.closest?.(HANDLE)) return;
-      drag = { id, startY: e.clientY, active: false, target: null, line: null };
+      drag = { id, startY: e.clientY, active: false, cancelled: false, target: null, line: null };
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!drag) return;
+      if (!drag || drag.cancelled) return;
       if (!drag.active) {
         if (Math.abs(e.clientY - drag.startY) < THRESHOLD_PX) return;
         drag.active = true;
@@ -65,7 +73,7 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       }
       e.preventDefault();
       const dragged = root.querySelector(`.bn-block-outer[data-id="${CSS.escape(drag.id)}"]`);
-      drag.target = dropTarget(e.clientY, blockRects(root, dragged));
+      drag.target = outside(e) ? null : dropTarget(e.clientY, blockRects(root, dragged));
       drag.line!.hidden = !drag.target;
       if (drag.target) placeLine(drag.line!, root, drag.target);
     };
@@ -80,7 +88,7 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       document.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
       const t = d.target;
-      if (!t || t.id === d.id) return;
+      if (d.cancelled || !t || t.id === d.id) return;
       editor.transact(() => {
         const block = editor.getBlock(d.id);
         if (!block) return;
@@ -89,7 +97,17 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       });
     };
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !drag?.active || drag.cancelled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      drag.cancelled = true;
+      drag.target = null;
+      drag.line?.remove();
+    };
+
     document.addEventListener("dragstart", onDragStart, true);
+    document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointermove", onPointerMove, true);
     document.addEventListener("pointerup", onPointerUp, true);
@@ -97,6 +115,7 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       drag?.line?.remove();
       drag = null;
       document.removeEventListener("dragstart", onDragStart, true);
+      document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);

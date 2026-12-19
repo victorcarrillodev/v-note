@@ -20,9 +20,9 @@ Cada tarea es atómica (3 a 5 minutos), toca uno o dos archivos y se verifica so
 - [x] **T-015** `usePointerBlockDrag.ts`: en `pointerdown` sobre el asa, cancelar `dragstart` nativo y guardar el bloque origen. (RF-7)
 - [x] **T-016** `usePointerBlockDrag.ts`: en `pointermove`, calcular el destino y pintar la línea indicadora. *Mientras se arrastra, el sistema deberá mostrar el indicador.* (RF-8)
 - [x] **T-017** `usePointerBlockDrag.ts`: en `pointerup`, mover el bloque con la API de BlockNote. (RF-7)
-- [ ] **T-018** `usePointerBlockDrag.ts`: *Si se pulsa Escape o se suelta fuera, entonces el sistema deberá cancelar sin cambios.* (RF-9)
-- [ ] **T-019** Conectar el hook en `BlockSideMenu` (`BlockDragMenu.tsx`). (RF-7)
-- [ ] **T-020** Prueba UI: arrastrar el bloque 1 debajo del 3 cambia el orden; Escape lo deja igual. (RF-7, RF-9)
+- [x] **T-018** `usePointerBlockDrag.ts`: *Si se pulsa Escape o se suelta fuera, entonces el sistema deberá cancelar sin cambios.* (RF-9)
+- [x] **T-019** Conectar el hook en `BlockSideMenu` (`BlockDragMenu.tsx`). (RF-7)
+- [x] **T-020** Prueba UI: arrastrar el bloque 1 debajo del 3 cambia el orden; Escape lo deja igual. (RF-7, RF-9)
 
 ## Fase D: Flujo de desarrollo con IA
 - [x] **T-021** `scripts/claude/hookInput.ts`: lectura de stdin, `failing()` y `block()`. (RF-27..30)
@@ -39,8 +39,8 @@ Cada tarea es atómica (3 a 5 minutos), toca uno o dos archivos y se verifica so
 - [x] **T-032** `AGENTS.md`: sección «Skills y hooks» con la lista y cuándo usar cada una. (RF-32..35)
 
 ## Fase B: Confiabilidad
-- [ ] **T-033** `settings/domain/systemReport.ts`: tipo `SystemInfo` y `formatReport()` puro, más su prueba. (RF-10)
-- [ ] **T-034** Puerto `settings/ports/SystemInfoPort.ts` y adaptador web (`navigator.userAgent`). (RF-10)
+- [x] **T-033** `settings/domain/systemReport.ts`: tipo `SystemInfo` y `formatReport()` puro, más su prueba. (RF-10)
+- [x] **T-034** Puerto `settings/ports/SystemInfoPort.ts` y adaptador web (`navigator.userAgent`). (RF-10)
 - [ ] **T-035** Comando Rust `system_info` (SO, `XDG_SESSION_TYPE`, Wayland, bandera DMABUF y versión) registrado en `main.rs`. (RF-10)
 - [ ] **T-036** Adaptador Tauri del puerto en `platform-tauri/src/os/`. (RF-10)
 - [ ] **T-037** Textos i18n del informe en es-MX y en. (RNF-4)
