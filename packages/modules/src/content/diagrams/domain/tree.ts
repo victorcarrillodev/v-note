@@ -3,15 +3,25 @@ import { appError, err, ok, type Result } from "@vnote/shared";
 import { newId } from "@vnote/shared";
 import { stableJson } from "@vnote/shared";
 import { isColor, isFillColor } from "./style";
+import { normalizeDiagramMeta, sanitizeDiagramMeta, type DiagramMeta } from "@vnote/modules/diagrams";
 import { readView, writeView, type CanvasView } from "./view";
 
 /** Colores de un globo: relleno, borde, texto y la línea que lo une a su padre (cada uno `palette:<id>`, hex o `none` en relleno y borde). */
 export type TStyle = { fill?: string; stroke?: string; text?: string; line?: string };
-export type TNode = { id: string; text: string; children: TNode[]; collapsed?: boolean; off?: { x: number; y: number }; style?: TStyle };
-export type Tree = { root: TNode; view?: CanvasView };
+export type TNode = { id: string; text: string; children: TNode[]; page?: string; collapsed?: boolean; off?: { x: number; y: number }; style?: TStyle };
+/** Disposición de un árbol (spec 017, RF-16): los tres comparten datos y se cambian en un clic sin perder nada. */
+export const LAYOUT_MODES = ["mindmap", "synoptic", "orgchart"] as const;
+export type LayoutMode = (typeof LAYOUT_MODES)[number];
+export const isLayoutMode = (v: unknown): v is LayoutMode => (LAYOUT_MODES as readonly unknown[]).includes(v);
+export type Tree = { root: TNode; view?: CanvasView; layoutMode?: LayoutMode; meta?: DiagramMeta };
 export const NODE_W = 160;
 export const NODE_H = 40;
 const SIBLING_GAP = 20, LEVEL_GAP = 40, MAP_LEVEL_GAP = 60;
+
+export const setLayoutMode = (t: Tree, mode: LayoutMode): Tree => ({ ...t, layoutMode: mode });
+export const setTreeMeta = (t: Tree, patch: Partial<DiagramMeta>): Tree => { const { meta: _o, ...rest } = t; const meta = normalizeDiagramMeta({ ...t.meta, ...patch }); return meta ? { ...rest, meta } : rest; };
+/** Enlaza un globo con una página (o quita el enlace con `null`). */
+export const setTreeNodePage = (t: Tree, id: string, page: string | null): Tree => ({ ...t, root: mapNode(t.root, id, (n) => { const { page: _p, ...rest } = n; return page ? { ...rest, page } : rest; }) });
 
 export const newTree = (text: string): Tree => ({ root: { id: "root", text, children: [] } });
 
@@ -87,11 +97,11 @@ const cleanOff = (o: unknown): { x: number; y: number } | undefined => {
 };
 /** Deja el globo sin campos vacíos o inválidos, para que un árbol sin editar se serialice igual que siempre. */
 const cleanNode = (n: TNode): TNode => {
-  const { off, style, children, ...rest } = n;
+  const { off, style, children, page, ...rest } = n;
   const o = cleanOff(off), st = cleanStyle(style);
-  return { ...rest, ...(o ? { off: o } : {}), ...(st ? { style: st } : {}), children: children.map(cleanNode) };
+  return { ...rest, ...(typeof page === "string" && page !== "" ? { page } : {}), ...(o ? { off: o } : {}), ...(st ? { style: st } : {}), children: children.map(cleanNode) };
 };
-const cleanTree = (t: Tree): Tree => { const v = writeView(t.view); return { root: cleanNode(t.root), ...(v ? { view: v } : {}) }; };
+const cleanTree = (t: Tree): Tree => { const v = writeView(t.view), meta = normalizeDiagramMeta(t.meta); return { root: cleanNode(t.root), ...(v ? { view: v } : {}), ...(t.layoutMode && isLayoutMode(t.layoutMode) ? { layoutMode: t.layoutMode } : {}), ...(meta ? { meta } : {}) }; };
 
 export const serializeTree = (t: Tree): string => stableJson(cleanTree(t));
 const invalid = (m: string) => err(appError("INVALID", m, { reason: "TREE" }));
@@ -109,19 +119,26 @@ export function parseTree(text: string): Result<Tree> {
   const root = (raw as { root?: unknown } | null)?.root;
   if (!check(root)) return invalid("El organizador no tiene el formato esperado");
   const view = readView((raw as { view?: unknown }).view);
-  return ok({ root: cleanNode(root), ...(view ? { view } : {}) });
+  const raw2 = raw as { layoutMode?: unknown; meta?: unknown }, meta = normalizeDiagramMeta(sanitizeDiagramMeta(raw2.meta));
+  return ok({ root: cleanNode(root), ...(view ? { view } : {}), ...(isLayoutMode(raw2.layoutMode) ? { layoutMode: raw2.layoutMode } : {}), ...(meta ? { meta } : {}) });
 }
-export const treeText = (t: Tree): string => { const out: string[] = []; const walk = (n: TNode) => { if (n.text.trim() !== "") out.push(n.text); n.children.forEach(walk); }; walk(t.root); return out.join("\n"); };
+export const treeText = (t: Tree): string => { const out: string[] = [t.meta?.title ?? "", t.meta?.caption ?? ""].filter((x) => x.trim() !== ""); const walk = (n: TNode) => { if (n.text.trim() !== "") out.push(n.text); n.children.forEach(walk); }; walk(t.root); return out.join("\n"); };
 
 const asHier = (n: TNode): TNode => ({ ...n, children: n.collapsed ? [] : n.children.map(asHier) });
 
 /** Posición del centro de cada nodo visible. Organigrama: de arriba abajo. Mapa mental: ramas repartidas a izquierda y derecha. */
-export function layoutTree(t: Tree, kind: "orgchart" | "mindmap"): Map<string, { x: number; y: number }> {
+export function layoutTree(t: Tree, kind: LayoutMode): Map<string, { x: number; y: number }> {
   const out = new Map<string, { x: number; y: number }>();
   const root = asHier(t.root);
   if (kind === "orgchart") {
     const h = d3tree<TNode>().nodeSize([NODE_W + SIBLING_GAP, NODE_H + LEVEL_GAP])(hierarchy(root));
     h.each((n) => out.set(n.data.id, { x: n.x, y: n.y }));
+    return out;
+  }
+  if (kind === "synoptic") {
+    // Cuadro sinóptico: la raíz a la izquierda y las ramas hacia la derecha.
+    const h = d3tree<TNode>().nodeSize([NODE_H + SIBLING_GAP, NODE_W + MAP_LEVEL_GAP])(hierarchy(root));
+    h.each((n) => out.set(n.data.id, { x: n.y, y: n.x }));
     return out;
   }
   out.set(root.id, { x: 0, y: 0 });

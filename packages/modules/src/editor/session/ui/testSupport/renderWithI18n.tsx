@@ -12,7 +12,7 @@ import { feedbackEsMX } from "@vnote/shared/feedback";
 import { tagsEsMX } from "@vnote/modules/tags";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
-import { pagesEsMX } from "@vnote/modules/content";
+import { pagesEsMX, historyEsMX, historyEn } from "@vnote/modules/content";
 import { settingsEsMX } from "@vnote/modules/settings";
 import { unsplashEn } from "@vnote/modules/unsplash";
 import { remindersEn } from "@vnote/modules/reminders";
@@ -25,8 +25,9 @@ import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
 import { pagesEn } from "@vnote/modules/content";
 import { settingsEn } from "@vnote/modules/settings";
+import { diagramsEsMX, diagramsEn } from "@vnote/modules/diagrams";
 
-const es = { ...chartsEsMX, ...unsplashEsMX, ...remindersEsMX, ...planningEsMX, ...assetsEsMX, ...appEsMX, ...feedbackEsMX, ...tagsEsMX, ...workspacesEsMX, ...captureEsMX, ...pagesEsMX, ...settingsEsMX, ...editorEsMX };
-const en = { ...chartsEn, ...unsplashEn, ...remindersEn, ...planningEn, ...assetsEn, ...appEn, ...feedbackEn, ...tagsEn, ...workspacesEn, ...captureEn, ...pagesEn, ...settingsEn, ...editorEn };
+const es = { ...chartsEsMX, ...unsplashEsMX, ...remindersEsMX, ...planningEsMX, ...assetsEsMX, ...appEsMX, ...feedbackEsMX, ...tagsEsMX, ...workspacesEsMX, ...captureEsMX, ...pagesEsMX, ...settingsEsMX, ...historyEsMX, ...diagramsEsMX, ...editorEsMX };
+const en = { ...chartsEn, ...unsplashEn, ...remindersEn, ...planningEn, ...assetsEn, ...appEn, ...feedbackEn, ...tagsEn, ...workspacesEn, ...captureEn, ...pagesEn, ...settingsEn, ...historyEn, ...diagramsEn, ...editorEn };
 
 export const renderWithI18n = (ui: ReactElement, lng?: string): ReturnType<typeof renderWithDictionaries> => renderWithDictionaries(ui, { "es-MX": es, en }, lng);

@@ -24,7 +24,8 @@ export type Inline = InlineText | InlineLink | InlineMention | InlineMath | Inli
 /** Texto plano de contenido en línea (menciones: su título). */
 export const inlineToText = (items: Inline[]): string =>
   items.map((i) => (i.type === "text" ? i.text : i.type === "mention" || i.type === "linkMention" ? i.title : i.type === "math" ? i.formula : i.type === "shortcut" ? i.keys : i.content.map((t) => t.text).join(""))).join("");
-export type TableContent = { type: "table"; rows: Inline[][][] };
+/** `headerRows`: filas iniciales de encabezado (en Yjs, celdas `tableHeader` en vez de `tableCell`, como las escribe BlockNote). */
+export type TableContent = { type: "table"; rows: Inline[][][]; headerRows?: number };
 
 export type Block = {
   id: string;

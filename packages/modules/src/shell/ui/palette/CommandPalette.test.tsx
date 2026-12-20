@@ -5,7 +5,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { makeController } from "@vnote/modules/editor/testing/withController";
-import { CommandPalette, type PaletteAction } from "@vnote/modules/palette/ui";
+import { CommandPalette, templateActions, type PaletteAction } from "@vnote/modules/palette/ui";
+import { createI18n } from "../../i18n";
 import type { WorkspaceController } from "@vnote/modules/editor/ui";
 
 async function setup(opts: { seed?: (c: WorkspaceController) => Promise<void>; actions?: PaletteAction[] } = {}) {
@@ -255,5 +256,21 @@ describe("devolución del foco (RF-9.5)", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
+  });
+});
+
+describe("nueva página desde plantilla (T-065, RF-19)", () => {
+  it("lista las plantillas como acciones y crea la página con su contenido", async () => {
+    const { controller } = await makeController();
+    const i18n = await createI18n();
+    const actions = templateActions((k) => i18n.t(k), (title, blocks) => { void controller.createPage(null, title, undefined, blocks); });
+    const user = userEvent.setup();
+    await renderWithI18n(<CommandPalette controller={controller} open onClose={() => {}} onOpenPage={() => {}} actions={actions} />);
+    await user.type(input(), "plantilla");
+    for (const name of ["Apuntes de clase", "Método Cornell", "Resumen de paper", "Ejercicio de algoritmos"]) {
+      expect(await screen.findByRole("option", { name: `Nueva página desde plantilla: ${name}` })).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole("option", { name: "Nueva página desde plantilla: Método Cornell" }));
+    await waitFor(async () => expect((await controller.search({ query: "Preguntas clave" })).map((h) => h.title)).toEqual(["Método Cornell"]));
   });
 });

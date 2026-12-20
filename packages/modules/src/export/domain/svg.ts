@@ -9,6 +9,7 @@ import { EVENT_H } from "@vnote/modules/content";
 import { EVENT_W, placeEvents, sortedEvents, type Timeline } from "@vnote/modules/content";
 import type { Matrix } from "@vnote/modules/content";
 import { CLASS_LINE, CLASS_PAD, compartmentHeight, isSymbolShape, parseClass } from "@vnote/modules/content";
+import { v3ShapeSvg } from "@vnote/modules/diagrams";
 
 // Renderizadores SVG de diagramas y organizadores para la exportación (RF-24). Solo producen texto: sin DOM, deterministas y con todo el texto escapado.
 
@@ -85,7 +86,7 @@ function nodeShape(nd: DNode): string {
     case "decision": return `<polygon points="${n(x + w / 2)},${n(y)} ${n(x + w)},${n(y + h / 2)} ${n(x + w / 2)},${n(y + h)} ${n(x)},${n(y + h / 2)}" ${paint}/>`;
     case "io": return `<polygon points="${n(x + 16)},${n(y)} ${n(x + w)},${n(y)} ${n(x + w - 16)},${n(y + h)} ${n(x)},${n(y + h)}" ${paint}/>`;
     case "terminator": return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(h / 2)}" ${paint}/>`;
-    default: return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${nd.shape === "note" ? 0 : 4}" ${paint}/>`;
+    default: return v3ShapeSvg(nd.shape, nd, paint, ink) ?? `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${nd.shape === "note" ? 0 : 4}" ${paint}/>`;
   }
 }
 
@@ -132,13 +133,21 @@ export function diagramToSvg(d: Diagram): string {
     for (const c of p.cmds) for (const q of c.t === "C" ? [c.c1, c.c2, c.p] : [c.p]) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     const stroke = exportStroke(e.style.color, "#475569"), width = EDGE_WIDTH_PX[e.style.width], dash = dashArray(e.style.dash, width);
     const sp = styledPath(p, e.style);
-    for (const cap of [sp.start, sp.end]) if (cap) for (const q of cap.kind === "circle" ? [{ x: cap.center.x - cap.r, y: cap.center.y - cap.r }, { x: cap.center.x + cap.r, y: cap.center.y + cap.r }] : cap.points) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    const capPoints = (cap: CapShape): { x: number; y: number }[] =>
+      cap.kind === "group"
+        ? cap.parts.flatMap(capPoints)
+        : cap.kind === "circle"
+          ? [{ x: cap.center.x - cap.r, y: cap.center.y - cap.r }, { x: cap.center.x + cap.r, y: cap.center.y + cap.r }]
+          : cap.points;
+    for (const cap of [sp.start, sp.end]) if (cap) for (const q of capPoints(cap)) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     const line = `<path data-connector="" d="${pathToSvg({ ...p, cmds: sp.cmds })}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
-    const capSvg = (c: CapShape | null, kind: string) => (c === null ? "" : c.kind === "circle"
-      ? `<circle data-cap="${kind}" cx="${n(c.center.x)}" cy="${n(c.center.y)}" r="${n(c.r)}" fill="${stroke}"/>`
-      : c.kind === "polyline"
-        ? `<polyline data-cap="${kind}" points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`
-        : `<polygon data-cap="${kind}"${kind === "arrow" ? " data-arrow=\"\"" : ""} points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" ${c.hollow ? `fill="#ffffff" stroke="${stroke}" stroke-width="${width}"` : `fill="${stroke}"`}/>`);
+    const capSvg = (c: CapShape | null, kind: string): string => (c === null ? "" : c.kind === "group"
+      ? `<g data-cap="${kind}">${c.parts.map((part) => capSvg(part, kind)).join("")}</g>`
+      : c.kind === "circle"
+        ? `<circle data-cap="${kind}" cx="${n(c.center.x)}" cy="${n(c.center.y)}" r="${n(c.r)}" fill="${stroke}"/>`
+        : c.kind === "polyline"
+          ? `<polyline data-cap="${kind}" points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`
+          : `<polygon data-cap="${kind}"${kind === "arrow" ? " data-arrow=\"\"" : ""} points="${c.points.map((q) => `${n(q.x)},${n(q.y)}`).join(" ")}" ${c.hollow ? `fill="#ffffff" stroke="${stroke}" stroke-width="${width}"` : `fill="${stroke}"`}/>`);
     const arrow = capSvg(sp.start, e.style.startCap) + capSvg(sp.end, e.style.endCap);
     const text = e.label.trim() === "" ? "" : `<text x="${n(p.midpoint.x)}" y="${n(p.midpoint.y - 6)}" text-anchor="middle" ${FONT} fill="${exportStroke(e.style.textColor, "#334155")}">${escapeXml(e.label)}</text>`;
     return [line + arrow + text];

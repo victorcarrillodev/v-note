@@ -1,5 +1,15 @@
 /** Settings module texts: appearance, header, shell, theme, welcome (en). */
 export const settingsEn = {
+  systemReport: {
+    title: "System report",
+    hint: "Device details for reporting a bug. It does not include your notes or accounts.",
+    open: "View system report",
+    copy: "Copy report",
+    copied: "Report copied",
+    copyFailed: "Could not copy the report",
+    loading: "Reading the system…",
+    failed: "Could not read the system information",
+  },
   header: {
     route: "Page path",
     hiddenCrumbs: "Show hidden breadcrumbs",
@@ -65,6 +75,7 @@ export const settingsEn = {
   shell: {
     close: "Close",
     sidebar: "Sidebar",
+    exitFocus: "Exit focus mode (Esc)",
     hideSidebar: "Hide sidebar",
     showSidebar: "Show sidebar",
     skipToContent: "Skip to content",

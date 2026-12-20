@@ -17,3 +17,4 @@ export * from "./layout/relativeTime";
 export * from "./layout/saveStatus";
 export * from "./layout/saveStatusStore";
 export * from "./layout/treeIndent";
+export * from "./SystemReport";

@@ -9,6 +9,7 @@ import { Button, Dropdown } from "@vnote/shared/design";
 import { RunOutput } from "@vnote/modules/runner/ui";
 import { runnableLanguage, useRunner } from "@vnote/modules/runner/ui";
 import type { RunPhase, RunResult } from "@vnote/modules/runner/ui";
+import { ExplainCodeButton } from "@vnote/modules/assistant/ui";
 
 
 type CodeBlockEditor = { updateBlock: (id: string, update: { props: { language: string } }) => void };
@@ -119,6 +120,7 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
                 <span role="status" className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{phase === "loading" ? t("editor.run.loading", { language: findLanguage(runnable)?.label ?? runnable }) : t("editor.run.running")}</span>
                 <Button variant="ghost" size="sm" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()}>{t("editor.run.stop")}</Button>
               </>)}
+          <ExplainCodeButton getCode={() => codeRef.current?.textContent ?? ""} language={language} />
           <Button variant="ghost" size="sm" data-copy-code aria-label={t("editor.copyCode")} onClick={() => void copy()}>
             {copied ? t("editor.copied") : t("editor.copy")}
           </Button>

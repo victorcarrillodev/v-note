@@ -31,6 +31,7 @@
 | `SettingsSection` | Sección de ajustes: título, descripción opcional y los controles alineados debajo. | `controls/SettingsSection.tsx` |
 | `SidePanel` | Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió. | `controls/SidePanel.tsx` |
 | `Skeleton` | Esqueleto neutro que reserva el espacio (sin saltos de diseño). | `controls/Skeleton.tsx` |
+| `SwatchGrid` | Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible en cada muestra y la elegida marcada con contorno (no solo con color). | `controls/SwatchGrid.tsx` |
 | `Tabs` | Pestañas (vistas de una base): flechas para moverse; subrayado de acento y peso mayor en la activa; desvanecimiento si no caben. | `controls/Tabs.tsx` |
 | `TooltipProvider` | Compatibilidad: cada `Tooltip` lleva su propio proveedor (500 ms con ratón; con foco por teclado, al instante), así que este envoltorio es opcional. | `controls/Tooltip.tsx` |
 | `Tooltip` | Descripción corta de un control, normalmente solo de ícono. | `controls/Tooltip.tsx` |

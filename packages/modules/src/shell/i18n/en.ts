@@ -6,6 +6,7 @@ import { tagsEn } from "@vnote/modules/tags";
 import { spellcheckEn } from "@vnote/modules/spellcheck";
 import { weblinksEn } from "@vnote/modules/weblinks";
 import { chartsEn } from "@vnote/modules/charts";
+import { diagramsEn } from "@vnote/modules/diagrams";
 import { backupEn } from "@vnote/modules/backup";
 import { workspacesEn } from "@vnote/modules/workspaces";
 import { captureEn } from "@vnote/modules/capture";
@@ -19,6 +20,7 @@ import { assetsEn } from "@vnote/modules/content";
 import { planningEn } from "@vnote/modules/content";
 import { remindersEn } from "@vnote/modules/reminders";
 import { unsplashEn } from "@vnote/modules/unsplash";
+import { assistantEn } from "@vnote/modules/assistant";
 import { stickiesEn } from "@vnote/modules/stickies";
 import type { esMX } from "./es-MX";
 
@@ -133,6 +135,7 @@ export const en: Widen<typeof esMX> = {
     dismiss: "Dismiss notice",
   },
   ...unsplashEn,
+  ...assistantEn,
   ...pagesEn,
   ...historyEn,
   ...feedbackEn,
@@ -146,6 +149,7 @@ export const en: Widen<typeof esMX> = {
   ...spellcheckEn,
   ...weblinksEn,
   ...chartsEn,
+  ...diagramsEn,
   shortcuts: {
     title: "Keyboard shortcuts",
     action: "Action",
@@ -166,6 +170,8 @@ export const en: Widen<typeof esMX> = {
     themeToggle: "Toggle theme",
     cardsGenerate: "Generate review cards",
     sidebarToggle: "Show or hide the sidebar",
+    dailyOpen: "Open today's note",
+    focusToggle: "Toggle focus mode",
   },
   ...paletteEn,
   ...importEn,

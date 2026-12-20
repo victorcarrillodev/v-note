@@ -23,5 +23,6 @@ export const paletteEn = {
     board: "Board",
     database: "Database",
     untitled: "Untitled",
+    fromTemplate: "New page from template",
   },
 } as const;

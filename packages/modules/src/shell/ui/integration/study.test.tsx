@@ -8,7 +8,7 @@ import { EquationView } from "@vnote/modules/editor/ui";
 import { MermaidView } from "@vnote/modules/editor/ui";
 import { localDay } from "@vnote/modules/flashcards";
 import { ReviewView } from "@vnote/modules/flashcards/ui";
-import { templateBlocks, TEMPLATE_IDS } from "@vnote/modules/editor/ui";
+import { templateBlocks, TEMPLATE_IDS } from "@vnote/modules/content";
 import type { StudyCard } from "@vnote/modules/flashcards";
 
 const now = () => new Date("2026-03-10T12:00:00").getTime();

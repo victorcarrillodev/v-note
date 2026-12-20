@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
+import { MermaidDiagramEditor, drawMermaidForExport, type MermaidRender } from "@vnote/modules/diagrams/ui";
+import type { SparseDiagram } from "@vnote/modules/diagrams";
+import { parseDiagram, serializeDiagram } from "@vnote/modules/content";
 import "./study.css";
 
 /** Puntos de partida para cada tipo de diagrama. */
@@ -25,19 +28,23 @@ async function draw(id: string, code: string, dark: boolean): Promise<string> {
   return (await mermaid.render(id, code)).svg;
 }
 
-/** Dibuja un diagrama para el documento exportado: tema claro y etiquetas SVG (sin HTML incrustado), para que se vea igual fuera de la app. */
-export async function drawMermaidForExport(code: string): Promise<string | null> {
-  try {
-    const { default: mermaid } = await import("mermaid");
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default", htmlLabels: false, flowchart: { htmlLabels: false } });
-    await mermaid.parse(code);
-    return (await mermaid.render(`vn-export-${Math.random().toString(36).slice(2)}`, code)).svg;
-  } catch {
-    return null;
-  }
+// El dibujo para exportar vive ahora en el módulo de diagramas; se re-exporta por compatibilidad.
+export { drawMermaidForExport };
+
+/** Bloque `mermaid` del editor (spec 017, T-025): el editor unificado de diagramas, con convertir a lienzo y crear tarjeta. */
+export function MermaidBlockEditor({ code, editable, onChange, onReplaceWithDiagram, onCreateCard, render }: {
+  code: string; editable: boolean; onChange: (code: string) => void;
+  onReplaceWithDiagram: (data: string) => void; onCreateCard: (card: { front: string; back: string }) => void; render?: MermaidRender;
+}) {
+  const { i18n } = useTranslation();
+  return (
+    <MermaidDiagramEditor code={code} editable={editable} onChange={onChange} lang={i18n.language === "en" ? "en" : "es-MX"} {...(render ? { render } : {})}
+      flashcards={{ createCard: ({ front, back }) => onCreateCard({ front, back }) }}
+      {...(editable ? { onConvertToCanvas: (d: SparseDiagram) => { const r = parseDiagram(JSON.stringify(d)); if (r.ok) onReplaceWithDiagram(serializeDiagram(r.value)); } } : {})} />
+  );
 }
 
-/** Diagrama escrito como texto (Mermaid): dibujo arriba y código editable. */
+/** Vista anterior del bloque (código + dibujo), conservada por compatibilidad. */
 export function MermaidView({ code, editable, onChange, render = draw }: { code: string; editable: boolean; onChange: (code: string) => void; render?: typeof draw }) {
   const { t } = useTranslation();
   const id = `vn-mermaid-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;

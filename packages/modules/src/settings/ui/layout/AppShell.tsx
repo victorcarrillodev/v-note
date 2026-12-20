@@ -23,15 +23,16 @@ function useWindowWidth(): number {
  * Marco de la ventana (RF-3, RF-15): barra lateral de 240 px, cabecera de 44 px y contenido. Misma posición en todas las pantallas.
  * Por debajo de 1 040 px la barra se pliega sola y se abre superpuesta con velo. Por debajo de 900 px el contenido de lectura sigue reflujando (también al 200 % de zoom);
  * lo que no cabe (tablas, tablero, calendario) se desplaza por sí solo dentro de su región (ScrollRegion).
+ * Modo enfoque (RF-22): oculta barra lateral y cabecera hasta que se desactive o se pulse Escape.
  */
-export function AppShell({ sidebar, header, children, preferences }: { sidebar: ReactNode; header?: ReactNode; children: ReactNode; preferences?: PreferenceStore }) {
+export function AppShell({ sidebar, header, children, preferences, focusMode = false, onExitFocus }: { sidebar: ReactNode; header?: ReactNode; children: ReactNode; preferences?: PreferenceStore; focusMode?: boolean; onExitFocus?: () => void }) {
   const { t } = useTranslation();
   const width = useWindowWidth();
   const mode = layoutMode(width);
   const overlay = sidebarMode(width) === "overlay";
   const [docked, setDocked] = useState(() => preferences?.get("sidebar") !== "closed");
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const visible = overlay ? overlayOpen : docked;
+  const visible = !focusMode && (overlay ? overlayOpen : docked);
 
   const toggle = useCallback(() => {
     if (overlay) { setOverlayOpen((o) => !o); return; }
@@ -44,11 +45,12 @@ export function AppShell({ sidebar, header, children, preferences }: { sidebar: 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.getModifierState("AltGraph") && e.key === "\\") { e.preventDefault(); toggle(); }
+      else if (e.key === "Escape" && focusMode && !e.defaultPrevented) onExitFocus?.();
       else if (e.key === "Escape" && overlay && overlayOpen) setOverlayOpen(false);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [toggle, overlay, overlayOpen]);
+  }, [toggle, overlay, overlayOpen, focusMode, onExitFocus]);
 
   const ctx = useMemo(() => ({ closeOverlay, mode }), [closeOverlay, mode]);
   const label = visible ? t("shell.hideSidebar") : t("shell.showSidebar");
@@ -56,7 +58,7 @@ export function AppShell({ sidebar, header, children, preferences }: { sidebar: 
   return (
     <ShellContext.Provider value={ctx}>
       <div className={`relative h-screen w-screen bg-[var(--c-canvas)] text-[var(--c-text)] ${mode === "scroll" ? "overflow-x-auto" : "overflow-hidden"}`}>
-        <div className="flex h-full">
+        <div className="flex h-full" data-focus-mode={focusMode || undefined}>
           <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[var(--z-skip-link)] focus:rounded focus:bg-[var(--c-card)] focus:px-3 focus:py-2">
             {t("shell.skipToContent")}
           </a>
@@ -78,10 +80,15 @@ export function AppShell({ sidebar, header, children, preferences }: { sidebar: 
             <div className={`h-full w-[var(--size-sidebar-width)] overflow-y-auto overscroll-contain${overlay ? "" : "border-r border-[var(--c-border)]"}`}>{sidebar}</div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-[var(--size-header-height)] shrink-0 items-center gap-2 border-b border-[var(--c-border)] bg-[var(--c-canvas)] px-3">
+            {!focusMode && <header className="flex h-[var(--size-header-height)] shrink-0 items-center gap-2 border-b border-[var(--c-border)] bg-[var(--c-canvas)] px-3">
               <IconButton icon="sidebar" label={label} aria-expanded={visible} aria-controls="barra-lateral" onClick={toggle} />
               <div className="flex min-w-0 flex-1 items-center gap-2">{header}</div>
-            </header>
+            </header>}
+            {focusMode && onExitFocus && (
+              <div className="absolute right-3 top-3 z-[var(--z-sticky)]">
+                <IconButton icon="close" label={t("shell.exitFocus")} onClick={onExitFocus} />
+              </div>
+            )}
             <main id="contenido" className="min-h-0 flex-1 overflow-y-auto [container-type:inline-size]">{children}</main>
           </div>
         </div>

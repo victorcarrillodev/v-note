@@ -1,25 +1,48 @@
-import { memo, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { curveHandle, connectorPath, dashArray, isAttached, pathToSvg, styledPath, EDGE_WIDTH_PX, type CapShape, type DEdge, type Diagram, type Cap } from "@vnote/modules/content";
-import { OverlaySvg } from "@vnote/shared/design";
+import { Input, OverlaySvg } from "@vnote/shared/design";
+import { useTranslation } from "react-i18next";
 import { strokeFor } from "@vnote/shared/design";
 import { ANCHOR_DOT, Z_ABOVE, Z_BELOW, hitRadiusFlow, hitPx, symbolScale } from "./metrics";
 
 /** Punta de un extremo: la forma la calcula el núcleo y hereda el color de la línea. */
 function CapMark({ shape, kind, color, width }: { shape: CapShape | null; kind: Cap; color: string; width: number }) {
   if (!shape) return null;
+  if (shape.kind === "group") {
+    return (
+      <g data-cap={kind} pointerEvents="none">
+        {shape.parts.map((part, idx) => <CapMark key={idx} shape={part} kind={kind} color={color} width={width} />)}
+      </g>
+    );
+  }
   if (shape.kind === "circle") return <circle data-cap={kind} cx={shape.center.x} cy={shape.center.y} r={shape.r} fill={color} pointerEvents="none" />;
   const points = shape.points.map((q) => `${q.x},${q.y}`).join(" ");
   if (shape.kind === "polyline") return <polyline data-cap={kind} points={points} fill="none" stroke={color} strokeWidth={width} pointerEvents="none" />;
   return <polygon data-cap={kind} points={points} fill={shape.hollow ? "var(--c-canvas)" : color} {...(shape.hollow ? { stroke: color, strokeWidth: width } : {})} pointerEvents="none" />;
 }
 
+const LABEL_EDIT_W = 160;
+const labelWidth = (label: string) => Math.max(24, label.length * 7 + 16);
+
+/** Campo de la etiqueta de un conector: Enter confirma, Esc cancela y al salir se confirma. */
+function LabelEditor({ label, onCommit, onCancel }: { label: string; onCommit: (v: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  const done = useRef(false);
+  const finish = (save: boolean, v: string) => { if (done.current) return; done.current = true; if (save) onCommit(v); else onCancel(); };
+  return <Input autoFocus aria-label={t("diagram.editConnectorText")} defaultValue={label} onFocus={(e) => e.currentTarget.select()}
+    onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true, e.currentTarget.value); } else if (e.key === "Escape") { e.preventDefault(); finish(false, ""); } }}
+    onBlur={(e) => finish(true, e.currentTarget.value)} onPointerDown={(e) => e.stopPropagation()} />;
+}
+
 /** Capa de conectores: dibuja el camino del núcleo, su selección y las asas de sus extremos. */
-function ConnectorLayerImpl({ part, diagram, selectedEdge, previewEdge, zoom, coarse, name, onSelect, onEndDown, onSegmentDown, onCurveDown, onPointDown, onPointDouble, onAddPoint, selectedPoint }: {
+function ConnectorLayerImpl({ part, diagram, selectedEdge, previewEdge, zoom, coarse, name, onSelect, onEndDown, onSegmentDown, onCurveDown, onPointDown, onPointDouble, onAddPoint, selectedPoint, editingLabel, onStartLabelEdit, onCommitLabel, onCancelLabelEdit }: {
   /** `lines`: trazos, flechas y etiquetas, debajo de las formas. `handles`: asas de los extremos del conector seleccionado, encima de todo. */
   part: "lines" | "handles"; diagram: Diagram; selectedEdge: string | null; previewEdge: string | null; zoom: number; coarse: boolean;
   name: (e: DEdge) => string; onSelect: (id: string) => void; onEndDown: (edgeId: string, end: "from" | "to", e: ReactPointerEvent<SVGElement>) => void;
   onSegmentDown: (edgeId: string, index: number, e: ReactPointerEvent<SVGElement>) => void; onCurveDown: (edgeId: string, e: ReactPointerEvent<SVGElement>) => void;
   onPointDown: (edgeId: string, index: number, e: ReactPointerEvent<SVGElement>) => void; onPointDouble: (edgeId: string, index: number) => void; onAddPoint: (edgeId: string, clientX: number, clientY: number) => void;
+  /** Edición de la etiqueta dentro del propio conector (spec 017, RF-29). */
+  editingLabel?: string | null; onStartLabelEdit?: (edgeId: string) => void; onCommitLabel?: (edgeId: string, label: string) => void; onCancelLabelEdit?: () => void;
   selectedPoint: { edgeId: string; index: number } | null; /** Idioma actual: los nombres accesibles se recalculan al cambiarlo. */ lang?: string;
 }) {
   const [focused, setFocused] = useState<string | null>(null);
@@ -100,7 +123,15 @@ function ConnectorLayerImpl({ part, diagram, selectedEdge, previewEdge, zoom, co
                 </>
               );
             })()}
-            {e.label.trim() !== "" && <text x={p.midpoint.x} y={p.midpoint.y - 6} textAnchor="middle" fontSize={13} fill={strokeFor(e.style.textColor)} stroke="var(--c-canvas)" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{e.label}</text>}
+            {editingLabel === e.id && onCommitLabel && onCancelLabelEdit
+              ? <foreignObject data-label-editor="" x={p.midpoint.x - LABEL_EDIT_W / 2} y={p.midpoint.y - 16} width={LABEL_EDIT_W} height={32} className="nopan nodrag nowheel" style={{ pointerEvents: "all" }}><LabelEditor label={e.label} onCommit={(v) => onCommitLabel(e.id, v)} onCancel={onCancelLabelEdit} /></foreignObject>
+              : e.label.trim() !== "" && (
+                <g data-connector-label="" className="nopan nodrag vn-clickable" onDoubleClick={(ev) => { ev.stopPropagation(); onStartLabelEdit?.(e.id); }}>
+                  {/* Pastilla legible: el texto nunca se pierde sobre líneas u otras formas. */}
+                  <rect x={p.midpoint.x - labelWidth(e.label) / 2} y={p.midpoint.y - 21} width={labelWidth(e.label)} height={20} rx={10} fill="var(--c-card)" stroke="var(--c-border)" />
+                  <text x={p.midpoint.x} y={p.midpoint.y - 7} textAnchor="middle" fontSize={13} fill={strokeFor(e.style.textColor)}>{e.label}</text>
+                </g>
+              )}
           </g>
         );
       })}

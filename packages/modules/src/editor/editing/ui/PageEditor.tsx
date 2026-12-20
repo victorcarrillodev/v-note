@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useWorkspace } from "../../session/ui/useController";
 import { BasicTextStyleButton, FormattingToolbar, FormattingToolbarController, SuggestionMenuController, getFormattingToolbarItems, useCreateBlockNote } from "@blocknote/react";
 import { UnderlineButton } from "./UnderlineButton";
+import { ListToDiagramButton } from "./ListToDiagramButton";
 import { ColorsButton } from "./ColorsButton";
 import { CommentButton } from "./comments/CommentButton";
 import { CommentsPanel } from "./comments/CommentsPanel";
@@ -52,7 +53,7 @@ import { BlockSpellProvider, type BlockSpellApi } from "./BlockSpellContext";
 import { createSpellSession, onSpellSettingsChanged, type BlockSpellMode, type PageSpellInfo } from "@vnote/modules/spellcheck";
 import type { StylePatch } from "@vnote/modules/content";
 import { SpellMenu, SpellReviewHost, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
-import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
+import { GENERATE_CARDS_EVENT, INSERT_CARDS_EVENT, cardsToInsert, type InsertCardsDetail } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
 import "./editor.css";
 import { ImageWrapButtons } from "./ImageWrapButtons";
@@ -326,6 +327,18 @@ function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, as
     window.addEventListener(GENERATE_CARDS_EVENT, generateCards);
     return () => window.removeEventListener(GENERATE_CARDS_EVENT, generateCards);
   }, [generateCards]);
+  // Tarjetas del asistente: se agregan al final de esta página.
+  useEffect(() => {
+    const insert = (e: Event) => {
+      const d = (e as CustomEvent<InsertCardsDetail>).detail;
+      const last = editor.document[editor.document.length - 1];
+      if (d?.pageId !== pageId || !last || d.cards.length === 0) return;
+      editor.insertBlocks(d.cards.map((c) => ({ type: "flashcard" as const, props: { front: c.front, back: c.back } })), last, "after");
+      toasts.add({ key: "cards-generated", tone: "success", message: t("study.cards.created", { count: d.cards.length }) });
+    };
+    window.addEventListener(INSERT_CARDS_EVENT, insert);
+    return () => window.removeEventListener(INSERT_CARDS_EVENT, insert);
+  }, [editor, pageId, toasts, t]);
   const items = useCallback(async (query: string) => buildSlashItems(editor, t, query), [editor, t]);
   // Visor de imagen y PDF a pantalla completa: doble clic (un clic si la página está bloqueada) o botón de la barra.
   const [viewer, setViewer] = useState<LightboxItem | null>(null);
@@ -348,7 +361,7 @@ function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, as
     }
   };
   // Barra de formato: la de siempre, con «Convertir en» ampliado a los bloques propios y «Subrayado con estilo» en el lugar del subrayado simple (Ctrl+U sigue funcionando).
-  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />, <PdfViewButton key="pdfViewButton" onView={setPdfViewer} />], [editor, t]);
+  const formattingItems = useMemo(() => [...getFormattingToolbarItems(buildBlockTypeItems(editor, t)).filter((i) => i.key !== "underlineStyleButton" && i.key !== "colorStyleButton"), <BasicTextStyleButton basicTextStyle="code" key="codeStyleButton" />, <ShortcutButton key="shortcutButton" />, <CommentButton key="commentButton" />, <ColorsButton key="colorsButton" />, <UnderlineButton key="styledUnderlineButton" />, <ListToDiagramButton key="listToDiagramButton" />, <ImageWrapButtons key="imageWrapButtons" />, <ImageViewButton key="imageViewButton" onView={(src, alt, caption) => setViewer({ src, alt, ...(caption ? { caption } : {}) })} />, <PdfViewButton key="pdfViewButton" onView={setPdfViewer} />], [editor, t]);
   const renderFormattingToolbar = useCallback(() => <FormattingToolbar>{formattingItems}</FormattingToolbar>, [formattingItems]);
   // Páginas largas (spec 006, DP-14): marca el editor para que `editor.css` omita el trabajo de los bloques de texto fuera de pantalla.
   const [long, setLong] = useState(() => isLongPage(editor));

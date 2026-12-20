@@ -1,5 +1,15 @@
 /** Textos del módulo de ajustes: apariencia, encabezado, shell, tema y bienvenida (es-MX). */
 export const settingsEsMX = {
+  systemReport: {
+    title: "Informe del sistema",
+    hint: "Datos del equipo para reportar un fallo. No incluye tus notas ni tus cuentas.",
+    open: "Ver informe del sistema",
+    copy: "Copiar informe",
+    copied: "Informe copiado",
+    copyFailed: "No se pudo copiar el informe",
+    loading: "Leyendo el sistema…",
+    failed: "No se pudo leer la información del sistema",
+  },
   header: {
     route: "Ruta de la página",
     hiddenCrumbs: "Mostrar migas ocultas",
@@ -65,6 +75,7 @@ export const settingsEsMX = {
   shell: {
     close: "Cerrar",
     sidebar: "Barra lateral",
+    exitFocus: "Salir del modo enfoque (Esc)",
     hideSidebar: "Ocultar barra lateral",
     showSidebar: "Mostrar barra lateral",
     skipToContent: "Saltar al contenido",

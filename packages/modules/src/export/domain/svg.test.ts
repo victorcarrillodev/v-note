@@ -34,6 +34,15 @@ describe("wrapText", () => {
 const noCaps = (d: ReturnType<typeof emptyDiagram>) => setEdgeStyle(d, d.edges.map((e) => e.id), { startCap: "none", endCap: "none" });
 
 describe("diagramToSvg (T-403, G-078)", () => {
+  it("las figuras de v3 se exportan con su contorno propio (spec 017, T-015)", () => {
+    let d = emptyDiagram();
+    d = addNode(d, { id: "a", shape: "cylinder", x: 0, y: 0, text: "BD" }).diagram;
+    d = addNode(d, { id: "b", shape: "hexagon", x: 200, y: 0, text: "Paso" }).diagram;
+    const svg = diagramToSvg(d);
+    expect(svg).toMatch(/<path d="M0 \d/); // cilindro
+    expect(svg).toContain("<polygon "); // hexágono
+    expect(svg).toContain("BD");
+  });
   it("dibuja una figura por forma, un conector con flecha por arista y la etiqueta", () => {
     const svg = diagramToSvg(sample());
     expect(svg.startsWith("<svg ")).toBe(true);

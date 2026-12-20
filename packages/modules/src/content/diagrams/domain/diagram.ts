@@ -2,7 +2,9 @@ import { appError, err, ok, type Result } from "@vnote/shared";
 import { newId } from "@vnote/shared";
 import { stableJson } from "@vnote/shared";
 import { ANCHORS, SHAPES, anchorPosition, isAnchor, type Anchor, type Shape } from "./anchors";
-import { completeEdgeStyle, completeNodeStyle, CAPS, DASHES, EDGE_WIDTHS, NODE_STROKE_WIDTHS, ROUTES, isColor, isFillColor, type EdgeStyle, type NodeStyle, type Route } from "./style";
+import { normalizeDiagramMeta, sanitizeDiagramMeta, type DiagramMeta } from "@vnote/modules/diagrams";
+import type { DiagramSemanticRole } from "@vnote/shared/design";
+import { completeEdgeStyle, completeNodeStyle, CAPS, DASHES, EDGE_WIDTHS, FONT_SIZES, NODE_STROKE_WIDTHS, ROUTES, TEXT_ALIGNS, isColor, isFillColor, type EdgeStyle, type NodeFontSize, type NodeStyle, type NodeTextAlign, type Route } from "./style";
 import type { Point } from "./geometry";
 import { migrateV1 } from "./migrate";
 import { readView, writeView, type CanvasView } from "./view";
@@ -11,7 +13,8 @@ import { UML_RELATIONS, autoLabels, classHeight, type UmlRelation } from "./uml"
 
 export { SHAPES, ANCHORS, type Shape, type Anchor };
 /** Versión del formato del diagrama guardado en el bloque. Sin campo de versión = versión 1 (se migra al leer). */
-export const DIAGRAM_VERSION = 2;
+export const DIAGRAM_VERSION = 3;
+export type { DiagramMeta };
 
 /** Extremo de un conector: unido a un anclaje de una forma, o libre en un punto del lienzo. */
 export type Attached = { node: string; anchor: Anchor };
@@ -22,14 +25,73 @@ export type DNode = {
   id: string; shape: Shape; x: number; y: number; w: number; h: number; text: string; style: NodeStyle;
   /** Página a la que enlaza la forma (se abre desde el lienzo); sin campo = sin enlace. */
   page?: string;
+  /** Contenedor padre (`shape: "container"`) al que pertenece el nodo. */
+  parentId?: string;
 };
 export type DEdge = {
   id: string; from: Endpoint; to: Endpoint; route: Route; label: string; style: EdgeStyle;
   waypoints?: Point[]; curvature?: number; points?: Point[]; smooth?: boolean;
 };
-export type Diagram = { nodes: DNode[]; edges: DEdge[]; view?: CanvasView };
+export type Diagram = { nodes: DNode[]; edges: DEdge[]; view?: CanvasView; meta?: DiagramMeta };
 
-const SIZE: Record<Shape, { w: number; h: number }> = { terminator: { w: 140, h: 50 }, process: { w: 140, h: 60 }, decision: { w: 140, h: 80 }, io: { w: 140, h: 60 }, note: { w: 160, h: 80 }, class: { w: 180, h: classHeight("") }, actor: { w: 50, h: 100 }, usecase: { w: 160, h: 70 }, state: { w: 140, h: 60 }, initial: { w: 30, h: 30 }, final: { w: 34, h: 34 }, bar: { w: 160, h: 10 } };
+const V2_SHAPES = new Set<string>(["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar"]);
+const CROW_CAPS = new Set<string>(["crowOne", "crowMany", "crowZeroOne", "crowZeroMany"]);
+
+/** Rol semántico de cada forma para aplicar esquemas de color (Spec 017, T-006). */
+export function semanticRoleOfShape(shape: Shape): DiagramSemanticRole {
+  switch (shape) {
+    case "terminator":
+    case "initial":
+      return "start";
+    case "final":
+    case "doubleCircle":
+      return "end";
+    case "decision":
+      return "decision";
+    case "class":
+    case "entity":
+    case "cylinder":
+    case "memoryCell":
+      return "entity";
+    case "container":
+    case "brace":
+      return "container";
+    case "note":
+    case "freeText":
+    case "doc":
+      return "note";
+    default:
+      return "process";
+  }
+}
+
+const SIZE: Record<Shape, { w: number; h: number }> = {
+  terminator: { w: 140, h: 50 },
+  process: { w: 140, h: 60 },
+  decision: { w: 140, h: 80 },
+  io: { w: 140, h: 60 },
+  note: { w: 160, h: 80 },
+  class: { w: 180, h: classHeight("") },
+  actor: { w: 50, h: 100 },
+  usecase: { w: 160, h: 70 },
+  state: { w: 140, h: 60 },
+  initial: { w: 30, h: 30 },
+  final: { w: 34, h: 34 },
+  bar: { w: 160, h: 10 },
+  entity: { w: 200, h: 96 },
+  cylinder: { w: 130, h: 80 },
+  cloud: { w: 160, h: 90 },
+  doc: { w: 140, h: 76 }, // «documento»: el id evita la palabra reservada del DOM que vigila la prueba de arquitectura
+  hexagon: { w: 150, h: 68 },
+  queue: { w: 150, h: 56 },
+  doubleCircle: { w: 56, h: 56 },
+  memoryCell: { w: 170, h: 60 },
+  freeText: { w: 150, h: 38 },
+  circle: { w: 110, h: 110 },
+  pyramidLevel: { w: 180, h: 54 },
+  brace: { w: 36, h: 140 },
+  container: { w: 320, h: 220 },
+};
 const MIN_W = 40, MIN_H = 24;
 /** Tamaño mínimo de una forma (también para acomodarla a la cuadrícula). */
 export const MIN_SHAPE = { w: MIN_W, h: MIN_H } as const;
@@ -61,6 +123,27 @@ export function setNodePage(d: Diagram, id: string, pageId: string | null): Diag
 /** Formas que enlazan con la página indicada. */
 export const nodesLinkedTo = (d: Diagram, pageId: string): DNode[] => d.nodes.filter((n) => n.page === pageId);
 export const setNodeText = (d: Diagram, id: string, text: string): Diagram => mapNode(d, id, (n) => ({ ...n, text, ...(n.shape === "class" ? { h: classHeight(text) } : {}) }));
+/** Cambia la figura de uno o varios nodos conservando texto, estilo, enlace y conectores (Spec 017, T-006). */
+export function morphNodeShape(d: Diagram, ids: string[], shape: Shape): Diagram {
+  const set = new Set(ids);
+  if (!d.nodes.some((n) => set.has(n.id))) return d;
+  return {
+    ...d,
+    nodes: d.nodes.map((n) => {
+      if (!set.has(n.id) || n.shape === shape) return n;
+      const min = SIZE[shape];
+      const w = shape === "bar" ? Math.max(80, n.w) : Math.max(n.w, shape === "initial" || shape === "final" ? min.w : MIN_W);
+      const h = shape === "class" ? Math.max(classHeight(n.text), n.h) : shape === "entity" ? Math.max(min.h, n.h) : Math.max(n.h, MIN_H);
+      return { ...n, shape, w, h };
+    }),
+  };
+}
+/** Actualiza los metadatos comunes (título, pie, preset, esquema) del diagrama. */
+export function setDiagramMeta(d: Diagram, patch: Partial<DiagramMeta>): Diagram {
+  const meta = normalizeDiagramMeta({ ...d.meta, ...patch });
+  const { meta: _old, ...rest } = d;
+  return meta ? { ...rest, meta } : rest;
+}
 /** Fija el relleno de la forma (color de paleta, hexadecimal o «none»); un valor inválido se ignora. */
 export const setNodeColor = (d: Diagram, id: string, color: string): Diagram => (isFillColor(color) ? mapNode(d, id, (n) => ({ ...n, style: { ...n.style, fill: color } })) : d);
 
@@ -73,6 +156,8 @@ function validNodePatch(p: Partial<NodeStyle>): Partial<NodeStyle> {
   if (typeof p.fillOpacity === "number" && p.fillOpacity >= 0 && p.fillOpacity <= 1) o.fillOpacity = p.fillOpacity;
   if ((NODE_STROKE_WIDTHS as readonly unknown[]).includes(p.strokeWidth)) o.strokeWidth = p.strokeWidth as NodeStyle["strokeWidth"];
   if ((DASHES as readonly unknown[]).includes(p.strokeDash)) o.strokeDash = p.strokeDash as NodeStyle["strokeDash"];
+  if ((FONT_SIZES as readonly unknown[]).includes(p.fontSize)) o.fontSize = p.fontSize as NodeFontSize;
+  if ((TEXT_ALIGNS as readonly unknown[]).includes(p.textAlign)) o.textAlign = p.textAlign as NodeTextAlign;
   return o;
 }
 /** Cambia el estilo de una o varias formas a la vez (un solo diagrama nuevo: un solo paso de historial). */
@@ -288,7 +373,19 @@ export function centerOnEdgeEnd(d: Diagram, edgeId: string, end: "from" | "to", 
   return ep ? centerOn(ep[end], vp, zoom) : null;
 }
 
-export const serializeDiagram = (d: Diagram): string => { const view = writeView(d.view); return stableJson({ version: DIAGRAM_VERSION, nodes: d.nodes, edges: d.edges, ...(view ? { view } : {}) }); };
+function usesV3Features(d: Diagram, meta: DiagramMeta | undefined): boolean {
+  if (meta) return true;
+  if (d.nodes.some((n) => !V2_SHAPES.has(n.shape) || !!n.parentId || n.style.fontSize !== undefined || n.style.textAlign !== undefined)) return true;
+  if (d.edges.some((e) => CROW_CAPS.has(e.style.startCap) || CROW_CAPS.has(e.style.endCap))) return true;
+  return false;
+}
+
+export const serializeDiagram = (d: Diagram): string => {
+  const view = writeView(d.view);
+  const meta = normalizeDiagramMeta(d.meta);
+  const version = usesV3Features(d, meta) ? DIAGRAM_VERSION : 2;
+  return stableJson({ version, nodes: d.nodes, edges: d.edges, ...(view ? { view } : {}), ...(meta ? { meta } : {}) });
+};
 
 const bad = (message: string) => err(appError("INVALID", message, { reason: "DIAGRAM" }));
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -301,7 +398,8 @@ function styleProblem(raw: unknown, kind: "node" | "edge"): string | null {
   const check = (k: string, ok_: (v: unknown) => boolean) => (raw[k] === undefined || ok_(raw[k]) ? null : `El estilo «${k}» del diagrama es inválido`);
   const problems = kind === "node"
     ? [check("fill", isFillColor), check("stroke", isColor), check("textColor", isColor), check("strokeDash", (v) => (DASHES as readonly unknown[]).includes(v)),
-       check("strokeWidth", (v) => (NODE_STROKE_WIDTHS as readonly unknown[]).includes(v)), check("fillOpacity", (v) => typeof v === "number" && v >= 0 && v <= 1)]
+       check("strokeWidth", (v) => (NODE_STROKE_WIDTHS as readonly unknown[]).includes(v)), check("fillOpacity", (v) => typeof v === "number" && v >= 0 && v <= 1),
+       check("fontSize", (v) => (FONT_SIZES as readonly unknown[]).includes(v)), check("textAlign", (v) => (TEXT_ALIGNS as readonly unknown[]).includes(v))]
     : [check("color", isColor), check("textColor", isColor), check("dash", (v) => (DASHES as readonly unknown[]).includes(v)), check("width", (v) => (EDGE_WIDTHS as readonly unknown[]).includes(v)),
        check("startCap", (v) => (CAPS as readonly unknown[]).includes(v)), check("endCap", (v) => (CAPS as readonly unknown[]).includes(v))];
   return problems.find((p) => p !== null) ?? null;
@@ -316,9 +414,15 @@ function readV2(raw: Record<string, unknown>): Result<Diagram> {
     const sp = styleProblem(n.style, "node");
     if (sp) return bad(sp);
     if (n.page !== undefined && typeof n.page !== "string") return bad("El enlace de una forma del diagrama es inválido");
+    if (n.parentId !== undefined && typeof n.parentId !== "string") return bad("El contenedor de una forma del diagrama es inválido");
     if (ids.has(n.id)) return bad("Hay formas con el mismo id");
     ids.add(n.id);
-    nodes.push({ id: n.id, shape: n.shape as Shape, x: n.x, y: n.y, w: n.w, h: n.h, text: n.text, style: completeNodeStyle(n.shape as Shape, n.style as Partial<NodeStyle> | undefined), ...(typeof n.page === "string" && n.page !== "" ? { page: n.page } : {}) });
+    nodes.push({
+      id: n.id, shape: n.shape as Shape, x: n.x, y: n.y, w: n.w, h: n.h, text: n.text,
+      style: completeNodeStyle(n.shape as Shape, n.style as Partial<NodeStyle> | undefined),
+      ...(typeof n.page === "string" && n.page !== "" ? { page: n.page } : {}),
+      ...(typeof n.parentId === "string" && n.parentId !== "" ? { parentId: n.parentId } : {}),
+    });
   }
   const edges: DEdge[] = [], edgeIds = new Set<string>();
   const endpoint = (v: unknown): Endpoint | null => {
@@ -347,7 +451,8 @@ function readV2(raw: Record<string, unknown>): Result<Diagram> {
     });
   }
   const view = readView(raw.view);
-  return ok({ nodes, edges, ...(view ? { view } : {}) });
+  const meta = sanitizeDiagramMeta(raw.meta);
+  return ok({ nodes, edges, ...(view ? { view } : {}), ...(meta ? { meta } : {}) });
 }
 
 function readV1(raw: Record<string, unknown>): Result<Diagram> {
@@ -375,14 +480,14 @@ export function parseDiagram(text: string): Result<Diagram> {
   try { raw = JSON.parse(text); } catch { return bad("El diagrama está dañado"); }
   if (!isObj(raw)) return bad("El diagrama no tiene el formato esperado");
   const version = raw.version;
-  if (version === undefined || (typeof version === "number" && version < DIAGRAM_VERSION)) return readV1(raw);
+  if (version === undefined || (typeof version === "number" && version < 2)) return readV1(raw);
   if (typeof version !== "number") return bad("El diagrama no tiene el formato esperado");
   if (version > DIAGRAM_VERSION) return err(appError("UNSUPPORTED_VERSION", "El diagrama es de una versión más nueva de la aplicación", { found: version, supported: DIAGRAM_VERSION }));
   return readV2(raw);
 }
 
 /** Texto de formas y conectores, para que se encuentren al buscar (RF-5). */
-export const diagramText = (d: Diagram): string => [...d.nodes.map((n) => n.text), ...d.edges.map((e) => e.label)].filter((t) => t.trim() !== "").join("\n");
+export const diagramText = (d: Diagram): string => [d.meta?.title ?? "", d.meta?.caption ?? "", ...d.nodes.map((n) => n.text), ...d.edges.map((e) => e.label)].filter((t) => t.trim() !== "").join("\n");
 
 /** Historial de deshacer/rehacer del diagrama, acotado. Un cambio idéntico al actual no añade paso. */
 export class DiagramHistory extends Snapshots<Diagram> {

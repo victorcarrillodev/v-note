@@ -17,6 +17,8 @@ import { hasCover } from "../cover";
 import { usePageUiStore } from "../pageUiStore";
 import { AccentPicker, VersionsPanel } from "@vnote/modules/content/ui";
 import { FontSelect } from "./FontSelect";
+import { AssistantPageActions } from "@vnote/modules/assistant/ui";
+import { INSERT_CARDS_EVENT, type InsertCardsDetail } from "../../../editing/ui/study/generateCards";
 
 function find(tree: readonly PageNode[], id: string): Page | null {
   const stack = [...tree];
@@ -161,6 +163,9 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
               onClick={() => void controller.resetPageStyle(page.id).then((r) => { if (r.ok) undoToast(t("pageOptions.page.resetDone")); })}>{t("pageOptions.page.reset")}</Button>
             <Button size="sm" onClick={() => void controller.usePageStyleAsDefault(page.id).then((r) => { if (r.ok) toasts.add({ key: "page-default", tone: "success", message: t("pageOptions.page.defaultSaved") }); })}>{t("pageOptions.page.setDefault")}</Button>
             <Button size="sm" onClick={() => { setOpen(false); setVersionsOpen(true); }}>{t("versions.open")}</Button>
+            {/* shortcut: lee el texto indexado de todas las páginas y toma esta; si pesa en espacios enormes, añadir una consulta por página al controlador. */}
+            <AssistantPageActions getText={async () => (await controller.pagesText()).find((p) => p.pageId === page.id)?.text ?? ""}
+              onInsertCards={(cards) => window.dispatchEvent(new CustomEvent<InsertCardsDetail>(INSERT_CARDS_EVENT, { detail: { pageId: page.id, cards } }))} />
           </div>
         </Section>
       </div>

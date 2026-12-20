@@ -196,7 +196,7 @@ fn main() {
             commands::app_fs::app_dirs, commands::app_fs::config_read, commands::app_fs::config_write, commands::app_fs::path_exists, commands::app_fs::reveal_path, commands::app_fs::open_release_url, commands::app_fs::open_unsplash_url, commands::app_fs::export_save, commands::app_fs::export_save_file, show_reminder, open_task, commands::app_fs::workspace_remove,
             commands::keychain::keychain_set, commands::keychain::keychain_get, commands::keychain::keychain_delete,
             commands::backup_folder::pick_backup_folder, commands::backup_folder::restore_backup_folder, commands::backup_folder::default_backup_folder, commands::backup_folder::folder_read, commands::backup_folder::folder_write, commands::backup_folder::folder_remove, commands::backup_folder::folder_list, commands::oauth::oauth_listen, commands::oauth::oauth_wait, commands::oauth::oauth_cancel, commands::oauth::open_oauth_url,
-            tick_count, window_visible, open_capture, capture_shortcut_set, exe_path, commands::app_fs::print_html
+            tick_count, window_visible, open_capture, capture_shortcut_set, exe_path, commands::app_fs::print_html, commands::system::system_info, commands::ai::ai_post
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la aplicación");

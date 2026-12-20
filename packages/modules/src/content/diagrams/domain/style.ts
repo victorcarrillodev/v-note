@@ -3,8 +3,12 @@ import type { Shape } from "./anchors";
 
 export const DASHES = ["solid", "dashed", "dotted"] as const;
 export type Dash = (typeof DASHES)[number];
-export const CAPS = ["none", "arrow", "circle", "diamond", "open", "triangle", "diamondOpen"] as const;
+export const CAPS = ["none", "arrow", "circle", "diamond", "open", "triangle", "diamondOpen", "crowOne", "crowMany", "crowZeroOne", "crowZeroMany"] as const;
 export type Cap = (typeof CAPS)[number];
+export const FONT_SIZES = ["sm", "md", "lg"] as const;
+export type NodeFontSize = (typeof FONT_SIZES)[number];
+export const TEXT_ALIGNS = ["left", "center"] as const;
+export type NodeTextAlign = (typeof TEXT_ALIGNS)[number];
 export const ROUTES = ["straight", "orthogonal", "curved", "free"] as const;
 export type Route = (typeof ROUTES)[number];
 export const EDGE_WIDTHS = ["thin", "medium", "thick"] as const;
@@ -40,7 +44,7 @@ export function paletteIdForHex(hex: string): string | null {
   return Object.keys(FILL_LIGHT).find((id) => FILL_LIGHT[id] === h) ?? null;
 }
 
-export type NodeStyle = { fill: string; fillOpacity: number; stroke: string; strokeWidth: number; strokeDash: Dash; textColor: string };
+export type NodeStyle = { fill: string; fillOpacity: number; stroke: string; strokeWidth: number; strokeDash: Dash; textColor: string; fontSize?: NodeFontSize; textAlign?: NodeTextAlign };
 export type EdgeStyle = { color: string; width: EdgeWidth; dash: Dash; startCap: Cap; endCap: Cap; textColor: string };
 
 /** La nota se dibujaba con el contorno discontinuo; el resto, continuo. */
@@ -59,6 +63,8 @@ export function completeNodeStyle(shape: Shape, s: Partial<NodeStyle> | undefine
     strokeWidth: oneOf(NODE_STROKE_WIDTHS, p.strokeWidth, d.strokeWidth as 1 | 2 | 3 | 4),
     strokeDash: oneOf(DASHES, p.strokeDash, d.strokeDash),
     textColor: isColor(p.textColor) ? p.textColor : d.textColor,
+    ...(p.fontSize !== undefined && (FONT_SIZES as readonly unknown[]).includes(p.fontSize) ? { fontSize: p.fontSize } : {}),
+    ...(p.textAlign !== undefined && (TEXT_ALIGNS as readonly unknown[]).includes(p.textAlign) ? { textAlign: p.textAlign } : {}),
   };
 }
 export function completeEdgeStyle(s: Partial<EdgeStyle> | undefined): EdgeStyle {

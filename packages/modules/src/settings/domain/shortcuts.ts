@@ -1,6 +1,6 @@
 // Catálogo de acciones con atajos reasignables y detección de conflictos (RF-20). Lógica pura: sin DOM.
 
-export type ActionId = "palette.open" | "page.new" | "capture.open" | "search.open" | "edit.undo" | "edit.redo" | "theme.toggle" | "sidebar.toggle" | "cards.generate";
+export type ActionId = "palette.open" | "page.new" | "capture.open" | "search.open" | "edit.undo" | "edit.redo" | "theme.toggle" | "sidebar.toggle" | "cards.generate" | "daily.open" | "focus.toggle";
 export type Action = { id: ActionId; labelKey: string; defaultCombo: string };
 /** Atajo por acción; `null` = la acción se quedó sin atajo. */
 export type Bindings = Record<string, string | null>;
@@ -15,6 +15,8 @@ export const ACTIONS: readonly Action[] = [
   { id: "theme.toggle", labelKey: "shortcuts.themeToggle", defaultCombo: "Mod+Alt+T" },
   { id: "sidebar.toggle", labelKey: "shortcuts.sidebarToggle", defaultCombo: "Mod+\\" },
   { id: "cards.generate", labelKey: "shortcuts.cardsGenerate", defaultCombo: "Mod+Alt+G" },
+  { id: "daily.open", labelKey: "shortcuts.dailyOpen", defaultCombo: "Mod+Alt+D" },
+  { id: "focus.toggle", labelKey: "shortcuts.focusToggle", defaultCombo: "Mod+Shift+." },
 ];
 
 const MOD_ORDER = ["Mod", "Alt", "Shift"] as const;
@@ -34,8 +36,10 @@ export function normalizeCombo(combo: string): string {
   return [...MOD_ORDER.filter((m) => mods.has(m)), key].join("+");
 }
 
-export type KeyEventLike = { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; getModifierState?: (k: string) => boolean };
+export type KeyEventLike = { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean; getModifierState?: (k: string) => boolean };
 const MODIFIER_KEYS = new Set(["Control", "Meta", "Alt", "Shift", "AltGraph"]);
+/** Con Shift, la tecla de puntuación cambia de carácter según la distribución («>» en EE. UU., «:» en español): se usa la tecla física. */
+const SHIFTED_PUNCTUATION: Record<string, string> = { Period: ".", Comma: ",", Slash: "/", Minus: "-", Equal: "=" };
 
 /** Atajo que representa un evento de teclado; `null` si solo se pulsó un modificador. */
 export function comboFromEvent(e: KeyEventLike): string | null {
@@ -45,7 +49,8 @@ export function comboFromEvent(e: KeyEventLike): string | null {
   if (e.ctrlKey || e.metaKey) parts.push("Mod");
   if (e.altKey) parts.push("Alt");
   if (e.shiftKey) parts.push("Shift");
-  parts.push(e.key === " " ? "Space" : e.key);
+  const shifted = e.shiftKey && e.code ? SHIFTED_PUNCTUATION[e.code] : undefined;
+  parts.push(shifted ?? (e.key === " " ? "Space" : e.key));
   return normalizeCombo(parts.join("+"));
 }
 

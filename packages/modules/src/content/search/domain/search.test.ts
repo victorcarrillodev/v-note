@@ -61,6 +61,8 @@ describe("texto plano (T-076)", () => {
     ["divisor no aporta texto", [b("paragraph", [t("a")]), b("divider", undefined), b("paragraph", [t("b")])], "a\nb"],
     ["tabla une celdas por filas", [b("table", { type: "table", rows: [[[t("a1")], [t("b1")]], [[t("a2")], [t("b2")]]] })], "a1 b1\na2 b2"],
     ["imagen y archivo aportan nombre y leyenda", [b("image", undefined, { name: "foto.png", caption: "Mi gato" }), b("file", undefined, { name: "doc.pdf", caption: "" })], "foto.png Mi gato\ndoc.pdf"],
+    ["diagrama indexa título y pie (spec 017, T-020)", [b("diagram", undefined, { data: JSON.stringify({ version: 3, nodes: [{ id: "n", shape: "process", x: 0, y: 0, w: 100, h: 50, text: "Nodo" }], edges: [], meta: { title: "Red", caption: "Figura 1" } }) })], "Red\nFigura 1\nNodo"],
+    ["mermaid indexa título y código sin la directiva (spec 017, T-020)", [b("mermaid", undefined, { code: '%% vnote: {"title":"Flujo"}\ngraph TD\n A-->B' })], "Flujo\ngraph TD\n A-->B"],
     ["hijos anidados en orden", [b("bulletListItem", [t("padre")], {}, [b("bulletListItem", [t("hijo")])])], "padre\nhijo"],
   ])("%s", (_n, blocks, expected) => {
     expect(blocksToPlainText(blocks as Block[])).toBe(expected);

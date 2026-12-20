@@ -5,7 +5,7 @@ import { Icon } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { TextField, TextArea, Select, Input, AreaInput, FilePicker, Slider, PlainButton } from "@vnote/shared/design";
-import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
+import { Checkbox, Switch, Segmented, SwatchGrid, VIVID_ACCENTS, accentSwatch } from "@vnote/shared/design";
 import { Chip, ChipList } from "@vnote/shared/design";
 import { Tabs } from "@vnote/shared/design";
 import { Card, CountBadge, Progress, ListRow } from "@vnote/shared/design";
@@ -157,6 +157,7 @@ export function Catalog() {
         <Both name="Selector"><Select label="Tipo" value="a" onChange={() => {}} options={[{ value: "a", label: "Uno" }, { value: "b", label: "Dos" }]} /></Both>
         <Both name="Casilla"><div className="flex flex-col gap-1"><Checkbox label="Marcada" checked onChange={() => {}} /><Checkbox label="Sin marcar" checked={false} onChange={() => {}} /></div></Both>
         <Both name="Interruptor"><Switch label="Ancho completo" checked={on} onChange={setOn} /></Both>
+        <Both name="Cuadrícula de muestras"><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 22).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
         <Both name="Control segmentado"><Segmented label="Densidad" value={seg} onChange={setSeg} options={[{ value: "a", label: "Cómoda" }, { value: "b", label: "Compacta" }]} /></Both>
         <Both name="Etiqueta"><div className="flex flex-wrap gap-2"><Chip>Neutra</Chip><Chip tone="info">Info</Chip><Chip tone="success" onRemove={() => {}} removeLabel="Quitar éxito">Éxito</Chip><ChipList chips={[{ id: "1", label: "Uno" }, { id: "2", label: "Dos" }, { id: "3", label: "Tres" }]} max={1} moreLabel={(n) => `+${n}`} /></div></Both>
         <Both name="Pestañas"><Tabs label="Vistas" value={tab} onChange={setTab} tabs={[{ value: "table", label: "Tabla" }, { value: "board", label: "Tablero" }]} /></Both>

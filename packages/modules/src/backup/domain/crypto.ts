@@ -5,6 +5,10 @@ const SALT_LEN = 16;
 const IV_LEN = 12;
 const HEADER_LEN = MAGIC.length + SALT_LEN + IV_LEN;
 export const PBKDF2_ITERATIONS = 600_000;
+/** NIST SP 800-63B-4: contraseña como único factor ⇒ mínimo 15 caracteres, sin reglas de composición. */
+export const MIN_PASSWORD_LENGTH = 15;
+// shortcut: no se compara con listas de contraseñas filtradas (NIST lo recomienda); añadir si se integra una lista local.
+export const isPasswordLongEnough = (password: string): boolean => [...password].length >= MIN_PASSWORD_LENGTH;
 
 const subtle = () => globalThis.crypto.subtle;
 

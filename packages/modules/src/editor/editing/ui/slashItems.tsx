@@ -1,13 +1,12 @@
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu, type BlockNoteEditor } from "@blocknote/core";
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from "@blocknote/react";
-import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2 } from "@vnote/modules/content";
+import { DIAGRAM_TEMPLATES, diagramTemplate, serializeDiagram, serializeMatrix, template2x2, TEMPLATE_IDS, templateBlocks, type TemplateId } from "@vnote/modules/content";
 import { CHART_OPEN_EVENT, sampleSpec, serializeSpec, type ChartType } from "@vnote/modules/charts";
 import type { ReactElement } from "react";
 import { Icon } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
 
 import { GENERATE_CARDS_EVENT } from "./study/generateCards";
-import { TEMPLATE_IDS, templateBlocks, type TemplateId } from "./study/templates";
 
 type T = (key: string) => string;
 /** Atajos por tipo en el menú «/» (RF-1.2). */
@@ -60,7 +59,7 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("charts.slash"), t("charts.slashHint"), ["grafica", "gráfica", "chart", "graph", "barras", "lineas", "pastel", "radar", "estadistica"], "database", chartAt()),
     ...CHART_SHORTCUTS.map(([type, aliases]) => mk(`${t("charts.block")}: ${t(`charts.types.${type}`)}`, t("charts.slashHint"), aliases, "database", chartAt(type))),
     mk(t("diagram.slash"), t("diagram.slashHint"), ["diagrama", "flujo", "flowchart", "diagram"], "graph", at("diagram")),
-    ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
+    ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"], automataDfa: ["automata", "afd", "dfa", "estados"], memoryStackHeap: ["memoria", "pila", "stack", "heap", "monticulo"], clientServer: ["cliente", "servidor", "red", "client", "server"], binaryTree: ["arbol", "binario", "bst", "tree"], conceptMap: ["mapa conceptual", "concepto", "concept map"], venn2: ["venn", "conjuntos", "sets"], venn3: ["venn", "conjuntos", "sets"], cycle: ["ciclo", "pdca", "cycle"], pyramid: ["piramide", "niveles", "pyramid"], causeEffect: ["causa", "efecto", "ishikawa", "espina", "cause"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
     mk(t("organizer.mindmap.slash"), t("organizer.mindmap.hint"), ["mapa", "mental", "mindmap", "ideas"], "graph", at("mindmap")),
     mk(t("organizer.orgchart.slash"), t("organizer.orgchart.hint"), ["organigrama", "orgchart", "jerarquia"], "graph", at("orgchart")),
     mk(t("organizer.timeline.slash"), t("organizer.timeline.hint"), ["linea", "tiempo", "timeline", "cronologia"], "time", at("timeline")),
@@ -69,7 +68,8 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("gallery.slash"), t("gallery.slashHint"), ["galeria", "galería", "gallery", "imagenes", "imágenes", "fotos", "carrusel", "mosaico"], "image", at("gallery")),
     mk(t("editor.linkCard"), t("editor.linkCardHint"), ["enlace", "link", "url", "tarjeta", "liga", "marcador", "bookmark"], "link", at("linkCard")),
     mk(t("weblinks.slashEmbed"), t("weblinks.slashHint"), ["embed", "incrustar", "video", "youtube", "vimeo", "mapa", "figma", "loom", "liga"], "link", at("embed")),
-    ...TEMPLATE_IDS.map(template),
+    // Cornell trae columnas: dentro de una columna no se ofrece (no se anidan).
+    ...TEMPLATE_IDS.filter((id) => id !== "cornell" || !nested()).map(template),
   ];
 }
 

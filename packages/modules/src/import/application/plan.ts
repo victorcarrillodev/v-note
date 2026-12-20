@@ -158,7 +158,7 @@ export async function planImport(input: SourceFile[], opts: PlanOptions): Promis
     const walk = (list: Block[]) => {
       for (const b of list) {
         if (Array.isArray(b.content)) b.content = rewrite(b.content);
-        else if (b.content?.type === "table") b.content = { type: "table", rows: b.content.rows.map((row) => row.map(rewrite)) };
+        else if (b.content?.type === "table") b.content = { ...b.content, rows: b.content.rows.map((row) => row.map(rewrite)) };
         walk(b.children);
       }
     };

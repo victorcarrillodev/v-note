@@ -71,3 +71,17 @@ describe("atajos (T-143)", () => {
     expect(loadBindings(prefs)["page.new"]).toBe("Mod+Alt+N");
   });
 });
+
+describe("informe del sistema (spec 015, T-039)", () => {
+  it("con plataforma que lo ofrece, Ajustes abre el informe; sin ella no aparece", async () => {
+    const user = userEvent.setup();
+    const prefs = new MemoryPreferences();
+    const port = { read: async () => ({ app: "app", version: "1", os: "linux", engine: "WebKitGTK", session: null, flags: {} }) };
+    const r = await renderWithI18n(<ThemeProvider preferences={prefs}><SettingsView preferences={prefs} systemInfo={port} /></ThemeProvider>);
+    await user.click(screen.getByRole("button", { name: "Ver informe del sistema" }));
+    expect(await screen.findByText(/OS: linux/)).toBeInTheDocument();
+    r.unmount();
+    await setup();
+    expect(screen.queryByRole("button", { name: "Ver informe del sistema" })).toBeNull();
+  });
+});

@@ -36,6 +36,12 @@ describe("normalización", () => {
     expect(comboFromEvent(ev(true))).toBeNull();
     expect(comboFromEvent(ev(false))).toBe("Mod+Alt+\\");
   });
+  it("Mod+Shift+. del modo enfoque se reconoce en distribución EE. UU. («>») y española («:») (RF-22)", () => {
+    const ev = (key: string) => ({ key, code: "Period", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true });
+    expect(comboFromEvent(ev(">"))).toBe(normalizeCombo("Mod+Shift+."));
+    expect(comboFromEvent(ev(":"))).toBe(defaultBindings()["focus.toggle"]);
+    expect(defaultBindings()["daily.open"]).toBe("Mod+Alt+D");
+  });
 });
 
 describe("conflictos y reasignación (T-142)", () => {

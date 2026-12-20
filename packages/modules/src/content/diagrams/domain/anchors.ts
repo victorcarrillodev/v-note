@@ -2,7 +2,12 @@
 import type { Point } from "./geometry";
 import { dist } from "./geometry";
 
-export const SHAPES = ["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar"] as const;
+export const SHAPES = [
+  "terminator", "process", "decision", "io", "note",
+  "class", "actor", "usecase", "state", "initial", "final", "bar",
+  "entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell",
+  "freeText", "circle", "pyramidLevel", "brace", "container",
+] as const;
 export type Shape = (typeof SHAPES)[number];
 
 export const ANCHORS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
@@ -18,7 +23,7 @@ const slant = (b: ShapeBox) => b.h * TAN15;
 /** Radio de las esquinas redondeadas del terminador: la mitad del lado menor (como `border-radius` extremo en CSS). */
 const capRadius = (b: ShapeBox) => Math.min(b.h / 2, b.w / 2);
 
-const isEllipse = (s: Shape) => s === "usecase" || s === "initial" || s === "final";
+const isEllipse = (s: Shape) => s === "usecase" || s === "initial" || s === "final" || s === "circle" || s === "doubleCircle";
 /** Ángulo de cada anclaje de una elipse (0 = este, sentido horario). */
 const ANGLE: Record<Anchor, number> = { e: 0, se: 1, s: 2, sw: 3, w: 4, nw: 5, n: 6, ne: 7 };
 const ellipsePoint = (b: ShapeBox, t: number): Point => ({ x: b.x + b.w / 2 + (b.w / 2) * Math.cos(t), y: b.y + b.h / 2 + (b.h / 2) * Math.sin(t) });

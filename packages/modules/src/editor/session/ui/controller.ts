@@ -1,6 +1,6 @@
 import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
-import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, HistoryService, PagesRepo, PageService, SearchIndex, SqliteSnapshotRepo, type SnapshotInfo, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry } from "@vnote/modules/content";
+import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, HistoryService, PagesRepo, PageService, SearchIndex, SqliteSnapshotRepo, type SnapshotInfo, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry, type Block } from "@vnote/modules/content";
 import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcome, type ExportPalette } from "@vnote/modules/export";
 import { QuickCapture } from "@vnote/modules/capture";
 import { trashWithUndo, duplicateWithUndo, moveWithUndo } from "@vnote/modules/undo";
@@ -214,8 +214,9 @@ export class WorkspaceController {
     if (id) this.set({ expanded: new Set(this.snapshot.expanded).add(id) });
   }
 
-  async createPage(parentId: string | null, title = "", kind?: PageKind): Promise<Result<Page>> {
-    const r = await this.svc.create({ parentId, title, ...(kind ? { kind } : {}) });
+  /** Crea la página (con `blocks` como contenido inicial, p. ej. una plantilla) y la abre. */
+  async createPage(parentId: string | null, title = "", kind?: PageKind, blocks: Block[] = []): Promise<Result<Page>> {
+    const r = await this.svc.createWithBlocks({ parentId, title, ...(kind ? { kind } : {}) }, blocks);
     if (!r.ok) return r;
     this.expand(parentId);
     await this.refresh();

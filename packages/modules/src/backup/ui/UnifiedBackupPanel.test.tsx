@@ -73,6 +73,31 @@ describe("UnifiedBackupPanel", () => {
     expect(loadUnifiedConfig(prefs).continuous).toBe(true);
   });
 
+  it("activar el cifrado guarda la contraseña en el llavero y no en la configuración (RF-17)", async () => {
+    const { user, prefs, keychain, controller } = await setup({ legacyWorkspaces: async () => ["Redes"] });
+    await user.click(screen.getByRole("switch", { name: "Cifrar el respaldo" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Redes/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/backup-manifest\.json/)).toBeInTheDocument();
+    const enable = within(dialog).getByRole("button", { name: "Activar cifrado" });
+    await user.type(within(dialog).getByLabelText("Contraseña"), "corta");
+    expect(within(dialog).getByText("La contraseña debe tener al menos 15 caracteres.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Contraseña"), "-clave-secreta");
+    await user.type(within(dialog).getByLabelText("Repite la contraseña"), "otra");
+    expect(within(dialog).getByText("Las contraseñas no coinciden.")).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText("Repite la contraseña"));
+    await user.type(within(dialog).getByLabelText("Repite la contraseña"), "corta-clave-secreta");
+    expect(enable).toBeDisabled(); // falta reconocer que la contraseña es irrecuperable
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(enable);
+    await waitFor(async () => expect(await keychain.get("backup.password")).toBe("corta-clave-secreta"));
+    expect(loadUnifiedConfig(prefs).encrypted).toBe(true);
+    expect(prefs.get("backup_unified")).not.toContain("corta-clave-secreta");
+    expect(controller.destinationChanged).toHaveBeenCalled();
+    await user.click(screen.getByRole("switch", { name: "Cifrar el respaldo" }));
+    expect(loadUnifiedConfig(prefs).encrypted).toBeUndefined();
+  });
+
   it("restaurar todo avisa a la aplicación", async () => {
     const { user, onRestoreAll } = await setup();
     await user.click(screen.getByRole("button", { name: "Restaurar todo" }));

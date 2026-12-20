@@ -25,7 +25,9 @@ import {
 } from "@vnote/modules/backup";
 import { AppServicesProvider, useServices, type AppServices } from "./services";
 import { UnsplashProvider } from "@vnote/modules/unsplash/ui";
+import { AssistantProvider } from "@vnote/modules/assistant/ui";
 import { ReviewView } from "@vnote/modules/flashcards/ui";
+import { useCharts } from "@vnote/modules/charts/ui";
 import { PageZoom } from "@vnote/modules/editor/ui";
 import { AppErrorBoundary } from "@vnote/shared/feedback";
 import { ToastProvider } from "@vnote/shared/feedback";
@@ -41,12 +43,12 @@ import { installInputModality } from "@vnote/shared/design";
 import { detectPlatform } from "@vnote/shared/design";
 import { formatCombo, toAriaShortcut } from "@vnote/modules/settings/ui";
 import { ThemeProvider, useTheme, type PreferenceStore } from "@vnote/modules/settings/ui";
-import { CommandPalette, type PaletteAction } from "@vnote/modules/palette/ui";
+import { CommandPalette, templateActions, type PaletteAction } from "@vnote/modules/palette/ui";
 import { ReminderCenter } from "@vnote/modules/reminders/ui";
 import { RemindersView } from "@vnote/modules/reminders/ui";
 import { SettingsPanel } from "../settings/SettingsView";
 import { loadBindings } from "@vnote/modules/settings/ui";
-import { gcAssets } from "@vnote/modules/content";
+import { gcAssets, openDailyNote } from "@vnote/modules/content";
 import { comboFromEvent } from "@vnote/modules/settings";
 import { Sidebar } from "../sidebar/Sidebar";
 import { WorkspaceAssetsContext } from "@vnote/modules/workspaces/ui";
@@ -106,7 +108,9 @@ export function App({ services, preferences, renderPageBody }: AppProps) {
     <ThemeProvider preferences={trackedPreferences}>
       <AppServicesProvider services={services}>
         <UnsplashProvider runtime={services.unsplash} preferences={trackedPreferences}>
-          {runner ? <RunnerProvider value={runner}>{body}</RunnerProvider> : body}
+          <AssistantProvider runtime={services.assistant} preferences={trackedPreferences}>
+            {runner ? <RunnerProvider value={runner}>{body}</RunnerProvider> : body}
+          </AssistantProvider>
         </UnsplashProvider>
       </AppServicesProvider>
     </ThemeProvider>
@@ -124,7 +128,7 @@ function Main({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { workspaces, clock, backup, unifiedBackup, updates, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
+  const { workspaces, clock, backup, unifiedBackup, updates, systemInfo, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
   const spell = useSpellcheckServices();
   // Revisión de todo el espacio: no pertenece a una página, así que no hay «ignorar en la página».
   const workspaceSpell = useMemo(() => (spell ? createSpellSession(spell, () => ({ pageId: "workspace" })) : null), [spell]);
@@ -141,6 +145,8 @@ function Main({
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const fileSaver = useCharts().saver;
   const [quickStickyOpen, setQuickStickyOpen] = useState(false);
   const [quickStickyLinkedPage, setQuickStickyLinkedPage] = useState<string | null>(null);
   const [activeStickyBoardId, setActiveStickyBoardId] = useState<string | null>(null);
@@ -235,6 +241,19 @@ function Main({
     return s;
   }, [backup]);
 
+  // Espacios con el respaldo antiguo por espacio a GitHub activo: no se cifra, se avisa al activar el cifrado (RF-16).
+  const legacyBackupWorkspaces = useCallback(async () => {
+    const list = await workspaces.list();
+    if (!list.ok) return [];
+    const names: string[] = [];
+    for (const ws of list.value) {
+      const o = await workspaces.open(ws.id);
+      const st = o.ok ? await serviceFor(o.value.workspace, o.value.store)?.getSettings() : null;
+      if (st?.enabled && st.owner && st.repo) names.push(ws.name);
+    }
+    return names;
+  }, [workspaces, serviceFor]);
+
   // Tic periódico: revisa si algún espacio tiene un respaldo vencido (RF-15). Cada espacio se respalda de forma independiente.
   useEffect(() => {
     if (!backup) return;
@@ -265,6 +284,13 @@ function Main({
     "capture.open": () => setCaptureOpen(true),
     "cards.generate": () => { if (opened && view === "page") window.dispatchEvent(new Event(GENERATE_CARDS_EVENT)); },
     "theme.toggle": () => theme.setMode(theme.resolved === "dark" ? "light" : "dark"),
+    "daily.open": () => {
+      if (!opened) return;
+      const c = opened.controller;
+      void openDailyNote(clock, { findByTitle: async (title) => (await c.findPages(title, 50)).find((p) => p.title === title) ?? null, create: (title) => c.createPage(null, title) })
+        .then(async (r) => { if (!r.ok) { setError(coreText(r.error.message)); return; } if (!r.value.created) await c.select(r.value.id); setView("page"); });
+    },
+    "focus.toggle": () => setFocusMode((f) => !f),
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -291,12 +317,15 @@ function Main({
   const paletteActions: PaletteAction[] = [
     { id: "page.new", label: t("shortcuts.pageNew"), run: () => actions.current["page.new"]?.(), shortcut: shortcutOf("page.new"), ariaShortcut: ariaOf("page.new") },
     { id: "stickies.quick", label: t("stickies.quick.shortcut"), run: () => setQuickStickyOpen(true), shortcut: "Ctrl+Shift+N" },
+    { id: "daily.open", label: t("shortcuts.dailyOpen"), run: () => actions.current["daily.open"]?.(), shortcut: shortcutOf("daily.open"), ariaShortcut: ariaOf("daily.open") },
+    { id: "focus.toggle", label: t("shortcuts.focusToggle"), run: () => actions.current["focus.toggle"]?.(), shortcut: shortcutOf("focus.toggle"), ariaShortcut: ariaOf("focus.toggle") },
     { id: "theme.toggle", label: t("shortcuts.themeToggle"), run: () => actions.current["theme.toggle"]?.(), shortcut: shortcutOf("theme.toggle"), ariaShortcut: ariaOf("theme.toggle") },
     { id: "capture.open", label: t("shortcuts.captureOpen"), run: () => setCaptureOpen(true), shortcut: shortcutOf("capture.open"), ariaShortcut: ariaOf("capture.open") },
     { id: "settings.open", label: t("settings.title"), run: () => setSettingsOpen(true) },
     { id: "guide.open", label: t("guide.open"), run: () => void openGuide() },
     { id: "guide.openModal", label: t("guide.openModal"), run: () => setWelcomeModalOpen(true) },
     ...(unified ? [{ id: "sync.status.syncNow", label: t("sync.status.syncNow"), run: () => void unified.syncNow() }] : []),
+    ...(opened ? templateActions((k) => t(k), (title, blocks) => { void opened.controller.createPage(null, title, undefined, blocks).then(() => setView("page")); }) : []),
   ].map((a) => (a.shortcut ? a : { id: a.id, label: a.label, run: a.run }));
 
   /** Inicializa la primera instalación: crea «Mis apuntes» (captura) + Espacio de Bienvenida y abre «Introducción rápida» con el modal. */
@@ -735,7 +764,7 @@ function Main({
 
   return (
     <GlobalShortcutProvider value={shortcutState}>
-    <AppShell sidebar={sidebar} preferences={preferences} header={header}>
+    <AppShell sidebar={sidebar} preferences={preferences} header={header} focusMode={focusMode} onExitFocus={() => setFocusMode(false)}>
       {updates && <UpdateNotice check={updates.check} onDownload={updates.openDownload} />}
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
       {syncNotice && (
@@ -800,7 +829,7 @@ function Main({
         />
       )}
       {view === "review" && opened && (
-        <ReviewView controller={opened.controller} now={clock.now.bind(clock)} onOpenPage={(id) => void opened.controller.select(id).then(() => setView("page"))} />
+        <ReviewView controller={opened.controller} now={clock.now.bind(clock)} {...(fileSaver ? { saver: fileSaver } : {})} onOpenPage={(id) => void opened.controller.select(id).then(() => setView("page"))} />
       )}
       {view === "import" && opened && backup && (
         <ImportView store={opened.controller.store} assets={backup.assetsFor(opened.workspace.location)} clock={clock}
@@ -843,7 +872,7 @@ function Main({
           }}
         />
       )}
-      <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} />
+      <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} systemInfo={systemInfo} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
       {opened && workspaceSpell && <WorkspaceReviewHost source={workspaceText} session={workspaceSpell} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
       {view === "tags" && opened && (
@@ -864,6 +893,7 @@ function Main({
           openAuthUrl={unifiedBackup.openAuthUrl}
           platform={backup.platform}
           onRestoreAll={() => setView("restoreAll")}
+          legacyWorkspaces={legacyBackupWorkspaces}
           syncState={unifiedBackup.syncState}
           hasLocalData={hasLocalData}
           onInspectDestination={handleInspectDestination}

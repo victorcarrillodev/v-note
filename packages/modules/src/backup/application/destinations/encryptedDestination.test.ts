@@ -77,6 +77,16 @@ describe("respaldo cifrado (RF-16, RF-18)", () => {
     expect(isEncrypted(mem.files.get(DATA_BUNDLE_NAME)!)).toBe(true);
   });
 
+  it("restaurar un respaldo cifrado sin la contraseña en el llavero avisa con AUTH, sin datos que aplicar (RF-18)", async () => {
+    const mem = memoryFolder();
+    await syncWithDestination(open(mem.port, "pw"), snapshot(), 1);
+    const deps = { fetch: async () => { throw new Error("sin red"); }, keychain: new MemoryKeychain(), folderPort: () => mem.port };
+    const dest = await createDestination({ kind: "local-folder" }, deps);
+    expect(dest.ok).toBe(true);
+    const all = dest.ok ? await dest.value.downloadAll() : null;
+    expect(all && !all.ok && all.error).toMatchObject({ kind: "AUTH", message: "Falta la contraseña del respaldo cifrado" });
+  });
+
   it("al activar el cifrado reescribe cifrados también los paquetes sin cambios", async () => {
     const mem = memoryFolder();
     await syncWithDestination(new PackedDestination(new LocalFolderDestination(mem.port)), snapshot(), 1);

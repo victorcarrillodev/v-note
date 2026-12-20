@@ -28,6 +28,16 @@ describe("CSP de la app de escritorio", () => {
     for (const host of hosts) expect(connect).toContain(`https://${host}`);
   });
 
+  it("el asistente sale por Rust: sus destinos no están en la CSP y coinciden con la lista blanca de `ai_post` (spec 015, RF-25)", () => {
+    const settings = readFileSync(join(root, "packages/modules/src/assistant/domain/settings.ts"), "utf8");
+    const rust = readFileSync(join(root, "apps/desktop/src-tauri/src/commands/ai.rs"), "utf8");
+    const origins = (src: string) => [...new Set([...src.matchAll(/"(https?:\/\/[^"/]+)[^"]*"/g)].map((m) => m[1]!))].sort();
+    expect(origins(settings)).toHaveLength(5);
+    expect(origins(rust.slice(0, rust.indexOf("#[cfg(test)]")))).toEqual(origins(settings));
+    for (const origin of origins(settings)) expect(connect).not.toContain(origin);
+    expect(connect.filter((c) => c.startsWith("http://"))).toEqual(["http://ipc.localhost"]);
+  });
+
   it("no permite scripts externos ni en línea, ni conexiones abiertas", () => {
     // WebAssembly (el intérprete de código de los bloques) sí; `eval` y scripts en línea o externos, no.
     expect(security.csp["script-src"]).toBe("'self' 'wasm-unsafe-eval'");

@@ -13,6 +13,19 @@ const OUTLINE: Record<Exclude<Shape, "note" | "actor">, string> = {
   initial: "h-3 w-3 rounded-[var(--radius-full)] bg-current",
   final: "h-3.5 w-3.5 rounded-[var(--radius-full)] bg-current ring-2 ring-inset ring-[var(--c-canvas)]",
   bar: "h-1 w-5 bg-current",
+  entity: "h-4 w-5 border-t-4 rounded-[var(--radius-xs)]",
+  cylinder: "h-4 w-4 rounded-[var(--radius-md)] border-y-4",
+  cloud: "h-3.5 w-5 rounded-[var(--radius-full)] border-dashed",
+  doc: "h-4 w-4 rounded-b-[var(--radius-lg)] rounded-t-[var(--radius-xs)]",
+  hexagon: "h-3.5 w-5 rounded-[var(--radius-lg)]",
+  queue: "h-3 w-5 rounded-r-[var(--radius-full)] rounded-l-[var(--radius-xs)]",
+  doubleCircle: "h-4 w-4 rounded-[var(--radius-full)] ring-2 ring-inset ring-[var(--c-canvas)]",
+  memoryCell: "h-3.5 w-5 border-l-4 rounded-[var(--radius-xs)]",
+  freeText: "h-3 w-5 border-dashed",
+  circle: "h-4 w-4 rounded-[var(--radius-full)]",
+  pyramidLevel: "h-3.5 w-5 border-b-4",
+  brace: "h-4 w-2 border-l-2 border-y-2 border-r-0",
+  container: "h-4 w-5 border-dashed rounded-[var(--radius-md)]",
 };
 
 /** Miniatura de una forma del diagrama para la barra: el mismo contorno que tendrá en el lienzo, con el color del texto. */

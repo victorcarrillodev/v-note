@@ -68,8 +68,8 @@ export async function createDestination(cfg: DestinationConfig, d: DestinationDe
   }
   // Con el cifrado activo y sin contraseña se falla: nunca se sube en claro por descuido.
   if (opts.encrypted && !password) return err({ kind: "AUTH", message: "Falta la contraseña del respaldo cifrado", retryable: false });
-  // Con contraseña guardada se descifra al leer aunque el cifrado esté apagado: al desactivarlo, lo ya cifrado se reescribe en claro.
-  if (!opts.encrypted && !password) return ok(new PackedDestination(raw.value));
+  // Siempre se envuelve: con contraseña se descifra al leer aunque el cifrado esté apagado (al desactivarlo, lo cifrado se reescribe en claro);
+  // sin ella, un respaldo cifrado falla con AUTH antes de tocar datos locales en vez de llegar como bytes ilegibles (RF-18).
   return ok(new PackedDestination(new EncryptedDestination(raw.value, password, opts.encrypted === true)));
 }
 

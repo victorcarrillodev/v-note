@@ -37,6 +37,7 @@ import { ViewLayout, ViewSection } from "@vnote/shared/design";
 import { FIELD, MUTED } from "@vnote/shared/design";
 import { Icon } from "@vnote/shared/design";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
+import { EncryptionSection } from "./EncryptionSection";
 import { RevisionHistoryDialog } from "./RevisionHistoryDialog";
 import { SyncOnboardingDialog, type SyncOnboardingSummary } from "./SyncOnboardingDialog";
 import { destinationIdentityKey, loadUnifiedConfig, saveUnifiedConfig, type UnifiedConfig } from "./unifiedConfig";
@@ -95,6 +96,8 @@ type Props = {
   latestRollback?: RollbackMeta | null | undefined;
   /** Revierte al último punto de seguridad local guardado antes de restaurar. */
   onRevertRollback?: (() => Promise<void>) | undefined;
+  /** Espacios con el respaldo antiguo por espacio a GitHub (sin cifrar), para avisar al activar el cifrado. */
+  legacyWorkspaces?: (() => Promise<string[]>) | undefined;
 };
 
 const destinationKey = destinationIdentityKey;
@@ -121,6 +124,7 @@ export function UnifiedBackupPanel({
   onImportSnapshot,
   latestRollback,
   onRevertRollback,
+  legacyWorkspaces,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
@@ -571,6 +575,8 @@ export function UnifiedBackupPanel({
   };
 
   const setContinuous = (on: boolean) => { controller.setContinuous(on); commit({ ...cfg, continuous: on }); };
+  // El cifrado no cambia la identidad del destino, pero el destino en caché debe releer el llavero y el ajuste.
+  const setEncrypted = (on: boolean) => { const { encrypted: _e, ...rest } = cfgRef.current; commit(on ? { ...rest, encrypted: true } : rest); controller.destinationChanged(); };
   const when = (ms: number | null) => (ms === null ? t("backup.never") : new Date(ms).toLocaleString(i18n.language));
   const accountLabel = accountLabelOf(d);
 
@@ -795,6 +801,8 @@ export function UnifiedBackupPanel({
       <ViewSection title={t("backupAll.continuous")} hint={t("backupAll.continuousHint")}>
         <Switch label={t("backupAll.continuous")} checked={cfg.continuous} onChange={setContinuous} />
       </ViewSection>
+
+      <EncryptionSection encrypted={cfg.encrypted === true} keychain={keychain} onToggle={setEncrypted} legacyWorkspaces={legacyWorkspaces} />
 
       {syncState && (
         <ViewSection>

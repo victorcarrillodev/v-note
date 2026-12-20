@@ -32,3 +32,7 @@ export function cardsToInsert(scope: readonly EditorBlock[], document: readonly 
 
 /** Evento de ventana con el que el atajo, el menú «/» y la paleta piden al editor abierto que genere tarjetas. */
 export const GENERATE_CARDS_EVENT = "vnote:generate-cards";
+
+/** Tarjetas sugeridas por el asistente (spec 015, RF-25) para insertar al final de la página `pageId`. */
+export const INSERT_CARDS_EVENT = "vnote:insert-cards";
+export type InsertCardsDetail = { pageId: string; cards: { front: string; back: string }[] };

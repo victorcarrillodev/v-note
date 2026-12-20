@@ -57,12 +57,16 @@ function inlineOf(node: Y.XmlElement): Inline[] {
 
 function tableContent(table: Y.XmlElement): TableContent {
   const rows = table.toArray().filter((r): r is Y.XmlElement => isElement(r, "tableRow"));
+  const isHeader = (r: Y.XmlElement) => r.length > 0 && r.toArray().every((c) => isElement(c, "tableHeader"));
+  const firstBody = rows.findIndex((r) => !isHeader(r));
+  const headerRows = firstBody === -1 ? rows.length : firstBody;
   return {
     type: "table",
+    ...(headerRows > 0 ? { headerRows } : {}),
     rows: rows.map((r) =>
       r
         .toArray()
-        .filter((c): c is Y.XmlElement => isElement(c, "tableCell"))
+        .filter((c): c is Y.XmlElement => isElement(c, "tableCell") || isElement(c, "tableHeader"))
         .map((cell) => {
           const para = cell.toArray().find((p) => isElement(p, "tableParagraph")) as Y.XmlElement | undefined;
           const text = para?.toArray().find((t) => t instanceof Y.XmlText) as Y.XmlText | undefined;

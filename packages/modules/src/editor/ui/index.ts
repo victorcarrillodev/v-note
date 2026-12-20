@@ -10,7 +10,6 @@ export * from "../editing/ui/slashItems";
 export * from "../editing/ui/study/EquationBlock";
 export * from "../editing/ui/study/MermaidBlock";
 export * from "../editing/ui/study/generateCards";
-export * from "../editing/ui/study/templates";
 export * from "../page/ui/ExportDialog";
 export * from "../page/ui/PageBody";
 export * from "../page/ui/PageHeader";

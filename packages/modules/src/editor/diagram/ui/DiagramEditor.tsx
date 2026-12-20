@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
 import { useFlowPageZoom } from "../../page/ui/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
-import { DiagramHistory, SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, connectorPath, curvatureForPoint, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
+import { setDiagramMeta, attachFreeEnd, quickConnect, type Dir, morphNodeShape, DiagramHistory, SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, connectorPath, curvatureForPoint, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
 import { AnchorOverlay } from "./AnchorOverlay";
 import { CanvasFrame } from "../../canvas/ui/CanvasFrame";
 import { FloatingMenu, type MenuGroup } from "../../canvas/ui/FloatingMenu";
@@ -18,8 +18,17 @@ import { EdgeStylePanel, ShapeStylePanel } from "./StylePanels";
 import { useDiagramDefaults } from "./DiagramDefaults";
 import { diagramClipboard } from "./diagramClipboard";
 import { ShapeNode, type NodeData } from "./ShapeNode";
+import { QuickConnectHandles, QuickShapePicker } from "./QuickConnectHandles";
+import { SmartGuidesLayer } from "./SmartGuidesLayer";
+import { DiagramStyleBar, browserDiagramSaver, rasterizeSvg, themeBackground } from "@vnote/modules/diagrams/ui";
+import { exportDiagram } from "@vnote/modules/diagrams";
+import { diagramToSvg } from "@vnote/modules/export";
+import { MoreShapes, SHAPE_KEYS } from "./MoreShapes";
+import { alignNodes, autoLayoutDiagram, bindNodeToContainingGroup, computeSmartGuides, diagramToMermaid, distributeNodes, moveNodeWithChildren, type AlignMode, type DistributeAxis, type GuideLine } from "@vnote/modules/diagrams";
+import { roleForShape } from "@vnote/modules/diagrams";
+import { resolveSchemeNodeColors } from "@vnote/shared/design";
 import { ShapeGlyph } from "./ShapeGlyph";
-import { Button, Icon, IconButton, TextArea, TextField, Tooltip } from "@vnote/shared/design";
+import { Input, Menu, Button, Dropdown, Icon, IconButton, TextArea, TextField, Tooltip } from "@vnote/shared/design";
 import { BARE_FIELD, PANEL_BUTTON } from "./panelStyles";
 import { endLabel, nodeLabel } from "./labels";
 import { NodePageLink } from "./NodePageLink";
@@ -27,7 +36,8 @@ import { useLinks } from "../../editing/ui/LinkContext";
 import { type Drag, RESIZE_CORNER_CSS, useLatest } from "./diagramEditorParts";
 const nodeTypes = { shape: ShapeNode };
 
-function Inner({ value, onChange }: { value: string; onChange: (data: string) => void }) {
+function Inner({ value, onChange, editable = true }: { value: string; onChange: (data: string) => void; editable?: boolean }) {
+  const ro = !editable;
   const { t, i18n } = useTranslation();
   const rf = useReactFlow();
   useFlowPageZoom();
@@ -61,6 +71,12 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   // Las formas UML se muestran a petición (o si el diagrama ya las usa) para no saturar la barra.
   const [uml, setUml] = useState(() => initial.nodes.some((n) => isUmlShape(n.shape)));
   const shapeName = useCallback((s: Shape) => t(`diagram.shape.${s}`), [t]);
+  const [editingLabel, setEditingLabel] = useState<string | null>(null);
+  const [guides, setGuides] = useState<GuideLine[]>([]);
+  const [picker, setPicker] = useState<{ edgeId: string; at: Point } | null>(null);
+  const [edit, setEdit] = useState<{ id: string; seed?: string } | null>(null);
+  const editingId = edit?.id ?? null;
+  const setEditingId = (id: string | null) => setEdit(id ? { id } : null);
   const commit = useCallback((next: Diagram) => {
     history.current.push(next);
     setDiagram(history.current.current);
@@ -92,10 +108,35 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       () => setNotice(t("diagram.pageLink.missing")), // no se pudo comprobar: se trata como ausente en vez de quedarse mudo
     );
   } : undefined), [links, t]);
-  const toRf = useCallback((d: Diagram): Node<NodeData>[] => d.nodes.map((n: DNode) => ({
-    id: n.id, type: "shape", position: { x: n.x, y: n.y }, width: n.w, height: n.h, style: { width: n.w, height: n.h },
-    data: { shape: n.shape, text: n.text, style: n.style, label: `${shapeName(n.shape)}: ${n.text}`, onResize, page: n.page, onOpenPage: openPage },
-  })), [shapeName, onResize, openPage]);
+  const startEdit = useCallback((id: string) => { if (!ro) setEdit({ id }); }, [ro]);
+  const commitText = useCallback((id: string, text: string) => { setEdit(null); const cur = history.current.current; if (cur.nodes.find((n) => n.id === id)?.text !== text) commit(setNodeText(cur, id, text)); }, [commit]);
+  const cancelEdit = useCallback(() => setEdit(null), []);
+  /** Crea y conecta la siguiente forma en `dir` y la deja lista para escribir (RF-25). */
+  const quick = (dir: Dir, fromId?: string) => {
+    const id = fromId ?? selectedNodeIds()[0];
+    const r = id ? quickConnect(history.current.current, id, dir) : null;
+    if (!r?.ok) return;
+    selectAfter.current = new Set([r.value.nodeId]);
+    commit(r.value.diagram);
+    setEdit({ id: r.value.nodeId });
+  };
+  const pickShape = (shape: Shape) => {
+    const pk = picker; setPicker(null);
+    const d = history.current.current, e = pk && d.edges.find((x) => x.id === pk.edgeId);
+    const r = e ? attachFreeEnd(d, e, "to", shape) : null;
+    if (r?.ok) { selectAfter.current = new Set([r.value.nodeId]); commit(r.value.diagram); setEdit({ id: r.value.nodeId }); }
+  };
+  const toRf = useCallback((d: Diagram): Node<NodeData>[] => {
+    const scheme = d.meta?.scheme, dark = document.documentElement.dataset.theme === "dark";
+    return d.nodes.map((n: DNode) => ({
+      id: n.id, type: "shape", position: { x: n.x, y: n.y }, width: n.w, height: n.h, style: { width: n.w, height: n.h },
+      data: {
+        shape: n.shape, text: n.text, style: n.style, label: `${shapeName(n.shape)}: ${n.text}`, onResize, page: n.page, onOpenPage: openPage,
+        look: d.meta?.look, colors: scheme && scheme !== "semantic" ? resolveSchemeNodeColors(scheme, roleForShape(n.shape), dark) : undefined,
+        editing: edit?.id === n.id, editSeed: edit?.id === n.id ? edit.seed : undefined, onStartEdit: startEdit, onCommitText: commitText, onCancelEdit: cancelEdit,
+      },
+    }));
+  }, [shapeName, onResize, openPage, edit, startEdit, commitText, cancelEdit]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<NodeData>>(toRf(initial));
   useEffect(() => {
     const pending = selectAfter.current; selectAfter.current = null;
@@ -190,7 +231,7 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
       if (cur.kind === "edit") { commit(cur.apply(d, snapPt(p))); return; }
       if (cur.kind === "new") {
         const r = connect(d, cur.from, target, applyDefaultsToDiagramParts(defaultsRef.current).edge);
-        if (r.ok) { commit(r.value.diagram); setSelectedEdge(r.value.edge.id); } else setNotice(coreText(r.error.message));
+        if (r.ok) { commit(r.value.diagram); setSelectedEdge(r.value.edge.id); if (!hit) setPicker({ edgeId: r.value.edge.id, at: p }); } else setNotice(coreText(r.error.message));
       } else {
         const r = reconnectEnd(d, cur.edgeId, cur.end, target);
         if (r.ok) commit(r.value); else setNotice(coreText(r.error.message));
@@ -330,14 +371,29 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   const layerHandlers = useLatest({
     name: connectorName, onSelect: selectEdge, onEndDown, onSegmentDown, onCurveDown, onPointDown, onPointDouble: removePointAt,
     onAddPoint: (id: string, x: number, y: number) => addPointAt(id, toFlow({ clientX: x, clientY: y })),
+    onStartLabelEdit: (id: string) => { setSelectedEdge(id); setEditingLabel(id); },
+    onCommitLabel: (id: string, label: string) => { setEditingLabel(null); const cur = history.current.current; if (cur.edges.find((x) => x.id === id)?.label !== label) commit(setEdgeLabel(cur, id, label)); },
+    onCancelLabelEdit: () => setEditingLabel(null),
   });
 
   const onKeyDown = (e: ReactKeyboardEvent) => {
     e.stopPropagation(); // el editor de la nota no debe interpretar estas teclas
+    if (ro) return;
     const mod = e.ctrlKey || e.metaKey;
     const inField = (e.target as HTMLElement).closest("input, textarea, select") !== null;
     const letter = (l: string) => e.key.toLowerCase() === l || e.code === `Key${l.toUpperCase()}`;
-    if (e.key === "Escape" && dragRef.current) cancelDrag();
+    const soleNode = !inField && !selectedEdge && selectedNodeIds().length === 1 ? selectedNodeIds()[0] : undefined;
+    const arrow: Dir | undefined = ({ ArrowUp: "n", ArrowRight: "e", ArrowDown: "s", ArrowLeft: "w" } as Record<string, Dir>)[e.key];
+    if (picker && e.key === "Escape") setPicker(null);
+    if (soleNode && e.key === "Tab" && !mod && !e.shiftKey) { e.preventDefault(); quick("e", soleNode); return; }
+    if (soleNode && mod && arrow) { e.preventDefault(); quick(arrow, soleNode); return; }
+    const key = e.key.toLowerCase();
+    if (!inField && !mod && !e.altKey && selectedNodeIds().length === 0 && !selectedEdge && SHAPE_KEYS[key]) { e.preventDefault(); addAtCenter(SHAPE_KEYS[key]!); return; }
+    const lone = !inField && !mod && !e.altKey && selectedNodeIds().length === 1 && !selectedEdge ? selectedNodeIds()[0] : undefined;
+    if (lone && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); setEdit({ id: lone }); }
+    else if (lone && e.key.length === 1 && e.key !== " ") { e.preventDefault(); setEdit({ id: lone, seed: e.key }); }
+    else if (!inField && !mod && selectedEdge && !selectedPoint && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); setEditingLabel(selectedEdge); }
+    else if (e.key === "Escape" && dragRef.current) cancelDrag();
     else if (mod && !inField && letter("c")) { e.preventDefault(); if (e.altKey) { const id = selectedEdge ?? selectedNodeIds()[0]; if (id) copyFormat(id); } else copyShapes(); }
     else if (mod && !inField && letter("v")) { e.preventDefault(); if (e.altKey) { if (selectedEdge) pasteFormat([selectedEdge], "edge"); else pasteFormat(selectedNodeIds(), "node"); } else pasteShapes(); }
     else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); apply(e.shiftKey ? history.current.redo() : history.current.undo()); }
@@ -380,6 +436,15 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
         />
       ),
     });
+    if (selectedNodes.length >= 2) menuGroups.push({
+      id: "arrange", label: t("diagram.arrange.label"), hideLabel: true,
+      children: (
+        <div className="flex items-center gap-1">
+          <Menu label={t("diagram.arrange.align")} icon="more" items={(["left", "center", "right", "top", "middle", "bottom"] as AlignMode[]).map((m) => ({ label: t(`diagram.arrange.${m}`), onSelect: () => commit(alignNodes(history.current.current, [...selectedIds], m)) }))} />
+          {selectedNodes.length >= 3 && <Menu label={t("diagram.arrange.distribute")} icon="more" items={(["horizontal", "vertical"] as DistributeAxis[]).map((a) => ({ label: t(`diagram.arrange.${a}`), onSelect: () => commit(distributeNodes(history.current.current, [...selectedIds], a)) }))} />}
+        </div>
+      ),
+    });
     if (node) menuGroups.push({
       id: "structure", label: t("canvas.menu.structure"), hideLabel: true,
       children: (
@@ -389,6 +454,11 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
           ) : isSymbolShape(node.shape) ? null : (
             <div className={BARE_FIELD}><TextField label={t("diagram.text")} placeholder={t("diagram.text")} value={node.text} onChange={(v) => commit(setNodeText(history.current.current, node.id, v))} /></div>
           )}
+          <label className="mt-1.5 flex flex-col gap-1 text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("diagram.changeShape")}
+            <Dropdown aria-label={t("diagram.changeShape")} value={node.shape} onChange={(ev) => commit(morphNodeShape(history.current.current, [node.id], ev.target.value as Shape))}>
+              {SHAPES.map((sh) => <option key={sh} value={sh}>{shapeName(sh)}</option>)}
+            </Dropdown>
+          </label>
           {links?.find && (
             <div className="mt-1.5">
               <NodePageLink page={node.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setNodePage(history.current.current, node.id, id))} />
@@ -451,13 +521,21 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
   const TOOL = "!w-8 !px-0 text-[var(--c-text-muted)] hover:text-[var(--c-text)] [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
   const toolbar = (
     <>
-      {SHAPES.filter((s) => uml || !isUmlShape(s)).map((s) => (
+      {SHAPES.slice(0, SHAPES.indexOf("entity")).filter((s) => uml || !isUmlShape(s)).map((s) => ( /* shortcut: las figuras v3 llegan con «Más figuras ▾» (T-030) */
         <Tooltip key={s} label={shapeName(s)}>
           <Button variant="ghost" data-shape-button={s} aria-label={shapeName(s)} onPointerDown={dragShape(s)} onClick={() => { const sup = suppressClickFor.current; if (sup && sup.shape === s && Date.now() < sup.until) { suppressClickFor.current = null; return; } addAtCenter(s); }} className={`vn-clickable ${TOOL}`}>
             <ShapeGlyph shape={s} />
           </Button>
         </Tooltip>
       ))}
+      <MoreShapes shapeName={shapeName} onPick={addAtCenter} />
+      <DiagramStyleBar value={{ look: diagram.meta?.look ?? "clean", scheme: diagram.meta?.scheme ?? "semantic" }} onChange={(patch) => commit(setDiagramMeta(history.current.current, patch))} />
+      <Menu label={t("diagram.exportMenu.label")} icon="export" items={(["svg", "png"] as const).map((format) => ({ label: t(`diagram.exportMenu.${format}`), icon: "export" as const, onSelect: () => { void exportDiagram({ svg: diagramToSvg(history.current.current), ...(diagram.meta?.title ? { title: diagram.meta.title } : {}), format, background: "theme", themeColor: themeBackground() }, { saver: browserDiagramSaver, rasterize: rasterizeSvg }).then((r) => setNotice(r.ok ? t("diagram.exportMenu.saved") : t("diagram.exportMenu.failed"))); } }))} />
+      <Menu label={t("diagram.organize.label")} icon="reflow" items={[
+        { label: t("diagram.organize.layoutTB"), icon: "reflow", onSelect: () => { commit(autoLayoutDiagram(history.current.current, { direction: "TB" })); requestAnimationFrame(fit); } },
+        { label: t("diagram.organize.layoutLR"), icon: "reflow", onSelect: () => { commit(autoLayoutDiagram(history.current.current, { direction: "LR" })); requestAnimationFrame(fit); } },
+        { label: t("diagram.organize.copyMermaid"), icon: "copy", onSelect: () => { void navigator.clipboard?.writeText(diagramToMermaid(history.current.current)).then(() => setNotice(t("diagram.organize.copied")), () => setNotice(t("diagram.organize.copyFailed"))); } },
+      ]} />
       <Tooltip label={t("diagram.umlShapes")}>
         <Button variant="ghost" aria-label={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-[length:var(--text-note-size)] font-semibold`}>UML</Button>
       </Tooltip>
@@ -467,21 +545,52 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
     </>
   );
 
+  const metaField = (kind: "title" | "caption") => {
+    const v = diagram.meta?.[kind] ?? "";
+    if (ro) return v ? (kind === "title" ? <h3 className="font-semibold">{v}</h3> : <figcaption className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{v}</figcaption>) : null;
+    return <Input aria-label={t(`diagram.meta.${kind}`)} placeholder={t(`diagram.meta.${kind}`)} defaultValue={v} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }}
+      onBlur={(e) => { const next = e.target.value.trim(); if (next !== v) commit(setDiagramMeta(history.current.current, { [kind]: next || undefined })); }} />;
+  };
   return (
     <div onKeyDown={onKeyDown} contentEditable={false} className="w-full">
+      {metaField("title")}
+      {!ro && metaField("caption")}
       <CanvasFrame
         testId="diagram" label={t("diagram.canvas")} height={diagram.view?.height} defaultHeight={DEFAULT_DIAGRAM_HEIGHT}
         onHeightChange={(h) => commit({ ...history.current.current, view: { height: h } })}
-        toolbar={toolbar}
+        toolbar={ro ? undefined : toolbar}
         zoom={{ level: zoom, min: MIN_ZOOM, max: MAX_ZOOM, onIn: () => void rf.zoomIn({ duration: animMs }), onOut: () => void rf.zoomOut({ duration: animMs }), onFit: fit, onReset: () => void rf.zoomTo(1, { duration: animMs }) }}
         history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, onUndo: () => apply(history.current.undo()), onRedo: () => apply(history.current.redo()) }}
       >
         <div ref={box} className="vn-diagram relative h-full w-full" role="application" aria-label={t("diagram.canvas")} aria-description={t("diagram.canvasHint")}>
           <style>{RESIZE_CORNER_CSS}</style>
           <ReactFlow
-            nodes={nodes} edges={[]} onlyRenderVisibleElements nodeTypes={nodeTypes} onNodesChange={onNodesChange}
+            nodes={nodes} edges={[]} nodesDraggable={!ro} nodesConnectable={!ro} elementsSelectable={!ro} onlyRenderVisibleElements nodeTypes={nodeTypes} onNodesChange={onNodesChange}
             snapToGrid={snapOn} snapGrid={[GRID, GRID]}
-            onNodeDragStop={(_e, _n, dragged) => { let d = history.current.current; for (const n of dragged) d = moveNode(d, n.id, Math.round(n.position.x), Math.round(n.position.y)); commit(d); }}
+            onNodeDrag={(_e, _n, dragged) => {
+              // Guías magnéticas contra el resto de formas (solo con una arrastrada, y no con un contenedor: arrastra a sus hijos).
+              const m = dragged.length === 1 ? dragged[0]! : null, cur = history.current.current, dn = m && cur.nodes.find((x) => x.id === m.id);
+              if (!m || !dn || dn.shape === "container") { setGuides([]); return; }
+              setGuides(computeSmartGuides({ x: m.position.x, y: m.position.y, w: dn.w, h: dn.h }, cur.nodes.filter((x) => x.id !== m.id && x.shape !== "container"), 6 / zoom).guides);
+            }}
+            onNodeDragStop={(_e, _n, dragged) => {
+              setGuides([]);
+              let d = history.current.current;
+              // Un contenedor arrastra a sus hijos; los hijos que ya viajan con él no se mueven dos veces.
+              const carried = new Set(dragged.flatMap((n) => (d.nodes.find((x) => x.id === n.id)?.shape === "container" ? d.nodes.filter((x) => x.parentId === n.id).map((x) => x.id) : [])));
+              for (const n of dragged) {
+                if (carried.has(n.id)) continue;
+                let { x, y } = { x: Math.round(n.position.x), y: Math.round(n.position.y) };
+                const dn = d.nodes.find((q) => q.id === n.id);
+                if (dn && dn.shape !== "container" && dragged.length === 1) {
+                  const g = computeSmartGuides({ x, y, w: dn.w, h: dn.h }, d.nodes.filter((q) => q.id !== n.id && q.shape !== "container"), 6 / zoom);
+                  x = Math.round(g.x); y = Math.round(g.y);
+                }
+                d = moveNodeWithChildren(d, n.id, x, y);
+                if (dn && dn.shape !== "container") d = bindNodeToContainingGroup(d, n.id);
+              }
+              commit(d);
+            }}
             onNodeMouseEnter={(_e, n) => hover(n.id)} onNodeMouseLeave={() => hover(null)}
             onNodeClick={() => setSelectedEdge(null)}
             onPaneClick={() => { if (Date.now() - dragEndedAt.current > 400) { setSelectedEdge(null); setSelectedPoint(null); } }}
@@ -490,13 +599,17 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
           >
             {gridPrefs.show ? <Background gap={GRID} /> : null}
             <ViewportPortal>
-              <ConnectorLayer part="lines" diagram={shown} selectedEdge={selectedEdge} previewEdge={previewEdge} zoom={zoom} coarse={coarse} selectedPoint={selectedPoint} lang={i18n.language} {...layerHandlers} />
+              <ConnectorLayer part="lines" diagram={shown} selectedEdge={selectedEdge} previewEdge={previewEdge} zoom={zoom} coarse={coarse} selectedPoint={selectedPoint} editingLabel={editingLabel} lang={i18n.language} {...layerHandlers} />
               <ConnectorLayer part="handles" diagram={shown} selectedEdge={selectedEdge} previewEdge={previewEdge} zoom={zoom} coarse={coarse} selectedPoint={selectedPoint} lang={i18n.language} {...layerHandlers} />
+              {!ro && node && editingId !== node.id && !drag && <QuickConnectHandles node={node} zoom={zoom} onQuick={(dir) => quick(dir, node.id)} />}
+              {picker && <QuickShapePicker at={picker.at} zoom={zoom} shapeName={shapeName} onPick={pickShape} onDismiss={() => setPicker(null)} />}
+              <SmartGuidesLayer guides={guides} zoom={zoom} />
               <AnchorOverlay diagram={shown} showFor={showFor} selected={selectedIds} active={active} zoom={zoom} coarse={coarse} onAnchorDown={onAnchorDown} onHover={hover} />
             </ViewportPortal>
           </ReactFlow>
         </div>
       </CanvasFrame>
+      {ro && metaField("caption")}
 
       {notice && <p role="status" data-diagram-notice="" className="text-[length:var(--text-ui-small-size)]">{notice} <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>{t("diagram.dismiss")}</Button></p>}
 
@@ -512,6 +625,6 @@ function Inner({ value, onChange }: { value: string; onChange: (data: string) =>
 }
 
 /** Lienzo de diagrama de flujo (RF-9). `value` es el diagrama serializado; `onChange` recibe el nuevo texto en cada cambio. */
-export function DiagramEditor(props: { value: string; onChange: (data: string) => void }) {
+export function DiagramEditor(props: { value: string; onChange: (data: string) => void; editable?: boolean }) {
   return <ReactFlowProvider><Inner {...props} /></ReactFlowProvider>;
 }

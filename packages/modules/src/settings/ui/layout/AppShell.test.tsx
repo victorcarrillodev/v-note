@@ -3,6 +3,9 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { fireEvent } from "@testing-library/react";
+import { comboFromEvent, defaultBindings } from "../../domain/shortcuts";
 import { AppShell } from "./AppShell";
 
 // jsdom mide 1 024 px (< 1 040): por diseño eso es el modo superpuesto. Las pruebas del marco acoplado fijan un ancho amplio.
@@ -139,5 +142,29 @@ describe("adaptación a la ventana (RF-15)", () => {
     // No hay un ancho mínimo forzado: el contenido de lectura se adapta al ancho disponible (zoom al 200 %, RF-14.10).
     expect(root.innerHTML).not.toContain("min-w-[var(--size-window-min)]");
     expect(screen.getByRole("main").className).toContain("min-h-0");
+  });
+
+  it("modo enfoque (T-070, RF-22): Mod+Shift+. oculta barra lateral y cabecera, y Escape sale", async () => {
+    function Harness() {
+      const [focus, setFocus] = useState(false);
+      return (
+        <div onKeyDown={(e) => { if (comboFromEvent(e.nativeEvent) === defaultBindings()["focus.toggle"]) setFocus((f) => !f); }}>
+          <AppShell sidebar={<p>árbol</p>} header={<span>cabecera</span>} focusMode={focus} onExitFocus={() => setFocus(false)}><p>contenido</p></AppShell>
+        </div>
+      );
+    }
+    await renderWithI18n(<Harness />);
+    expect(screen.getByText("cabecera")).toBeVisible();
+    fireEvent.keyDown(screen.getByText("contenido"), { key: ">", code: "Period", ctrlKey: true, shiftKey: true });
+    expect(screen.queryByText("cabecera")).toBeNull();
+    expect(screen.queryByText("árbol")).not.toBeVisible();
+    expect(screen.getByText("contenido")).toBeVisible();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByText("cabecera")).toBeVisible();
+    expect(screen.getByText("árbol")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Salir del modo enfoque (Esc)" })).toBeNull();
+    fireEvent.keyDown(screen.getByText("contenido"), { key: ">", code: "Period", ctrlKey: true, shiftKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "Salir del modo enfoque (Esc)" }));
+    expect(screen.getByText("cabecera")).toBeVisible();
   });
 });

@@ -1,0 +1,54 @@
+// Contorno SVG de las figuras nuevas de v3 (spec 017, RF-14, RF-15), compartido por la exportación. TS puro y sin estilos:
+// quien llama pasa `paint` (relleno y trazo ya resueltos) y `ink` (color de líneas interiores).
+import { ENTITY_HEADER_H } from "./er";
+
+export type SvgBox = { x: number; y: number; w: number; h: number };
+const r2 = (v: number) => String(Math.round(v * 100) / 100);
+const pts = (list: [number, number][]) => list.map(([x, y]) => `${r2(x)},${r2(y)}`).join(" ");
+
+/** Marcado SVG del contorno de una figura v3, o `null` si la figura no es de v3 (la dibuja quien llama). `freeText` no tiene contorno. */
+export function v3ShapeSvg(shape: string, b: SvgBox, paint: string, ink: string): string | null {
+  const { x, y, w, h } = b;
+  const cx = x + w / 2, cy = y + h / 2;
+  const ellipse = (rx: number, ry: number, attrs = paint, ey = cy) => `<ellipse cx="${r2(cx)}" cy="${r2(ey)}" rx="${r2(rx)}" ry="${r2(ry)}" ${attrs}/>`;
+  const line = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${r2(x1)}" y1="${r2(y1)}" x2="${r2(x2)}" y2="${r2(y2)}" stroke="${ink}" stroke-width="1"/>`;
+  switch (shape) {
+    case "entity": return `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="4" ${paint}/>` + line(x, y + ENTITY_HEADER_H, x + w, y + ENTITY_HEADER_H);
+    case "cylinder": {
+      const ry = Math.min(12, h / 4);
+      return `<path d="M${r2(x)} ${r2(y + ry)}A${r2(w / 2)} ${r2(ry)} 0 0 1 ${r2(x + w)} ${r2(y + ry)}V${r2(y + h - ry)}A${r2(w / 2)} ${r2(ry)} 0 0 1 ${r2(x)} ${r2(y + h - ry)}Z" ${paint}/>`
+        + `<path d="M${r2(x)} ${r2(y + ry)}A${r2(w / 2)} ${r2(ry)} 0 0 0 ${r2(x + w)} ${r2(y + ry)}" fill="none" stroke="${ink}" stroke-width="1"/>`;
+    }
+    case "queue": {
+      const rx = Math.min(12, w / 4);
+      return `<path d="M${r2(x + rx)} ${r2(y)}H${r2(x + w - rx)}A${r2(rx)} ${r2(h / 2)} 0 0 1 ${r2(x + w - rx)} ${r2(y + h)}H${r2(x + rx)}A${r2(rx)} ${r2(h / 2)} 0 0 1 ${r2(x + rx)} ${r2(y)}Z" ${paint}/>`
+        + `<path d="M${r2(x + w - rx)} ${r2(y)}A${r2(rx)} ${r2(h / 2)} 0 0 0 ${r2(x + w - rx)} ${r2(y + h)}" fill="none" stroke="${ink}" stroke-width="1"/>`;
+    }
+    case "cloud": {
+      const p = (fx: number, fy: number) => `${r2(x + w * fx)} ${r2(y + h * fy)}`;
+      return `<path d="M${p(0.25, 0.85)}C${p(0.02, 0.85)} ${p(0.02, 0.5)} ${p(0.2, 0.45)}C${p(0.18, 0.15)} ${p(0.5, 0.05)} ${p(0.58, 0.3)}C${p(0.7, 0.1)} ${p(0.95, 0.25)} ${p(0.88, 0.5)}C${p(1, 0.6)} ${p(0.95, 0.88)} ${p(0.78, 0.85)}Z" ${paint}/>`;
+    }
+    case "doc": {
+      const wave = Math.min(10, h / 6);
+      return `<path d="M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(y + h - wave)}C${r2(x + w * 0.75)} ${r2(y + h - 3 * wave)} ${r2(x + w * 0.25)} ${r2(y + h + wave)} ${r2(x)} ${r2(y + h - wave)}Z" ${paint}/>`;
+    }
+    case "hexagon": {
+      const d = Math.min(w / 4, h / 2);
+      return `<polygon points="${pts([[x + d, y], [x + w - d, y], [x + w, cy], [x + w - d, y + h], [x + d, y + h], [x, cy]])}" ${paint}/>`;
+    }
+    case "circle": return ellipse(w / 2, h / 2);
+    case "doubleCircle": return ellipse(w / 2, h / 2) + ellipse(Math.max(0, w / 2 - 5), Math.max(0, h / 2 - 5), `fill="none" stroke="${ink}" stroke-width="1.5"`);
+    case "memoryCell": return `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" ${paint}/>` + line(x + w * 0.3, y, x + w * 0.3, y + h);
+    case "pyramidLevel": {
+      const d = Math.min(w / 4, h * 0.6);
+      return `<polygon points="${pts([[x + d, y], [x + w - d, y], [x + w, y + h], [x, y + h]])}" ${paint}/>`;
+    }
+    case "brace": {
+      const mx = x + w / 2;
+      return `<path d="M${r2(x + w)} ${r2(y)}Q${r2(mx)} ${r2(y)} ${r2(mx)} ${r2(y + h * 0.15)}V${r2(cy - h * 0.1)}Q${r2(mx)} ${r2(cy)} ${r2(x)} ${r2(cy)}Q${r2(mx)} ${r2(cy)} ${r2(mx)} ${r2(cy + h * 0.1)}V${r2(y + h * 0.85)}Q${r2(mx)} ${r2(y + h)} ${r2(x + w)} ${r2(y + h)}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+    }
+    case "container": return `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="10" ${paint} fill-opacity="0.12" stroke-dasharray="6 4"/>`;
+    case "freeText": return "";
+    default: return null;
+  }
+}

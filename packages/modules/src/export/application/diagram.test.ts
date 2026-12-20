@@ -21,8 +21,9 @@ const make = () => {
 };
 
 describe("formas y nodos", () => {
-  it("hay doce formas: inicio/fin, proceso, decisión, entrada/salida y nota", () => {
-    expect([...SHAPES]).toEqual(["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar"]);
+  it("hay 25 formas: las 12 de v2 primero y las 13 nuevas de v3 (spec 017, RF-14, RF-15)", () => {
+    expect([...SHAPES]).toEqual(["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar",
+      "entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell", "freeText", "circle", "pyramidLevel", "brace", "container"]);
   });
   it("añadir una forma la coloca donde se pide, con tamaño y color por defecto", () => {
     const r = addNode(emptyDiagram(), { shape: "process", x: 120, y: 80 });
@@ -334,7 +335,7 @@ describe("modelo v2: estilo, extremos y serialización (G-021 a G-024, G-032, G-
     for (const [name, text] of Object.entries(cases)) { const r = parseDiagram(text); expect(r.ok, name).toBe(false); }
   });
   it("una versión mayor devuelve UNSUPPORTED_VERSION", () => {
-    const r = parseDiagram(JSON.stringify({ ...example, version: 3 }));
+    const r = parseDiagram(JSON.stringify({ ...example, version: 4 }));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.error.code).toBe("UNSUPPORTED_VERSION");
   });

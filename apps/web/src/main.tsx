@@ -1,4 +1,6 @@
 import { createRoot } from "react-dom/client";
+import { WebSystemInfo } from "@vnote/platform-web";
+import { version } from "../package.json";
 import { I18nextProvider } from "react-i18next";
 import { MemoryKeychain, brand, systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
@@ -83,7 +85,7 @@ async function start() {
     <I18nextProvider i18n={i18n}>
       <SpellcheckProvider value={spell}>
       <ChartsProvider value={charts}>
-      <App services={{ workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      <App services={{ systemInfo: new WebSystemInfo(brand.name, version), workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, assistant: { platform: "web", keychain, fetch: (url, init) => fetch(url, init) }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
       </ChartsProvider>
       </SpellcheckProvider>
     </I18nextProvider>,

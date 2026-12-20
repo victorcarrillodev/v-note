@@ -3,6 +3,8 @@ import type { Clock } from "@vnote/shared";
 import type { SqlStore } from "../../db/ports/sqlStore";
 import { DocStore } from "../../docs/domain/docStore";
 import { fromYjs } from "../../blocks/domain/fromYjs";
+import { toYjs } from "../../blocks/domain/toYjs";
+import type { Block } from "../../blocks/domain/types";
 import { searchBodyIn } from "../../assets/domain/assetText";
 import * as Y from "yjs";
 import { setBlockProps } from "../../blocks/domain/updateProps";
@@ -31,6 +33,16 @@ export class PageService {
     if (!created.ok) return created;
     await this.db.transaction((tx) => this.index.upsertIn(tx, created.value.id, created.value.title, ""));
     return created;
+  }
+
+  /** Crea la página con un contenido inicial (p. ej. una plantilla, RF-19). */
+  async createWithBlocks(input: { parentId?: string | null; title?: string; kind?: PageKind }, blocks: Block[]): Promise<Result<Page>> {
+    const created = await this.create(input);
+    if (!created.ok || blocks.length === 0) return created;
+    const doc = new Y.Doc();
+    toYjs(blocks, doc.getXmlFragment("doc"));
+    const saved = await this.saveUpdate(created.value.id, Y.encodeStateAsUpdate(doc));
+    return saved.ok ? created : saved;
   }
 
   /** Guarda una actualización del documento y reindexa el texto en una sola transacción. */

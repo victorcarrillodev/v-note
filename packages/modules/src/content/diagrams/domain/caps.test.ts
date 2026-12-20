@@ -77,4 +77,11 @@ describe("la línea se acorta bajo la punta y la punta hereda el trazo (G-137, G
     const a = (s.cmds[0] as { p: { x: number } }).p.x, b = (s.cmds[1] as { p: { x: number } }).p.x;
     expect(b).toBeGreaterThanOrEqual(a);
   });
+  it("genera puntas Crow's Foot compuestas (ER)", () => {
+    for (const cap of ["crowOne", "crowMany", "crowZeroOne", "crowZeroMany"] as const) {
+      const s = capShape(cap, { x: 100, y: 50 }, W, 2);
+      expect(s?.kind).toBe("group");
+      expect(capInset(cap, 2)).toBe(0);
+    }
+  });
 });

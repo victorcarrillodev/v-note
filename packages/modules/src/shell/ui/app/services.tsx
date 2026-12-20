@@ -5,11 +5,12 @@ import type { RunnerApi } from "@vnote/modules/runner/ui";
 import type { Notifier } from "@vnote/modules/reminders/ui";
 import type { ExportRuntime } from "@vnote/modules/editor/ui";
 import type { UnsplashRuntime } from "@vnote/modules/unsplash/ui";
+import type { AssistantRuntime } from "@vnote/modules/assistant/ui";
 import type { Keychain, Clock } from "@vnote/shared";
 import type { InstanceLock, SqlStore } from "@vnote/modules/content";
 import type { AssetStore } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
-import type { UpdateInfo, GlobalShortcutService } from "@vnote/modules/settings";
+import type { UpdateInfo, GlobalShortcutService, SystemInfoPort } from "@vnote/modules/settings";
 import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource, RollbackStore, SyncStateStore } from "@vnote/modules/backup";
 
 /** Servicios del núcleo y de la plataforma que la interfaz necesita; se inyectan desde cada cascarón (web o escritorio). */
@@ -58,6 +59,8 @@ export type AppServices = {
   codeRunner?: RunnerApi | null;
   /** Fotos de portada de Unsplash (RF-2.4, RF-9): el llavero y el `fetch` de cada cascarón. Sin él, la función no existe. */
   unsplash?: UnsplashRuntime;
+  /** Asistente opcional (spec 015, RF-25): el `fetch` y el llavero de cada cascarón. Sin él, o sin proveedor elegido, no hay acciones. */
+  assistant?: AssistantRuntime;
   reminders?: RemindersRuntime;
   /** Solo en escritorio: abre una carpeta en el explorador de archivos del sistema. */
   /** Solo en la web: garantiza un único editor por espacio entre pestañas (CL-22). */
@@ -71,6 +74,8 @@ export type AppServices = {
   exporter?: { assetsFor(location: string): AssetStore; runtime: ExportRuntime };
   /** Solo en escritorio: busca una versión nueva y abre su página de descarga (RF-19). */
   updates?: { check: () => Promise<UpdateInfo>; openDownload: (url: string) => void };
+  /** «Informe del sistema» en Ajustes (spec 015, RF-10): cada plataforma da su diagnóstico. */
+  systemInfo?: SystemInfoPort;
   /** Solo en escritorio: atajo global de captura rápida y la orden que un atajo del sistema puede ejecutar. */
   globalShortcut?: { service: GlobalShortcutService; command: string };
   /** Solo en escritorio: avisa cuando otra ventana (la de captura) guardó una nota en un espacio. */

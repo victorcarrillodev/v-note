@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isDue, reviewCard, studyStats, studyStreak, localDay, type Grade } from "../domain/index";
+import { ankiCsv, isDue, reviewCard, studyStats, studyStreak, localDay, type Grade } from "../domain/index";
 import type { StudyCard, StudyUiPort } from "../ports/studyUi";
 import { Button } from "@vnote/shared/design";
 import { EmptyState } from "@vnote/shared/feedback";
@@ -10,8 +10,19 @@ export { localDay };
 
 const GRADES: Grade[] = ["again", "good", "easy"];
 
+/** Guarda un archivo (en escritorio, en Descargas sin sobrescribir); por defecto lo descarga el navegador. */
+export type ReviewFileSaver = { save(name: string, data: Blob): Promise<void> };
+const browserDownload: ReviewFileSaver = {
+  async save(name, data) {
+    const url = URL.createObjectURL(data);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+};
+
 /** Sesión de repaso: las tarjetas que tocan hoy, de una en una. «Otra vez» la devuelve al final de la cola. */
-export function ReviewView({ controller, now, onOpenPage }: { controller: StudyUiPort; now: () => number; onOpenPage: (pageId: string) => void }) {
+export function ReviewView({ controller, now, onOpenPage, saver = browserDownload }: { controller: StudyUiPort; now: () => number; onOpenPage: (pageId: string) => void; saver?: ReviewFileSaver }) {
   const { t } = useTranslation();
   const [queue, setQueue] = useState<StudyCard[] | null>(null);
   // Todas las tarjetas (no solo las de hoy): de aquí salen los números del panel de estadísticas.
@@ -22,6 +33,7 @@ export function ReviewView({ controller, now, onOpenPage }: { controller: StudyU
   const [busy, setBusy] = useState(false);
   const [planned, setPlanned] = useState(0);
   const [answered, setAnswered] = useState(0);
+  const [exported, setExported] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -65,6 +77,16 @@ export function ReviewView({ controller, now, onOpenPage }: { controller: StudyU
     return () => window.removeEventListener("keydown", onKey);
   }, [card, revealed, busy, grade]);
 
+  // RF-24: todo el mazo (no solo lo pendiente); la página de cada tarjeta es su etiqueta.
+  const exportAnki = async () => {
+    const file = `anki-${localDay(now())}.csv`;
+    const csv = ankiCsv(all.map((c) => ({ front: c.front, back: c.back, tags: c.pageTitle ? [c.pageTitle] : [] })));
+    try {
+      await saver.save(file, new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      setExported({ ok: true, text: t("study.review.ankiExported", { count: all.length, file }) });
+    } catch { setExported({ ok: false, text: t("study.review.ankiFailed") }); }
+  };
+
   const nextIn = (g: Grade) => {
     const days = reviewCard(card!, g, localDay(now())).interval;
     return days === 0 ? t("study.review.now") : t("study.review.days", { count: days });
@@ -72,7 +94,11 @@ export function ReviewView({ controller, now, onOpenPage }: { controller: StudyU
 
   return (
     <section aria-label={t("study.review.title")} className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-6">
-      <h1 className="text-[length:var(--text-page-title-size)] font-bold">{t("study.review.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[length:var(--text-page-title-size)] font-bold">{t("study.review.title")}</h1>
+        {total > 0 && <Button size="sm" variant="secondary" onClick={() => void exportAnki()}>{t("study.review.ankiExport")}</Button>}
+      </div>
+      {exported && <p role={exported.ok ? "status" : "alert"} className={exported.ok ? "text-[var(--c-text-muted)]" : "text-[var(--c-danger)]"}>{exported.text}</p>}
       {queue !== null && total > 0 && <ReviewStats cards={all} today={localDay(now())} />}
       {failed && <p role="alert" className="text-[var(--c-danger)]">{t("study.review.failed")}</p>}
       {queue === null && <p role="status">{t("app.loading")}</p>}

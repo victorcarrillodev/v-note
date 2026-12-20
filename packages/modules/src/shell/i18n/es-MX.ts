@@ -3,6 +3,7 @@ import { paletteEsMX } from "@vnote/modules/palette";
 import { graphEsMX } from "@vnote/modules/graph";
 import { flashcardsReviewEsMX } from "@vnote/modules/flashcards";
 import { unsplashEsMX } from "@vnote/modules/unsplash";
+import { assistantEsMX } from "@vnote/modules/assistant";
 import { remindersEsMX } from "@vnote/modules/reminders";
 import { planningEsMX } from "@vnote/modules/content";
 import { assetsEsMX } from "@vnote/modules/content";
@@ -13,6 +14,7 @@ import { tagsEsMX } from "@vnote/modules/tags";
 import { spellcheckEsMX } from "@vnote/modules/spellcheck";
 import { weblinksEsMX } from "@vnote/modules/weblinks";
 import { chartsEsMX } from "@vnote/modules/charts";
+import { diagramsEsMX } from "@vnote/modules/diagrams";
 import { backupEsMX } from "@vnote/modules/backup";
 import { workspacesEsMX } from "@vnote/modules/workspaces";
 import { captureEsMX } from "@vnote/modules/capture";
@@ -129,6 +131,7 @@ export const esMX = {
     dismiss: "Cerrar aviso",
   },
   ...unsplashEsMX,
+  ...assistantEsMX,
   ...pagesEsMX,
   ...historyEsMX,
   ...feedbackEsMX,
@@ -142,6 +145,7 @@ export const esMX = {
   ...spellcheckEsMX,
   ...weblinksEsMX,
   ...chartsEsMX,
+  ...diagramsEsMX,
   shortcuts: {
     title: "Atajos de teclado",
     action: "Acción",
@@ -162,6 +166,8 @@ export const esMX = {
     themeToggle: "Cambiar tema",
     cardsGenerate: "Generar tarjetas de repaso",
     sidebarToggle: "Mostrar u ocultar la barra lateral",
+    dailyOpen: "Abrir la nota del día",
+    focusToggle: "Activar o desactivar el modo enfoque",
   },
   ...paletteEsMX,
   ...importEsMX,

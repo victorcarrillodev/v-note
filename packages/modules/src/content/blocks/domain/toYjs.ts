@@ -59,12 +59,12 @@ function inlineNodes(items: Inline[]): Array<Y.XmlText | Y.XmlElement> {
 }
 
 function tableElement(content: TableContent): Y.XmlElement[] {
-  return content.rows.map((row) => {
+  return content.rows.map((row, i) => {
     const tr = new Y.XmlElement("tableRow");
     tr.insert(
       0,
       row.map((cell) => {
-        const td = new Y.XmlElement("tableCell");
+        const td = new Y.XmlElement(i < (content.headerRows ?? 0) ? "tableHeader" : "tableCell");
         for (const [k, v] of Object.entries({ backgroundColor: "default", colspan: 1, rowspan: 1, textAlignment: "left", textColor: "default" })) td.setAttribute(k, v as never);
         const p = new Y.XmlElement("tableParagraph");
         p.insert(0, inlineNodes(cell));

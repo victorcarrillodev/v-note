@@ -28,3 +28,16 @@ describe("enlaces desde formas del lienzo", () => {
     expect(mentionTargets("me", [parent])).toEqual(["z"]);
   });
 });
+
+describe("enlaces desde árboles y línea de tiempo (spec 017, T-039)", () => {
+  const blk = (type: string, data: string): Block => ({ id: type, type, props: { data }, content: undefined, children: [] });
+  it("globos de mapa mental u organigrama y hitos con página cuentan como destinos", () => {
+    const tree = JSON.stringify({ root: { id: "root", text: "R", page: "me", children: [{ id: "a", text: "A", page: "p1", children: [{ id: "b", text: "B", page: "p2", children: [] }] }] } });
+    expect(mentionTargets("me", [blk("mindmap", tree), blk("orgchart", tree)])).toEqual(["p1", "p2"]);
+    const tl = JSON.stringify({ mode: "free", events: [{ id: "e", title: "t", date: "", when: "x", page: "p3" }] });
+    expect(mentionTargets("me", [blk("timeline", tl)])).toEqual(["p3"]);
+  });
+  it("datos dañados no rompen el índice", () => {
+    expect(mentionTargets("me", [blk("mindmap", "{roto"), blk("timeline", "no")])).toEqual([]);
+  });
+});

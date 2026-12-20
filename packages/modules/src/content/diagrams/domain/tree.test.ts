@@ -1,7 +1,7 @@
 // T-339, T-340 (prueba primero): árbol de los organizadores (mapa mental y organigrama) y su disposición automática.
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { newTree, addChild, addSibling, renameNode, deleteTreeNode, toggleCollapsed, moveTreeNode, visibleNodes, findNode, serializeTree, parseTree, treeText, layoutTree, NODE_W, NODE_H, type Tree } from "./tree";
+import { newTree, addChild, addSibling, renameNode, deleteTreeNode, toggleCollapsed, moveTreeNode, visibleNodes, findNode, serializeTree, parseTree, treeText, layoutTree, setLayoutMode, setTreeMeta, setTreeNodePage, NODE_W, NODE_H, type Tree } from "./tree";
 
 const must = <T,>(r: { ok: boolean; value?: T; error?: { message: string } }): T => { if (!r.ok) throw new Error(r.error?.message); return r.value as T; };
 const sample = (): Tree => {
@@ -117,5 +117,30 @@ describe("disposición automática (T-340)", () => {
   });
   it("es determinista: el mismo árbol da las mismas posiciones", () => {
     expect([...layoutTree(sample(), "mindmap")]).toEqual([...layoutTree(sample(), "mindmap")]);
+  });
+});
+
+describe("árboles unificados (spec 017, T-031)", () => {
+  const base = () => { const t = newTree("Centro"); return must(addChild(t, "root", "Hijo", "h1")).tree; };
+  it("la disposición, el título y los enlaces a página viajan en la serialización", () => {
+    let t = setLayoutMode(base(), "synoptic");
+    t = setTreeMeta(t, { title: "Sistemas", caption: "Fig. 2" });
+    t = setTreeNodePage(t, "h1", "pg-1");
+    const back = must(parseTree(serializeTree(t)));
+    expect(back.layoutMode).toBe("synoptic");
+    expect(back.meta).toEqual({ title: "Sistemas", caption: "Fig. 2" });
+    expect(back.root.children[0]!.page).toBe("pg-1");
+    expect(treeText(back)).toBe("Sistemas\nFig. 2\nCentro\nHijo");
+    expect(serializeTree(setTreeNodePage(t, "h1", null))).not.toContain("pg-1");
+  });
+  it("un árbol sin extras se serializa igual que siempre y una disposición inválida se ignora", () => {
+    expect(JSON.parse(serializeTree(base()))).toEqual({ root: { id: "root", text: "Centro", collapsed: false, children: [{ id: "h1", text: "Hijo", children: [] }] } });
+    expect(must(parseTree('{"root":{"id":"r","text":"x","children":[]},"layoutMode":"raro"}')).layoutMode).toBeUndefined();
+  });
+  it("las tres disposiciones comparten datos: sinóptico va a la derecha, organigrama hacia abajo", () => {
+    const t = base();
+    expect(layoutTree(t, "synoptic").get("h1")!.x).toBeGreaterThan(0);
+    expect(layoutTree(t, "orgchart").get("h1")!.y).toBeGreaterThan(0);
+    expect(layoutTree(t, "mindmap").has("h1")).toBe(true);
   });
 });

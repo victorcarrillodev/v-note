@@ -164,17 +164,18 @@ describe("puntos de control del trazado libre (G-112, G-113, G-114)", () => {
   });
 });
 
-describe("etiqueta legible (G-115)", () => {
-  it("se dibuja después del trazo y con un halo del color del lienzo, en los cuatro trazados", async () => {
+describe("etiqueta legible (G-115, spec 017 RF-29)", () => {
+  it("se dibuja después del trazo, sobre una pastilla con el fondo de la tarjeta, en los cuatro trazados", async () => {
     for (const route of ["straight", "orthogonal", "curved", "free"] as const) {
       const d = withRoute(route, { label: "sí" });
       document.body.innerHTML = "";
       await mount(d);
       const g = document.querySelector("[data-connector]")!;
       const kids = [...g.children];
-      const text = g.querySelector("text")!;
-      expect(text.getAttribute("stroke")).toBe("var(--c-canvas)"); expect(text.getAttribute("paint-order")).toBe("stroke");
-      expect(kids.indexOf(text)).toBeGreaterThan(kids.indexOf(g.querySelector("[data-connector-path]")!));
+      const pill = g.querySelector("[data-connector-label]")!;
+      expect(pill.querySelector("rect")!.getAttribute("fill")).toBe("var(--c-card)");
+      expect(pill.querySelector("text")!.textContent).toBe("sí");
+      expect(kids.indexOf(pill)).toBeGreaterThan(kids.indexOf(g.querySelector("[data-connector-path]")!));
     }
   });
 });

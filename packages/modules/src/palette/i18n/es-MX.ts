@@ -23,5 +23,6 @@ export const paletteEsMX = {
     board: "Tablero",
     database: "Base de datos",
     untitled: "Sin título",
+    fromTemplate: "Nueva página desde plantilla",
   },
 } as const;

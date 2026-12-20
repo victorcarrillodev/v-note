@@ -7,3 +7,5 @@ export * from "./backup/tauriSyncStateStore";
 export * from "./backup/tauriRollbackStore";
 export * from "./spellcheck/tauriPersonalDictionaryStore";
 export * from "./links/tauriLinkFetcher";
+export * from "./settings/tauriSystemInfo";
+export * from "./assistant/tauriAiFetch";

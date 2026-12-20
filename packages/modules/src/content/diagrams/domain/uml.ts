@@ -57,8 +57,21 @@ export const UML_RELATIONS = {
   composition: { startCap: "diamond", endCap: "none", dash: "solid" },
   include: { startCap: "none", endCap: "open", dash: "dashed", label: "«include»" },
   extend: { startCap: "none", endCap: "open", dash: "dashed", label: "«extend»" },
+  erOneToOne: { startCap: "crowOne", endCap: "crowOne", dash: "solid" },
+  erOneToMany: { startCap: "crowOne", endCap: "crowMany", dash: "solid" },
+  erZeroToMany: { startCap: "crowOne", endCap: "crowZeroMany", dash: "solid" },
+  erZeroToOne: { startCap: "crowOne", endCap: "crowZeroOne", dash: "solid" },
 } satisfies Record<string, Relation>;
 export type UmlRelation = keyof typeof UML_RELATIONS;
+
+export const UML_STEREOTYPES = ["«interface»", "«abstract»", "«enum»"] as const;
+
+/** Extrae el estereotipo de una clase si existe (`<<interface>>`, `«abstract»`, etc.). */
+export function stereotypeOfClass(text: string): string | null {
+  const first = parseClass(text).header[0];
+  if (!first || !STEREOTYPE.test(first)) return null;
+  return first.replace(/^<<|>>$/g, "").replace(/^«|»$/g, "").trim().toLowerCase();
+}
 
 export const autoLabels: readonly string[] = ["«include»", "«extend»"];
 
