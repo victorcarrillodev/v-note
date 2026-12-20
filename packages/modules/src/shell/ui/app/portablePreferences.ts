@@ -14,6 +14,7 @@ export const TRACKED_PORTABLE_PREF_KEYS = new Set([
   "editorPrefs",
   "unsplashEnabled",
   "unsplash.enabled",
+  "spellAutoCorrectSkip",
 ]);
 
 export function readPortablePreferences(preferences: PreferenceStore): Record<string, unknown> {
@@ -34,6 +35,10 @@ export function readPortablePreferences(preferences: PreferenceStore): Record<st
   }
   const unsplash = preferences.get("unsplashEnabled") ?? preferences.get("unsplash.enabled");
   if (unsplash !== null) out.unsplashEnabled = unsplash === "1" || unsplash === "true";
+  const skipRaw = preferences.get("spellAutoCorrectSkip");
+  if (skipRaw !== null) {
+    try { out.spellAutoCorrectSkip = JSON.parse(skipRaw); } catch { /* formato inválido: se omite */ }
+  }
   return out;
 }
 
@@ -98,6 +103,11 @@ export function applyPortablePreferences(
     preferences.set("unsplash.enabled", prefs.unsplashEnabled ? "1" : "0");
     preferences.set("unsplashEnabled", String(prefs.unsplashEnabled));
     changedKeys.push("unsplash.enabled");
+  }
+  if (Array.isArray(prefs.spellAutoCorrectSkip)) {
+    const clean = [...new Set(prefs.spellAutoCorrectSkip.filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase()).filter(Boolean))].sort();
+    preferences.set("spellAutoCorrectSkip", JSON.stringify(clean));
+    changedKeys.push("spellAutoCorrectSkip");
   }
   for (const key of changedKeys) {
     dispatchStoragePreference(key, preferences.get(key));

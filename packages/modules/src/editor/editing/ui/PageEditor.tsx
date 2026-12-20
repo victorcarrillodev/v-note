@@ -48,7 +48,9 @@ import { codeExtension } from "./code/codeExtension";
 import { shortcutExtension } from "./shortcutInputRule";
 import { ShortcutButton } from "./ShortcutButton";
 import { spellExtension } from "./spellExtension";
-import { createSpellSession, onSpellSettingsChanged } from "@vnote/modules/spellcheck";
+import { BlockSpellProvider, type BlockSpellApi } from "./BlockSpellContext";
+import { createSpellSession, onSpellSettingsChanged, type BlockSpellMode, type PageSpellInfo } from "@vnote/modules/spellcheck";
+import type { StylePatch } from "@vnote/modules/content";
 import { SpellMenu, SpellReviewHost, refreshSpell, useSpellcheckServices, type SpellHit } from "@vnote/modules/spellcheck/ui";
 import { GENERATE_CARDS_EVENT, cardsToInsert } from "./study/generateCards";
 import { useToasts } from "@vnote/shared/feedback";
@@ -212,7 +214,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <Button variant="ghost" size="sm" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</Button>
         </p>
       ))}
-      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} spellOverride={page?.style.spellLangs} locked={locked} handlers={handlers} assets={assets ?? null} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} pageStyle={page?.style} onPatchStyle={(patch) => void controller.patchPageStyle(pageId, patch)} locked={locked} handlers={handlers} assets={assets ?? null} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>
@@ -227,7 +229,7 @@ function isLongPage(editor: { prosemirrorState?: { doc: { firstChild: { childCou
   return (editor.prosemirrorState?.doc.firstChild?.childCount ?? 0) >= LONG_PAGE_BLOCKS;
 }
 
-function Editor({ session, pageId, spellOverride, locked, handlers, assets, findPages }: { session: DocSession; pageId: string; spellOverride: readonly string[] | undefined; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; assets: AssetStore | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
+function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, assets, findPages }: { session: DocSession; pageId: string; pageStyle: Page["style"] | undefined; onPatchStyle: (patch: StylePatch) => void; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; assets: AssetStore | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
   const { i18n, t } = useTranslation();
   const { resolved } = useTheme();
   const collaboration = useMemo(
@@ -237,9 +239,34 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
   const collabOptions = useMemo(() => withCollaboration({ collaboration }), [collaboration]);
   // Corrector ortográfico: solo si la app aporta el servicio. La sesión lee la página y los ajustes en cada revisión.
   const spellServices = useSpellcheckServices();
-  const spellInfo = useRef({ pageId, override: spellOverride });
-  spellInfo.current = { pageId, override: spellOverride };
+  const spellOverride = pageStyle?.spellLangs;
+  const spellSpanishOnly = pageStyle?.spellSpanishOnly;
+  const spellNoCloud = pageStyle?.spellNoCloud;
+  const spellIgnoredWords = pageStyle?.spellIgnoredWords;
+  const spellBlocks = pageStyle?.spellBlocks;
+  const spellInfo = useRef<PageSpellInfo>({ pageId });
+  spellInfo.current = {
+    pageId,
+    override: spellOverride,
+    spanishOnly: spellSpanishOnly,
+    noCloud: spellNoCloud,
+    ignoredWords: spellIgnoredWords,
+    blockOverrides: spellBlocks,
+    onIgnoreInPage: (word) => {
+      const next = [...new Set([...(spellIgnoredWords ?? []), word])].sort();
+      onPatchStyle({ spellIgnoredWords: next });
+    },
+  };
   const speller = useMemo(() => (spellServices ? createSpellSession(spellServices, () => spellInfo.current) : null), [spellServices]);
+  const blockSpellApi = useMemo<BlockSpellApi | null>(() => {
+    if (!speller) return null;
+    return {
+      getMode: (blockId) => spellBlocks?.[blockId],
+      setMode: (blockId, mode: BlockSpellMode | undefined) => {
+        onPatchStyle({ spellBlocks: { [blockId]: mode } });
+      },
+    };
+  }, [speller, spellBlocks, onPatchStyle]);
   const [spellMenu, setSpellMenu] = useState<{ hit: SpellHit; suggestions: string[] } | null>(null);
   // «Pegar como…» (spec 010): el manejador del editor se crea una vez, así que llama al vigente por una referencia.
   const weblinks = useWeblinkServices();
@@ -273,7 +300,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
   const respell = useCallback(() => { const v = editor.prosemirrorView; if (v) refreshSpell(v); }, [editor]);
   // Cambiar los ajustes o el idioma de la página vuelve a revisar el texto ya escrito.
   useEffect(() => onSpellSettingsChanged(respell), [respell]);
-  const overrideKey = spellOverride?.join(",") ?? "";
+  const overrideKey = `${spellOverride?.join(",") ?? ""}|${spellSpanishOnly ? 1 : 0}|${spellNoCloud ? 1 : 0}|${spellIgnoredWords?.join(",") ?? ""}|${JSON.stringify(spellBlocks ?? {})}`;
   useEffect(() => { respell(); }, [respell, overrideKey]);
   const spellAct = (run: () => void | Promise<void>) => async () => { await run(); respell(); };
   /** Menú de menciones (`@` o `[[`): páginas que coinciden con lo escrito. */
@@ -328,6 +355,7 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
   useEffect(() => { setLong(isLongPage(editor)); }, [editor]);
   return (
     <div onClick={(e) => { if (locked) onMediaClick(e, 1); }} onDoubleClickCapture={(e) => onMediaClick(e, 2)}>
+    <BlockSpellProvider value={blockSpellApi}>
     <BlockNoteView editor={editor} theme={resolved} data-testid="editor" slashMenu={false} formattingToolbar={false} sideMenu={false} editable={!locked} onChange={() => setLong(isLongPage(editor))} {...(long ? { "data-long-page": "" } : {})}>
       <CommentsPanel doc={session.doc} />
       {!locked && <UnderlineShortcut />}
@@ -337,16 +365,18 @@ function Editor({ session, pageId, spellOverride, locked, handlers, assets, find
       {!locked && <SuggestionMenuController triggerCharacter="@" getItems={mentionItems} />}
       {!locked && <SuggestionMenuController triggerCharacter="[[" getItems={mentionItems} />}
     </BlockNoteView>
+    </BlockSpellProvider>
     {!locked && <TextLinkMenu editor={editor} services={weblinks} />}
     {pasteMenu && <PasteAsMenu state={pasteMenu} onPick={pickPasteForm} onClose={() => setPasteMenu(null)} />}
     {speller && <SpellReviewHost getView={() => editor.prosemirrorView ?? null} session={speller} />}
     {spellMenu && speller && (
       <SpellMenu word={spellMenu.hit.text} suggestions={spellMenu.suggestions} x={spellMenu.hit.x} y={spellMenu.hit.y} above={spellMenu.hit.above} {...(spellMenu.hit.kind ? { kind: spellMenu.hit.kind } : {})}
-        onReplace={(w) => { const v = editor.prosemirrorView; if (v) v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); }}
+        onReplace={(w) => { const v = editor.prosemirrorView; if (v) { v.dispatch(v.state.tr.insertText(w, spellMenu.hit.from, spellMenu.hit.to)); v.focus(); } }}
         onAdd={spellAct(() => speller.add(spellMenu.hit.text))}
+        {...(speller.isSpanishPrimary() ? { onMarkEnglish: spellAct(() => speller.markAsEnglish(spellMenu.hit.text, spellMenu.suggestions, spellMenu.hit.blockOffset)) } : {})}
         onIgnore={spellAct(() => speller.ignoreOnce(spellMenu.hit.text))}
         onIgnoreAll={spellAct(() => speller.ignoreInPage(spellMenu.hit.text))}
-        onClose={() => setSpellMenu(null)} />
+        onClose={() => { setSpellMenu(null); editor.prosemirrorView?.focus(); }} />
     )}
     <Lightbox open={viewer !== null} onOpenChange={(o) => { if (!o) setViewer(null); }} items={viewer ? [viewer] : []} index={0} />
     <PdfLightbox target={pdfViewer} assets={assets} resolveUrl={handlers?.resolveFileUrl} onClose={() => setPdfViewer(null)} />

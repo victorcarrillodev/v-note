@@ -15,13 +15,13 @@ import { TauriNotifier } from "./tauriNotifier";
 import { TauriCodeRunner } from "./tauriCodeRunner";
 import { tauriExportRuntime, tauriChartSaver } from "./tauriExportRuntime";
 import { TauriAppConfigStore, TauriAssetStore, TauriFolderPort, TauriKeychain, TauriLinkFetcher, TauriOAuthPort, TauriPersonalDictionaryStore, TauriRollbackStore, TauriSyncStateStore, TauriWorkspaceStorage, type TauriFsPort } from "@vnote/platform-tauri";
-import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
+import { PersonalDictionary, createAutoCorrectSkipStore, createCompositeGrammarEngine, createLanguageToolEngine, loadSpellSettings, type PrefsLike, type SpellServices } from "@vnote/modules/spellcheck";
 import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
 import { loadLinkSettings } from "@vnote/modules/weblinks";
 import { WeblinksProvider } from "@vnote/modules/weblinks/ui";
 import { createRemoteCharts } from "@vnote/modules/charts";
 import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
-import { createRemoteSpellEngine } from "@vnote/platform-web";
+import { createRemoteSpellClient } from "@vnote/platform-web";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
 import "./styles.css";
 
@@ -72,13 +72,17 @@ function chartServices(): ChartsServices {
 }
 
 /** Corrector ortográfico: motor en un worker y diccionario personal en un archivo local. Sin worker no hay corrector. */
-async function spellServices(fs: TauriFsPort, prefs: { get(k: string): string | null }): Promise<SpellServices | null> {
+async function spellServices(fs: TauriFsPort, prefs: PrefsLike): Promise<SpellServices | null> {
   if (typeof Worker === "undefined") return null;
   try {
     const personal = new PersonalDictionary(new TauriPersonalDictionaryStore(fs));
     await personal.load();
-    const engine = createRemoteSpellEngine(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
-    return { engine, personal, settings: () => loadSpellSettings({ get: (k) => prefs.get(k), set: () => {} }) };
+    const remote = createRemoteSpellClient(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
+    const grammarEngine = createCompositeGrammarEngine(
+      remote.grammar,
+      createLanguageToolEngine({ fetch: fetchLike as never, isEnabled: () => loadSpellSettings(prefs).cloudGrammar === true }),
+    );
+    return { engine: remote.engine, grammarEngine, personal, settings: () => loadSpellSettings(prefs), autoCorrectSkip: createAutoCorrectSkipStore(prefs) };
   } catch { return null; }
 }
 

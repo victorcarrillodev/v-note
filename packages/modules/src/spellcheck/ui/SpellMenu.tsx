@@ -5,7 +5,7 @@ import type { SpellKind } from "../application/checkText";
 
 export interface SpellMenuProps {
   word: string; suggestions: string[]; x: number; y: number; above?: boolean; kind?: SpellKind;
-  onReplace: (s: string) => void; onAdd: () => void; onIgnore: () => void; onIgnoreAll: () => void; onClose: () => void;
+  onReplace: (s: string) => void; onAdd: () => void; onMarkEnglish?: () => void; onIgnore: () => void; onIgnoreAll: () => void; onClose: () => void;
 }
 
 const KIND_TONE: Record<SpellKind, ChipTone> = {
@@ -20,12 +20,24 @@ const KIND_TONE: Record<SpellKind, ChipTone> = {
   grammar: "warning",
 };
 
-export function SpellMenu({ word, suggestions, x, y, above, kind, onReplace, onAdd, onIgnore, onIgnoreAll, onClose }: SpellMenuProps) {
+export function SpellMenu({ word, suggestions, x, y, above, kind, onReplace, onAdd, onMarkEnglish, onIgnore, onIgnoreAll, onClose }: SpellMenuProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const items = () => [...(ref.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+    items()[0]?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const list = items();
+      if (list.length === 0) return;
+      e.preventDefault();
+      const idx = list.indexOf(document.activeElement as HTMLElement);
+      const next = e.key === "ArrowDown"
+        ? (idx < 0 ? 0 : (idx + 1) % list.length)
+        : (idx <= 0 ? list.length - 1 : idx - 1);
+      list[next]?.focus();
+    };
     const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
     document.addEventListener("keydown", key);
     document.addEventListener("mousedown", away);
@@ -44,6 +56,7 @@ export function SpellMenu({ word, suggestions, x, y, above, kind, onReplace, onA
         : suggestions.map((s) => <MenuItem key={s} onClick={run(() => onReplace(s))}>{s}</MenuItem>)}
       <hr className="my-1 border-0 border-t border-[var(--c-border)]" />
       {(!kind || kind === "spelling" || kind === "doubt" || kind === "english" || kind === "joined") && <MenuItem onClick={run(onAdd)}>{t("spell.menu.add")}</MenuItem>}
+      {onMarkEnglish && (!kind || kind === "spelling" || kind === "doubt" || kind === "joined") && <MenuItem onClick={run(onMarkEnglish)}>{t("spell.menu.markEnglish")}</MenuItem>}
       <MenuItem onClick={run(onIgnore)}>{t("spell.menu.ignore")}</MenuItem>
       <MenuItem onClick={run(onIgnoreAll)}>{t("spell.menu.ignoreAll")}</MenuItem>
     </FloatingToolbar>

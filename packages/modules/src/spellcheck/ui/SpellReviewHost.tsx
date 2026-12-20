@@ -68,6 +68,18 @@ export function SpellReviewHost({ getView, session }: { getView: () => EditorVie
     reload();
   };
 
+  const fixAllSafe = (fixes: Array<{ error: SpellError; replacement: string }>) => {
+    const v = getView();
+    if (!v || fixes.length === 0) return;
+    const tr = v.state.tr;
+    for (const f of [...fixes].sort((a, b) => b.error.from - a.error.from)) {
+      tr.insertText(f.replacement, f.error.from, f.error.to);
+    }
+    v.dispatch(tr);
+    refreshSpell(v);
+    reload();
+  };
+
   const runSessionAction = async (fn: () => void | Promise<void>) => {
     await fn();
     const v = getView();
@@ -82,6 +94,7 @@ export function SpellReviewHost({ getView, session }: { getView: () => EditorVie
         onJump={jump}
         onReplace={replace}
         onReplaceAll={replaceAll}
+        onFixAllSafe={fixAllSafe}
         {...(session ? {
           onIgnore: (e) => { void runSessionAction(() => session.ignoreOnce(e.text)); },
           onIgnoreAll: (e) => { void runSessionAction(() => session.ignoreInPage(e.text)); },

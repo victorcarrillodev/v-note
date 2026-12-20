@@ -195,4 +195,21 @@ describe("idioma de corrección por página (spellcheck T-18)", () => {
     expect(applyStylePatch({}, { spellLangs: ["es-ES", "en-US"] }).spellLangs).toEqual(["es-ES", "en-US"]);
     expect(applyStylePatch({ spellLangs: ["es-ES"] }, { spellLangs: undefined })).toEqual({});
   });
+  it("soporta spellSpanishOnly, spellNoCloud, spellIgnoredWords y spellBlocks", () => {
+    const raw = JSON.stringify({
+      spellSpanishOnly: true,
+      spellNoCloud: true,
+      spellIgnoredWords: ["Beta", "alfa", "BETA", ""],
+      spellBlocks: { b1: "en", b2: "off", b3: "invalid" },
+    });
+    expect(parseStyle(raw)).toEqual({
+      spellSpanishOnly: true,
+      spellNoCloud: true,
+      spellIgnoredWords: ["alfa", "beta"],
+      spellBlocks: { b1: "en", b2: "off" },
+    });
+    expect(normalizeStyle({ spellSpanishOnly: false, spellNoCloud: false, spellIgnoredWords: [], spellBlocks: {} })).toBeNull();
+    const patched = applyStylePatch({ spellBlocks: { b1: "es" } }, { spellBlocks: { b2: "off", b1: undefined } });
+    expect(patched.spellBlocks).toEqual({ b2: "off" });
+  });
 });

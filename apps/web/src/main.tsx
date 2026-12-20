@@ -5,8 +5,8 @@ import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
-import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, createRemoteSpellEngine, type DirLike } from "@vnote/platform-web";
-import { PersonalDictionary, loadSpellSettings, type SpellServices } from "@vnote/modules/spellcheck";
+import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, createRemoteSpellClient, type DirLike } from "@vnote/platform-web";
+import { PersonalDictionary, createAutoCorrectSkipStore, createCompositeGrammarEngine, createLanguageToolEngine, loadSpellSettings, type PrefsLike, type SpellServices } from "@vnote/modules/spellcheck";
 import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
 import { createRemoteCharts } from "@vnote/modules/charts";
 import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
@@ -33,13 +33,17 @@ const assetsFor = (location: string) =>
   });
 
 /** Corrector ortográfico: motor en un worker y diccionario personal en el navegador. Sin worker no hay corrector. */
-async function spellServices(prefs: { get(k: string): string | null }): Promise<SpellServices | null> {
+async function spellServices(prefs: PrefsLike): Promise<SpellServices | null> {
   if (typeof Worker === "undefined") return null;
   try {
     const personal = new PersonalDictionary(new WebPersonalDictionaryStore());
     await personal.load();
-    const engine = createRemoteSpellEngine(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
-    return { engine, personal, settings: () => loadSpellSettings({ get: (k) => prefs.get(k), set: () => {} }) };
+    const remote = createRemoteSpellClient(new Worker(new URL("./spell.worker.ts", import.meta.url), { type: "module" }) as never);
+    const grammarEngine = createCompositeGrammarEngine(
+      remote.grammar,
+      createLanguageToolEngine({ fetch: fetchLike as never, isEnabled: () => loadSpellSettings(prefs).cloudGrammar === true }),
+    );
+    return { engine: remote.engine, grammarEngine, personal, settings: () => loadSpellSettings(prefs), autoCorrectSkip: createAutoCorrectSkipStore(prefs) };
   } catch { return null; }
 }
 

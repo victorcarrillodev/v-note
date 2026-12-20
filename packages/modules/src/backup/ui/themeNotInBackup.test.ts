@@ -49,6 +49,7 @@ describe("el tema no viaja en el respaldo", () => {
         density: "compact",
         editorPrefs: { spellcheck: true },
         unsplashEnabled: true,
+        spellAutoCorrectSkip: ["tambien"],
         backup_unified: { kind: "github", repo: "user/vault" },
         token: "ghp_secreto_123",
         accessToken: "ya29.secreto",

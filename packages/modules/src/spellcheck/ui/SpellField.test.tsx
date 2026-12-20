@@ -24,7 +24,7 @@ async function setup(ui: React.ReactElement, withProvider = true) {
   await renderWithDictionaries(withProvider ? <SpellcheckProvider value={services}>{ui}</SpellcheckProvider> : ui, { "es-MX": spellcheckEsMX, en: spellcheckEn });
   await act(async () => { await vi.advanceTimersByTimeAsync(400); });
 }
-const marks = () => [...document.querySelectorAll(".vn-spellfield-mirror .vn-misspelled")].map((e) => e.textContent);
+const marks = () => [...document.querySelectorAll(".vn-spellfield-mirror .vn-misspelled, .vn-spellfield-mirror .vn-spell-doubt, .vn-spellfield-mirror .vn-spell-question")].map((e) => e.textContent);
 
 describe("SpellField", () => {
   it("sin corrector en la app es un campo normal, sin capa espejo", async () => {
@@ -76,11 +76,19 @@ describe("SpellField", () => {
     expect(marks()).toEqual([]);
     expect(personal.has("holaa")).toBe(true);
   });
-  it("clic normal con el cursor dentro de un error abre las sugerencias encima del campo", async () => {
+  it("clic izquierdo sobre un error NO abre el menú", async () => {
     await setup(<Harness />);
     const input = screen.getByLabelText("campo") as HTMLInputElement;
     input.setSelectionRange(8, 8);
     fireEvent.click(input, { clientX: 30 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+  it("Ctrl+. con el cursor dentro de un error abre las sugerencias encima del campo", async () => {
+    await setup(<Harness />);
+    const input = screen.getByLabelText("campo") as HTMLInputElement;
+    input.setSelectionRange(8, 8);
+    fireEvent.keyDown(input, { key: ".", ctrlKey: true });
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     expect(await screen.findByRole("menuitem", { name: "hola" })).toBeInTheDocument();
     expect(screen.getByRole("menu").style.transform).toContain("-100%");

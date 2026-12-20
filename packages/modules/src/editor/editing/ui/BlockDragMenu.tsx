@@ -5,6 +5,7 @@ import { useEffect, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { blockNameKey } from "./blockLabel";
+import { useBlockSpell } from "./BlockSpellContext";
 import { usePointerBlockDrag } from "./usePointerBlockDrag";
 
 /** «Convertir en» del menú del asa: solo en bloques con texto, para no perder contenido. */
@@ -83,6 +84,41 @@ function moveBlock(editor: BlockNoteEditor<any, any, any>, id: string, dir: "up"
   else editor.moveBlocksDown();
 }
 
+/** Submenú «Corrector del bloque»: fuerza idioma o desactiva revisión en ese bloque. */
+function BlockSpellItem() {
+  const { t } = useTranslation();
+  const spell = useBlockSpell();
+  const Components = useComponentsContext()!;
+  const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
+  if (!spell || !block) return null;
+  const current = spell.getMode(block.id);
+  const options: Array<{ mode: "es" | "en" | "off" | undefined; label: string }> = [
+    { mode: undefined, label: t("spell.block.inherit") },
+    { mode: "es", label: t("spell.block.es") },
+    { mode: "en", label: t("spell.block.en") },
+    { mode: "off", label: t("spell.block.off") },
+  ];
+  return (
+    <Components.Generic.Menu.Root position="right" sub portalElement={typeof document !== "undefined" ? document.body : null}>
+      <Components.Generic.Menu.Trigger sub>
+        <Components.Generic.Menu.Item className="bn-menu-item" subTrigger>{t("spell.block.menu")}</Components.Generic.Menu.Item>
+      </Components.Generic.Menu.Trigger>
+      <Components.Generic.Menu.Dropdown sub className="bn-menu-dropdown">
+        {options.map((opt) => (
+          <Components.Generic.Menu.Item
+            key={opt.mode ?? "inherit"}
+            className="bn-menu-item"
+            checked={current === opt.mode}
+            onClick={() => spell.setMode(block.id, opt.mode)}
+          >
+            {opt.label}
+          </Components.Generic.Menu.Item>
+        ))}
+      </Components.Generic.Menu.Dropdown>
+    </Components.Generic.Menu.Root>
+  );
+}
+
 function BlockMenu() {
   const { t } = useTranslation();
   const editor = useBlockNoteEditor<any, any, any>();
@@ -93,6 +129,7 @@ function BlockMenu() {
     <DragHandleMenu>
       <BlockHeader />
       <TurnIntoItem />
+      <BlockSpellItem />
       <BlockColorsItem>{dict.colors_menuitem}</BlockColorsItem>
       <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "up")}>{t("editor.moveUp")}</Components.Generic.Menu.Item>
       <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "down")}>{t("editor.moveDown")}</Components.Generic.Menu.Item>

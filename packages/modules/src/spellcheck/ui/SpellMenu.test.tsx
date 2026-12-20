@@ -8,8 +8,8 @@ import { spellcheckEn } from "../i18n/en";
 import { SpellMenu } from "./SpellMenu";
 
 const render = (ui: React.ReactElement) => renderWithDictionaries(ui, { "es-MX": spellcheckEsMX, en: spellcheckEn });
-function setup(suggestions = ["casa", "caza"]) {
-  const h = { onReplace: vi.fn(), onAdd: vi.fn(), onIgnore: vi.fn(), onIgnoreAll: vi.fn(), onClose: vi.fn() };
+function setup(suggestions = ["casa", "caza"], extra: { onMarkEnglish?: () => void } = {}) {
+  const h = { onReplace: vi.fn(), onAdd: vi.fn(), onIgnore: vi.fn(), onIgnoreAll: vi.fn(), onClose: vi.fn(), ...extra };
   const view = render(<SpellMenu word="cassa" suggestions={suggestions} x={10} y={20} {...h} />);
   return { h, view, user: userEvent.setup() };
 }
@@ -46,5 +46,17 @@ describe("SpellMenu", () => {
     setup();
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveStyle({ left: "10px", top: "20px" });
+  });
+  it("muestra «Es inglés» cuando se pasa onMarkEnglish y navega con flechas", async () => {
+    const onMarkEnglish = vi.fn();
+    const { user } = setup(["casa", "caza"], { onMarkEnglish });
+    const first = await screen.findByRole("menuitem", { name: "casa" });
+    expect(first).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "caza" })).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveFocus();
+    await user.click(screen.getByRole("menuitem", { name: "Es inglés" }));
+    expect(onMarkEnglish).toHaveBeenCalledOnce();
   });
 });

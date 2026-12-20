@@ -24,6 +24,8 @@ export type TocLevel = (typeof TOC_LEVELS)[number];
 /** Idiomas de corrección ortográfica de la página: los mismos códigos que `spellcheck`, sin importarlo (otro módulo). */
 export const SPELL_LANG_IDS = ["es-MX", "es-ES", "en-US", "en-GB"] as const;
 export type SpellLangId = (typeof SPELL_LANG_IDS)[number];
+export const SPELL_BLOCK_MODES = ["off", "es", "en"] as const;
+export type SpellBlockMode = (typeof SPELL_BLOCK_MODES)[number];
 
 /** Rangos numéricos y valores predeterminados (plan §4.1 y DP-16). */
 export const LIMITS = {
@@ -56,6 +58,14 @@ export type PageStyle = {
   accent?: AccentId | CustomAccent;
   /** Idiomas del corrector solo para esta página; ausente = el ajuste global. */
   spellLangs?: SpellLangId[];
+  /** Solo español en esta página (marca palabras en inglés como error). */
+  spellSpanishOnly?: boolean;
+  /** No enviar texto de esta página a LanguageTool Cloud. */
+  spellNoCloud?: boolean;
+  /** Palabras ignoradas en esta página (persisten con la página). */
+  spellIgnoredWords?: string[];
+  /** Override de idioma o desactivación del corrector por bloque. */
+  spellBlocks?: Record<string, SpellBlockMode>;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -127,6 +137,27 @@ function sanitizeSpellLangs(v: unknown): SpellLangId[] | undefined {
   return list.length ? list : undefined;
 }
 
+function sanitizeSpellIgnoredWords(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const clean = [...new Set(
+    v.filter((x): x is string => typeof x === "string")
+      .map((x) => x.normalize("NFC").trim().toLowerCase().slice(0, 64))
+      .filter(Boolean),
+  )].sort();
+  return clean.length ? clean : undefined;
+}
+
+function sanitizeSpellBlocks(v: unknown): Record<string, SpellBlockMode> | undefined {
+  if (!isRecord(v)) return undefined;
+  const out: Record<string, SpellBlockMode> = {};
+  for (const [k, mode] of Object.entries(v)) {
+    const id = k.trim();
+    const valid = oneOf(SPELL_BLOCK_MODES, mode);
+    if (id && id.length <= 64 && valid) out[id] = valid;
+  }
+  return nonEmpty(out);
+}
+
 function sanitizeStyle(raw: Record<string, unknown>): PageStyle {
   const typo = isRecord(raw.typography) ? raw.typography : {};
   const spacing = isRecord(raw.spacing) ? raw.spacing : {};
@@ -139,6 +170,10 @@ function sanitizeStyle(raw: Record<string, unknown>): PageStyle {
     toc: nonEmpty(defined({ floating: bool(toc.floating), maxLevel: oneOf(TOC_LEVELS, toc.maxLevel) })),
     accent: oneOf(ACCENT_IDS, raw.accent) ?? parseCustomAccent(raw.accent),
     spellLangs: sanitizeSpellLangs(raw.spellLangs),
+    spellSpanishOnly: raw.spellSpanishOnly === true ? true : undefined,
+    spellNoCloud: raw.spellNoCloud === true ? true : undefined,
+    spellIgnoredWords: sanitizeSpellIgnoredWords(raw.spellIgnoredWords),
+    spellBlocks: sanitizeSpellBlocks(raw.spellBlocks),
   });
 }
 
@@ -173,6 +208,10 @@ export function normalizeStyle(style: PageStyle): PageStyle | null {
     toc: withoutDefaults(s.toc, DEFAULTS.toc),
     accent: s.accent,
     spellLangs: s.spellLangs,
+    spellSpanishOnly: s.spellSpanishOnly,
+    spellNoCloud: s.spellNoCloud,
+    spellIgnoredWords: s.spellIgnoredWords,
+    spellBlocks: s.spellBlocks,
   });
   return Object.keys(out).length ? out : null;
 }
@@ -185,7 +224,7 @@ export function styleToText(style: PageStyle): string | null {
 
 /** Cambio parcial del estilo: `undefined` en una clave la devuelve a «Predeterminado». Los arreglos se reemplazan enteros. */
 export type StylePatch = {
-  [K in keyof PageStyle]?: (NonNullable<PageStyle[K]> extends string ? PageStyle[K] : { [P in keyof NonNullable<PageStyle[K]>]?: NonNullable<PageStyle[K]>[P] | undefined }) | undefined;
+  [K in keyof PageStyle]?: (NonNullable<PageStyle[K]> extends string | boolean | readonly unknown[] ? PageStyle[K] : { [P in keyof NonNullable<PageStyle[K]>]?: NonNullable<PageStyle[K]>[P] | undefined }) | undefined;
 };
 
 function mergeGroup(base: unknown, patch: unknown): unknown {

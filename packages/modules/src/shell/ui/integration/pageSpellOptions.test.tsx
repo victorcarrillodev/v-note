@@ -51,4 +51,21 @@ describe("opciones de la página: corrector ortográfico", () => {
     window.removeEventListener(SPELL_REVIEW_EVENT, on);
     expect(fired).toBe(1);
   });
+  it("los interruptores «Solo español» y «No enviar esta página a la nube» se guardan y limpian en el estilo", async () => {
+    const { user, style } = await setup(true);
+    const spanishOnly = screen.getByRole("switch", { name: "Solo español" });
+    const noCloud = screen.getByRole("switch", { name: "No enviar a la nube" });
+    expect(spanishOnly).not.toBeChecked();
+    expect(noCloud).not.toBeChecked();
+
+    await user.click(spanishOnly);
+    await waitFor(() => expect(style().spellSpanishOnly).toBe(true));
+    await user.click(noCloud);
+    await waitFor(() => expect(style().spellNoCloud).toBe(true));
+
+    await user.click(spanishOnly);
+    await waitFor(() => expect(style().spellSpanishOnly).toBeUndefined());
+    await user.click(noCloud);
+    await waitFor(() => expect(style().spellNoCloud).toBeUndefined());
+  });
 });

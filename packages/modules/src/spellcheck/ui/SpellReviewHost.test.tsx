@@ -51,4 +51,28 @@ describe("SpellReviewHost", () => {
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("region", { name: "Revisión ortográfica" })).toBeNull();
   });
+  it("«Corregir 2 seguras» reemplaza solo las correcciones seguras y deja los errores inseguros", async () => {
+    const check = async (t: string) =>
+      [...t.matchAll(/\b(?:tambien|probelma|zzraro)\b/g)].map((m) => ({
+        text: m[0],
+        start: m.index!,
+        end: m.index! + m[0].length,
+        kind: "spelling" as const,
+      }));
+    view.destroy();
+    view = new EditorView(host, {
+      state: EditorState.create({
+        schema,
+        doc: schema.node("doc", null, [schema.node("paragraph", null, [schema.text("tambien probelma zzraro")])]),
+        plugins: [spellPlugin({ check, debounceMs: 10, onMisspelledMenu: () => {} })],
+      }),
+    });
+    await vi.advanceTimersByTimeAsync(30);
+    await render(); open();
+    const btn = await screen.findByRole("button", { name: "Corregir 2 seguras" });
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(btn);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(view.state.doc.textContent).toBe("también problema zzraro");
+    expect(await screen.findByRole("button", { name: "Ir al error «zzraro»" })).toBeInTheDocument();
+  });
 });

@@ -137,7 +137,15 @@ export function PageOptionsMenu({ controller, pageId }: { controller: WorkspaceC
           <AccentPicker value={style.accent} onChange={(v) => change({ accent: v })} />
           {spell && (
             <>
-              <PageSpellSelect value={style.spellLangs} globalLangs={spell.settings().langs} onChange={(langs) => change({ spellLangs: langs })} />
+              <PageSpellSelect
+                value={style.spellLangs}
+                globalLangs={spell.settings().langs}
+                onChange={(langs) => change({ spellLangs: langs })}
+                spanishOnly={style.spellSpanishOnly === true}
+                onSpanishOnlyChange={(v) => change({ spellSpanishOnly: v ? true : undefined })}
+                noCloud={style.spellNoCloud === true}
+                onNoCloudChange={(v) => change({ spellNoCloud: v ? true : undefined })}
+              />
               <Button size="sm" onClick={() => { setOpen(false); window.dispatchEvent(new Event(SPELL_REVIEW_EVENT)); }}>{t("spell.panel.open")}</Button>
             </>
           )}

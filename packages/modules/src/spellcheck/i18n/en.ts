@@ -1,7 +1,7 @@
 /** Spellcheck module texts (en). */
 export const spellcheckEn = {
   spell: {
-    menu: { label: "Spellcheck: {{word}}", none: "No suggestions", add: "Add to dictionary", ignore: "Ignore", ignoreAll: "Ignore all on this page" },
+    menu: { label: "Spellcheck: {{word}}", none: "No suggestions", add: "Add to dictionary", markEnglish: "It's English", ignore: "Ignore", ignoreAll: "Ignore all on this page" },
     kind: {
       spelling: "Spelling correction",
       doubt: "Spelling doubt",
@@ -29,9 +29,17 @@ export const spellcheckEn = {
       changeTo: "Change to",
       change: "Change",
       changeAll: "Change all",
+      fixAllSafe_one: "Fix {{count}} safe",
+      fixAllSafe_other: "Fix {{count}} safe",
       suggestions: "Suggestions",
       replace: "Replace with “{{word}}”",
       englishNote: "Recognized English word; not marked as a spelling error.",
+      groups: {
+        spelling: "Spelling",
+        grammar: "Grammar",
+        doubt: "Doubts",
+        english: "English",
+      },
       filter: {
         all: "All",
         spelling: "Spelling",
@@ -51,12 +59,18 @@ export const spellcheckEn = {
       enabled: "Turn on spellcheck",
       primaryLang: "Primary language",
       allowEnglish: "English words are not spelling errors",
-      autoCorrect: "Auto-correct common Spanish words as you type (e.g. “tambien” → “también”)",
+      autoCorrect: "Auto-correct safe typos as you type (revert with Backspace)",
+      cloudGrammar: "Advanced cloud grammar (LanguageTool)",
+      cloudConsentTitle: "Enable advanced cloud grammar",
+      cloudConsentBody: "When enabled, only the paragraph you are editing is sent to LanguageTool (api.languagetool.org). Pages marked with “Do not send to cloud” never leave your device.",
+      cloudConsentConfirm: "Enable",
+      cloudConsentCancel: "Cancel",
       languages: "Spellcheck languages",
       atLeastOne: "At least one language must stay selected.",
     },
     lang: { esMX: "Spanish (Mexico)", esES: "Spanish (Spain)", enUS: "English (US)", enGB: "English (UK)" },
-    page: { label: "Spellcheck language on this page", global: "Use the global setting", es: "Spanish", en: "English", both: "Spanish and English" },
-    dict: { title: "Personal dictionary", search: "Search word", empty: "Your dictionary has no words yet.", noMatch: "No word matches.", remove: "Remove “{{word}}”", import: "Import list (.txt)", export: "Export list (.txt)", count_one: "{{count}} word", count_other: "{{count}} words" },
+    page: { label: "Spellcheck language on this page", global: "Use the global setting", es: "Spanish", en: "English", both: "Spanish and English", spanishOnly: "Spanish only", noCloud: "Do not send to cloud" },
+    block: { menu: "Block spellcheck", inherit: "Use page language", es: "Force Spanish", en: "Force English", off: "Disable on this block" },
+    dict: { title: "Personal dictionary", search: "Search word", empty: "Your dictionary has no words yet.", noMatch: "No word matches.", remove: "Remove “{{word}}”", import: "Import list (.txt)", export: "Export list (.txt)", count_one: "{{count}} word", count_other: "{{count}} words", tagLabel: "Language for “{{word}}”", tags: { any: "General", es: "Spanish", en: "English", tech: "Technical" } },
   },
 } as const;

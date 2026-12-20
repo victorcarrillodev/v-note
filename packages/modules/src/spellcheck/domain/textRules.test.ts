@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { analyzeTextRules } from "./textRules";
 
-const run = (t: string) => analyzeTextRules(t).map((f) => [f.kind, f.text, f.suggestions[0]]);
+const run = (t: string, opts?: { allowBlockStart?: boolean }) =>
+  analyzeTextRules(t, opts).map((f) => [f.kind, f.text, f.suggestions[0]]);
 
 describe("analyzeTextRules", () => {
   it("palabra repetida, salvo las legítimas", () => {
@@ -15,9 +16,14 @@ describe("analyzeTextRules", () => {
     expect(run("hola,mundo")).toEqual([["spacing", "hola,mundo", "hola, mundo"]]);
     expect(run("fin.Luego sigue")).toEqual([["spacing", "fin.Luego", "fin. Luego"]]);
   });
-  it("mayúscula tras punto, ignorando abreviaturas", () => {
+  it("mayúscula tras punto, ignorando abreviaturas compartidas con sentenceStart", () => {
     expect(run("Terminé. luego seguí")).toEqual([["capital", "Terminé. luego", "Terminé. Luego"]]);
-    expect(run("Ver etc. y más; aprox. dos")).toEqual([]);
+    expect(run("Ver etc. y más; aprox. dos; Dr. juan")).toEqual([]);
+  });
+  it("mayúscula al inicio de párrafo solo con allowBlockStart", () => {
+    expect(run("hola mundo")).toEqual([]);
+    expect(run("hola mundo", { allowBlockStart: true })).toEqual([["capital", "hola", "Hola"]]);
+    expect(run("index.ts funciona", { allowBlockStart: true })).toEqual([]);
   });
   it("no toca URLs, dominios, decimales ni código inline", () => {
     expect(run("mira www.Ejemplo.com y `a,b  c` y 3,5 y node.js")).toEqual([]);

@@ -78,6 +78,7 @@
     "./charts/contract/chartDataSource": "./src/charts/ports/chartDataSource.contract.ts",
     "./spellcheck/testing": "./src/spellcheck/application/testSupport/fakes.ts",
     "./spellcheck/contract/spellEngine": "./src/spellcheck/ports/spellEngine.contract.ts",
+    "./spellcheck/contract/grammarEngine": "./src/spellcheck/ports/grammarEngine.contract.ts",
     "./spellcheck/contract/personalDictionaryStore": "./src/spellcheck/ports/personalDictionaryStore.contract.ts",
     "./content/contract/sqlStore": "./src/content/db/ports/sqlStore.contract.ts",
     "./content/contract/assetStore": "./src/content/assets/application/assetStore.contract.ts",

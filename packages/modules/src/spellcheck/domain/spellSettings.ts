@@ -7,14 +7,19 @@ export interface SpellSettings {
   primaryLang?: Language;
   /** Cuando el idioma principal es español, permite palabras en inglés sin marcarlas como error. */
   allowEnglish?: boolean;
-  /** Corrige al escribir palabras que no existen en español (p. ej. «tambien»). Apagado por defecto. */
+  /** Corrige al escribir errores seguros (ES/EN) y mayúscula inicial. Encendido por defecto. */
   autoCorrect?: boolean;
+  /** Activa gramática avanzada opcional en la nube (LanguageTool Cloud). Apagado por defecto. */
+  cloudGrammar?: boolean;
+  /** Marca que la persona aceptó el aviso de privacidad de la nube. */
+  cloudConsentAccepted?: boolean;
 }
 
 export const DEFAULT_SPELL_SETTINGS: SpellSettings = {
   enabled: true,
   primaryLang: "es-MX",
   allowEnglish: true,
+  autoCorrect: true,
   langs: ["es-MX", "en-US"],
 };
 
@@ -37,15 +42,35 @@ export function resolveAllowEnglish(s: Pick<SpellSettings, "allowEnglish" | "lan
 
 export function parseSpellSettings(raw: string | null): SpellSettings {
   try {
-    const p = JSON.parse(raw ?? "null") as { enabled?: unknown; langs?: unknown; primaryLang?: unknown; allowEnglish?: unknown; autoCorrect?: unknown } | null;
+    const p = JSON.parse(raw ?? "null") as {
+      enabled?: unknown;
+      langs?: unknown;
+      primaryLang?: unknown;
+      allowEnglish?: unknown;
+      spanishOnly?: unknown;
+      autoCorrect?: unknown;
+      cloudGrammar?: unknown;
+      cloudConsentAccepted?: unknown;
+    } | null;
     if (!p || typeof p !== "object") return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
     const langs = Array.isArray(p.langs) ? validLangs(p.langs) : [];
     const resolvedLangs = langs.length ? langs : [...DEFAULT_SPELL_SETTINGS.langs];
     const primaryLang = typeof p.primaryLang === "string" && LANGUAGES.includes(p.primaryLang as Language)
       ? (p.primaryLang as Language)
       : (resolvedLangs.find(isSpanishLang) ?? resolvedLangs[0] ?? "es-MX");
-    const allowEnglish = typeof p.allowEnglish === "boolean" ? p.allowEnglish : true;
-    return { enabled: p.enabled !== false, primaryLang, allowEnglish, ...(p.autoCorrect === true ? { autoCorrect: true } : {}), langs: resolvedLangs };
+    const allowEnglish = typeof p.allowEnglish === "boolean"
+      ? p.allowEnglish
+      : (p.spanishOnly === true ? false : true);
+    const autoCorrect = p.autoCorrect !== false;
+    return {
+      enabled: p.enabled !== false,
+      primaryLang,
+      allowEnglish,
+      autoCorrect,
+      ...(p.cloudGrammar === true ? { cloudGrammar: true } : {}),
+      ...(p.cloudConsentAccepted === true ? { cloudConsentAccepted: true } : {}),
+      langs: resolvedLangs,
+    };
   } catch {
     return { ...DEFAULT_SPELL_SETTINGS, langs: [...DEFAULT_SPELL_SETTINGS.langs] };
   }
@@ -55,7 +80,9 @@ export const serializeSpellSettings = (s: SpellSettings): string => JSON.stringi
   enabled: s.enabled,
   primaryLang: resolvePrimaryLang(s),
   allowEnglish: resolveAllowEnglish(s),
-  autoCorrect: s.autoCorrect === true,
+  autoCorrect: s.autoCorrect !== false,
+  ...(s.cloudGrammar === true ? { cloudGrammar: true } : {}),
+  ...(s.cloudConsentAccepted === true ? { cloudConsentAccepted: true } : {}),
   langs: validLangs(s.langs),
 });
 
@@ -71,20 +98,33 @@ export interface EffectiveSpellConfig {
   langs: Language[];
   englishLangs: Language[];
   allowEnglish: boolean;
+  allowCloud: boolean;
 }
 
-/** Configuración resuelta para una página: distingue idioma principal e idiomas de inglés permitidos. */
-export function effectiveSpellConfig(settings: SpellSettings, pageOverride?: readonly string[]): EffectiveSpellConfig {
+export interface PageSpellFlags {
+  spanishOnly?: boolean | undefined;
+  noCloud?: boolean | undefined;
+}
+
+/** Configuración resuelta para una página: distingue idioma principal, inglés permitido y nube. */
+export function effectiveSpellConfig(
+  settings: SpellSettings,
+  pageOverride?: readonly string[],
+  pageOpts?: PageSpellFlags,
+): EffectiveSpellConfig {
   const langs = effectiveLangs(settings, pageOverride);
-  if (langs.length === 0) return { primaryLang: null, langs: [], englishLangs: [], allowEnglish: false };
+  if (langs.length === 0) return { primaryLang: null, langs: [], englishLangs: [], allowEnglish: false, allowCloud: false };
   const own = pageOverride ? validLangs(pageOverride) : [];
   const hasOverride = own.length > 0;
   const globalPrimary = resolvePrimaryLang(settings);
   const primaryLang = hasOverride
     ? (own.includes(globalPrimary) ? globalPrimary : own[0]!)
     : (langs.includes(globalPrimary) ? globalPrimary : langs[0]!);
-  const allowEnglish = isSpanishLang(primaryLang) ? resolveAllowEnglish(settings) : false;
+  const allowEnglish = pageOpts?.spanishOnly === true
+    ? false
+    : (isSpanishLang(primaryLang) ? resolveAllowEnglish(settings) : false);
   const activeEn = langs.filter(isEnglishLang);
   const englishLangs: Language[] = isSpanishLang(primaryLang) ? (activeEn.length ? activeEn : ["en-US", "en-GB"]) : [];
-  return { primaryLang, langs, englishLangs, allowEnglish };
+  const allowCloud = settings.enabled && settings.cloudGrammar === true && pageOpts?.noCloud !== true;
+  return { primaryLang, langs, englishLangs, allowEnglish, allowCloud };
 }

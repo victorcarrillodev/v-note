@@ -1,7 +1,7 @@
 /** Textos del módulo de corrector ortográfico (es-MX). */
 export const spellcheckEsMX = {
   spell: {
-    menu: { label: "Corrector ortográfico: {{word}}", none: "Sin sugerencias", add: "Agregar al diccionario", ignore: "Ignorar", ignoreAll: "Ignorar todas en la página" },
+    menu: { label: "Corrector ortográfico: {{word}}", none: "Sin sugerencias", add: "Agregar al diccionario", markEnglish: "Es inglés", ignore: "Ignorar", ignoreAll: "Ignorar todas en la página" },
     kind: {
       spelling: "Corrección ortográfica",
       doubt: "Duda ortográfica",
@@ -29,9 +29,17 @@ export const spellcheckEsMX = {
       changeTo: "Cambiar por",
       change: "Cambiar",
       changeAll: "Cambiar todas",
+      fixAllSafe_one: "Corregir {{count}} segura",
+      fixAllSafe_other: "Corregir {{count}} seguras",
       suggestions: "Sugerencias",
       replace: "Reemplazar por «{{word}}»",
       englishNote: "Palabra reconocida en inglés; no se marca como error ortográfico.",
+      groups: {
+        spelling: "Ortografía",
+        grammar: "Gramática",
+        doubt: "Dudas",
+        english: "Inglés",
+      },
       filter: {
         all: "Todas",
         spelling: "Ortografía",
@@ -51,12 +59,18 @@ export const spellcheckEsMX = {
       enabled: "Activar el corrector ortográfico",
       primaryLang: "Idioma principal",
       allowEnglish: "Las palabras en inglés no son errores ortográficos",
-      autoCorrect: "Corregir al escribir palabras comunes (p. ej. «tambien» → «también»)",
+      autoCorrect: "Autocorregir errores seguros al escribir (se revierte con Retroceso)",
+      cloudGrammar: "Gramática avanzada en la nube (LanguageTool)",
+      cloudConsentTitle: "Activar gramática avanzada en la nube",
+      cloudConsentBody: "Al activar esta opción, solo el párrafo que estás editando se enviará a LanguageTool (api.languagetool.org). Las páginas marcadas con «No enviar a la nube» nunca salen de tu dispositivo.",
+      cloudConsentConfirm: "Activar",
+      cloudConsentCancel: "Cancelar",
       languages: "Idiomas de corrección",
       atLeastOne: "Debe quedar al menos un idioma.",
     },
     lang: { esMX: "Español (México)", esES: "Español (España)", enUS: "Inglés (EE. UU.)", enGB: "Inglés (Reino Unido)" },
-    page: { label: "Idioma del corrector en esta página", global: "Usar el ajuste global", es: "Español", en: "Inglés", both: "Español e inglés" },
-    dict: { title: "Diccionario personal", search: "Buscar palabra", empty: "Aún no hay palabras en tu diccionario.", noMatch: "Ninguna palabra coincide.", remove: "Quitar «{{word}}»", import: "Importar lista (.txt)", export: "Exportar lista (.txt)", count_one: "{{count}} palabra", count_other: "{{count}} palabras" },
+    page: { label: "Idioma del corrector en esta página", global: "Usar el ajuste global", es: "Español", en: "Inglés", both: "Español e inglés", spanishOnly: "Solo español", noCloud: "No enviar a la nube" },
+    block: { menu: "Corrector del bloque", inherit: "Usar idioma de la página", es: "Forzar español", en: "Forzar inglés", off: "Desactivar en este bloque" },
+    dict: { title: "Diccionario personal", search: "Buscar palabra", empty: "Aún no hay palabras en tu diccionario.", noMatch: "Ninguna palabra coincide.", remove: "Quitar «{{word}}»", import: "Importar lista (.txt)", export: "Exportar lista (.txt)", count_one: "{{count}} palabra", count_other: "{{count}} palabras", tagLabel: "Idioma de «{{word}}»", tags: { any: "General", es: "Español", en: "Inglés", tech: "Técnico" } },
   },
 } as const;

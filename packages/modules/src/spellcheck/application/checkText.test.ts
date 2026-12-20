@@ -80,4 +80,31 @@ describe("palabras pegadas y redacción", () => {
     const [f] = await checkText("hola aqui", { engine: e, personal, langs: ["es-MX"], pageId: "p" });
     expect(f).toMatchObject({ kind: "spelling", suggestions: ["aquí"] });
   });
+  it("R1: colisión inglés/español sin tilde se marca como error español en oración española", async () => {
+    const e = new FakeEngine(
+      { "es-MX": ["en", "funciona"], "en-US": ["conclusion"] },
+      { "es-MX:conclusion": ["conclusión"] },
+    );
+    await e.load("es-MX"); await e.load("en-US");
+    const [f] = await checkText("en conclusion funciona", {
+      engine: e, personal, langs: ["es-MX", "en-US"], primaryLang: "es-MX", allowEnglish: true, pageId: "p",
+    });
+    expect(f).toMatchObject({ text: "conclusion", kind: "spelling", isError: true, suggestions: ["conclusión"] });
+  });
+  it("acepta Spanglish técnico conjugado y sugiere inglés en préstamo mal escrito", async () => {
+    const e = new FakeEngine(
+      { "es-MX": ["el", "del", "ayer"], "en-US": ["deployment"] },
+      { "en-US:deploiment": ["deployment"] },
+    );
+    await e.load("es-MX"); await e.load("en-US");
+    expect(await checkText("debuggeamos ayer", {
+      engine: e, personal, langs: ["es-MX", "en-US"], primaryLang: "es-MX", allowEnglish: true, pageId: "p",
+    })).toEqual([]);
+    const [f] = await checkText("el deploiment del ayer", {
+      engine: e, personal, langs: ["es-MX", "en-US"], primaryLang: "es-MX", allowEnglish: true, pageId: "p",
+    });
+    expect(f?.text).toBe("deploiment");
+    expect(f?.kind).toBe("spelling");
+    expect(f?.suggestions?.[0]).toBe("deployment");
+  });
 });

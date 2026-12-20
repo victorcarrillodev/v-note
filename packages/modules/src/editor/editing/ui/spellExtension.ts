@@ -6,10 +6,14 @@ import { tokenize } from "./code/tokenize";
 
 export function spellExtension(session: SpellSession, onMenu: (hit: SpellHit) => void) {
   const plugin = spellPlugin({
-    check: (text) => session.analyze(text),
+    check: (text, opts) => session.analyze(text, opts),
     maskCode: (text, language) => maskCode(text, tokenize(text, language)),
     onMisspelledMenu: onMenu,
     autoCorrect: () => session.autoCorrect(),
+    primaryLang: () => session.primaryLang(),
+    isAutoCorrectSuppressed: (word) => session.isAutoCorrectSuppressed(word),
+    onAutoCorrectRevert: (word) => session.recordAutoCorrectRevert(word),
+    blockMode: (blockId) => session.blockMode(blockId),
   });
   return createExtension({ key: "vnSpell", prosemirrorPlugins: [plugin] });
 }

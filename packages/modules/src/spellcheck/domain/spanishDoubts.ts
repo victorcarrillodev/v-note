@@ -1,3 +1,5 @@
+import { overlapsProtected, protectedSpans } from "./skip";
+
 export interface DoubtFinding {
   text: string;
   start: number;
@@ -21,15 +23,18 @@ const DOUBT_RULES: DoubtRule[] = [
 
 /** Detecta expresiones frecuentes en español que suelen generar duda ortográfica. */
 export function analyzeSpanishDoubts(text: string): DoubtFinding[] {
+  const spans = protectedSpans(text);
   const out: DoubtFinding[] = [];
   for (const rule of DOUBT_RULES) {
     for (const m of text.matchAll(rule.pattern)) {
       const start = m.index!;
       const matchText = m[0]!;
+      const end = start + matchText.length;
+      if (overlapsProtected(start, end, spans)) continue;
       out.push({
         text: matchText,
         start,
-        end: start + matchText.length,
+        end,
         suggestions: rule.replace(matchText),
       });
     }

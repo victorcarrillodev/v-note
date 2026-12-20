@@ -18,6 +18,7 @@ describe("portablePrefs (T-012, T-013)", () => {
       "density",
       "editorPrefs",
       "unsplashEnabled",
+      "spellAutoCorrectSkip",
     ]);
   });
 
@@ -30,6 +31,7 @@ describe("portablePrefs (T-012, T-013)", () => {
       density: "compact",
       editorPrefs: { lineNumbers: true },
       unsplashEnabled: false,
+      spellAutoCorrectSkip: ["tambien"],
       undefinedKey: undefined,
       // Elementos prohibidos que nunca deben viajar en el respaldo:
       backup_unified: { kind: "github", repo: "user/notes" },
@@ -53,6 +55,7 @@ describe("portablePrefs (T-012, T-013)", () => {
         density: { value: "compact", updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
         editorPrefs: { value: { lineNumbers: true }, updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
         unsplashEnabled: { value: false, updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
+        spellAutoCorrectSkip: { value: ["tambien"], updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
       },
     });
     expect(Object.keys(payload.entries).sort()).toEqual([...PORTABLE_PREFERENCE_KEYS].sort());

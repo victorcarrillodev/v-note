@@ -55,4 +55,11 @@ describe("PersonalDictionaryPanel", () => {
     await user.click(await screen.findByRole("button", { name: "Exportar lista (.txt)" }));
     expect(onDownload).toHaveBeenCalledWith("alfa\nbeta\n", "personal-dictionary.txt");
   });
+  it("permite etiquetar el idioma de una palabra (es/en/tech)", async () => {
+    const { dict, user } = await setup(["deploy"]);
+    const dd = await screen.findByRole("combobox", { name: "Idioma de «deploy»" });
+    await user.click(dd);
+    await user.click(await screen.findByRole("menuitemradio", { name: "Técnico" }));
+    await waitFor(() => expect(dict.tagOf("deploy")).toBe("tech"));
+  });
 });

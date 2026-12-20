@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Checkbox, Select, Switch } from "@vnote/shared/design";
+import { Checkbox, ConfirmDialog, Select, Switch } from "@vnote/shared/design";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, type Language } from "../domain/languages";
 import { isSpanishLang, resolveAllowEnglish, resolvePrimaryLang, validLangs, type SpellSettings } from "../domain/spellSettings";
@@ -9,6 +9,7 @@ const LABEL: Record<Language, string> = { "es-MX": "spell.lang.esMX", "es-ES": "
 export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSettings; onChange: (s: SpellSettings) => void }) {
   const { t } = useTranslation();
   const [warn, setWarn] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const primary = resolvePrimaryLang(settings);
   const allowEnglish = resolveAllowEnglish(settings);
 
@@ -24,6 +25,14 @@ export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSett
     const nextPrimary = val as Language;
     const nextLangs = settings.langs.includes(nextPrimary) ? settings.langs : validLangs([nextPrimary, ...settings.langs]);
     onChange({ ...settings, primaryLang: nextPrimary, langs: nextLangs });
+  };
+
+  const toggleCloud = (next: boolean) => {
+    if (next && settings.cloudConsentAccepted !== true) {
+      setConsentOpen(true);
+      return;
+    }
+    onChange({ ...settings, cloudGrammar: next });
   };
 
   return (
@@ -45,14 +54,26 @@ export function SpellSettingsPanel({ settings, onChange }: { settings: SpellSett
             onChange={() => onChange({ ...settings, allowEnglish: !allowEnglish })}
           />
         )}
-        {isSpanishLang(primary) && (
-          <Checkbox label={t("spell.settings.autoCorrect")} checked={settings.autoCorrect === true} onChange={() => onChange({ ...settings, autoCorrect: !settings.autoCorrect })} />
-        )}
+        <Checkbox label={t("spell.settings.autoCorrect")} checked={settings.autoCorrect !== false} onChange={() => onChange({ ...settings, autoCorrect: settings.autoCorrect === false })} />
+        <Switch label={t("spell.settings.cloudGrammar")} checked={settings.cloudGrammar === true} onChange={toggleCloud} />
         {LANGUAGES.map((l) => (
           <Checkbox key={l} label={t(LABEL[l])} checked={settings.langs.includes(l)} onChange={() => toggle(l)} />
         ))}
         {warn && <p role="alert">{t("spell.settings.atLeastOne")}</p>}
       </fieldset>
+      <ConfirmDialog
+        open={consentOpen}
+        onOpenChange={setConsentOpen}
+        tone="primary"
+        title={t("spell.settings.cloudConsentTitle")}
+        description={t("spell.settings.cloudConsentBody")}
+        confirmLabel={t("spell.settings.cloudConsentConfirm")}
+        cancelLabel={t("spell.settings.cloudConsentCancel")}
+        onConfirm={() => {
+          setConsentOpen(false);
+          onChange({ ...settings, cloudGrammar: true, cloudConsentAccepted: true });
+        }}
+      />
     </section>
   );
 }

@@ -57,7 +57,7 @@ export function useUnifiedBackup({
       clock,
       manifestStore,
       portablePreferences: () => readPortablePreferences(preferences),
-      ...(spell ? { personalDictionary: () => spell.personal.list() } : {}),
+      ...(spell ? { personalDictionary: () => spell.personal.exportEntries() } : {}),
       onRemotePreferences: (prefs) => applyRemotePreferencesRef.current(prefs),
     });
   }, [unifiedBackup, backup, workspaces, clock, preferences, spell]);

@@ -74,4 +74,15 @@ describe("PersonalDictionary", () => {
     await dict.replaceAll(["alfa"]);
     expect(store.writes).toBe(0);
   });
+  it("persiste etiquetas de idioma y en «Solo español» no ignora palabras etiquetadas como en", async () => {
+    await dict.add("deploy", "en");
+    await dict.add("kubernetes", "tech");
+    expect(dict.tagOf("deploy")).toBe("en");
+    expect(dict.isIgnored("deploy", "p1", { allowEnglish: true })).toBe(true);
+    expect(dict.isIgnored("deploy", "p1", { allowEnglish: false })).toBe(false);
+    expect(dict.isIgnored("kubernetes", "p1", { allowEnglish: false })).toBe(true);
+    expect(dict.exportEntries()).toEqual(["deploy\ten", "kubernetes\ttech"]);
+    await dict.setTag("deploy", "tech");
+    expect(dict.isIgnored("deploy", "p1", { allowEnglish: false })).toBe(true);
+  });
 });

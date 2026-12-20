@@ -27,4 +27,12 @@ describe("serializeWordList", () => {
     const txt = serializeWordList(["kubernetes", "vite", "tauri"]);
     expect(serializeWordList(parseWordList(txt))).toBe(txt);
   });
+  it("conserva etiquetas opcionales de idioma y es compatible con líneas simples", () => {
+    expect(parseWordList("Kubernetes\ttech\nkubernetes\nDeploy\ten\ncasa\tes")).toEqual([
+      "casa\tes",
+      "deploy\ten",
+      "kubernetes\ttech",
+    ]);
+    expect(serializeWordList(["deploy\ten", "alfa"])).toBe("alfa\ndeploy\ten\n");
+  });
 });

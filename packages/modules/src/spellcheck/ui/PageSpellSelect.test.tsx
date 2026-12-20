@@ -32,4 +32,26 @@ describe("PageSpellSelect", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "Usar el ajuste global" }));
     expect(onChange).toHaveBeenCalledWith(undefined);
   });
+  it("muestra y cambia los interruptores «Solo español» y «No enviar a la nube»", async () => {
+    const onSpanishOnlyChange = vi.fn();
+    const onNoCloudChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <PageSpellSelect
+        value={undefined}
+        globalLangs={["es-MX", "en-US"]}
+        onChange={() => {}}
+        spanishOnly={false}
+        onSpanishOnlyChange={onSpanishOnlyChange}
+        noCloud={true}
+        onNoCloudChange={onNoCloudChange}
+      />,
+    );
+    await user.click(await screen.findByRole("switch", { name: "Solo español" }));
+    expect(onSpanishOnlyChange).toHaveBeenCalledWith(true);
+    const nc = screen.getByRole("switch", { name: "No enviar a la nube" });
+    expect(nc).toBeChecked();
+    await user.click(nc);
+    expect(onNoCloudChange).toHaveBeenCalledWith(false);
+  });
 });

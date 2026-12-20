@@ -9,6 +9,7 @@ import { AreaInput, Input } from "@vnote/shared/design";
 import { createSpellSession } from "../application/spellSession";
 import { onSpellSettingsChanged } from "../application/spellPrefs";
 import type { Misspelling } from "../application/checkText";
+import { classForSpellKind } from "./spellPlugin";
 import { SpellMenu } from "./SpellMenu";
 import { useSpellcheckServices } from "./SpellcheckContext";
 
@@ -32,7 +33,7 @@ function FieldTag({ as = "input", pageId: _p, override: _o, ...rest }: FieldProp
 }
 
 function Checked(props: FieldProps) {
-  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, onClick, ...rest } = props;
+  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, onKeyDown, ...rest } = props;
   const value = props.value as string;
   const services = useSpellcheckServices()!;
   const speller = useMemo(() => createSpellSession(services, () => ({ pageId, override })), [services, pageId, override]);
@@ -77,7 +78,7 @@ function Checked(props: FieldProps) {
   let at = 0;
   for (const e of errors) {
     if (e.start < at || e.end > value.length) continue;
-    parts.push(value.slice(at, e.start), <span key={e.start} className="vn-misspelled">{value.slice(e.start, e.end)}</span>);
+    parts.push(value.slice(at, e.start), <span key={e.start} className={classForSpellKind(e.kind)}>{value.slice(e.start, e.end)}</span>);
     at = e.end;
   }
   parts.push(value.slice(at));
@@ -87,16 +88,21 @@ function Checked(props: FieldProps) {
   return (
     <>
       <Tag {...(rest as object)} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
-        onClick={((e: ReactMouseEvent<HTMLElement>) => {
-          (onClick as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e);
+        onKeyDown={((e: KeyboardEvent<HTMLElement>) => {
+          (onKeyDown as ((e: KeyboardEvent<HTMLElement>) => void) | undefined)?.(e);
+          if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ".")) return;
           const f = field.current;
           if (!f || f.selectionStart !== f.selectionEnd) return;
           const idx = f.selectionStart ?? -1;
           const hit = errors.find((m) => idx >= m.start && idx <= m.end);
           if (!hit) return;
+          e.preventDefault();
           const { left, top } = f.getBoundingClientRect(); // shortcut: ancla al borde superior del campo, no a la palabra
-          const x = e.clientX || left;
-          void speller.suggest(hit.text).then((suggestions) => setMenu({ hit, x, y: top, suggestions, above: true }));
+          if (hit.suggestions && hit.suggestions.length > 0) {
+            setMenu({ hit, x: left, y: top, suggestions: hit.suggestions, above: true });
+            return;
+          }
+          void speller.suggest(hit.text).then((suggestions) => setMenu({ hit, x: left, y: top, suggestions, above: true }));
         }) as never}
         onContextMenu={((e: ReactMouseEvent<HTMLElement>) => {
           (onContextMenu as ((e: ReactMouseEvent<HTMLElement>) => void) | undefined)?.(e);
@@ -109,7 +115,7 @@ function Checked(props: FieldProps) {
         }) as never} />
       <div ref={mirror} className="vn-spellfield-mirror" aria-hidden="true" style={mirrorStyle}>{parts}</div>
       {menu && (
-        <SpellMenu word={menu.hit.text} suggestions={menu.suggestions} x={menu.x} y={menu.y} above={menu.above}
+        <SpellMenu word={menu.hit.text} suggestions={menu.suggestions} x={menu.x} y={menu.y} above={menu.above} {...(menu.hit.kind ? { kind: menu.hit.kind } : {})}
           onReplace={(w) => {
             const f = field.current;
             if (!f) return;
@@ -118,6 +124,7 @@ function Checked(props: FieldProps) {
             f.dispatchEvent(new Event("input", { bubbles: true }));
           }}
           onAdd={() => void speller.add(menu.hit.text).then(respell)}
+          {...(speller.isSpanishPrimary() ? { onMarkEnglish: () => void Promise.resolve(speller.markAsEnglish(menu.hit.text, menu.suggestions, menu.hit.start)).then(respell) } : {})}
           onIgnore={() => { speller.ignoreOnce(menu.hit.text); respell(); }}
           onIgnoreAll={() => { speller.ignoreInPage(menu.hit.text); respell(); }}
           onClose={() => setMenu(null)} />

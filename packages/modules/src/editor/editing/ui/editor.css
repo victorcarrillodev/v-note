@@ -192,7 +192,7 @@
 
 /* Corrector ortográfico: subrayado ondulado según tipo (error, duda, pregunta en español); no cambia el documento. */
 .vn-misspelled { text-decoration: underline wavy var(--c-danger); text-decoration-skip-ink: none; text-underline-offset: 2px; }
-.vn-spell-doubt { text-decoration: underline wavy var(--c-warning); text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.vn-spell-doubt { text-decoration: underline dotted var(--c-text-muted); text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .vn-spell-question { text-decoration: underline wavy var(--c-accent); text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .vn-spellfield-mirror .vn-misspelled,
 .vn-spellfield-mirror .vn-spell-doubt,

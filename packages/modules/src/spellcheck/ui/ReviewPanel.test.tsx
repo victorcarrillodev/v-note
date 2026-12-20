@@ -79,4 +79,27 @@ describe("ReviewPanel: Cambiar por", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Cambiar todas" }));
     expect(onReplaceAll).toHaveBeenCalledWith(withSug[0], "casa");
   });
+  it("agrupa por tipo, navega con flechas y ejecuta «Corregir todo lo seguro»", async () => {
+    const onJump = vi.fn();
+    const onFixAllSafe = vi.fn();
+    const user = userEvent.setup();
+    const list = [
+      { text: "tambien", from: 0, to: 7, kind: "spelling" as const, suggestions: ["también"], isError: true },
+      { text: "teh", from: 10, to: 13, kind: "spelling" as const, suggestions: ["the"], isError: true },
+      { text: "subir arriba", from: 20, to: 32, kind: "doubt" as const, suggestions: ["subir"], isError: true },
+    ];
+    render(<ReviewPanel errors={list} onJump={onJump} onFixAllSafe={onFixAllSafe} />);
+    const btn = await screen.findByRole("button", { name: "Corregir 2 seguras" });
+    await user.click(btn);
+    expect(onFixAllSafe).toHaveBeenCalledWith([
+      { error: list[0], replacement: "también" },
+      { error: list[1], replacement: "the" },
+    ]);
+    await user.keyboard("{ArrowDown}");
+    expect(onJump).toHaveBeenCalledWith(list[0]);
+    await user.keyboard("{ArrowDown}");
+    expect(onJump).toHaveBeenCalledWith(list[1]);
+    await user.keyboard("{ArrowUp}");
+    expect(onJump).toHaveBeenCalledWith(list[0]);
+  });
 });

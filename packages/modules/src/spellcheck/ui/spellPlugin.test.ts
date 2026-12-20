@@ -1,18 +1,21 @@
-// T-13 (S10,S8): el plugin subraya errores en bloques de texto y, en código, solo comentarios/strings.
+// T-13 (S10,S8) + Spec 016 Fase 1: subrayados, clic libre, Ctrl+., autocorrección segura y Retroceso que aprende.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Schema } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
+import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { spellPlugin, collectErrors, refreshSpell, type SpellHit } from "./spellPlugin";
+import { classForSpellKind, spellPlugin, collectErrors, refreshSpell, type SpellHit } from "./spellPlugin";
 import type { Misspelling } from "../application/checkText";
 
 const schema = new Schema({
   nodes: {
     doc: { content: "block+" },
-    paragraph: { group: "block", content: "inline*", toDOM: () => ["p", 0] },
+    paragraph: { group: "block", content: "inline*", attrs: { id: { default: null } }, toDOM: () => ["p", 0] },
     heading: { group: "block", content: "inline*", toDOM: () => ["h2", 0] },
     codeBlock: { group: "block", content: "text*", attrs: { language: { default: "text" } }, code: true, toDOM: () => ["pre", ["code", 0]] },
     text: { group: "inline" },
+  },
+  marks: {
+    code: { toDOM: () => ["code", 0], parseDOM: [{ tag: "code" }] },
   },
 });
 const doc = (...blocks: Array<[string, string, string?]>) => schema.node("doc", null, blocks.map(([type, text, lang]) =>
@@ -33,7 +36,21 @@ const flush = () => vi.advanceTimersByTimeAsync(20);
 const underlined = () => [...host.querySelectorAll(".vn-misspelled")].map((e) => e.textContent);
 
 beforeEach(() => { vi.useFakeTimers(); host = document.createElement("div"); document.body.append(host); });
-afterEach(() => { view.destroy(); host.remove(); vi.useRealTimers(); });
+afterEach(() => { view?.destroy(); host.remove(); vi.useRealTimers(); });
+
+describe("classForSpellKind", () => {
+  it("asigna rojo a ortografía/pegadas, azul a gramática/puntuación/mayúsculas/espacios/repetidas y gris a dudas", () => {
+    expect(classForSpellKind("spelling")).toBe("vn-misspelled");
+    expect(classForSpellKind("joined")).toBe("vn-misspelled");
+    expect(classForSpellKind("english")).toBe("vn-misspelled");
+    expect(classForSpellKind("grammar")).toBe("vn-spell-question");
+    expect(classForSpellKind("question")).toBe("vn-spell-question");
+    expect(classForSpellKind("spacing")).toBe("vn-spell-question");
+    expect(classForSpellKind("capital")).toBe("vn-spell-question");
+    expect(classForSpellKind("repeated")).toBe("vn-spell-question");
+    expect(classForSpellKind("doubt")).toBe("vn-spell-doubt");
+  });
+});
 
 describe("spellPlugin", () => {
   it("subraya errores en párrafos y títulos tras el debounce", async () => {
@@ -99,21 +116,76 @@ describe("spellPlugin", () => {
     expect(hits).toEqual([]);
     expect(ev.defaultPrevented).toBe(false);
   });
-  it("clic normal sobre un error abre las sugerencias encima de la palabra", async () => {
+  it("clic izquierdo sobre un error NO abre el menú (solo mueve el cursor)", async () => {
     mount(doc(["paragraph", "hola zzcasa"]));
     await flush();
     view.posAtCoords = () => ({ pos: 8, inside: -1 });
-    view.coordsAtPos = () => ({ left: 40, right: 90, top: 100, bottom: 118 });
     host.querySelector(".vn-misspelled")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 50, clientY: 110 }));
+    expect(hits).toEqual([]);
+  });
+  it("Ctrl+. con el cursor sobre un error abre el menú encima de la palabra", async () => {
+    mount(doc(["paragraph", "hola zzcasa"]));
+    await flush();
+    view.coordsAtPos = () => ({ left: 40, right: 90, top: 100, bottom: 118 });
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 8)));
+    const ev = new KeyboardEvent("keydown", { key: ".", ctrlKey: true, cancelable: true });
+    const handled = view.someProp("handleKeyDown", (f) => f(view, ev));
+    expect(handled).toBe(true);
+    expect(ev.defaultPrevented).toBe(true);
     expect(hits).toHaveLength(1);
     expect(hits[0]).toMatchObject({ text: "zzcasa", x: 40, y: 100, above: true });
   });
-  it("clic normal fuera de un error o con texto seleccionado no abre nada", async () => {
+  it("Ctrl+. fuera de un error no abre nada", async () => {
     mount(doc(["paragraph", "hola zzcasa"]));
     await flush();
-    view.posAtCoords = () => ({ pos: 2, inside: -1 });
-    host.querySelector("p")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+    const ev = new KeyboardEvent("keydown", { key: ".", ctrlKey: true, cancelable: true });
+    expect(view.someProp("handleKeyDown", (f) => f(view, ev))).toBeFalsy();
     expect(hits).toEqual([]);
+  });
+  it("no subraya la palabra que se está escribiendo hasta terminarla con espacio", async () => {
+    mount(doc(["paragraph", "hola zzc"]));
+    await flush();
+    expect(underlined()).toEqual(["zzc"]);
+    const end = view.state.doc.content.size - 1;
+    const tr1 = view.state.tr.insertText("a", end);
+    tr1.setSelection(TextSelection.create(tr1.doc, end + 1));
+    view.dispatch(tr1);
+    await flush();
+    expect(underlined()).toEqual([]);
+    const newEnd = view.state.doc.content.size - 1;
+    const tr2 = view.state.tr.insertText(" ", newEnd);
+    tr2.setSelection(TextSelection.create(tr2.doc, newEnd + 1));
+    view.dispatch(tr2);
+    await flush();
+    expect(underlined()).toEqual(["zzca"]);
+  });
+  it("retiene decoraciones gramaticales ~800 ms en el bloque editado sin cerrar oración (modo producción)", async () => {
+    hits = [];
+    const mixedCheck = async (text: string): Promise<Misspelling[]> => {
+      const out: Misspelling[] = [];
+      const sp = /zzcasa/.exec(text);
+      if (sp) out.push({ text: sp[0], start: sp.index, end: sp.index + sp[0].length, kind: "spelling", isError: true });
+      const gr = /la problema/.exec(text);
+      if (gr) out.push({ text: gr[0], start: gr.index, end: gr.index + gr[0].length, kind: "grammar", isError: true });
+      return out;
+    };
+    const plugin = spellPlugin({ check: mixedCheck, onMisspelledMenu: (h) => hits.push(h) });
+    view = new EditorView(host, { state: EditorState.create({ schema, doc: doc(["paragraph", "zzcasa la problema"]), plugins: [plugin] }) });
+    await vi.advanceTimersByTimeAsync(250);
+    expect(host.querySelectorAll(".vn-misspelled")).toHaveLength(1);
+    expect(host.querySelectorAll(".vn-spell-question")).toHaveLength(1);
+
+    const end = view.state.doc.content.size - 1;
+    const tr = view.state.tr.insertText("x", end);
+    tr.setSelection(TextSelection.create(tr.doc, end + 1));
+    view.dispatch(tr);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(host.querySelectorAll(".vn-misspelled")).toHaveLength(1);
+    expect(host.querySelectorAll(".vn-spell-question")).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(600);
+    expect(host.querySelectorAll(".vn-spell-question")).toHaveLength(1);
   });
 });
 
@@ -122,6 +194,10 @@ describe("autocorrección al escribir", () => {
     const pos = view.state.doc.content.size - 1;
     return view.someProp("handleTextInput", (f) => f(view, pos, pos, text, () => view.state.tr));
   };
+  const backspace = () => {
+    const ev = new KeyboardEvent("keydown", { key: "Backspace", cancelable: true });
+    return view.someProp("handleKeyDown", (f) => f(view, ev));
+  };
   beforeEach(() => { host = document.createElement("div"); document.body.append(host); });
   afterEach(() => { view?.destroy(); host.remove(); });
   it("corrige la palabra anterior al escribir un separador, si está activada", () => {
@@ -129,11 +205,137 @@ describe("autocorrección al escribir", () => {
     expect(type(" ")).toBe(true);
     expect(view.state.doc.textContent).toBe("Hola también ");
   });
-  it("apagada o en código no hace nada", () => {
+  it("Retroceso inmediato revierte la autocorrección y avisa para aprender", () => {
+    const reverts: string[] = [];
+    const suppressed = new Set<string>();
+    const onAutoCorrectRevert = (w: string) => {
+      reverts.push(w);
+      if (reverts.filter((x) => x === w).length >= 2) suppressed.add(w);
+    };
+    mount(doc(["paragraph", "Hola tambien"]), {
+      autoCorrect: () => true,
+      isAutoCorrectSuppressed: (w) => suppressed.has(w),
+      onAutoCorrectRevert,
+    });
+    expect(type(" ")).toBe(true);
+    expect(view.state.doc.textContent).toBe("Hola también ");
+    expect(view.state.selection.from).toBe(14);
+    expect(backspace()).toBe(true);
+    expect(view.state.doc.textContent).toBe("Hola tambien ");
+    expect(reverts).toEqual(["tambien"]);
+
+    view.destroy();
+    mount(doc(["paragraph", "Otra tambien"]), {
+      autoCorrect: () => true,
+      isAutoCorrectSuppressed: (w) => suppressed.has(w),
+      onAutoCorrectRevert,
+    });
+    expect(type(" ")).toBe(true);
+    expect(backspace()).toBe(true);
+    expect(reverts).toEqual(["tambien", "tambien"]);
+
+    view.destroy();
+    mount(doc(["paragraph", "Mas tambien"]), {
+      autoCorrect: () => true,
+      isAutoCorrectSuppressed: (w) => suppressed.has(w),
+      onAutoCorrectRevert,
+    });
+    expect(type(" ")).toBeFalsy();
+  });
+  it("capitaliza inicio de párrafo y tras punto, pero no en títulos ni tras etc.", () => {
+    mount(doc(["paragraph", "hola"]), { autoCorrect: () => true });
+    expect(type(" ")).toBe(true);
+    expect(view.state.doc.textContent).toBe("Hola ");
+
+    view.destroy();
+    mount(doc(["paragraph", "Uno. dos"]), { autoCorrect: () => true });
+    expect(type(" ")).toBe(true);
+    expect(view.state.doc.textContent).toBe("Uno. Dos ");
+
+    view.destroy();
+    mount(doc(["heading", "titulo"]), { autoCorrect: () => true });
+    expect(type(" ")).toBeFalsy();
+
+    view.destroy();
+    mount(doc(["paragraph", "Gatos, etc. perros"]), { autoCorrect: () => true });
+    expect(type(" ")).toBeFalsy();
+  });
+  it("autocorrige inglés seguro y respeta código en bloque y en línea", () => {
+    mount(doc(["paragraph", "This is teh"]), { autoCorrect: () => true, primaryLang: () => "en-US" });
+    expect(type(" ")).toBe(true);
+    expect(view.state.doc.textContent).toBe("This is the ");
+
+    view.destroy();
     mount(doc(["paragraph", "tambien"]), { autoCorrect: () => false });
     expect(type(" ")).toBeFalsy();
+
     view.destroy();
     mount(doc(["codeBlock", "tambien"]), { autoCorrect: () => true });
     expect(type(" ")).toBeFalsy();
+
+    view.destroy();
+    const inlineCodeDoc = schema.node("doc", null, [
+      schema.node("paragraph", null, [schema.text("tambien", [schema.marks.code!.create()])]),
+    ]);
+    mount(inlineCodeDoc, { autoCorrect: () => true });
+    expect(type(" ")).toBeFalsy();
+  });
+});
+
+describe("blockMode por bloque", () => {
+  const pWithId = (id: string, text: string) => schema.node("paragraph", { id }, text ? [schema.text(text)] : []);
+  const typeText = (ch: string) => {
+    let handled = false;
+    const { from, to } = view.state.selection;
+    view.someProp("handleTextInput", (f) => (handled = Boolean(f(view, from, to, ch, () => view.state.tr.insertText(ch, from, to)))));
+    return handled;
+  };
+
+  it("«off» oculta subrayados y desactiva la autocorrección solo en ese bloque", async () => {
+    const d = schema.node("doc", null, [
+      pWithId("b-off", "zzuno tambien"),
+      pWithId("b-on", "zzdos tambien"),
+    ]);
+    mount(d, {
+      autoCorrect: () => true,
+      blockMode: (id) => (id === "b-off" ? "off" : undefined),
+    });
+    await flush();
+    expect(underlined()).toEqual(["zzdos"]);
+    expect(collectErrors(view.state).map((e) => e.text)).toEqual(["zzdos"]);
+
+    const endFirst = view.state.doc.child(0).nodeSize - 1;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, endFirst)));
+    expect(typeText(" ")).toBeFalsy();
+
+    const endSecond = view.state.doc.content.size - 1;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, endSecond)));
+    expect(typeText(" ")).toBe(true);
+    expect(view.state.doc.child(1).textContent).toBe("zzdos también ");
+  });
+
+  it("«es» y «en» reenvían forceLang al check y «en» habilita autocorrección inglesa en ese bloque", async () => {
+    const calls: Array<{ text: string; opts?: { allowBlockStart?: boolean; forceLang?: "es" | "en" } }> = [];
+    const d = schema.node("doc", null, [
+      pWithId("b-es", "hola"),
+      pWithId("b-en", "hello i"),
+    ]);
+    mount(d, {
+      autoCorrect: () => true,
+      primaryLang: () => "es-MX",
+      blockMode: (id) => (id === "b-es" ? "es" : id === "b-en" ? "en" : undefined),
+      check: async (text, opts) => {
+        calls.push({ text, ...(opts ? { opts } : {}) });
+        return [];
+      },
+    });
+    await flush();
+    expect(calls).toContainEqual({ text: "hola", opts: { allowBlockStart: true, forceLang: "es" } });
+    expect(calls).toContainEqual({ text: "hello i", opts: { allowBlockStart: true, forceLang: "en" } });
+
+    const endEn = view.state.doc.content.size - 1;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, endEn)));
+    expect(typeText(" ")).toBe(true);
+    expect(view.state.doc.child(1).textContent).toBe("hello I ");
   });
 });

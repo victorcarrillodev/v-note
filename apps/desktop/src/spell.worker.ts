@@ -1,4 +1,4 @@
-// Worker del corrector: carga los diccionarios y responde a las revisiones sin bloquear la interfaz.
-import { createNspellEngine, serveSpellEngine, webDictionaryLoader } from "@vnote/platform-web";
+// Worker del corrector: carga los diccionarios y Harper (WASM) sin bloquear la interfaz.
+import { createHarperGrammarEngine, createNspellEngine, serveSpellEngine, webDictionaryLoader } from "@vnote/platform-web";
 
-serveSpellEngine(createNspellEngine(webDictionaryLoader()), self as never);
+serveSpellEngine(createNspellEngine(webDictionaryLoader()), self as never, createHarperGrammarEngine());

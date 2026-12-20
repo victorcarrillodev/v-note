@@ -7,6 +7,7 @@
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "@vnote/modules": "workspace:*",
+    "harper.js": "^3.2.0",
     "nspell": "^2.1.5"
   },
   "devDependencies": {
