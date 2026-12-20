@@ -54,11 +54,11 @@
 - [x] T-037: Integrar `DiagramGallery` en bloques `diagram` vacíos y curar atajos en `slashItems.tsx`.
 - [x] T-038: Añadir acción contextual «Convertir lista en diagrama» sobre listas seleccionadas en el editor.
 - [x] T-039: Extender `linkIndex.ts` para indexar retroenlaces desde `mindmap`, `orgchart` y `timeline`.
-- [ ] T-040: Añadir acción «Crear subpágina desde nodo» en árboles, lienzo libre y línea de tiempo.
+- [x] T-040: Añadir acción «Crear subpágina desde nodo» en árboles, lienzo libre y línea de tiempo.
 
 ## Ciclo 9 (`T-041`..`T-045`) — Integración final, Flashcard y E2E (Fase 6)
-- [ ] T-041: Conectar `DiagramFlashcardPort` para crear tarjetas desde cualquier diagrama.
-- [ ] T-042: Actualizar `export/domain/html.ts` para renderizar `<figcaption>` con `title`/`caption` y tema unificado en `drawMermaidForExport`.
-- [ ] T-043: Actualizar pruebas de migración y respaldo de diagramas con `DIAGRAM_VERSION = 3`.
-- [ ] T-044: Añadir suite Playwright E2E `tests-e2e/diagrams.e2e.test.ts`.
-- [ ] T-045: Verificación final (`typecheck`, `test`, `test:e2e`, arquitectura, coherencia e i18n) y cierre de Spec 017.
+- [x] T-041: Conectar `DiagramFlashcardPort` para crear tarjetas desde cualquier diagrama.
+- [x] T-042: Actualizar `export/domain/html.ts` para renderizar `<figcaption>` con `title`/`caption` y tema unificado en `drawMermaidForExport`.
+- [x] T-043: Actualizar pruebas de migración y respaldo de diagramas con `DIAGRAM_VERSION = 3`.
+- [x] T-044: Añadir suite Playwright E2E `tests-e2e/diagrams.e2e.test.ts`.
+- [x] T-045: Verificación final (`typecheck`, `test`, `test:e2e`, arquitectura, coherencia e i18n) y cierre de Spec 017.

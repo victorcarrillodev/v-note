@@ -10,6 +10,7 @@ import type { Property } from "@vnote/modules/content";
 import type { QueryRow } from "@vnote/modules/content";
 import katex from "katex";
 import { chartHtml } from "./chartExport";
+import { readMermaidMeta } from "@vnote/modules/diagrams";
 import { diagramToSvg, escapeXml, matrixToSvg, timelineToSvg, treeToSvg } from "./svg";
 import { hasTocBlock, tocEntries, type TocEntry } from "@vnote/modules/content";
 
@@ -138,10 +139,14 @@ const missing = (ctx: RenderContext, name: string, url: string): string => {
 };
 const warn = (ctx: RenderContext, message: string): string => { ctx.report.warnings.push(message); return message; };
 
-function figure(svg: string): string { return `<figure class="diagram">${svg}</figure>`; }
-function organizer(b: Block, ctx: RenderContext, label: string, make: (data: string) => string | null): string {
-  const svg = make(str(b.props.data));
-  return svg ? figure(svg) : `<p class="missing">${esc(warn(ctx, `${label}: no se pudo leer su contenido`))}</p>`;
+/** Figura con título arriba y pie de figura (`<figcaption>`) si el diagrama los tiene (spec 017, RF-5). */
+function figure(svg: string, meta?: { title?: string | undefined; caption?: string | undefined }, cls = "diagram"): string {
+  return `<figure class="${cls}">${meta?.title ? `<h4>${esc(meta.title)}</h4>` : ""}${svg}${meta?.caption ? `<figcaption>${esc(meta.caption)}</figcaption>` : ""}</figure>`;
+}
+type Made = { svg: string; meta?: { title?: string | undefined; caption?: string | undefined } | undefined } | null;
+function organizer(b: Block, ctx: RenderContext, label: string, make: (data: string) => Made): string {
+  const made = make(str(b.props.data));
+  return made ? figure(made.svg, made.meta) : `<p class="missing">${esc(warn(ctx, `${label}: no se pudo leer su contenido`))}</p>`;
 }
 
 function formatCell(prop: Property, v: unknown): string {
@@ -250,15 +255,15 @@ function renderOne(b: Block, ctx: RenderContext): string {
       return href ? `<a class="embed" href="${esc(href)}">${esc(url)}</a>` : `<p class="embed">${esc(url)}</p>`;
     }
     case "chart": { const h = chartHtml(str(b.props.data), esc); return h ?? `<p class="missing">${esc(warn(ctx, "Gráfica: no se pudo leer su contenido"))}</p>`; }
-    case "diagram": return organizer(b, ctx, "Diagrama", (d) => { const r = parseDiagram(d); return r.ok ? diagramToSvg(r.value) : null; });
-    case "mindmap": case "orgchart": return organizer(b, ctx, b.type === "mindmap" ? "Mapa mental" : "Organigrama", (d) => { const r = parseTree(d); return r.ok ? treeToSvg(r.value, b.type as "mindmap" | "orgchart") : null; });
-    case "timeline": return organizer(b, ctx, "Línea de tiempo", (d) => { const r = parseTimeline(d); return r.ok ? timelineToSvg(r.value) : null; });
-    case "matrix": return organizer(b, ctx, "Matriz", (d) => { const r = parseMatrix(d); return r.ok ? matrixToSvg(r.value) : null; });
+    case "diagram": return organizer(b, ctx, "Diagrama", (d) => { const r = parseDiagram(d); return r.ok ? { svg: diagramToSvg(r.value), meta: r.value.meta } : null; });
+    case "mindmap": case "orgchart": return organizer(b, ctx, b.type === "mindmap" ? "Mapa mental" : "Organigrama", (d) => { const r = parseTree(d); return r.ok ? { svg: treeToSvg(r.value, b.type as "mindmap" | "orgchart"), meta: r.value.meta } : null; });
+    case "timeline": return organizer(b, ctx, "Línea de tiempo", (d) => { const r = parseTimeline(d); return r.ok ? { svg: timelineToSvg(r.value), meta: r.value.meta } : null; });
+    case "matrix": return organizer(b, ctx, "Matriz", (d) => { const r = parseMatrix(d); return r.ok ? { svg: matrixToSvg(r.value), meta: r.value.meta } : null; });
     case "equation": return `<div class="equation">${katex.renderToString(str(b.props.formula), { displayMode: true, output: "mathml", throwOnError: false })}</div>${kids}`;
     // Dibujar Mermaid necesita un navegador: lo aporta quien exporta (ctx.mermaid); sin dibujo, el documento conserva su texto.
     case "mermaid": {
       const svg = ctx.mermaid?.get(b.id);
-      return svg ? `<figure class="mermaid">${svg}</figure>${kids}` : `<pre><code class="language-mermaid">${esc(str(b.props.code))}</code></pre>${kids}`;
+      return svg ? `${figure(svg, readMermaidMeta(str(b.props.code)).meta, "mermaid")}${kids}` : `<pre><code class="language-mermaid">${esc(str(b.props.code))}</code></pre>${kids}`;
     }
     case "flashcard": return `<details class="flashcard"><summary>${esc(str(b.props.front))}</summary><p>${esc(str(b.props.back))}</p></details>${kids}`;
     case "databaseView": return database(b, ctx);

@@ -8,6 +8,7 @@ import {
   MATRIX_TEMPLATES, Snapshots, addCol, addItem, addRow, cellKey, deleteCol, deleteItem, deleteRow, editItem, matrixFromTemplate, parseMatrix, renameCol, renameRow,
   serializeMatrix, setCellColor, setMatrixMeta, type Matrix, type MatrixTemplate,
 } from "@vnote/modules/content";
+import { useDiagramCards } from "./DiagramCards";
 import { BARE_FIELD } from "./panelStyles";
 
 const CELL = "min-w-40 border border-[var(--c-border-control)] bg-[var(--c-card)] p-1.5 align-top";
@@ -24,6 +25,15 @@ export function MatrixDiagramEditor({ value, onChange, editable = true }: { valu
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [zoomIx, setZoomIx] = useState(2);
   const [, bump] = useState(0);
+  const cards = useDiagramCards();
+  const grid = useRef<HTMLDivElement>(null);
+  const [labels, setLabels] = useState<{ id: string; text: string; rect: { x: number; y: number; w: number; h: number } }[]>([]);
+  // Cada elemento se tapa sobre su propio recuadro: se miden después de pintar (las tapas solo existen en el modo repaso).
+  useEffect(() => {
+    const root = grid.current?.getBoundingClientRect();
+    if (!root) return;
+    setLabels([...grid.current!.querySelectorAll<HTMLElement>("[data-item-id]")].map((el) => { const r = el.getBoundingClientRect(); return { id: el.dataset.itemId!, text: m.items.find((i) => i.id === el.dataset.itemId)?.text ?? "", rect: { x: r.left - root.left, y: r.top - root.top, w: r.width, h: r.height } }; }));
+  }, [m, zoomIx]);
 
   useEffect(() => {
     if (value === "" || value === lastSaved.current) return;
@@ -50,10 +60,11 @@ export function MatrixDiagramEditor({ value, onChange, editable = true }: { valu
       onMetaChange={(patch) => commit(setMatrixMeta(m, patch))}
       history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, undo: () => { const n = history.current.undo(); if (n) save(n); }, redo: () => { const n = history.current.redo(); if (n) save(n); } }}
       zoom={{ zoomIn: () => setZoomIx((i) => Math.min(ZOOM.length - 1, i + 1)), zoomOut: () => setZoomIx((i) => Math.max(0, i - 1)), reset: () => setZoomIx(2), fit: () => setZoomIx(2) }}
+      study={{ labels, flashcards: cards }}
       exporter={{ getSvg: () => matrixToSvg(m), saver: browserDiagramSaver }}
       tools={<Menu label={t("organizer.matrix.templates")} icon="board" items={MATRIX_TEMPLATES.map((k) => ({ label: t(`organizer.matrix.template.${k}`), onSelect: () => fromTemplate(k) }))} />}
     >
-      <div data-testid="matrix-diagram" className="h-full overflow-auto">
+      <div ref={grid} data-testid="matrix-diagram" className="h-full overflow-auto">
         <div className="origin-top-left" style={{ transform: `scale(${ZOOM[zoomIx]})`, width: "max-content" }}>
           <table className="border-collapse">
             <thead>

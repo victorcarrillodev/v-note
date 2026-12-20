@@ -117,7 +117,8 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
     open: (id) => void controller.select(id),
     restore: async (id) => { await controller.restore(id); },
     find: (query) => controller.findPages(query),
-  }), [controller]);
+    createSubpage: (title) => controller.createSubpage(pageId, title),
+  }), [controller, pageId]);
 
   // Estilos predeterminados de los diagramas: viven en la base de este espacio de trabajo.
   const diagramDefaults = useMemo<DiagramDefaultsApi>(() => ({

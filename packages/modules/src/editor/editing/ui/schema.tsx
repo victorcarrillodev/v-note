@@ -11,6 +11,7 @@ import { DatabasePicker, EmbeddedDatabaseView } from "../../databases/ui/Embedde
 import { EquationView } from "./study/EquationBlock";
 import { MermaidBlockEditor } from "./study/MermaidBlock";
 import { FlashcardBlockView } from "./study/FlashcardBlock";
+import { DiagramCardsProvider } from "../../diagram/ui/DiagramCards";
 import { DiagramBlockView } from "../../diagram/ui/DiagramBlockView";
 import { MentionView } from "./MentionView";
 import { EmbedView, LinkCardView, LinkMentionView } from "./WebLinkViews";
@@ -130,7 +131,7 @@ export const databaseViewBlock = createReactBlockSpec(
 /** Diagrama de flujo: lienzo con formas y conectores; el estado se guarda en el propio bloque (RF-9). */
 export const diagramBlock = createReactBlockSpec(
   { type: "diagram", propSchema: { data: { default: "" } }, content: "none" },
-  { render: ({ block, editor }) => <DiagramBlockView value={block.props.data} editable={editor.isEditable} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
+  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><DiagramBlockView value={block.props.data} editable={editor.isEditable} onChange={(data) => editor.updateBlock(block, { props: { data } })} /></DiagramCardsProvider> },
 );
 
 /** Gráfica: la suite de gráficas (módulo `charts`); el estado va como JSON versionado en el bloque (D-2). */
@@ -147,15 +148,15 @@ export const mindmapBlock = createReactBlockSpec(
 );
 export const orgchartBlock = createReactBlockSpec(
   { type: "orgchart", propSchema: organizerProps, content: "none" },
-  { render: ({ block, editor }) => <TreeDiagramEditor defaultMode="orgchart" editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
+  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><TreeDiagramEditor defaultMode="orgchart" editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /></DiagramCardsProvider> },
 );
 export const timelineBlock = createReactBlockSpec(
   { type: "timeline", propSchema: organizerProps, content: "none" },
-  { render: ({ block, editor }) => <TimelineDiagramEditor editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
+  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><TimelineDiagramEditor editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /></DiagramCardsProvider> },
 );
 export const matrixBlock = createReactBlockSpec(
   { type: "matrix", propSchema: organizerProps, content: "none" },
-  { render: ({ block, editor }) => <MatrixDiagramEditor editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /> },
+  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><MatrixDiagramEditor editable={editor.isEditable} value={block.props.data} onChange={(data) => editor.updateBlock(block, { props: { data } })} /></DiagramCardsProvider> },
 );
 
 /** Mención en línea de otra página (RF-6): guarda el id de destino; el título mostrado se resuelve al dibujarla. */

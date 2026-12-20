@@ -174,3 +174,14 @@ describe("vista de base de datos (T-406)", () => {
     expect(c.report.warnings).toHaveLength(1);
   });
 });
+
+describe("título y pie de figura (spec 017, T-042)", () => {
+  it("los diagramas y Mermaid exportan <figcaption> y título escapados", () => {
+    const tree = serializeTree({ ...newTree("Centro"), meta: { title: "Sistema <A>", caption: "Fig. 1 & 2" } });
+    const out = html([blk("mindmap", undefined, { data: tree })]);
+    expect(out).toContain("<h4>Sistema &lt;A&gt;</h4>");
+    expect(out).toContain("<figcaption>Fig. 1 &amp; 2</figcaption>");
+    const m = html([blk("mermaid", undefined, { code: '%% vnote: {"caption":"Pie"}\ngraph TD\nA-->B' }, [], "m1")], ctx({ mermaid: new Map([["m1", "<svg/>"]]) }));
+    expect(m).toContain('<figure class="mermaid"><svg/><figcaption>Pie</figcaption></figure>');
+  });
+});

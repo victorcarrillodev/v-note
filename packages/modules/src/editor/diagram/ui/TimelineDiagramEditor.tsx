@@ -8,7 +8,9 @@ import {
   setTimelineMode, setTimelineOrientation, sortedEvents, type Timeline, type TimelineMode, type TimelineOrientation,
 } from "@vnote/modules/content";
 import { DateInput } from "../../page/ui/DateInput";
+import { useDiagramCards } from "./DiagramCards";
 import { NodePageLink } from "./NodePageLink";
+import { createSubpageFor } from "./useCreateSubpage";
 import { useLinks } from "../../editing/ui/LinkContext";
 
 const PAD = 20, ZOOM = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
@@ -18,6 +20,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function TimelineDiagramEditor({ value, onChange, editable = true }: { value: string; onChange: (data: string) => void; editable?: boolean }) {
   const { t } = useTranslation();
   const links = useLinks();
+  const cards = useDiagramCards();
   const initial = useMemo(() => { const r = parseTimeline(value); return r.ok ? r.value : { events: [] }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const history = useRef(new Snapshots<Timeline>(initial, serializeTimeline, 100));
   const [tl, setTl] = useState<Timeline>(initial);
@@ -39,6 +42,7 @@ export function TimelineDiagramEditor({ value, onChange, editable = true }: { va
   const placed = useMemo(() => placeEvents(tl), [tl]);
   const byId = useMemo(() => new Map(tl.events.map((e) => [e.id, e])), [tl]);
   const width = Math.max(300, ...placed.map((p) => p.x + EVENT_W + PAD)), height = Math.max(60, ...placed.map((p) => p.y + EVENT_H + PAD));
+  const labels = useMemo(() => placed.map((p) => ({ id: p.id, text: byId.get(p.id)?.title ?? "", rect: { x: p.x * ZOOM[zoomIx]!, y: p.y * ZOOM[zoomIx]!, w: EVENT_W * ZOOM[zoomIx]!, h: EVENT_H * ZOOM[zoomIx]! } })), [placed, byId, zoomIx]);
   const current = selected ? byId.get(selected) : undefined;
   const zoom = ZOOM[zoomIx]!;
   const onAdd = () => {
@@ -55,6 +59,7 @@ export function TimelineDiagramEditor({ value, onChange, editable = true }: { va
       onMetaChange={(patch) => commit(setTimelineMeta(tl, patch))}
       history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, undo: () => { const n = history.current.undo(); if (n) save(n); }, redo: () => { const n = history.current.redo(); if (n) save(n); } }}
       zoom={{ zoomIn: () => setZoomIx((i) => Math.min(ZOOM.length - 1, i + 1)), zoomOut: () => setZoomIx((i) => Math.max(0, i - 1)), reset: () => setZoomIx(2), fit: () => setZoomIx(2) }}
+      study={{ labels, flashcards: cards }}
       exporter={{ getSvg: () => timelineToSvg(tl), saver: browserDiagramSaver }}
       tools={(
         <>
@@ -91,7 +96,7 @@ export function TimelineDiagramEditor({ value, onChange, editable = true }: { va
                 <option value="">{t("organizer.timeline.noColor")}</option>
                 {DIAGRAM_PALETTE_IDS.map((id) => <option key={id} value={`palette:${id}`}>{id}</option>)}
               </Dropdown>
-              {links?.find && <NodePageLink page={current.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setEventDetails(tl, current.id, { page: id }))} />}
+              {links?.find && <NodePageLink page={current.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setEventDetails(tl, current.id, { page: id }))} onCreate={createSubpageFor(links, current.title, t("app.untitled"), (id) => commit(setEventDetails(tl, current.id, { page: id })))} />}
               <Button onClick={() => { commit(deleteEvent(tl, current.id)); setSelected(null); }}>{t("organizer.delete")}</Button>
             </>
           )}

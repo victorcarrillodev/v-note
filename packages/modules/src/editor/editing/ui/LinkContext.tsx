@@ -7,6 +7,8 @@ export type LinkApi = {
   open(pageId: string): void;
   restore(pageId: string): Promise<void>;
   /** Busca páginas por título (para elegir a cuál enlazar). */
+  /** Crea una subpágina de la página actual con ese título, sin abrirla. */
+  createSubpage?(title: string): Promise<{ id: string; title: string } | null>;
   find?(query: string): Promise<{ id: string; title: string }[]>;
 };
 const Ctx = createContext<LinkApi | null>(null);

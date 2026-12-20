@@ -224,6 +224,15 @@ export class WorkspaceController {
     return r;
   }
 
+  /** Crea una subpágina sin abrirla (para enlazarla desde un nodo de diagrama sin salir de la página actual). */
+  async createSubpage(parentId: string, title: string): Promise<{ id: string; title: string } | null> {
+    const r = await this.svc.createWithBlocks({ parentId, title }, []);
+    if (!r.ok) return null;
+    this.expand(parentId);
+    await this.refresh();
+    return { id: r.value.id, title };
+  }
+
   /** Crea una base de datos como página completa (o un tablero) y la abre. */
   async createDatabase(parentId: string | null, kind: "database" | "board" = "database"): Promise<Result<Page>> {
     const dbs = new DatabaseService(this.store, this.clock);

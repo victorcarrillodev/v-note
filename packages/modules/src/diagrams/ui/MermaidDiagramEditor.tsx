@@ -25,10 +25,14 @@ const drawMermaid: MermaidRender = async (id, code, config) => {
 export async function drawMermaidForExport(code: string): Promise<string | null> {
   try {
     const { default: mermaid } = await import("mermaid");
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default", htmlLabels: false, flowchart: { htmlLabels: false } });
-    const body = readMermaidMeta(code).body;
+    const { meta, body } = readMermaidMeta(code);
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    // Mismo tema que en pantalla (tokens y estilo del diagrama); en oscuro se usa el claro, porque el fondo exportado suele ser blanco.
+    mermaid.initialize((dark
+      ? { startOnLoad: false, securityLevel: "strict", theme: "default", htmlLabels: false, flowchart: { htmlLabels: false } }
+      : buildMermaidInitConfig(readTokens(), { htmlLabels: false, ...(meta?.look ? { look: meta.look } : {}) })) as Parameters<typeof mermaid.initialize>[0]);
     await mermaid.parse(body);
-    return (await mermaid.render(`vn-export-${Math.random().toString(36).slice(2)}`, body)).svg;
+    return normalizeMermaidSvg((await mermaid.render(`vn-export-${Math.random().toString(36).slice(2)}`, body)).svg);
   } catch {
     return null;
   }

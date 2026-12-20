@@ -11,12 +11,14 @@ type Props = {
   resolve: (pageId: string) => Promise<LinkTarget>;
   find: (query: string) => Promise<{ id: string; title: string }[]>;
   open: (pageId: string) => void;
+  /** Crea una subpágina con el texto del nodo y la enlaza (T-040). */
+  onCreate?: (() => void) | undefined;
   /** Id de la página elegida, o `null` para quitar el enlace. */
   onSet: (pageId: string | null) => void;
 };
 
 /** Sección «Página» de la forma seleccionada: busca una página para enlazarla, abre la enlazada o quita el enlace. */
-export function NodePageLink({ page, resolve, find, open, onSet }: Props) {
+export function NodePageLink({ page, resolve, find, open, onSet, onCreate }: Props) {
   const { t } = useTranslation();
   const listId = useId();
   const [target, setTarget] = useState<LinkTarget | null>(null);
@@ -56,6 +58,7 @@ export function NodePageLink({ page, resolve, find, open, onSet }: Props) {
   }
   return (
     <div className="flex w-full flex-col gap-1.5">
+      {onCreate && <Button size="sm" className={PANEL_BUTTON} onClick={onCreate}>{t("diagram.pageLink.create")}</Button>}
       <Input bare
         role="combobox" aria-expanded={results !== null} aria-controls={listId} aria-autocomplete="list" aria-label={t("diagram.pageLink.label")}
         placeholder={t("diagram.pageLink.placeholder")} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"

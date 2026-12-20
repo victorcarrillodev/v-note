@@ -7,7 +7,9 @@ import {
   LAYOUT_MODES, NODE_H, NODE_W, Snapshots, addChild, addSibling, deleteTreeNode, findNode, layoutTree, newTree, parseTree, renameNode, serializeTree,
   setLayoutMode, setTreeMeta, setTreeNodePage, toggleCollapsed, visibleNodes, type LayoutMode, type Tree,
 } from "@vnote/modules/content";
+import { useDiagramCards } from "./DiagramCards";
 import { NodePageLink } from "./NodePageLink";
+import { createSubpageFor } from "./useCreateSubpage";
 import { useLinks } from "../../editing/ui/LinkContext";
 
 const PAD = 20, ZOOM = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
@@ -16,6 +18,7 @@ const PAD = 20, ZOOM = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 export function TreeDiagramEditor({ value, onChange, editable = true, defaultMode = "orgchart" }: { value: string; onChange: (data: string) => void; editable?: boolean; defaultMode?: LayoutMode }) {
   const { t } = useTranslation();
   const links = useLinks();
+  const cards = useDiagramCards();
   const initial = useMemo(() => { const r = parseTree(value); return r.ok ? r.value : newTree(t("organizer.orgchart.central")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const history = useRef(new Snapshots<Tree>(initial, serializeTree, 100));
   const [tree, setTree] = useState<Tree>(initial);
@@ -40,6 +43,7 @@ export function TreeDiagramEditor({ value, onChange, editable = true, defaultMod
   const minX = Math.min(...xs) - NODE_W / 2 - PAD, minY = Math.min(...ys) - NODE_H / 2 - PAD;
   const width = Math.max(...xs) + NODE_W / 2 + PAD - minX, height = Math.max(...ys) + NODE_H / 2 + PAD - minY;
   const edges = useMemo(() => { const out: [string, string][] = []; const walk = (n: Tree["root"]) => { if (n.collapsed) return; for (const c of n.children) { out.push([n.id, c.id]); walk(c); } }; walk(tree.root); return out; }, [tree]);
+  const labels = useMemo(() => visible.map((n) => { const p = layout.get(n.id)!; return { id: n.id, text: n.text, rect: { x: (p.x - minX - NODE_W / 2) * ZOOM[zoomIx]!, y: (p.y - minY - NODE_H / 2) * ZOOM[zoomIx]!, w: NODE_W * ZOOM[zoomIx]!, h: NODE_H * ZOOM[zoomIx]! } }; }), [visible, layout, minX, minY, zoomIx]);
   const current = findNode(tree, selected) ?? tree.root;
   const zoom = ZOOM[zoomIx]!;
   const add = (sibling: boolean) => { const r = sibling ? addSibling(tree, current.id, t("organizer.newNode")) : addChild(tree, current.id, t("organizer.newNode")); if (r.ok) { commit(r.value.tree); setSelected(r.value.node.id); } };
@@ -52,6 +56,7 @@ export function TreeDiagramEditor({ value, onChange, editable = true, defaultMod
       onMetaChange={(patch) => commit(setTreeMeta(tree, patch))}
       history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, undo: () => step(history.current.undo()), redo: () => step(history.current.redo()) }}
       zoom={{ zoomIn: () => setZoomIx((i) => Math.min(ZOOM.length - 1, i + 1)), zoomOut: () => setZoomIx((i) => Math.max(0, i - 1)), reset: () => setZoomIx(2), fit: () => setZoomIx(2) }}
+      study={{ labels, flashcards: cards }}
       exporter={{ getSvg: () => treeToSvg(tree, mode === "mindmap" ? "mindmap" : "orgchart"), saver: browserDiagramSaver }}
       tools={<Segmented compact label={t("organizer.layout.label")} value={mode} onChange={(v) => commit(setLayoutMode(tree, v as LayoutMode))} options={LAYOUT_MODES.map((m) => ({ value: m, label: t(`organizer.layout.${m}`) }))} />}
     >
@@ -79,7 +84,7 @@ export function TreeDiagramEditor({ value, onChange, editable = true, defaultMod
           <Button onClick={() => add(true)} disabled={current.id === "root"}>{t("organizer.addSibling")}</Button>
           {current.children.length > 0 && <Button onClick={() => commit(toggleCollapsed(tree, current.id))}>{current.collapsed ? t("organizer.expand") : t("organizer.collapse")}</Button>}
           <Button onClick={remove} disabled={current.id === "root"}>{t("organizer.delete")}</Button>
-          {links?.find && <NodePageLink page={current.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setTreeNodePage(tree, current.id, id))} />}
+          {links?.find && <NodePageLink page={current.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setTreeNodePage(tree, current.id, id))} onCreate={createSubpageFor(links, current.text, t("app.untitled"), (id) => commit(setTreeNodePage(tree, current.id, id)))} />}
         </div>
       )}
     </DiagramShell>

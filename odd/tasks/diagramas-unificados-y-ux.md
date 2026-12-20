@@ -1,7 +1,7 @@
 # Tarea ODD: Sistema unificado de diagramas, estética y UX
 
 - **Clasificación:** Seguimiento
-- **Estado:** En progreso (Ciclo 1–7 y parte del 8: `T-001..T-039`)
+- **Estado:** En progreso (Ciclo 1–9: `T-001..T-045` (completo))
 - **Fecha:** 2026-12-20
 - **Spec:** `docs/specs/017-v-note-diagramas-unificados/`
 - **Objetivo:** Unificar visual y arquitectónicamente todos los diagramas de la app (Lienzo libre, Árboles/Mapas/Sinópticos, Mermaid 12.3, Línea de tiempo y Matriz) bajo el módulo vertical `packages/modules/src/diagrams/` y el marco `DiagramShell`, integrando las 3 paletas de 66 colores, presets (`clean`/`sketch`/`mono`), catálogo de Estudio General y Sistemas Computacionales, UX de edición ágil, Modo Repaso y exportación individual — 100 % offline y sin dependencias externas nuevas.
@@ -25,7 +25,8 @@
 | 5 | `T-021..T-025` | OK (`tsc -b`) | suite completa en verde | `MermaidDiagramEditor` (split, plantillas, snippets, convertir) integrado en el bloque `mermaid` | OK | 2026-12-20 |
 | 6 | `T-026..T-030` | OK (`tsc -b`) | 590 / 5210 | Barra, estilo y exportación del lienzo | OK | 2026-12-20 |
 | 7 | `T-031..T-035` | OK (`tsc -b`) | 593 / 5222 | Árbol, línea de tiempo y matriz unificados sobre `DiagramShell` | OK | 2026-12-20 |
-| 8 (parcial) | `T-036..T-039` | OK (`tsc -b`) | 593 / 5222 | Galería, lista→diagrama y retroenlaces; falta `T-040` | parcial | 2026-12-20 |
+| 8 | `T-036..T-040` | OK (`tsc -b`) | 594 / 5228 | Galería, lista→diagrama, retroenlaces y subpágina desde nodo | OK | 2026-12-20 |
+| 9 | `T-041..T-045` | OK (`tsc -b`) | 594 / 5228 + E2E `diagrams.e2e` | Tarjetas, figcaption, migración v3 y E2E | OK | 2026-12-20 |
 
 ## Criterio de cierre (primeras 30 tareas)
 - `T-001..T-030` marcadas `[x]` en `docs/specs/017-v-note-diagramas-unificados/tasks.md`.

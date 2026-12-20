@@ -32,3 +32,27 @@ describe("TreeDiagramEditor (spec 017, T-032)", () => {
     expect(screen.getByRole("button", { name: "Acercar" })).toBeInTheDocument();
   });
 });
+
+describe("Crear subpágina desde nodo (T-040)", () => {
+  it("crea la subpágina con el texto del nodo y la enlaza", async () => {
+    const { LinkProvider } = await import("../../editing/ui/LinkContext");
+    const createSubpage = vi.fn(async (title: string) => ({ id: "nueva", title }));
+    const saved: string[] = [];
+    const api = { resolve: async () => ({ state: "ok", id: "nueva", title: "Centro" }) as never, open: () => {}, restore: async () => {}, find: async () => [], createSubpage };
+    await renderWithI18n(<LinkProvider value={api}><TreeDiagramEditor value={seed()} onChange={(t) => saved.push(t)} /></LinkProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "Crear subpágina desde el nodo" }));
+    expect(createSubpage).toHaveBeenCalledWith("Centro");
+    await vi.waitFor(() => { const r = parseTree(saved.at(-1)!); expect(r.ok && r.value.root.page).toBe("nueva"); });
+  });
+});
+
+describe("Tarjetas de repaso desde un árbol (T-041)", () => {
+  it("el modo repaso crea una tarjeta con los textos del diagrama", async () => {
+    const { DiagramCardsProvider } = await import("./DiagramCards");
+    const createCard = vi.fn();
+    await renderWithI18n(<DiagramCardsProvider value={{ createCard }}><TreeDiagramEditor value={seed()} onChange={() => {}} /></DiagramCardsProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "Repaso" }));
+    await userEvent.click(screen.getByRole("button", { name: "Crear tarjeta" }));
+    expect(createCard).toHaveBeenCalledWith(expect.objectContaining({ back: "Centro\nHijo" }));
+  });
+});

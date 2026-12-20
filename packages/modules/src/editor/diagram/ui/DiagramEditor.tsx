@@ -32,12 +32,15 @@ import { Input, Menu, Button, Dropdown, Icon, IconButton, TextArea, TextField, T
 import { BARE_FIELD, PANEL_BUTTON } from "./panelStyles";
 import { endLabel, nodeLabel } from "./labels";
 import { NodePageLink } from "./NodePageLink";
+import { useDiagramCards } from "./DiagramCards";
+import { createSubpageFor } from "./useCreateSubpage";
 import { useLinks } from "../../editing/ui/LinkContext";
 import { type Drag, RESIZE_CORNER_CSS, useLatest } from "./diagramEditorParts";
 const nodeTypes = { shape: ShapeNode };
 
 function Inner({ value, onChange, editable = true }: { value: string; onChange: (data: string) => void; editable?: boolean }) {
   const ro = !editable;
+  const cards = useDiagramCards();
   const { t, i18n } = useTranslation();
   const rf = useReactFlow();
   useFlowPageZoom();
@@ -461,7 +464,7 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
           </label>
           {links?.find && (
             <div className="mt-1.5">
-              <NodePageLink page={node.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setNodePage(history.current.current, node.id, id))} />
+              <NodePageLink page={node.page} resolve={links.resolve} find={links.find} open={links.open} onSet={(id) => commit(setNodePage(history.current.current, node.id, id))} onCreate={createSubpageFor(links, node.text, t("app.untitled"), (id) => commit(setNodePage(history.current.current, node.id, id)))} />
             </div>
           )}
         </div>
@@ -535,6 +538,7 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
         { label: t("diagram.organize.layoutTB"), icon: "reflow", onSelect: () => { commit(autoLayoutDiagram(history.current.current, { direction: "TB" })); requestAnimationFrame(fit); } },
         { label: t("diagram.organize.layoutLR"), icon: "reflow", onSelect: () => { commit(autoLayoutDiagram(history.current.current, { direction: "LR" })); requestAnimationFrame(fit); } },
         { label: t("diagram.organize.copyMermaid"), icon: "copy", onSelect: () => { void navigator.clipboard?.writeText(diagramToMermaid(history.current.current)).then(() => setNotice(t("diagram.organize.copied")), () => setNotice(t("diagram.organize.copyFailed"))); } },
+        ...(cards ? [{ label: t("diagram.organize.createCard"), icon: "flashcard" as const, onSelect: () => { const d = history.current.current; void cards.createCard({ front: d.meta?.title?.trim() || t("diagram.slash"), back: d.nodes.map((n) => n.text).filter((x) => x.trim() !== "").join("\n") }); } }] : []),
       ]} />
       <Tooltip label={t("diagram.umlShapes")}>
         <Button variant="ghost" aria-label={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-[length:var(--text-note-size)] font-semibold`}>UML</Button>
