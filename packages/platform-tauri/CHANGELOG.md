@@ -1,5 +1,14 @@
 # @vnote/platform-tauri
 
+## 0.4.1-beta.0
+
+### Patch Changes
+
+- Diagramas: 16 figuras nuevas de infraestructura (servidor, cortafuegos, router, computadora, móvil, persona, internet, disco, balanceador de carga, API, caché, candado, servicio, correo, paquete y monitor), atajos S y U, y panel «Formato» en la vista ampliada (Ctrl/Cmd+Mayús+K lo oculta).
+- Updated dependencies []:
+  - @vnote/modules@0.4.1-beta.0
+  - @vnote/shared@0.4.1-beta.0
+
 ## 0.4.0-beta.0
 
 ### Minor Changes
