@@ -1,8 +1,32 @@
-import { classHighlighter, highlightTree } from "@lezer/highlight";
+import { highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
 import { findLanguage, type CodeLanguage, type CodeParser, type RegexRules } from "./languages";
 
 /** Tramo coloreado: `cls` es una clase `tok-*` (ver `code.css`). */
 export interface Token { readonly from: number; readonly to: number; readonly cls: string }
+
+/** Más fino que `classHighlighter`: distingue funciones, propiedades, constantes y etiquetas (una sola clase `tok-*` por tramo). */
+const highlighter = tagHighlighter([
+  { tag: [t.keyword, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.modifier, t.self], class: "tok-keyword" },
+  { tag: [t.string, t.docString, t.special(t.string), t.regexp, t.escape, t.attributeValue], class: "tok-string" },
+  { tag: [t.number, t.integer, t.float], class: "tok-number" },
+  { tag: [t.bool, t.null, t.atom, t.constant(t.variableName), t.standard(t.variableName), t.constant(t.name)], class: "tok-const" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)), t.function(t.definition(t.propertyName)), t.macroName], class: "tok-function" },
+  { tag: [t.propertyName, t.definition(t.propertyName)], class: "tok-property" },
+  { tag: [t.typeName, t.className, t.namespace, t.standard(t.typeName)], class: "tok-typeName" },
+  { tag: [t.variableName, t.definition(t.variableName), t.local(t.variableName), t.special(t.variableName), t.name], class: "tok-variableName" },
+  { tag: t.tagName, class: "tok-tag" },
+  { tag: t.attributeName, class: "tok-attr" },
+  { tag: [t.operator, t.angleBracket, t.compareOperator, t.logicOperator, t.arithmeticOperator, t.definitionOperator, t.updateOperator, t.derefOperator], class: "tok-operator" },
+  { tag: [t.punctuation, t.separator, t.bracket, t.paren, t.brace, t.squareBracket], class: "tok-punctuation" },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], class: "tok-comment" },
+  { tag: [t.meta, t.annotation, t.processingInstruction, t.link, t.url, t.labelName], class: "tok-meta" },
+  { tag: t.heading, class: "tok-heading" },
+  { tag: t.strong, class: "tok-strong" },
+  { tag: t.emphasis, class: "tok-emphasis" },
+  { tag: t.inserted, class: "tok-string" },
+  { tag: t.deleted, class: "tok-invalid" },
+  { tag: t.invalid, class: "tok-invalid" },
+]);
 
 const parsers = new Map<string, CodeParser>();
 const pending = new Map<string, Promise<void>>();
@@ -61,7 +85,7 @@ export function tokenize(text: string, languageName: string): Token[] {
   if (!parser) return [];
   const tokens: Token[] = [];
   try {
-    highlightTree(parser.parse(text), classHighlighter, (from, to, cls) => { tokens.push({ from, to, cls: cls.split(/\s+/).filter((c) => c.startsWith("tok-"))[0] ?? cls }); });
+    highlightTree(parser.parse(text), highlighter, (from, to, cls) => { tokens.push({ from, to, cls: cls.split(/\s+/).filter((c) => c.startsWith("tok-"))[0] ?? cls }); });
   } catch {
     return [];
   }

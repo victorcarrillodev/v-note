@@ -9,6 +9,9 @@ export const CODE_THEMES = [
   { value: "dracula", label: "Dracula" },
   { value: "monokai", label: "Monokai" },
   { value: "nord", label: "Nord" },
+  { value: "tokyo", label: "Tokyo Night" },
+  { value: "gruvbox", label: "Gruvbox" },
+  { value: "catppuccin", label: "Catppuccin" },
 ] as const;
 
 export type CodeThemeId = (typeof CODE_THEMES)[number]["value"];
