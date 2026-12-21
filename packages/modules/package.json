@@ -1,6 +1,6 @@
 {
   "name": "@vnote/modules",
-  "version": "0.3.2-beta.0",
+  "version": "0.4.0-beta.0",
   "private": true,
   "type": "module",
   "main": "src/index.ts",

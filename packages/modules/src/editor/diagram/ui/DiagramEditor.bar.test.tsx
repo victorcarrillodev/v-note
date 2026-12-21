@@ -50,3 +50,15 @@ describe("barra del diagrama (spec 017, T-030)", () => {
     expect(screen.queryByRole("textbox", { name: "Editar el texto de la forma" })).toBeNull();
   });
 });
+
+describe("Modo repaso del lienzo libre", () => {
+  it("tapa las etiquetas y las revela al pulsar", async () => {
+    const { addNode, emptyDiagram, serializeDiagram } = await import("@vnote/modules/content");
+    const d = addNode(emptyDiagram(), { shape: "process", x: 0, y: 0, text: "Secreto" }).diagram;
+    await renderWithI18n(<DiagramEditor value={serializeDiagram(d)} editable={false} onChange={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Repaso" }));
+    expect(document.querySelectorAll("[data-occlusion]")).toHaveLength(1);
+    fireEvent.click(document.querySelector("[data-occlusion]")!); // sin mousedown: d3-zoom exige event.view, que jsdom no da
+    expect(document.querySelectorAll("[data-occlusion]")).toHaveLength(0);
+  });
+});

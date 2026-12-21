@@ -1,7 +1,7 @@
 // R-100 y R-102 (e2e real en Chrome, spec 004): puntos de quiebre con doble clic, curva continua y fluidez con muchos conectores con puntos.
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, startWeb, type Web, blankDiagram } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -18,6 +18,7 @@ async function openDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText("flowchart"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await blankDiagram(p);
   await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow')", 10000);
 }
 async function setDiagram(p: Page, diagram: unknown) {

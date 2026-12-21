@@ -110,3 +110,11 @@ export async function optionValue(p: Page, selector: string, label: string): Pro
   await p.waitFor("!document.querySelector('[role=menuitemradio]')");
   return value;
 }
+
+/** Un bloque «Diagrama» vacío abre la galería (spec 017): elige «Lienzo en blanco» para obtener el lienzo libre. */
+export async function blankDiagram(p: Page): Promise<void> {
+  await p.waitFor("document.querySelector('[data-testid=diagram-gallery]')", 10000);
+  await p.eval("[...document.querySelectorAll('[data-testid=diagram-gallery] button')].find(b => b.innerText.trim() === 'Lienzo en blanco').click()");
+  await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow')", 10000);
+  await new Promise((r) => setTimeout(r, 1200)); // el lienzo recién montado aún no mide su tamaño
+}

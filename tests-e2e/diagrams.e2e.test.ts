@@ -52,4 +52,24 @@ describe("diagramas unificados en la aplicación real", () => {
     expect(await p.eval<number>("document.querySelectorAll('.react-flow__node').length")).toBe(nodes);
     await p.close();
   }, 180000);
+
+  it("las 12 plantillas Mermaid se dibujan con la versión instalada, sin errores", async () => {
+    const p = await web.open();
+    await newPage(p, "Mermaid");
+    await slash(p, "Diagrama por texto");
+    await p.waitFor("document.querySelector('[data-mermaid-editor]')", 15000);
+    const kinds = await p.eval<number>("1") && 12;
+    for (let i = 0; i < kinds; i++) {
+      await p.click('[data-mermaid-editor] button[aria-label="Plantillas"]');
+      await p.waitFor("document.querySelectorAll('[role=menuitem]').length >= 12", 3000);
+      const name = await p.eval<string>(`(() => { const it = document.querySelectorAll('[role=menuitem]')[${i}]; const n = it.innerText.trim(); it.click(); return n; })()`);
+      await sleep(300);
+      await p.eval("(() => { const d = document.querySelector('[role=alertdialog]'); if (d) [...d.querySelectorAll('button')].find(b => !/cancelar/i.test(b.innerText))?.click(); })()");
+      await p.waitFor("document.querySelector('[data-mermaid-preview] svg') || document.querySelector('[data-mermaid-editor] [role=alert]')", 20000);
+      await sleep(400);
+      const err = await p.eval<string | null>("document.querySelector('[data-mermaid-editor] [role=alert]')?.innerText ?? null");
+      expect(err, `plantilla ${name}`).toBeNull();
+    }
+    await p.close();
+  }, 240000);
 });

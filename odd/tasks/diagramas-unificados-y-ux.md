@@ -1,7 +1,7 @@
 # Tarea ODD: Sistema unificado de diagramas, estética y UX
 
 - **Clasificación:** Seguimiento
-- **Estado:** En progreso (Ciclo 1–9: `T-001..T-045` (completo))
+- **Estado:** Cerrada (Ciclo 1–9: `T-001..T-045` (completo))
 - **Fecha:** 2026-12-20
 - **Spec:** `docs/specs/017-v-note-diagramas-unificados/`
 - **Objetivo:** Unificar visual y arquitectónicamente todos los diagramas de la app (Lienzo libre, Árboles/Mapas/Sinópticos, Mermaid 12.3, Línea de tiempo y Matriz) bajo el módulo vertical `packages/modules/src/diagrams/` y el marco `DiagramShell`, integrando las 3 paletas de 66 colores, presets (`clean`/`sketch`/`mono`), catálogo de Estudio General y Sistemas Computacionales, UX de edición ágil, Modo Repaso y exportación individual — 100 % offline y sin dependencias externas nuevas.

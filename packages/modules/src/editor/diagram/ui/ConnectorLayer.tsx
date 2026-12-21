@@ -104,7 +104,7 @@ function ConnectorLayerImpl({ part, diagram, selectedEdge, previewEdge, zoom, co
         const isPreview = e.id === previewEdge, sel = e.id === selectedEdge, color = strokeFor(e.style.color);
         const onKey = (ev: ReactKeyboardEvent<SVGGElement>) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(e.id); } };
         return (
-          <g key={e.id} data-connector={e.id} {...(isPreview ? {} : { role: "button", tabIndex: 0, "aria-label": name(e), "aria-pressed": sel })} onKeyDown={onKey} onClick={() => !isPreview && onSelect(e.id)} onDoubleClick={(ev) => { if (!isPreview && sel) { ev.stopPropagation(); onAddPoint(e.id, ev.clientX, ev.clientY); } }} onFocus={() => setFocused(e.id)} onBlur={() => setFocused((cur) => (cur === e.id ? null : cur))} style={{ outline: "none" }}>
+          <g key={e.id} data-connector={e.id} {...(isPreview ? {} : { "aria-label": name(e), ...(editingLabel === e.id ? {} : { role: "button", tabIndex: 0, "aria-pressed": sel }) })} onKeyDown={onKey} onClick={() => !isPreview && onSelect(e.id)} onDoubleClick={(ev) => { if (!isPreview && sel) { ev.stopPropagation(); onAddPoint(e.id, ev.clientX, ev.clientY); } }} onFocus={() => setFocused(e.id)} onBlur={() => setFocused((cur) => (cur === e.id ? null : cur))} style={{ outline: "none" }}>
             {focused === e.id && (
               <>
                 {/* Foco por teclado: anillo doble siguiendo el trazo (acento + separación), visible sobre cualquier fondo */}

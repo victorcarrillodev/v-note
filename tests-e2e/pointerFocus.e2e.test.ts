@@ -1,7 +1,7 @@
 // R-028 y R-031 (e2e real en Chrome): sin contorno azul tras un clic, con anillo al navegar con teclado; puntero de mano en botones reales.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, startWeb, type Web, blankDiagram } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -17,6 +17,7 @@ async function openBlock(p: Page, query: string, selector: string) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText(query); await sleep(500); await p.key("Enter", "Enter", 13);
+  if (query === "flowchart") await blankDiagram(p);
   await p.waitFor(`document.querySelector('${selector}')`, 10000);
 }
 
@@ -49,15 +50,16 @@ describe("foco: sin anillo azul con ratón, con anillo con teclado", () => {
     expect(await p.eval<string[]>(ACCENT_RING), "tras clic en el editor").toEqual([]);
   }, 150000);
 
-  it("con Tab vuelve el anillo de foco y la modalidad pasa a teclado", async () => {
+  it("con Tab la modalidad pasa a teclado y el campo enfocado refuerza su borde", async () => {
     await web.closeAll();
     const p = await web.open();
     await openBlock(p, "mapa mental", "[data-testid=mindmap]"); await sleep(800);
     await p.click("[data-testid=mindmap] [data-mind-id=root]"); await sleep(200);
     await p.key("Tab", "Tab", 9); await sleep(300);
     expect(await p.eval<string>("document.documentElement.getAttribute('data-input')")).toBe("keyboard");
-    const ring = await p.eval<string[]>(ACCENT_RING);
-    expect(ring.length, "debe verse el anillo en el elemento enfocado").toBeGreaterThan(0);
+    // Decisión del 2026-12-10: sin anillo de acento; el campo con foco refuerza su borde en neutro (--c-text-muted).
+    expect(await p.eval<string[]>(ACCENT_RING), "sin anillo de acento").toEqual([]);
+    expect(await p.eval<boolean>(`(() => { const a = document.activeElement; const probe = document.createElement('i'); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--c-text-muted'); document.body.appendChild(probe); const muted = getComputedStyle(probe).color; probe.remove(); return a instanceof HTMLInputElement && getComputedStyle(a).borderColor === muted; })()`), "el campo enfocado muestra el borde reforzado").toBe(true);
   }, 150000);
 });
 

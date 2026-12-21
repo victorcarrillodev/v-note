@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, startWeb, type Web, blankDiagram } from "./webHarness";
 
 const AXE = readFileSync(resolve(__dirname, "../node_modules/axe-core/axe.min.js"), "utf8");
 let web: Web;
@@ -21,6 +21,7 @@ async function openDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText("flowchart"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await blankDiagram(p);
   await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow')", 10000);
 }
 async function seed(p: Page, nodes: { id: string; x: number; y: number; w?: number; h?: number }[]) {

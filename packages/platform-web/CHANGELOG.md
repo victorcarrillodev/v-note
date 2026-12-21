@@ -1,5 +1,16 @@
 # @vnote/platform-web
 
+## 0.4.0-beta.0
+
+### Minor Changes
+
+- Diagramas unificados (spec 017): galería de plantillas, familias Mermaid 12.3, temas y estilos coherentes, Modo repaso con tarjetas, subpágina desde nodo, título y pie de figura, exportación individual y migración de diagramas a la versión 3. Mejoras de accesibilidad en la edición de etiquetas de conectores.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @vnote/modules@0.4.0-beta.0
+
 ## 0.3.2-beta.0
 
 ### Patch Changes

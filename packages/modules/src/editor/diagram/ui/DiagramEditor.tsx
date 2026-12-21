@@ -20,7 +20,7 @@ import { diagramClipboard } from "./diagramClipboard";
 import { ShapeNode, type NodeData } from "./ShapeNode";
 import { QuickConnectHandles, QuickShapePicker } from "./QuickConnectHandles";
 import { SmartGuidesLayer } from "./SmartGuidesLayer";
-import { DiagramStyleBar, browserDiagramSaver, rasterizeSvg, themeBackground } from "@vnote/modules/diagrams/ui";
+import { StudyCovers, StudyToolbar, useDiagramStudyMode, DiagramStyleBar, browserDiagramSaver, rasterizeSvg, themeBackground } from "@vnote/modules/diagrams/ui";
 import { exportDiagram } from "@vnote/modules/diagrams";
 import { diagramToSvg } from "@vnote/modules/export";
 import { MoreShapes, SHAPE_KEYS } from "./MoreShapes";
@@ -55,6 +55,8 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
   const initial = useMemo(() => { const r = parseDiagram(value); return r.ok ? r.value : emptyDiagram(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const history = useRef(new DiagramHistory(initial));
   const [diagram, setDiagram] = useState<Diagram>(initial);
+  const studyLabels = useMemo(() => diagram.nodes.filter((n) => n.text.trim() !== "").map((n) => ({ id: n.id, text: n.text, rect: { x: n.x, y: n.y, w: n.w, h: n.h } })), [diagram.nodes]);
+  const study = useDiagramStudyMode(useMemo(() => studyLabels.map((l) => l.id), [studyLabels]));
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [hoverNode, setHoverNode] = useState<string | null>(null);
@@ -559,6 +561,8 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
     <div onKeyDown={onKeyDown} contentEditable={false} className="w-full">
       {metaField("title")}
       {!ro && metaField("caption")}
+      {studyLabels.length > 0 && !study.active && <div className="mb-1"><Button size="sm" variant="ghost" onClick={study.toggle}><Icon name="flashcard" />{t("diagrams.study.button")}</Button></div>}
+      <StudyToolbar labels={studyLabels} study={study} title={diagram.meta?.title} flashcards={cards} />
       <CanvasFrame
         testId="diagram" label={t("diagram.canvas")} height={diagram.view?.height} defaultHeight={DEFAULT_DIAGRAM_HEIGHT}
         onHeightChange={(h) => commit({ ...history.current.current, view: { height: h } })}
@@ -608,6 +612,7 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
               {!ro && node && editingId !== node.id && !drag && <QuickConnectHandles node={node} zoom={zoom} onQuick={(dir) => quick(dir, node.id)} />}
               {picker && <QuickShapePicker at={picker.at} zoom={zoom} shapeName={shapeName} onPick={pickShape} onDismiss={() => setPicker(null)} />}
               <SmartGuidesLayer guides={guides} zoom={zoom} />
+              <StudyCovers labels={studyLabels} study={study} />
               <AnchorOverlay diagram={shown} showFor={showFor} selected={selectedIds} active={active} zoom={zoom} coarse={coarse} onAnchorDown={onAnchorDown} onHover={hover} />
             </ViewportPortal>
           </ReactFlow>

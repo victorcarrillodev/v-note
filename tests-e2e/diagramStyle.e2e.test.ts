@@ -1,7 +1,7 @@
 // G-160 a G-164 (e2e real en Chrome, spec 003): estilo de formas y conectores, valores predeterminados por espacio y portapapeles.
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, newPage, openFromTree, setValue, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, newPage, openFromTree, setValue, startWeb, type Web, blankDiagram } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +31,7 @@ async function insertDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText("flowchart"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await blankDiagram(p);
   await p.waitFor(`document.querySelector('${Q} .react-flow')`, 10000);
 }
 async function pageWithDiagram(p: Page, title: string) { await newPage(p, title); await insertDiagram(p); }
@@ -59,7 +60,7 @@ describe("estilo y portapapeles en el navegador real", () => {
     await pickColor(p, shapeRegion, "Relleno", "Rojo");
     expect((await fill(p)).fill).toBe("palette:red");
     await openSection(p, shapeRegion, "Relleno");
-    await setValue(p, `${shapeRegion} input[aria-label="Relleno: hexadecimal"]`, "#ff8800");
+    await setValue(p, `${shapeRegion} input[placeholder="#RRGGBB"]`, "#ff8800");
     await p.waitFor(`document.querySelector('${nodeSel(1)}').dataset.fill === '#ff8800'`, 5000);
     await setValue(p, `${shapeRegion} input[aria-label="Opacidad del relleno"]`, "40");
     await p.waitFor(`document.querySelector('${nodeSel(1)}').dataset.fillOpacity === '0.4'`, 5000);
@@ -120,6 +121,7 @@ describe("estilo y portapapeles en el navegador real", () => {
   it("G-162: los estilos predeterminados son de cada espacio de trabajo", async () => {
     const p = await web.open();
     await ensureSpace(p, "Personal"); await pageWithDiagram(p, "Uno");
+    const first = await p.eval<string>("document.querySelector('aside')?.innerText.match(/Espacio activo:\\s*(.+)/)?.[1].trim() ?? ''"); // nombre del espacio de partida (cambia según el primer arranque)
     await addShape(p, "process", 1);
     await p.click(nodeSel(1));
     await p.waitFor(`document.querySelector('${shapeRegion}')`, 5000);
@@ -142,8 +144,8 @@ describe("estilo y portapapeles en el navegador real", () => {
     expect((await fill(p)).fill).toBe("palette:blue");
     // de vuelta en el primero: sigue el predeterminado verde
     await sleep(1500);
-    await menuItem(p, "Personal");
-    await p.waitFor("document.querySelector('aside button')?.innerText.includes('Personal') && document.querySelector('aside nav')", 15000);
+    await menuItem(p, first);
+    await p.waitFor(`document.querySelector('aside button')?.innerText.includes(${JSON.stringify(first)}) && document.querySelector('aside nav')`, 15000);
     await sleep(800);
     await newPage(p, "Dos"); await insertDiagram(p);
     await addShape(p, "process", 1);

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, startWeb, type Web, blankDiagram } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +22,7 @@ async function openDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText("diagrama de flujo"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await blankDiagram(p);
   await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow')", 10000);
 }
 

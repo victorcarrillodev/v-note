@@ -1,7 +1,7 @@
 // T-324…T-336 (e2e real en Chrome): diagrama de flujo — insertar, formas, arrastrar, conectar, editar, eliminar, zoom, ajustar, deshacer, persistir.
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { Page } from "./cdp";
-import { clickButton, ensureSpace, setValue, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, setValue, startWeb, type Web, blankDiagram } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,6 +27,7 @@ async function openDiagram(p: Page) {
   await p.eval("document.querySelector('.bn-editor').focus()"); await sleep(300);
   await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", text: "/" }); await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/" });
   await sleep(400); await p.typeText("flowchart"); await sleep(500); await p.key("Enter", "Enter", 13);
+  await blankDiagram(p);
   await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow')", 10000);
 }
 
@@ -73,7 +74,7 @@ describe("diagrama de flujo en la aplicación real", () => {
     // T-329: editar el texto de la forma seleccionada
     await p.click('[data-testid=diagram] .react-flow__node:nth-of-type(1) [role=group]');
     await p.waitFor("document.querySelector('[role=region][aria-label=\"Propiedades de la forma\"]')");
-    await setValue(p, '[role=region][aria-label="Propiedades de la forma"] input[aria-label="Texto"]', "Revisar");
+    await setValue(p, '[role=region][aria-label="Propiedades de la forma"] input[placeholder="Texto"]', "Revisar");
     await p.waitFor("document.querySelector('[data-testid=diagram] .react-flow__node [role=group]').innerText.includes('Revisar')");
 
     // T-328: redimensionar con el tirador de la esquina de la forma seleccionada
@@ -107,7 +108,10 @@ describe("diagrama de flujo en la aplicación real", () => {
     await p.eval(`document.querySelector('[data-testid=diagram] [data-connector]').focus()`);
     await p.key('Enter', 'Enter', 13);
     await p.waitFor("document.querySelector('[role=region][aria-label=\"Propiedades del conector\"]')", 5000);
-    await setValue(p, '[role=region][aria-label="Propiedades del conector"] input[aria-label="Texto del conector"]', "sí");
+    // Enter abre la edición en línea de la etiqueta (spec 017): se escribe ahí y Enter la confirma.
+    await p.waitFor("document.querySelector('[data-label-editor] input')", 5000);
+    await setValue(p, '[data-label-editor] input', "sí");
+    await p.key("Enter", "Enter", 13);
     await p.waitFor("document.querySelector('[data-testid=diagram] [data-connector] text')?.textContent.includes('sí')");
 
     // CL-9 / T-335: centrar en cualquiera de los extremos del conector

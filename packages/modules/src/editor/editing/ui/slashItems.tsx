@@ -59,7 +59,8 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("charts.slash"), t("charts.slashHint"), ["grafica", "gráfica", "chart", "graph", "barras", "lineas", "pastel", "radar", "estadistica"], "database", chartAt()),
     ...CHART_SHORTCUTS.map(([type, aliases]) => mk(`${t("charts.block")}: ${t(`charts.types.${type}`)}`, t("charts.slashHint"), aliases, "database", chartAt(type))),
     mk(t("diagram.slash"), t("diagram.slashHint"), ["diagrama", "flujo", "flowchart", "diagram"], "graph", at("diagram")),
-    ...DIAGRAM_TEMPLATES.map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"], automataDfa: ["automata", "afd", "dfa", "estados"], memoryStackHeap: ["memoria", "pila", "stack", "heap", "monticulo"], clientServer: ["cliente", "servidor", "red", "client", "server"], binaryTree: ["arbol", "binario", "bst", "tree"], conceptMap: ["mapa conceptual", "concepto", "concept map"], venn2: ["venn", "conjuntos", "sets"], venn3: ["venn", "conjuntos", "sets"], cycle: ["ciclo", "pdca", "cycle"], pyramid: ["piramide", "niveles", "pyramid"], causeEffect: ["causa", "efecto", "ishikawa", "espina", "cause"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
+    // Atajos curados (spec 017, RF-19): solo las plantillas más pedidas; el resto se elige en la galería del bloque «Diagrama de flujo» vacío.
+    ...DIAGRAM_TEMPLATES.filter((id) => SLASH_TEMPLATES.includes(id)).map((id) => mk(t(`diagram.templates.${id}.slash`), t(`diagram.templates.${id}.hint`), ["plantilla", "template", ...({ flow: ["flujo", "flowchart"], er: ["er", "entidad", "relacion", "base de datos"], uml: ["uml", "clases", "clase"], usecase: ["uml", "casos de uso", "actor", "use case"], state: ["uml", "estados", "state"], activity: ["uml", "actividad", "activity"], automataDfa: ["automata", "afd", "dfa", "estados"], memoryStackHeap: ["memoria", "pila", "stack", "heap", "monticulo"], clientServer: ["cliente", "servidor", "red", "client", "server"], binaryTree: ["arbol", "binario", "bst", "tree"], conceptMap: ["mapa conceptual", "concepto", "concept map"], venn2: ["venn", "conjuntos", "sets"], venn3: ["venn", "conjuntos", "sets"], cycle: ["ciclo", "pdca", "cycle"], pyramid: ["piramide", "niveles", "pyramid"], causeEffect: ["causa", "efecto", "ishikawa", "espina", "cause"] }[id])], "graph", at("diagram", { data: serializeDiagram(diagramTemplate(id, t)) }))),
     mk(t("organizer.mindmap.slash"), t("organizer.mindmap.hint"), ["mapa", "mental", "mindmap", "ideas"], "graph", at("mindmap")),
     mk(t("organizer.orgchart.slash"), t("organizer.orgchart.hint"), ["organigrama", "orgchart", "jerarquia"], "graph", at("orgchart")),
     mk(t("organizer.timeline.slash"), t("organizer.timeline.hint"), ["linea", "tiempo", "timeline", "cronologia"], "time", at("timeline")),
@@ -74,6 +75,8 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
 }
 
 /** Menú «/»: elementos de BlockNote + propios, filtrados; sin coincidencias, un único aviso que no hace nada (RF-5.4). */
+export const SLASH_TEMPLATES: readonly (typeof DIAGRAM_TEMPLATES)[number][] = ["flow", "er", "uml", "state", "automataDfa", "conceptMap"];
+
 export function buildSlashItems(editor: BlockNoteEditor<any, any, any>, t: T, query: string): Item[] {
   const all = [...getDefaultReactSlashMenuItems(editor as never), ...customItems(editor, t)] as Item[];
   const found = filterSuggestionItems(all, query) as Item[];
