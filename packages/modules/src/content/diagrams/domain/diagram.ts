@@ -51,6 +51,8 @@ export function semanticRoleOfShape(shape: Shape): DiagramSemanticRole {
     case "class":
     case "entity":
     case "cylinder":
+    case "disk":
+    case "server":
     case "memoryCell":
       return "entity";
     case "container":
@@ -91,6 +93,22 @@ const SIZE: Record<Shape, { w: number; h: number }> = {
   pyramidLevel: { w: 180, h: 54 },
   brace: { w: 36, h: 140 },
   container: { w: 320, h: 220 },
+  server: { w: 90, h: 110 },
+  firewall: { w: 120, h: 80 },
+  router: { w: 130, h: 60 },
+  laptop: { w: 130, h: 90 },
+  mobile: { w: 56, h: 100 },
+  person: { w: 60, h: 100 },
+  globe: { w: 90, h: 90 },
+  disk: { w: 120, h: 90 },
+  loadBalancer: { w: 130, h: 80 },
+  api: { w: 120, h: 70 },
+  cache: { w: 90, h: 90 },
+  lock: { w: 70, h: 90 },
+  gear: { w: 90, h: 90 },
+  mail: { w: 110, h: 76 },
+  package: { w: 100, h: 100 },
+  monitor: { w: 130, h: 100 },
 };
 const MIN_W = 40, MIN_H = 24;
 /** Tamaño mínimo de una forma (también para acomodarla a la cuadrícula). */

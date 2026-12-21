@@ -129,7 +129,7 @@ describe("diagrama de flujo en la aplicación real", () => {
     expect((await transform(p)).k).toBeLessThan(k0);
     const t0 = await transform(p);
     const cv2 = await canvas(p);
-    await p.drag({ x: cv2.left + cv2.width - 30, y: cv2.top + cv2.height - 30 }, { x: cv2.left + cv2.width - 130, y: cv2.top + cv2.height - 80 });
+    await p.drag({ x: cv2.left + cv2.width - 30, y: cv2.top + 30 }, { x: cv2.left + cv2.width - 130, y: cv2.top + 80 }); // esquina superior derecha: libre de controles y formas
     await sleep(300);
     const t1 = await transform(p);
     expect(t1.x).not.toBe(t0.x);

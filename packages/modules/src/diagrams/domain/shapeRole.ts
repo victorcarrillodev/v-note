@@ -4,7 +4,7 @@ import type { DiagramSemanticRole } from "@vnote/shared/design";
 const ROLE: Record<string, DiagramSemanticRole> = {
   terminator: "start", initial: "start", final: "end", doubleCircle: "end",
   decision: "decision",
-  entity: "entity", class: "entity", cylinder: "entity",
+  entity: "entity", class: "entity", cylinder: "entity", disk: "entity", server: "entity",
   container: "container",
   note: "note", freeText: "note", brace: "note",
 };

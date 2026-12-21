@@ -11,6 +11,7 @@ export const diagramsEn: Widen<typeof diagramsEsMX> = {
       addCaption: "Add caption",
       expand: "Expand diagram",
       exitExpand: "Exit expanded view",
+      format: "Format",
       undo: "Undo",
       redo: "Redo",
       grid: "Show grid",

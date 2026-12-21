@@ -5,7 +5,7 @@ import { Button, Icon, Input, Popover } from "@vnote/shared/design";
 import { ShapeGlyph } from "./ShapeGlyph";
 
 /** Atajos de una tecla (spec 017, RF-28) que insertan la figura; las demás letras de la barra (V, H) son herramientas de la propia barra. */
-export const SHAPE_KEYS: Record<string, Shape> = { r: "process", d: "decision", o: "terminator", t: "freeText", c: "container", g: "cylinder" };
+export const SHAPE_KEYS: Record<string, Shape> = { r: "process", d: "decision", o: "terminator", t: "freeText", c: "container", g: "cylinder", s: "server", u: "person" };
 const LAST_KEY = "vnote.diagram.lastShape";
 export const lastShape = (): Shape | null => { try { const v = localStorage.getItem(LAST_KEY); return v && (SHAPES as readonly string[]).includes(v) ? (v as Shape) : null; } catch { return null; } };
 

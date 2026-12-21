@@ -26,6 +26,22 @@ const OUTLINE: Record<Exclude<Shape, "note" | "actor">, string> = {
   pyramidLevel: "h-3.5 w-5 border-b-4",
   brace: "h-4 w-2 border-l-2 border-y-2 border-r-0",
   container: "h-4 w-5 border-dashed rounded-[var(--radius-md)]",
+  server: "h-4 w-3 rounded-[var(--radius-xs)] border-y-4",
+  firewall: "h-3.5 w-5 rounded-[var(--radius-xs)] border-x-4",
+  router: "h-2.5 w-5 rounded-[var(--radius-xs)] border-b-4",
+  laptop: "h-3.5 w-5 rounded-t-[var(--radius-xs)] border-b-4",
+  mobile: "h-4 w-2.5 rounded-[var(--radius-base)]",
+  person: "h-4 w-3 rounded-t-[var(--radius-full)]",
+  globe: "h-4 w-4 rounded-[var(--radius-full)] border-x-4",
+  disk: "h-4 w-5 rounded-[var(--radius-full)] border-y-4",
+  loadBalancer: "h-3.5 w-5 rounded-[var(--radius-md)] border-r-4",
+  api: "h-3.5 w-5 rounded-[var(--radius-md)] border-dashed",
+  cache: "h-4 w-3 -skew-x-12 rounded-[var(--radius-xs)] border-x-4",
+  lock: "h-3 w-4 rounded-[var(--radius-xs)] border-t-4",
+  gear: "h-4 w-4 rounded-[var(--radius-full)] border-dashed",
+  mail: "h-3 w-5 rounded-[var(--radius-xs)] border-t-4",
+  package: "h-4 w-4 rounded-[var(--radius-xs)] border-l-4",
+  monitor: "h-3.5 w-5 rounded-[var(--radius-xs)] border-b-4",
 };
 
 /** Miniatura de una forma del diagrama para la barra: el mismo contorno que tendrá en el lienzo, con el color del texto. */

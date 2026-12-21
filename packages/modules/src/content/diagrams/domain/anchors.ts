@@ -7,6 +7,7 @@ export const SHAPES = [
   "class", "actor", "usecase", "state", "initial", "final", "bar",
   "entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell",
   "freeText", "circle", "pyramidLevel", "brace", "container",
+  "server", "firewall", "router", "laptop", "mobile", "person", "globe", "disk", "loadBalancer", "api", "cache", "lock", "gear", "mail", "package", "monitor",
 ] as const;
 export type Shape = (typeof SHAPES)[number];
 

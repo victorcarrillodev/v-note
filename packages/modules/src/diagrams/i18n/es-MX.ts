@@ -7,6 +7,7 @@ export const diagramsEsMX = {
       addCaption: "Agregar pie de figura",
       expand: "Ampliar diagrama",
       exitExpand: "Salir de vista ampliada",
+      format: "Formato",
       undo: "Deshacer",
       redo: "Rehacer",
       grid: "Mostrar cuadrícula",

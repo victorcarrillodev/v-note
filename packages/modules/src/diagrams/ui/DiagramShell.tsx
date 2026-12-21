@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, IconButton, Input, Popover, Segmented } from "@vnote/shared/design";
 import { useToasts } from "@vnote/shared/feedback";
@@ -54,6 +54,9 @@ export function DiagramShell(p: DiagramShellProps) {
   const toasts = useToasts();
   const root = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
+  const [panelOn, setPanelOn] = useState(true);
+  // La pantalla completa también se cierra con Esc: se sigue el estado real del navegador.
+  useEffect(() => { const on = () => setFull(document.fullscreenElement === root.current); document.addEventListener("fullscreenchange", on); return () => document.removeEventListener("fullscreenchange", on); }, []);
   const [bg, setBg] = useState<ExportBackground>("theme");
   const study = useDiagramStudyMode(p.study?.labels.map((l) => l.id) ?? []);
   const canEdit = p.editable && !!p.onMetaChange;
@@ -77,12 +80,16 @@ export function DiagramShell(p: DiagramShellProps) {
     const svg = await p.exporter?.getSvg();
     notify(!!svg && (await copyDiagramPng(svg, bg)), "copied");
   };
+  // Vista ampliada (estilo diagrams.net): las herramientas del editor y el estilo pasan a un panel «Formato» a la derecha; Ctrl/Cmd+Mayús+K lo oculta.
+  const sidePanel = full && p.editable && panelOn;
+  const styleBar = canEdit ? <DiagramStyleBar value={{ look: p.meta?.look ?? "clean", scheme: p.meta?.scheme ?? "semantic" }} onChange={(patch) => p.onMetaChange!(patch)} /> : null;
+  const onKey = (e: ReactKeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k" && full) { e.preventDefault(); setPanelOn((v) => !v); } };
   return (
-    <figure ref={root} data-diagram-shell data-locked={!p.editable || undefined} className="m-0 flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-2">
+    <figure ref={root} onKeyDown={onKey} data-diagram-shell data-locked={!p.editable || undefined} className="m-0 flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-2">
       <header className="flex flex-wrap items-center gap-2">
         <div className="min-w-fit flex-1"><DiagramMetaField kind="title" value={p.meta?.title ?? ""} canEdit={canEdit} onChange={(v) => p.onMetaChange!({ title: v })} /></div>
         <div role="toolbar" aria-label={t("diagrams.shell.tools")} className="flex flex-wrap items-center gap-1">
-          {p.editable && p.tools}
+          {p.editable && !sidePanel && p.tools}
           {p.editable && p.history && (
             <>
               <IconButton icon="undo" label={t("diagrams.shell.undo")} disabled={!p.history.canUndo} onClick={p.history.undo} />
@@ -97,7 +104,7 @@ export function DiagramShell(p: DiagramShellProps) {
             </span>
           )}
           {p.editable && p.grid && <IconButton icon="grid" label={t("diagrams.shell.grid")} aria-pressed={p.grid.on} onClick={p.grid.toggle} />}
-          {canEdit && <DiagramStyleBar value={{ look: p.meta?.look ?? "clean", scheme: p.meta?.scheme ?? "semantic" }} onChange={(patch) => p.onMetaChange!(patch)} />}
+          {!sidePanel && styleBar}
           {p.study && !study.active && <Button variant="ghost" size="sm" onClick={study.toggle}><Icon name="flashcard" />{t("diagrams.study.button")}</Button>}
           {p.exporter && (
             <Popover align="end" trigger={<Button variant="ghost" size="sm"><Icon name="export" />{t("diagrams.export.button")}</Button>}>
@@ -120,9 +127,17 @@ export function DiagramShell(p: DiagramShellProps) {
         </div>
       </header>
       {p.study && <StudyToolbar labels={p.study.labels} study={study} title={p.meta?.title} flashcards={p.study.flashcards} />}
-      <div role="region" aria-label={t("diagrams.shell.canvas")} className="relative overflow-hidden rounded-[var(--radius-md)]" style={full ? { height: "100%" } : { height }}>
-        {p.children}
-        {p.study && <StudyCovers labels={p.study.labels} study={study} />}
+      <div className={full ? "flex min-h-0 flex-1 gap-2" : "flex"}>
+        <div role="region" aria-label={t("diagrams.shell.canvas")} className="relative min-w-0 flex-1 overflow-hidden rounded-[var(--radius-md)]" style={full ? { height: "100%" } : { height }}>
+          {p.children}
+          {p.study && <StudyCovers labels={p.study.labels} study={study} />}
+        </div>
+        {sidePanel && (
+          <aside aria-label={t("diagrams.shell.format")} data-diagram-panel="format" className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-[var(--c-border)] pl-2 text-[length:var(--text-ui-size)]">
+            <h3 className="m-0 text-[length:var(--text-ui-small-size)] font-semibold text-[var(--c-text-muted)]">{t("diagrams.shell.format")}</h3>
+            <div className="flex flex-wrap items-center gap-1">{p.tools}{styleBar}</div>
+          </aside>
+        )}
       </div>
       <DiagramMetaField kind="caption" value={p.meta?.caption ?? ""} canEdit={canEdit} onChange={(v) => p.onMetaChange!({ caption: v })} />
     </figure>

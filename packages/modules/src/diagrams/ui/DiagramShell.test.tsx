@@ -55,4 +55,18 @@ describe("DiagramShell (spec 017, T-019)", () => {
     await userEvent.click(screen.getByRole("button", { name: /más alto/ }));
     expect(onHeightChange).toHaveBeenCalledWith(280);
   });
+  it("en pantalla completa las herramientas pasan a un panel «Formato» que Ctrl+Mayús+K oculta", async () => {
+    let current: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => current });
+    HTMLElement.prototype.requestFullscreen = vi.fn(async function (this: HTMLElement) { current = this; document.dispatchEvent(new Event("fullscreenchange")); });
+    await render({ tools: <button type="button">Herramienta propia</button> });
+    expect(document.querySelector("[data-diagram-panel=format]")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ampliar diagrama" }));
+    const panel = await screen.findByRole("complementary", { name: "Formato" });
+    expect(panel).toContainElement(screen.getByRole("button", { name: "Herramienta propia" }));
+    await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+    expect(document.querySelector("[data-diagram-panel=format]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Herramienta propia" })).toBeInTheDocument();
+    current = null;
+  });
 });

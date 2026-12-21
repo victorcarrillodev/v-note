@@ -4,7 +4,7 @@ import { AreaInput } from "@vnote/shared/design";
 import type { NodeStyle, Shape } from "@vnote/modules/content";
 import { StretchSvg, fillFor, strokeFor } from "@vnote/shared/design";
 
-export const V3_OUTLINE_SHAPES: readonly Shape[] = ["entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell", "circle", "pyramidLevel", "brace", "container"];
+export const V3_OUTLINE_SHAPES: readonly Shape[] = ["entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell", "circle", "pyramidLevel", "brace", "container", "server", "firewall", "router", "laptop", "mobile", "person", "globe", "disk", "loadBalancer", "api", "cache", "lock", "gear", "mail", "package", "monitor"];
 export const isV3Outline = (s: Shape): boolean => (V3_OUTLINE_SHAPES as readonly string[]).includes(s);
 export const FONT_PX = { sm: 11, md: 13, lg: 16 } as const;
 

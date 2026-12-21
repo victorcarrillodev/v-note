@@ -21,9 +21,10 @@ const make = () => {
 };
 
 describe("formas y nodos", () => {
-  it("hay 25 formas: las 12 de v2 primero y las 13 nuevas de v3 (spec 017, RF-14, RF-15)", () => {
+  it("hay 33 formas: las 12 de v2, las 13 de v3 (spec 017, RF-14, RF-15) y 8 de infraestructura", () => {
     expect([...SHAPES]).toEqual(["terminator", "process", "decision", "io", "note", "class", "actor", "usecase", "state", "initial", "final", "bar",
-      "entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell", "freeText", "circle", "pyramidLevel", "brace", "container"]);
+      "entity", "cylinder", "cloud", "doc", "hexagon", "queue", "doubleCircle", "memoryCell", "freeText", "circle", "pyramidLevel", "brace", "container",
+      "server", "firewall", "router", "laptop", "mobile", "person", "globe", "disk", "loadBalancer", "api", "cache", "lock", "gear", "mail", "package", "monitor"]);
   });
   it("añadir una forma la coloca donde se pide, con tamaño y color por defecto", () => {
     const r = addNode(emptyDiagram(), { shape: "process", x: 120, y: 80 });
