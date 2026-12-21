@@ -52,8 +52,8 @@ jobs:
           TAURI_PASSWORD: ${{ secrets.TAURI_PASSWORD }}
         with:
           projectPath: apps/desktop
-          # MSI no admite versiones con «-beta.N»: en Windows solo se genera el instalador NSIS (.exe).
-          args: --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || '' }}
+          # MSI y RPM no admiten versiones con «-beta.N»: Windows solo NSIS (.exe) y Linux solo .deb y AppImage.
+          args: --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || matrix.platform == 'ubuntu-latest' && ' --bundles deb,appimage' || '' }}
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4
