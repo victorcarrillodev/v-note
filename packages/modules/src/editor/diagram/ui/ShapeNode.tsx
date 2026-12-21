@@ -110,7 +110,7 @@ export function ShapeNode({ id, data, selected, positionAbsoluteX, positionAbsol
     : <span style={data.shape === "io" ? { transform: "skewX(15deg)" } : data.shape === "decision" || data.shape === "actor" ? { position: "relative" } : undefined}><InlineText text={data.text} /></span>;
   return (
     <>
-      <NodeResizer isVisible={selected} minWidth={data.shape === "initial" || data.shape === "final" ? 24 : 40} minHeight={data.shape === "bar" ? 8 : 24} onResizeEnd={(_e, p) => data.onResize(id, p.x, p.y, p.width, p.height)} />
+      <NodeResizer isVisible={selected} lineStyle={{ borderColor: "transparent" }} minWidth={data.shape === "initial" || data.shape === "final" ? 24 : 40} minHeight={data.shape === "bar" ? 8 : 24} onResizeEnd={(_e, p) => data.onResize(id, p.x, p.y, p.width, p.height)} />
       <div role="group" aria-label={data.label} data-shape={data.shape} data-look={data.look} data-fill={style.fill} data-fill-opacity={style.fillOpacity} data-x={Math.round(positionAbsoluteX)} data-y={Math.round(positionAbsoluteY)} data-w={width} data-h={height}
         onDoubleClick={data.onStartEdit ? () => data.onStartEdit!(id) : undefined}
         style={{ ...shapeStyle(data.shape, style), ...(font ? { fontFamily: font } : {}) }}>

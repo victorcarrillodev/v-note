@@ -18,7 +18,7 @@ export function DiagramStyleBar({ value, onChange }: { value: DiagramStyleValue;
   const preset = (DIAGRAM_SCHEME_PRESETS as readonly string[]).includes(value.scheme) ? value.scheme : "";
   return (
     <Popover align="end" trigger={<Button variant="ghost" size="sm" data-diagram-style><Icon name="palette" />{t("diagrams.style.button")}</Button>}>
-      <div className="flex w-72 flex-col gap-3">
+      <div className="flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3">
         <Segmented label={t("diagrams.style.lookLabel")} value={value.look} onChange={(v) => onChange({ look: v as DiagramLook })} options={DIAGRAM_LOOKS.map((l) => ({ value: l, label: t(`diagrams.style.looks.${l}`) }))} />
         <Segmented compact label={t("diagrams.style.schemeLabel")} value={preset} onChange={(v) => onChange({ scheme: v as DiagramColorScheme })} options={DIAGRAM_SCHEME_PRESETS.map((s) => ({ value: s, label: t(`diagrams.style.schemes.${s}`) }))} />
         <div className="flex flex-col gap-2">

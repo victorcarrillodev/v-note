@@ -15,6 +15,16 @@ describe("DiagramBlockView (spec 017, T-037)", () => {
     const r = parseDiagram(onChange.mock.calls[0]![0]);
     expect(r.ok && r.value.nodes.length).toBe(0);
   });
+  it("las categorías de árboles y Mermaid convierten el bloque al tipo elegido", async () => {
+    const onConvert = vi.fn();
+    await renderWithI18n(<DiagramBlockView value="" editable onChange={() => {}} onConvert={onConvert} />);
+    expect(screen.getByRole("radio", { name: "Mapas y árboles" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Código Mermaid" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mapa mental" }));
+    expect(onConvert).toHaveBeenLastCalledWith("mindmap", undefined);
+    await userEvent.click(screen.getByRole("button", { name: "Matriz" }));
+    expect(onConvert).toHaveBeenLastCalledWith("matrix", expect.objectContaining({ data: expect.any(String) }));
+  });
   it("bloqueado y vacío no muestra la galería", async () => {
     await renderWithI18n(<DiagramBlockView value="" editable={false} onChange={() => {}} />);
     expect(screen.queryByTestId("diagram-gallery")).toBeNull();

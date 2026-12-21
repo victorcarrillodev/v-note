@@ -33,7 +33,8 @@ describe("barra del diagrama (spec 017, T-030)", () => {
 
   it("título y pie se editan y se guardan; el estilo cambia el aspecto", async () => {
     const { last } = await mount(one());
-    await userEvent.type(screen.getByRole("textbox", { name: "Título del diagrama" }), "Mi flujo{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Agregar título" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Título del diagrama (opcional)" }), "Mi flujo{Enter}");
     expect(last().meta?.title).toBe("Mi flujo");
     await userEvent.click(screen.getByRole("button", { name: "Estilo" }));
     await userEvent.click(await screen.findByRole("radio", { name: /Boceto/ }));

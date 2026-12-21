@@ -55,6 +55,7 @@ export function TimelineDiagramEditor({ value, onChange, editable = true }: { va
   return (
     <DiagramShell
       editable={editable}
+      height={tl.events.length === 0 ? 200 : undefined}
       meta={tl.meta}
       onMetaChange={(patch) => commit(setTimelineMeta(tl, patch))}
       history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, undo: () => { const n = history.current.undo(); if (n) save(n); }, redo: () => { const n = history.current.redo(); if (n) save(n); } }}

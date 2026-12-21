@@ -16,10 +16,6 @@ export function AnchorOverlay({ diagram, showFor, selected, active, zoom, coarse
   const k = symbolScale(zoom), r = (ANCHOR_DOT / 2) * k, hitR = hitRadiusFlow(zoom, coarse);
   return (
     <OverlaySvg z={Z_ABOVE}>
-      {diagram.nodes.filter((n) => selected.has(n.id)).map((n) => {
-        const pts = anchorOutline({ ...inflate(n, 4), shape: n.shape });
-        return <path key={`ring-${n.id}`} data-selection-ring={n.id} d={`M ${pts.map((p) => `${p.x} ${p.y}`).join(" L ")} Z`} fill="none" stroke="var(--c-accent)" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
-      })}
       {diagram.nodes.filter((n) => showFor.has(n.id)).map((n) => (
         <g key={n.id} onPointerEnter={() => onHover(n.id)} onPointerLeave={() => onHover(null)}>
           {ANCHORS.map((a) => {

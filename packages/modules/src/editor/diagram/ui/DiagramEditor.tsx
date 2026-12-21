@@ -1,7 +1,7 @@
 import { coreText } from "@vnote/shared/i18n";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { Background, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
+import { Background, MiniMap, ReactFlow, ReactFlowProvider, ViewportPortal, useNodesState, useReactFlow, useStore, type Node } from "@xyflow/react";
 import { useFlowPageZoom } from "../../page/ui/zoom/useFlowPageZoom";
 import { useTranslation } from "react-i18next";
 import { setDiagramMeta, attachFreeEnd, quickConnect, type Dir, morphNodeShape, DiagramHistory, SHAPES, isSymbolShape, isUmlShape, setEdgeRelation, addNode, centerOnEdgeEnd, connect, deleteEdge, deleteNode, emptyDiagram, fitToView, inflate, magnetRadius, moveNode, nearestAnchor, parseDiagram, reconnectEnd, resizeNode, serializeDiagram, setEdgeLabel, setNodePage, setNodeText, applyDefaultsToDiagramParts, copySelection, copyStyle, pasteClip, pasteStyle, setEdgeStyle, setNodeStyle, connectorPath, curvatureForPoint, moveControlPoint, removeControlPoint, resetRoute, routeWithPin, setCurvature, setRoute, setSmooth, setWaypoints, DEFAULT_DIAGRAM_HEIGHT, GRID, MIN_SHAPE, addBendAt, bendsOf, moveBend, pointAtPath, removeBend, snapBox, snapPoint, type DEdge, type DNode, type Diagram, type DiagramDefaults, type Endpoint, type Point, type Route, type Shape } from "@vnote/modules/content";
@@ -20,10 +20,11 @@ import { diagramClipboard } from "./diagramClipboard";
 import { ShapeNode, type NodeData } from "./ShapeNode";
 import { QuickConnectHandles, QuickShapePicker } from "./QuickConnectHandles";
 import { SmartGuidesLayer } from "./SmartGuidesLayer";
-import { StudyCovers, StudyToolbar, useDiagramStudyMode, DiagramStyleBar, browserDiagramSaver, rasterizeSvg, themeBackground } from "@vnote/modules/diagrams/ui";
+import { StudyCovers, StudyToolbar, useDiagramStudyMode, DiagramStyleBar, DiagramMetaField, browserDiagramSaver, rasterizeSvg, themeBackground } from "@vnote/modules/diagrams/ui";
 import { exportDiagram } from "@vnote/modules/diagrams";
 import { diagramToSvg } from "@vnote/modules/export";
 import { MoreShapes, SHAPE_KEYS } from "./MoreShapes";
+import { FormatPanel, ShapesPanel } from "./DiagramPanels";
 import { alignNodes, autoLayoutDiagram, bindNodeToContainingGroup, computeSmartGuides, diagramToMermaid, distributeNodes, moveNodeWithChildren, type AlignMode, type DistributeAxis, type GuideLine } from "@vnote/modules/diagrams";
 import { roleForShape } from "@vnote/modules/diagrams";
 import { resolveSchemeNodeColors } from "@vnote/shared/design";
@@ -74,6 +75,8 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
   const lastSaved = useRef(serializeDiagram(initial));
 
   // Las formas UML se muestran a petición (o si el diagrama ya las usa) para no saturar la barra.
+  const [expanded, setExpanded] = useState(false);
+  const [panelsOn, setPanelsOn] = useState(true);
   const [uml, setUml] = useState(() => initial.nodes.some((n) => isUmlShape(n.shape)));
   const shapeName = useCallback((s: Shape) => t(`diagram.shape.${s}`), [t]);
   const [editingLabel, setEditingLabel] = useState<string | null>(null);
@@ -384,6 +387,8 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
   const onKeyDown = (e: ReactKeyboardEvent) => {
     e.stopPropagation(); // el editor de la nota no debe interpretar estas teclas
     if (ro) return;
+    // Ctrl/Cmd + Mayús + K muestra u oculta los paneles de la vista ampliada (como en diagrams.net).
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setPanelsOn((v) => !v); return; }
     const mod = e.ctrlKey || e.metaKey;
     const inField = (e.target as HTMLElement).closest("input, textarea, select") !== null;
     const letter = (l: string) => e.key.toLowerCase() === l || e.code === `Key${l.toUpperCase()}`;
@@ -533,8 +538,10 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
           </Button>
         </Tooltip>
       ))}
+      <span aria-hidden="true" className="mx-1 h-4 w-px bg-[var(--c-border)]" />
       <MoreShapes shapeName={shapeName} onPick={addAtCenter} />
       <DiagramStyleBar value={{ look: diagram.meta?.look ?? "clean", scheme: diagram.meta?.scheme ?? "semantic" }} onChange={(patch) => commit(setDiagramMeta(history.current.current, patch))} />
+      {studyLabels.length > 0 && !study.active && <Button variant="ghost" size="sm" onClick={study.toggle}><Icon name="flashcard" />{t("diagrams.study.button")}</Button>}
       <Menu label={t("diagram.exportMenu.label")} icon="export" items={(["svg", "png"] as const).map((format) => ({ label: t(`diagram.exportMenu.${format}`), icon: "export" as const, onSelect: () => { void exportDiagram({ svg: diagramToSvg(history.current.current), ...(diagram.meta?.title ? { title: diagram.meta.title } : {}), format, background: "theme", themeColor: themeBackground() }, { saver: browserDiagramSaver, rasterize: rasterizeSvg }).then((r) => setNotice(r.ok ? t("diagram.exportMenu.saved") : t("diagram.exportMenu.failed"))); } }))} />
       <Menu label={t("diagram.organize.label")} icon="reflow" items={[
         { label: t("diagram.organize.layoutTB"), icon: "reflow", onSelect: () => { commit(autoLayoutDiagram(history.current.current, { direction: "TB" })); requestAnimationFrame(fit); } },
@@ -542,8 +549,9 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
         { label: t("diagram.organize.copyMermaid"), icon: "copy", onSelect: () => { void navigator.clipboard?.writeText(diagramToMermaid(history.current.current)).then(() => setNotice(t("diagram.organize.copied")), () => setNotice(t("diagram.organize.copyFailed"))); } },
         ...(cards ? [{ label: t("diagram.organize.createCard"), icon: "flashcard" as const, onSelect: () => { const d = history.current.current; void cards.createCard({ front: d.meta?.title?.trim() || t("diagram.slash"), back: d.nodes.map((n) => n.text).filter((x) => x.trim() !== "").join("\n") }); } }] : []),
       ]} />
+      <span aria-hidden="true" className="mx-1 h-4 w-px bg-[var(--c-border)]" />
       <Tooltip label={t("diagram.umlShapes")}>
-        <Button variant="ghost" aria-label={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} text-[length:var(--text-note-size)] font-semibold`}>UML</Button>
+        <Button variant="ghost" aria-label={t("diagram.umlShapes")} aria-pressed={uml} onClick={() => setUml((v) => !v)} className={`vn-clickable ${TOOL} !w-auto !px-2 text-[length:var(--text-ui-small-size)] font-medium`}>UML</Button>
       </Tooltip>
       <span aria-hidden="true" className="mx-1 h-4 w-px bg-[var(--c-border)]" />
       <IconButton icon="copy" label={t("diagram.copy")} onClick={copyShapes} className={TOOL} />
@@ -551,22 +559,33 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
     </>
   );
 
-  const metaField = (kind: "title" | "caption") => {
-    const v = diagram.meta?.[kind] ?? "";
-    if (ro) return v ? (kind === "title" ? <h3 className="font-semibold">{v}</h3> : <figcaption className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{v}</figcaption>) : null;
-    return <Input aria-label={t(`diagram.meta.${kind}`)} placeholder={t(`diagram.meta.${kind}`)} defaultValue={v} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }}
-      onBlur={(e) => { const next = e.target.value.trim(); if (next !== v) commit(setDiagramMeta(history.current.current, { [kind]: next || undefined })); }} />;
+  const paletteClick = (s: Shape) => { const sup = suppressClickFor.current; if (sup && sup.shape === s && Date.now() < sup.until) { suppressClickFor.current = null; return; } addAtCenter(s); };
+  // Vista ampliada (estilo diagrams.net): figuras a la izquierda y formato de la selección a la derecha, en lugar del menú flotante.
+  const sidebars = ro || !panelsOn ? undefined : {
+    left: <ShapesPanel shapeName={shapeName} onPointerDown={dragShape} onPick={paletteClick} />,
+    right: (
+      <FormatPanel title={t(menuGroups.length > 0 ? "diagram.panelFormat" : "diagram.panelDiagram")}>
+        {menuGroups.length > 0
+          ? menuGroups.map((g) => <section key={g.id} aria-label={g.label} className="flex flex-col gap-1">{!g.hideLabel && <h4 className="m-0 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{g.label}</h4>}{g.children}</section>)
+          : <>
+              <DiagramStyleBar value={{ look: diagram.meta?.look ?? "clean", scheme: diagram.meta?.scheme ?? "semantic" }} onChange={(patch) => commit(setDiagramMeta(history.current.current, patch))} />
+              <p className="m-0 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("diagram.panelHint")}</p>
+            </>}
+      </FormatPanel>
+    ),
   };
+
+  const metaField = (kind: "title" | "caption") => <DiagramMetaField kind={kind} value={diagram.meta?.[kind] ?? ""} canEdit={!ro} onChange={(v) => commit(setDiagramMeta(history.current.current, { [kind]: v }))} />;
   return (
     <div onKeyDown={onKeyDown} contentEditable={false} className="w-full">
       {metaField("title")}
       {!ro && metaField("caption")}
-      {studyLabels.length > 0 && !study.active && <div className="mb-1"><Button size="sm" variant="ghost" onClick={study.toggle}><Icon name="flashcard" />{t("diagrams.study.button")}</Button></div>}
+      {ro && studyLabels.length > 0 && !study.active && <div className="mb-1"><Button size="sm" variant="ghost" onClick={study.toggle}><Icon name="flashcard" />{t("diagrams.study.button")}</Button></div>}
       <StudyToolbar labels={studyLabels} study={study} title={diagram.meta?.title} flashcards={cards} />
       <CanvasFrame
         testId="diagram" label={t("diagram.canvas")} height={diagram.view?.height} defaultHeight={DEFAULT_DIAGRAM_HEIGHT}
         onHeightChange={(h) => commit({ ...history.current.current, view: { height: h } })}
-        toolbar={ro ? undefined : toolbar}
+        toolbar={ro ? undefined : toolbar} sidebars={sidebars} onExpandedChange={setExpanded}
         zoom={{ level: zoom, min: MIN_ZOOM, max: MAX_ZOOM, onIn: () => void rf.zoomIn({ duration: animMs }), onOut: () => void rf.zoomOut({ duration: animMs }), onFit: fit, onReset: () => void rf.zoomTo(1, { duration: animMs }) }}
         history={{ canUndo: history.current.canUndo, canRedo: history.current.canRedo, onUndo: () => apply(history.current.undo()), onRedo: () => apply(history.current.redo()) }}
       >
@@ -606,6 +625,7 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
             minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} deleteKeyCode={["Backspace", "Delete"]} proOptions={{ hideAttribution: true }}
           >
             {gridPrefs.show ? <Background gap={GRID} /> : null}
+            {expanded ? <MiniMap pannable zoomable ariaLabel={t("diagram.minimap")} className="!bottom-12 !right-2 !border !border-[var(--c-border)] !bg-[var(--c-card)]" nodeColor="var(--c-border-control)" maskColor="var(--c-raised)" /> : null}
             <ViewportPortal>
               <ConnectorLayer part="lines" diagram={shown} selectedEdge={selectedEdge} previewEdge={previewEdge} zoom={zoom} coarse={coarse} selectedPoint={selectedPoint} editingLabel={editingLabel} lang={i18n.language} {...layerHandlers} />
               <ConnectorLayer part="handles" diagram={shown} selectedEdge={selectedEdge} previewEdge={previewEdge} zoom={zoom} coarse={coarse} selectedPoint={selectedPoint} lang={i18n.language} {...layerHandlers} />
@@ -622,7 +642,7 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
 
       {notice && <p role="status" data-diagram-notice="" className="text-[length:var(--text-ui-small-size)]">{notice} <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>{t("diagram.dismiss")}</Button></p>}
 
-      {menuAnchor && menuGroups.length > 0 ? (
+      {menuAnchor && menuGroups.length > 0 && !expanded ? (
         <FloatingMenu
           open={!drag} anchor={menuAnchor} area={frameArea} minHeight={MENU_MIN_HEIGHT} label={t(pointMenu ? "canvas.menu.point" : selectedNodes.length > 0 ? "canvas.menu.shape" : "canvas.menu.connector")}
           {...(pointMenu ? {} : { regionLabel: t(selectedNodes.length > 0 ? "diagram.shapePanel" : "diagram.connectorPanel") })}

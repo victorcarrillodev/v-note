@@ -131,7 +131,7 @@ export const databaseViewBlock = createReactBlockSpec(
 /** Diagrama de flujo: lienzo con formas y conectores; el estado se guarda en el propio bloque (RF-9). */
 export const diagramBlock = createReactBlockSpec(
   { type: "diagram", propSchema: { data: { default: "" } }, content: "none" },
-  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><DiagramBlockView value={block.props.data} editable={editor.isEditable} onChange={(data) => editor.updateBlock(block, { props: { data } })} /></DiagramCardsProvider> },
+  { render: ({ block, editor }) => <DiagramCardsProvider value={{ createCard: ({ front, back }: { front: string; back: string }) => { editor.insertBlocks([{ type: "flashcard", props: { front, back } } as never], block, "after"); } }}><DiagramBlockView value={block.props.data} editable={editor.isEditable} onChange={(data) => editor.updateBlock(block, { props: { data } })} onConvert={(type, props) => editor.updateBlock(block, { type, props: props ?? {} } as never)} /></DiagramCardsProvider> },
 );
 
 /** Gráfica: la suite de gráficas (módulo `charts`); el estado va como JSON versionado en el bloque (D-2). */

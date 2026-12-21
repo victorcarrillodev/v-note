@@ -30,6 +30,20 @@ export type DiagramShellProps = {
   onHeightChange?: ((h: number) => void) | undefined;
 };
 
+/** Título o pie de figura de un diagrama: texto fantasma que se edita al pulsar. Lo comparten el marco y el lienzo libre. */
+export function DiagramMetaField({ kind, value, canEdit, onChange }: { kind: "title" | "caption"; value: string; canEdit: boolean; onChange: (v: string | undefined) => void }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  if (canEdit && (editing || value)) {
+    return <Input aria-label={t(`diagrams.shell.${kind}Placeholder`)} placeholder={t(`diagrams.shell.${kind}Placeholder`)} defaultValue={value} autoFocus={editing && !value}
+      onBlur={(e) => { setEditing(false); if (e.target.value.trim() !== value) onChange(e.target.value.trim() || undefined); }}
+      onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }}
+      className={kind === "title" ? "font-semibold" : "text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]"} />;
+  }
+  if (value) return kind === "title" ? <h3 className="text-[length:var(--text-ui-size)] font-semibold">{value}</h3> : <figcaption className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{value}</figcaption>;
+  return canEdit ? <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{t(`diagrams.shell.${kind === "title" ? "addTitle" : "addCaption"}`)}</Button> : null;
+}
+
 /**
  * Marco único de los diagramas (spec 017, RF-1, RF-5, RF-20): título y pie de figura, barra con deshacer, zoom,
  * cuadrícula, estilo, repaso, exportación, pantalla completa y altura. El editor especializado va en `children`.
@@ -41,8 +55,6 @@ export function DiagramShell(p: DiagramShellProps) {
   const root = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
   const [bg, setBg] = useState<ExportBackground>("theme");
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [editingCaption, setEditingCaption] = useState(false);
   const study = useDiagramStudyMode(p.study?.labels.map((l) => l.id) ?? []);
   const canEdit = p.editable && !!p.onMetaChange;
   const height = Math.min(SHELL_MAX_H, Math.max(SHELL_MIN_H, p.height ?? 420));
@@ -65,23 +77,10 @@ export function DiagramShell(p: DiagramShellProps) {
     const svg = await p.exporter?.getSvg();
     notify(!!svg && (await copyDiagramPng(svg, bg)), "copied");
   };
-  const textField = (kind: "title" | "caption", editing: boolean, setEditing: (v: boolean) => void) => {
-    const value = p.meta?.[kind] ?? "";
-    const add = kind === "title" ? "addTitle" : "addCaption";
-    if (canEdit && (editing || value)) {
-      return <Input aria-label={t(`diagrams.shell.${kind}Placeholder`)} placeholder={t(`diagrams.shell.${kind}Placeholder`)} defaultValue={value} autoFocus={editing && !value}
-        onBlur={(e) => { setEditing(false); if (e.target.value.trim() !== value) p.onMetaChange!({ [kind]: e.target.value.trim() || undefined }); }}
-        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-        className={kind === "title" ? "font-semibold" : "text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]"} />;
-    }
-    if (value) return kind === "title" ? <h3 className="text-[length:var(--text-ui-size)] font-semibold">{value}</h3> : <figcaption className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{value}</figcaption>;
-    return canEdit ? <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{t(`diagrams.shell.${add}`)}</Button> : null;
-  };
-
   return (
     <figure ref={root} data-diagram-shell data-locked={!p.editable || undefined} className="m-0 flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-2">
       <header className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">{textField("title", editingTitle, setEditingTitle)}</div>
+        <div className="min-w-fit flex-1"><DiagramMetaField kind="title" value={p.meta?.title ?? ""} canEdit={canEdit} onChange={(v) => p.onMetaChange!({ title: v })} /></div>
         <div role="toolbar" aria-label={t("diagrams.shell.tools")} className="flex flex-wrap items-center gap-1">
           {p.editable && p.tools}
           {p.editable && p.history && (
@@ -125,7 +124,7 @@ export function DiagramShell(p: DiagramShellProps) {
         {p.children}
         {p.study && <StudyCovers labels={p.study.labels} study={study} />}
       </div>
-      {textField("caption", editingCaption, setEditingCaption)}
+      <DiagramMetaField kind="caption" value={p.meta?.caption ?? ""} canEdit={canEdit} onChange={(v) => p.onMetaChange!({ caption: v })} />
     </figure>
   );
 }

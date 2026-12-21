@@ -160,4 +160,23 @@ describe("acomodo a la cuadrícula en formas nuevas y pegadas (R-062, R-064, R-0
     expect(document.querySelector(".react-flow__background")).toBeNull();
     expect(screen.getByRole("button", { name: "Mostrar cuadrícula" })).toHaveAttribute("aria-pressed", "false");
   });
+  it("la vista ampliada acopla el panel de figuras y el de formato (estilo diagrams.net) y quita el menú flotante", async () => {
+    await mount(base());
+    expect(document.querySelector("[data-diagram-panel]")).toBeNull();
+    fireEvent.click(within(frame()).getByRole("button", { name: "Ampliar" }));
+    await waitFor(() => expect(document.querySelector("[data-diagram-panel=shapes]")).not.toBeNull());
+    expect(document.querySelector("[data-diagram-panel=format]")).not.toBeNull();
+    pick("a");
+    await waitFor(() => expect(within(document.querySelector("[data-diagram-panel=format]") as HTMLElement).getByText("Relleno")).toBeInTheDocument());
+    expect(document.querySelector("[data-floating-menu]")).toBeNull();
+  });
+  it("Ctrl+Mayús+K oculta y vuelve a mostrar los paneles de la vista ampliada", async () => {
+    await mount(base());
+    fireEvent.click(within(frame()).getByRole("button", { name: "Ampliar" }));
+    await waitFor(() => expect(document.querySelector("[data-diagram-panel=shapes]")).not.toBeNull());
+    fireEvent.keyDown(document.querySelector(".react-flow")!, { key: "K", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(document.querySelector("[data-diagram-panel]")).toBeNull());
+    fireEvent.keyDown(document.querySelector(".react-flow")!, { key: "K", ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(document.querySelector("[data-diagram-panel=shapes]")).not.toBeNull());
+  });
 });

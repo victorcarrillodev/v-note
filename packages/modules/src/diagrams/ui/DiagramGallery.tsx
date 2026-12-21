@@ -29,9 +29,9 @@ export function DiagramGallery({ entries, categories, onPick, onBlank }: { entri
         <li><Button variant="secondary" className="h-full w-full" onClick={onBlank}>{t("diagrams.gallery.blank")}</Button></li>
         {shown.map((e) => (
           <li key={e.id}>
-            <Button variant="ghost" className="flex h-full w-full flex-col gap-1" aria-label={e.title} onClick={() => onPick(e.id)}>
+            <Button variant="ghost" className="!h-auto min-h-full w-full !py-2 [&>span]:w-full [&>span]:min-w-0 [&>span]:flex-col" aria-label={e.title} onClick={() => onPick(e.id)}>
               <img src={thumb(e.svg)} alt="" className="h-24 w-full object-contain" />
-              <span className="truncate">{e.title}</span>
+              <span className="line-clamp-2 w-full whitespace-normal text-center leading-tight">{e.title}</span>
             </Button>
           </li>
         ))}

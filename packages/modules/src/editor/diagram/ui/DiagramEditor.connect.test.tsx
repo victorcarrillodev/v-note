@@ -70,21 +70,11 @@ describe("anclajes visibles (G-052, G-053)", () => {
 });
 
 describe("selección (G-057, G-052)", () => {
-  it("al seleccionar una forma aparece su contorno de selección con el acento y sus 8 anclajes, sin necesidad de pasar el puntero", async () => {
+  it("al seleccionar una forma aparecen sus 8 anclajes, sin contorno azul alrededor", async () => {
     await mount(base());
-    expect(document.querySelectorAll("[data-selection-ring]")).toHaveLength(0);
     fireEvent.click(node("a"));
-    const ring = document.querySelector("[data-selection-ring='a']")!;
-    expect(ring.getAttribute("stroke")).toBe("var(--c-accent)");
+    expect(document.querySelector("[data-selection-ring]")).toBeNull();
     expect(groups().filter((g) => g.dataset.node === "a")).toHaveLength(8);
-    expect(document.querySelector("[data-selection-ring='b']")).toBeNull();
-  });
-  it("también se rodean las formas no rectangulares con su propio contorno", async () => {
-    let d = emptyDiagram();
-    d = addNode(d, { shape: "decision", x: 0, y: 0, id: "r", text: "¿?" }).diagram;
-    await mount(d);
-    fireEvent.click(node("r"));
-    expect(document.querySelector("[data-selection-ring='r']")!.getAttribute("d")!.split("L")).toHaveLength(4); // rombo = 4 vértices
   });
 });
 

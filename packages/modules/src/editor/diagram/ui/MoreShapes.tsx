@@ -18,11 +18,11 @@ export function MoreShapes({ shapeName, onPick }: { shapeName: (s: Shape) => str
   const pick = (s: Shape) => { try { localStorage.setItem(LAST_KEY, s); } catch { /* sin almacenamiento */ } setOpen(false); onPick(s); };
   return (
     <Popover open={open} onOpenChange={setOpen} trigger={<Button variant="ghost" size="sm" aria-label={t("diagram.moreShapes")} data-more-shapes=""><Icon name="expand" />{t("diagram.moreShapes")}</Button>}>
-      <div className="flex w-64 flex-col gap-2">
+      <div className="flex w-60 flex-col gap-2">
         <Input aria-label={t("diagram.searchShapes")} placeholder={t("diagram.searchShapes")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <div role="group" aria-label={t("diagram.moreShapes")} className="grid max-h-64 grid-cols-2 gap-1 overflow-auto">
-          {shown.map((s) => <Button key={s} variant="ghost" size="sm" data-more-shape={s} onClick={() => pick(s)}><ShapeGlyph shape={s} />{shapeName(s)}</Button>)}
-          {shown.length === 0 && <p className="col-span-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("diagram.noShapes")}</p>}
+        <div role="group" aria-label={t("diagram.moreShapes")} className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+          {shown.map((s) => <Button key={s} variant="ghost" size="sm" className="shrink-0 justify-start whitespace-nowrap" data-more-shape={s} onClick={() => pick(s)}><ShapeGlyph shape={s} />{shapeName(s)}</Button>)}
+          {shown.length === 0 && <p className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("diagram.noShapes")}</p>}
         </div>
       </div>
     </Popover>

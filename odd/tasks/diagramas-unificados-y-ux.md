@@ -32,3 +32,9 @@
 - `T-001..T-030` marcadas `[x]` en `docs/specs/017-v-note-diagramas-unificados/tasks.md`.
 - Cada ciclo de 5 tareas verificado con `bun run typecheck` y suites acumuladas sin regresiones.
 - `bun run typecheck` y `bun run test` completos en verde al cierre del Ciclo 6.
+
+## Ciclo 10 — mejoras de UX tras la revisión (galería, pantalla grande)
+- [x] Galería: miniatura sobre el título; categorías «Mapas y árboles» y «Código Mermaid» (elegir convierte el bloque vacío vía `onConvert`).
+- [x] Título y pie del lienzo libre con `DiagramMetaField` (el mismo de `DiagramShell`); línea de tiempo vacía de 200 px.
+- [x] Vista ampliada del lienzo estilo diagrams.net: panel «Figuras» (izq.), panel «Formato» de la selección (der.) y minimapa; sin menú flotante en ese modo.
+- [ ] Pendiente: mover el lienzo libre a `DiagramShell` por completo; paneles equivalentes en árbol, línea de tiempo y matriz.

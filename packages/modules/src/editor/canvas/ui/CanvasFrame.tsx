@@ -26,6 +26,10 @@ type Props = {
   /** Avisa cuando cambia el ancho disponible (la ventana o la barra lateral): quien dibuja decide si reencuadra. */
   onWidthChange?: (width: number) => void;
   onGridChange?: (grid: GridPrefs) => void;
+  /** Paneles acoplados a los lados; solo se muestran en la vista ampliada (estilo diagrams.net). */
+  sidebars?: { left?: ReactNode; right?: ReactNode };
+  /** Avisa al abrir o cerrar la vista ampliada, para que quien dibuja prepare los paneles. */
+  onExpandedChange?: (expanded: boolean) => void;
   children: ReactNode;
 };
 
@@ -65,7 +69,7 @@ function inertRest(el: HTMLElement): () => void {
  * cuadrícula, deshacer/rehacer y aviso de cambio de ancho. Al ampliar, el MISMO componente se coloca en posición fija sobre
  * la ventana (sin remontarlo), de modo que conserva selección, zoom y texto a medio escribir (DP-2, RF-3, CL-9).
  */
-export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChange, toolbar, zoom, history, onWidthChange, onGridChange, children }: Props) {
+export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChange, toolbar, zoom, history, onWidthChange, onGridChange, sidebars, onExpandedChange, children }: Props) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -75,6 +79,7 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
   const shown = preview ?? saved;
 
   useEffect(() => { onGridChange?.(grid); }, [grid, onGridChange]);
+  useEffect(() => { onExpandedChange?.(expanded); }, [expanded, onExpandedChange]);
 
   // --- alto: teclado y puntero ---
   const drag = useRef<{ startY: number; startH: number; last: number } | null>(null);
@@ -163,7 +168,7 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
     >
       <div role="toolbar" aria-label={t("canvas.frame.tools")} className="flex flex-wrap items-center gap-0.5 border-b border-[var(--c-border)] px-1.5 py-1 text-[length:var(--text-ui-size)]">
         {toolbar}
-        <span className="flex-1" />
+        <span className="ml-auto flex shrink-0 items-center gap-0.5">
         {tool("undo", t("canvas.frame.undo"), history.onUndo, { disabled: !history.canUndo })}
         {tool("redo", t("canvas.frame.redo"), history.onRedo, { disabled: !history.canRedo })}
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--c-border)]" />
@@ -173,10 +178,15 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
         </span>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--c-border)]" />
         {tool(expanded ? "exitFullscreen" : "fullscreen", expanded ? t("canvas.frame.exit") : t("canvas.frame.expand"), toggle)}
+        </span>
       </div>
-      <div className="relative min-h-0 flex-1">
-        {children}
-        <CanvasControls zoom={zoom.level} minZoom={zoom.min} maxZoom={zoom.max} onZoomIn={zoom.onIn} onZoomOut={zoom.onOut} onFit={zoom.onFit} onReset={zoom.onReset} />
+      <div className="flex min-h-0 flex-1">
+        {expanded ? sidebars?.left : null}
+        <div className="relative min-w-0 flex-1">
+          {children}
+          <CanvasControls zoom={zoom.level} minZoom={zoom.min} maxZoom={zoom.max} onZoomIn={zoom.onIn} onZoomOut={zoom.onOut} onFit={zoom.onFit} onReset={zoom.onReset} />
+        </div>
+        {expanded ? sidebars?.right : null}
       </div>
       {!expanded && (
         <div

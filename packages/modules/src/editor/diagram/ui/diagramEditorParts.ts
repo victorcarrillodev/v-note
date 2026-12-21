@@ -8,6 +8,7 @@ import { type Attached, type Diagram, type Point } from "@vnote/modules/content"
  * se puedan usar. (Los lados conservan su línea de arrastre; el área activa de un anclaje manda cerca de su punto.)
  */
 export const RESIZE_CORNER_CSS = [
+  ".vn-diagram .react-flow__node:focus,.vn-diagram .react-flow__node:focus-visible,.vn-diagram .react-flow__node.selected{outline:none;box-shadow:none}",
   ".vn-diagram .react-flow__resize-control.handle.top.left{translate:-14px -14px}",
   ".vn-diagram .react-flow__resize-control.handle.top.right{translate:14px -14px}",
   ".vn-diagram .react-flow__resize-control.handle.bottom.left{translate:-14px 14px}",
