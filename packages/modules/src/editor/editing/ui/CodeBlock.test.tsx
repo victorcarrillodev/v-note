@@ -74,4 +74,14 @@ describe("bloque de código (U-163)", () => {
     expect(screen.getByRole("combobox", { name: "Lenguaje del bloque" })).toBeDisabled();
     expect(document.querySelector("[data-code-gutter]")?.textContent).toBe("3");
   });
+
+  it("cambiar el lenguaje del primer fragmento lo propaga a los demás del archivo", async () => {
+    const mk = (id: string) => ({ id, type: "codeBlock", props: { language: "python", file: "m.py" }, content: [{ type: "text", text: "x", styles: {} }], children: [] });
+    const doc = [mk("b0"), mk("b1")];
+    const updateBlock = vi.fn();
+    await renderWithI18n(<CodeBlockView block={doc[0] as never} editor={{ updateBlock, document: doc } as never} contentRef={() => {}} />);
+    await choose(userEvent.setup(), screen.getByRole("combobox", { name: "Lenguaje del bloque" }), "javascript");
+    expect(updateBlock.mock.calls.map((c) => c[0])).toEqual(["b0", "b1"]);
+    expect(updateBlock).toHaveBeenCalledWith("b1", { props: { language: "javascript" } });
+  });
 });

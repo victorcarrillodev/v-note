@@ -38,3 +38,22 @@ it("dos bloques con el mismo archivo muestran n/total, heredan el lenguaje y num
   expect(await p.eval<string>("[...document.querySelectorAll('[data-code-gutter]')].map((e) => [...e.children].map((c) => c.textContent).join(',')).join('|')")).toBe("1,2|3");
   expect(p.errors).toEqual([]);
 }, 150000);
+
+it("«Ejecutar» corre el archivo completo (los dos fragmentos) en el Worker real", async () => {
+  const p = page;
+  await newPage(p, "ejecutar");
+  await p.click(".bn-editor");
+  const insertCode = async () => { await p.typeText("/"); await sleep(300); await p.typeText("Código"); await sleep(500); await p.key("Enter", "Enter", 13); await sleep(900); };
+  const pick = async (sel: string, value: string) => { await setValue(p, `.bn-editor ${sel}`, value); await sleep(500); };
+  await insertCode(); await p.typeText("const a = 20;");
+  await pick("[data-code-language]", "javascript");
+  await pick("[data-code-mode]", "file");
+  await p.click(".bn-editor [data-code-content]"); await p.key("End", "End", 35, 2); await sleep(200);
+  await p.key("Enter", "Enter", 13, 8); await sleep(400);
+  await insertCode(); await p.typeText("console.log(a + 1)");
+  await pick('[data-code-mode][data-value="standalone"]', "file"); await sleep(500);
+  await p.eval("document.querySelectorAll('.bn-editor [data-run-code]')[1].click()");
+  await p.waitFor("!!document.querySelector('.bn-editor [data-run-output]')", 60000);
+  expect(await p.eval<string>("document.querySelector('.bn-editor [data-run-output]').innerText")).toContain("21");
+  expect(p.errors).toEqual([]);
+}, 180000);

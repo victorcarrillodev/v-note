@@ -131,7 +131,10 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
           data-code-language=""
           aria-label={t("editor.codeLanguage")}
           value={language}
-          onChange={(e) => editor.updateBlock(block.id, { props: { language: e.target.value } })}
+          onChange={(e) => {
+            // El primer fragmento manda: los demás del archivo guardan el mismo lenguaje (así también se exporta).
+            for (const p of part?.index === 1 && file ? file.parts : [{ id: block.id }]) editor.updateBlock(p.id, { props: { language: e.target.value } });
+          }}
           disabled={inherited}
           size="sm"
         >
