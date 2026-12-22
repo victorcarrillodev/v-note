@@ -187,6 +187,7 @@ export const editorEn = {
     codeText: "Text",
     codeLanguage: "Block language",
     codeTheme: "Code color theme",
+    codeFile: { standalone: "Standalone", inFile: "Part of a file", name: "File name", part: "{{name}} · {{n}}/{{total}}", runFile: "Run whole file", runFragment: "Run this fragment", runMenu: "Run options", download: "Download file" },
     codeSuggestions: "Code suggestions",
     copy: "Copy",
     copied: "Copied",

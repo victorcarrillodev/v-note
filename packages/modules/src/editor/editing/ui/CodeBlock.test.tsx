@@ -63,4 +63,15 @@ describe("bloque de código (U-163)", () => {
     await act(async () => { vi.advanceTimersByTime(1500); });
     expect(copy).toHaveTextContent("Copiar");
   });
+
+  it("un fragmento de archivo muestra «archivo · n/total», hereda el lenguaje del primero y numera las líneas de corrido", async () => {
+    const mk = (id: string, language: string, text: string) => ({ id, type: "codeBlock", props: { language, file: "main.py" }, content: [{ type: "text", text, styles: {} }], children: [] });
+    const doc = [mk("b0", "python", "a = 1\nb = 2"), mk("b1", "javascript", "print(a)")];
+    const editor = { updateBlock: vi.fn(), document: doc } as never;
+    await renderWithI18n(<CodeBlockView block={doc[1] as never} editor={editor} contentRef={() => {}} />);
+    expect(screen.getByText("main.py · 2/2")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Lenguaje del bloque" })).toHaveAttribute("data-value", "python");
+    expect(screen.getByRole("combobox", { name: "Lenguaje del bloque" })).toBeDisabled();
+    expect(document.querySelector("[data-code-gutter]")?.textContent).toBe("3");
+  });
 });

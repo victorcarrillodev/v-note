@@ -178,7 +178,16 @@ export function codeExtension(label: string) {
         }
         return false;
       },
-      handleDOMEvents: { blur: () => { popup.hide(); return false; } },
+      handleDOMEvents: {
+        blur: () => { popup.hide(); return false; },
+        // Tab con la lista abierta completa la sugerencia; va aquí (antes que cualquier handleKeyDown) para que la sangría de bloques no se adelante.
+        keydown: (view, event) => {
+          if (event.key !== "Tab" || !popup.open || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+          event.preventDefault();
+          accept(view, popup.index);
+          return true;
+        },
+      },
     },
     view(view) {
       viewRef = view;

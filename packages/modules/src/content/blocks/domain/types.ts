@@ -45,7 +45,7 @@ const DEFAULTS: Record<BlockType, Record<string, unknown>> = {
   toggleListItem: { ...text },
   quote: { textColor: "default", backgroundColor: "default" },
   divider: {},
-  codeBlock: { language: "text" },
+  codeBlock: { language: "text", file: "" },
   image: { caption: "", url: "", name: "", textAlignment: "left", showPreview: true, backgroundColor: "default", wrap: "none" },
   file: { name: "", caption: "", url: "", backgroundColor: "default" },
   table: { textColor: "default" },

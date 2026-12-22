@@ -148,7 +148,7 @@ export function markdownToBlocks(source: string, opts: MarkdownOptions = {}): Ma
         case "list": out.push(...items(n.children, n.ordered === true)); break;
         case "code": {
           if (n.lang === "mermaid") out.push(custom("mermaid", { code: asWritten(n.value) }));
-          else out.push(block("codeBlock", { language: n.lang ?? "text" }, n.value === "" ? [] : [{ type: "text", text: asWritten(n.value), styles: {} }]));
+          else out.push(block("codeBlock", { language: n.lang ?? "text", file: /(?:^|\s)file=(?:"([^"]+)"|(\S+))/.exec(n.meta ?? "")?.slice(1).find(Boolean) ?? "" }, n.value === "" ? [] : [{ type: "text", text: asWritten(n.value), styles: {} }]));
           break;
         }
         case "thematicBreak": out.push(block("divider", {}, undefined)); break;

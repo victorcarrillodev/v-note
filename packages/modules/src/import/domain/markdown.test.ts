@@ -101,6 +101,10 @@ describe("ecuaciones y diagramas Mermaid (study-features-2 T-1)", () => {
     expect(c!.type).toBe("codeBlock");
     expect(c!.props.language).toBe("js");
   });
+  it("lee `file=` de la cabecera del bloque de código (con o sin comillas)", () => {
+    const [a, b, c] = one('```python file=main.py\nx = 1\n```\n\n```python file="mi app.py"\ny\n```\n\n```js\nz\n```');
+    expect([a!.props.file, b!.props.file, c!.props.file]).toEqual(["main.py", "mi app.py", ""]);
+  });
   it("no reporta aproximaciones por estos bloques", () => {
     expect(markdownToBlocks("$$\nx\n$$\n\n```mermaid\nA-->B\n```").approximations).toEqual([]);
   });

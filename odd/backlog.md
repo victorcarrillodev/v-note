@@ -30,3 +30,4 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 - [x] `release-readiness` T-1: CSP comprobada en la app de escritorio.
 - [ ] `study-features-2`: nueva revisión independiente del aislamiento de Python (L6).
 - [ ] `release-readiness` T-4 y T-8: instaladores y donaciones (pospuestos por el usuario).
+- [ ] Bloques de código: proyectos multiarchivo (un archivo importa a otro; requiere sistema de archivos virtual en los Workers de JS/Python). Ver `odd/tasks/bloques-de-codigo-archivo-fragmentado.md`.

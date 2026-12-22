@@ -59,6 +59,7 @@ export * from "./planning/domain/nowLine";
 export * from "./tasks/domain/recurrence";
 export * from "./tasks/application/taskService";
 export * from "./blocks/domain/updateProps";
+export * from "./blocks/domain/codeFiles";
 export * from "./formulas/application/engineWorker";
 export * from "./diagrams/domain/diagram";
 export * from "./diagrams/domain/style";

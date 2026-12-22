@@ -64,8 +64,10 @@ function render(blocks: Block[], indent: string, toc: readonly TocEntry[]): stri
       case "quote": lines.push(`> ${text(b)}`); break;
       case "divider": lines.push("---"); break;
       case "codeBlock": {
-        const lang = typeof b.props.language === "string" && b.props.language !== "text" ? b.props.language : "";
-        lines.push("```" + lang, Array.isArray(b.content) ? plain(b.content) : "", "```");
+        const file = typeof b.props.file === "string" ? b.props.file.trim() : "";
+        // Con `file=` el lenguaje se escribe siempre (sin él, la primera palabra de la cabecera se leería como lenguaje).
+        const lang = typeof b.props.language === "string" && (b.props.language !== "text" || file) ? b.props.language : "";
+        lines.push("```" + lang + (file ? ` file=${/\s/.test(file) ? `"${file}"` : file}` : ""), Array.isArray(b.content) ? plain(b.content) : "", "```");
         break;
       }
       case "image": lines.push(`![${String(b.props.caption || b.props.name || "")}](${String(b.props.url ?? "")})`); break;

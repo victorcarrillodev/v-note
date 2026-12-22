@@ -190,7 +190,8 @@ function renderOne(b: Block, ctx: RenderContext): string {
     case "codeBlock": {
       const lang = str(b.props.language);
       const text = Array.isArray(b.content) ? inlineToText(b.content) : "";
-      return `<pre><code${LANG.test(lang) && lang !== "text" ? ` class="language-${lang}"` : ""}>${esc(text)}</code></pre>`;
+      const file = str(b.props.file).trim();
+      return `<pre${file ? ` data-file="${esc(file)}"` : ""}><code${LANG.test(lang) && lang !== "text" ? ` class="language-${lang}"` : ""}>${esc(text)}</code></pre>`;
     }
     case "table": {
       const rows = b.content && !Array.isArray(b.content) ? b.content.rows : [];
