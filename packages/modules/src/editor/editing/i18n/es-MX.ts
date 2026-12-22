@@ -187,7 +187,7 @@ export const editorEsMX = {
     codeText: "Texto",
     codeLanguage: "Lenguaje del bloque",
     codeTheme: "Tema de color del código",
-    codeFile: { standalone: "Independiente", inFile: "Parte de un archivo", name: "Nombre del archivo", part: "{{name}} · {{n}}/{{total}}", runFile: "Ejecutar archivo completo", runFragment: "Ejecutar este fragmento", runMenu: "Opciones de ejecución", download: "Descargar archivo" },
+    codeFile: { standalone: "Independiente", inFile: "Parte de un archivo", name: "Nombre del archivo", part: "{{n}}/{{total}}", runFile: "Ejecutar archivo completo", runFragment: "Ejecutar este fragmento", runMenu: "Opciones de ejecución", download: "Descargar archivo" },
     codeSuggestions: "Sugerencias de código",
     copy: "Copiar",
     copied: "Copiado",

@@ -33,8 +33,8 @@ it("dos bloques con el mismo archivo muestran n/total, heredan el lenguaje y num
   await p.key("Enter", "Enter", 13, 8); await sleep(400); // Shift+Enter sale del bloque
   await insertCode(); await p.typeText("print(a)");
   await pick('[data-code-mode][data-value="standalone"]', "file"); await sleep(500);
-  expect(await p.eval<string>("[...document.querySelectorAll('[data-code-part]')].map((e) => e.textContent).join('|')")).toBe("archivo · 1/2|archivo · 2/2");
+  expect(await p.eval<string>("[...document.querySelectorAll('[data-code-part]')].map((e) => e.textContent).join('|')")).toBe("1/2|2/2");
   expect(await p.eval<string>("document.querySelectorAll('[data-code-language]')[1].getAttribute('data-value')")).toBe("python");
-  expect(await p.eval<string>("[...document.querySelectorAll('[data-code-gutter]')].map((e) => e.textContent.replace(/\\n/g, ',')).join('|')")).toBe("1,2|3");
+  expect(await p.eval<string>("[...document.querySelectorAll('[data-code-gutter]')].map((e) => [...e.children].map((c) => c.textContent).join(',')).join('|')")).toBe("1,2|3");
   expect(p.errors).toEqual([]);
 }, 150000);

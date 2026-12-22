@@ -122,11 +122,11 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
     a.href = url; a.download = file.name; a.click();
     URL.revokeObjectURL(url);
   };
-  const lines = part ? Array.from({ length: part.text.split("\n").length }, (_, i) => part.startLine + i).join("\n") : "";
+  const lines = part ? Array.from({ length: part.text.split("\n").length }, (_, i) => part.startLine + i) : [];
   return (
     <div data-code-block {...(file ? { "data-code-file": file.name } : {})} className={`w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--c-border)] ${file ? "border-l-4 border-l-[var(--c-accent)]" : ""}`}>
-      <div contentEditable={false} data-code-bar className="flex items-center justify-between gap-2 border-b border-[var(--c-border)] px-3 py-1">
-        <div className="flex items-center gap-2">
+      <div contentEditable={false} data-code-bar className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] px-3 py-1">
+        <div className="flex flex-wrap items-center gap-2">
         <Dropdown
           data-code-language=""
           aria-label={t("editor.codeLanguage")}
@@ -152,17 +152,8 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
             <option value="standalone">{t("editor.codeFile.standalone")}</option>
             <option value="file">{t("editor.codeFile.inFile")}</option>
           </Dropdown>
-          {fileName !== "" && (
-            <>
-              <Input inline list={`vn-files-${block.id}`} data-code-file-name="" aria-label={t("editor.codeFile.name")} defaultValue={fileName} key={fileName}
-                onBlur={(e) => { const v = e.target.value.trim(); if (v !== fileName) setFile(v); }}
-                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
-              <datalist id={`vn-files-${block.id}`}>{[...files.keys()].map((n) => <option key={n} value={n} />)}</datalist>
-              {part && <span data-code-part className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("editor.codeFile.part", { name: fileName, n: part.index, total: part.total })}</span>}
-            </>
-          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {runner && runnable && (phase === "idle"
             ? <>
                 <Button variant="primary" size="sm" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()}>▶ {t("editor.run.run")}</Button>
@@ -182,8 +173,17 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
           </Button>
         </div>
       </div>
+      {fileName !== "" && (
+        <div contentEditable={false} data-code-filebar className="flex items-center gap-2 border-b border-[var(--c-border)] px-3 py-1">
+              <Input inline list={`vn-files-${block.id}`} data-code-file-name="" aria-label={t("editor.codeFile.name")} defaultValue={fileName} key={fileName}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v !== fileName) setFile(v); }}
+                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+              <datalist id={`vn-files-${block.id}`}>{[...files.keys()].map((n) => <option key={n} value={n} />)}</datalist>
+              {part && <span data-code-part className="whitespace-nowrap text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("editor.codeFile.part", { n: part.index, total: part.total })}</span>}
+        </div>
+      )}
       <div className="flex">
-      {file && <pre aria-hidden data-code-gutter contentEditable={false} className="m-0 select-none py-3 pl-3 text-right text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)] text-[var(--c-text-muted)] font-[family-name:var(--font-mono)]">{lines}</pre>}
+      {file && <pre aria-hidden data-code-gutter contentEditable={false} className="m-0 select-none whitespace-pre py-3 pl-3 text-right text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)] text-[var(--c-text-muted)] font-[family-name:var(--font-mono)]">{lines.map((n) => <span key={n} className="block">{n}</span>)}</pre>}
       <pre className="m-0 min-w-0 flex-1 overflow-x-auto p-3 text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)]">
         <code ref={attach} data-code-content spellCheck={false} className="block whitespace-pre font-[family-name:var(--font-mono)] " />
       </pre>
