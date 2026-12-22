@@ -1,5 +1,17 @@
 # @vnote/web
 
+## 0.5.0-beta.1
+
+### Minor Changes
+
+- Bloques de código que forman un solo archivo: varios bloques con el mismo nombre de archivo en una página se ven fragmentados (`n/total`, borde y números de línea continuos), heredan el lenguaje del primero y se ejecutan juntos con «Ejecutar» (o solo el fragmento desde el menú de la flecha). Se exportan e importan en Markdown con `file=` y se pueden descargar como un solo archivo. Además, Tab completa la sugerencia de autocompletado del bloque de código.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @vnote/modules@0.5.0-beta.1
+  - @vnote/platform-web@0.4.1-beta.1
+
 ## 0.4.1-beta.0
 
 ### Patch Changes
