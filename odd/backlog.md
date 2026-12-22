@@ -31,3 +31,9 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 - [ ] `study-features-2`: nueva revisión independiente del aislamiento de Python (L6).
 - [ ] `release-readiness` T-4 y T-8: instaladores y donaciones (pospuestos por el usuario).
 - [ ] Bloques de código: proyectos multiarchivo (un archivo importa a otro; requiere sistema de archivos virtual en los Workers de JS/Python). Ver `odd/tasks/bloques-de-codigo-archivo-fragmentado.md`.
+- [ ] Fixtures del corrector ortográfico (diccionario, campo «Cambiar por», animaciones, UI). Ver `docs/specs/018-v-note-fixtures/` y `odd/tasks/fixtures-corrector.md`.
+- [ ] Fixtures de copiar y pegar bloques (arrastre, asa, menú; cortar y duplicar). Ver `docs/specs/018-v-note-fixtures/` §2 y `odd/tasks/fixtures-copiar-pegar.md`.
+- [ ] Fixtures de encabezados: desfases de H1–H6, asa, selectores y espacio. Ver `docs/specs/018-v-note-fixtures/` §3 y `odd/tasks/fixtures-encabezados.md`.
+- [ ] Fixtures del bloque de código: menú de ejecución y selector de archivos de la página. Ver `docs/specs/018-v-note-fixtures/` §4 y `odd/tasks/fixtures-bloque-codigo.md`.
+- [ ] Fixtures de columnas: ancho entre columnas, restablecer, agregar/quitar e intercambiar. Ver `docs/specs/018-v-note-fixtures/` §5 y `odd/tasks/fixtures-columnas.md`.
+- [ ] Fixtures de sticky notes: grupos que encapsulan notas en el lienzo libre. Ver `docs/specs/018-v-note-fixtures/` §6 y `odd/tasks/fixtures-sticky-grupos.md`.
