@@ -13,6 +13,6 @@ Todo en `packages/modules/src/spellcheck/` más `SidePanel` y keyframes en `pack
 1. Diagnóstico y foco (T-001..T-004).
 2. Diccionario por alcance (T-005..T-008).
 3. Animaciones y UI (T-009..T-012).
-4. Cierre (T-013..T-014).
+4. Cierre (T-013, T-125 y T-014).
 
 **Criterio de cierre:** `bun run typecheck` y `bun run test` en verde, e2e de los 3 bugs.

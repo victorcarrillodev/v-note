@@ -1,42 +1,45 @@
 # Tareas — Spec 018: Fixtures
 
+> Antes de empezar una sección, lee sus «Notas para comenzar» en `spec.md`.
+
 ## §1 Corrector ortográfico
 
 ### Fase 1 — Diagnóstico y foco
 - [x] T-001: Crear ficha ODD (`odd/tasks/fixtures-corrector.md`) y Spec 018 (`spec.md`, `plan.md`, `tasks.md`).
-- [ ] T-002: Reproducir con prueba el subrayado que persiste tras agregar/corregir palabras y fijar la causa.
-- [ ] T-003: `SidePanel`: devolver el foco solo al cerrar; `onClose` estable en `SpellReviewHost` y `WorkspaceReviewHost`; no re-renderizar si `errors` no cambia.
-- [ ] T-004: `ChangeBox`: precarga de la primera sugerencia sin pisar lo escrito, clic en sugerencia rellena, teclado Enter / Ctrl+Enter / Esc / ↑↓. Pruebas.
+- [ ] T-002: Reproducir con prueba el subrayado que persiste tras agregar/corregir palabras y fijar la causa (RF-1).
+- [ ] T-003: `SidePanel`: devolver el foco solo al cerrar; `onClose` estable en `SpellReviewHost` y `WorkspaceReviewHost`; no re-renderizar si `errors` no cambia (RF-6).
+- [ ] T-004: `ChangeBox`: precarga de la primera sugerencia sin pisar lo escrito, clic en sugerencia rellena, teclado Enter / Ctrl+Enter / Esc / ↑↓; «Cambiar todas» reemplaza todas las apariciones de la página abierta (RF-7/8/9). Pruebas.
 
 ### Fase 2 — Diccionario por alcance
-- [ ] T-005: `PersonalDictionary` con alcances página/espacio/global (precedencia: cualquiera), notificación y refresco inmediato en editor, panel, `SpellField` y revisión del espacio.
-- [ ] T-006: Puerto y adaptadores web/Tauri por espacio y por página; incluir en respaldo/sync.
-- [ ] T-007: Botón dividido «Agregar al diccionario» y marcar inglés permitido (`markAsEnglish`) según RF-5.
-- [ ] T-008: Lista de palabras por alcance en Ajustes del corrector (quitar y mover).
+- [ ] T-005: `PersonalDictionary` con alcances página/espacio/global (precedencia: cualquiera), notificación y refresco inmediato en editor, panel, `SpellField` y revisión del espacio (RF-1/16).
+- [ ] T-006: Puerto y adaptadores web/Tauri por espacio y por página; incluir en respaldo/sync (RF-3).
+- [ ] T-007: Botón dividido «Agregar al diccionario» y marcar inglés permitido (`markAsEnglish`); «Ignorar todas en la página» sigue aparte, temporal y deshacible (RF-2/5/17).
+- [ ] T-008: Lista de palabras por alcance en Ajustes del corrector (quitar y mover) (RF-4).
 
 ### Fase 3 — Animaciones y UI
-- [ ] T-009: `SidePanel` con salida animada y keyframes `v-sidepanel-out` en `build-css.ts`; pruebas.
-- [ ] T-010: Transiciones de tarjeta, chips y botones con tokens de motion.
+- [ ] T-009: `SidePanel` con salida animada y keyframes `v-sidepanel-out` en `build-css.ts`; pruebas (RF-10).
+- [ ] T-010: Transiciones de tarjeta, chips y botones con tokens de motion (RF-11).
 - [ ] T-011: Rediseño de la tarjeta (RF-12), navegación Anterior/Siguiente con contador (RF-13), aviso de inglés corto y sección «posible inglés» (RF-14).
-- [ ] T-012: i18n es-MX/en y paridad.
+- [ ] T-012: i18n es-MX/en y paridad (RF-15).
 
 ### Cierre
 - [ ] T-013: e2e Playwright de los 3 bugs.
+- [ ] T-125: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
 - [ ] T-014: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y estado de la spec.
 
 ## §2 Copiar y pegar bloques
 
 ### Fase 4 — Diagnóstico y copia
 - [ ] T-015: Matriz de pruebas por tipo de bloque (copiar → pegar) para reproducir y listar qué falla y en qué formato.
-- [ ] T-016: `copyBlock`: `try/catch`, aviso de error y mismo mecanismo para Cortar y Duplicar. Pruebas.
-- [ ] T-017: Selección por arrastre y por asa + Ctrl/Cmd+C copian el bloque completo. Pruebas.
+- [ ] T-016: `copyBlock`: `try/catch`, aviso de error y mismo mecanismo para Cortar y Duplicar (RF-18/23). Pruebas.
+- [ ] T-017: Selección por arrastre y por asa + Ctrl/Cmd+C copian el bloque completo (RF-18). Pruebas.
 
 ### Fase 5 — Pegado
-- [ ] T-018: El evento `copy` emite `blocknote/html`; añadir serialización en `schema.tsx` donde falte.
-- [ ] T-019: `pasteHandler` consume `blocknote/html` validado contra el esquema; ida y vuelta por tipo de bloque.
-- [ ] T-020: `sanitizeHtml` sigue bloqueando HTML externo peligroso; pruebas de no regresión.
-- [ ] T-021: Texto + HTML con formato al pegar en otras aplicaciones.
-- [ ] T-022: Solo si hace falta: puerto de portapapeles y adaptadores web/Tauri (`vnote-platform`).
+- [ ] T-018: El evento `copy` emite `blocknote/html`; añadir serialización en `schema.tsx` donde falte (RF-19).
+- [ ] T-019: `pasteHandler` consume `blocknote/html` validado contra el esquema; ida y vuelta por tipo de bloque (RF-20/21).
+- [ ] T-020: `sanitizeHtml` sigue bloqueando HTML externo peligroso; pruebas de no regresión (RF-21).
+- [ ] T-021: Texto + HTML con formato al pegar en otras aplicaciones (RF-22).
+- [ ] T-022: Solo si hace falta: puerto de portapapeles y adaptadores web/Tauri (`vnote-platform`) (RF-24).
 
 - [ ] T-026: Copiar varios bloques con sus hijos conservando orden y jerarquía (RF-25). Pruebas.
 - [ ] T-027: Pegado de vista de base de datos: enlace en el mismo espacio y duplicado con filas en otro espacio (RF-26). Pruebas.
@@ -73,7 +76,7 @@
 
 ### Fase 8 — Menú de ejecución
 - [ ] T-042: Reproducir con prueba el fallo del menú de flecha de «Ejecutar» dentro del editor y fijar la causa.
-- [ ] T-043: Arreglar el menú: abre, responde al clic y ejecuta la opción elegida; ejecución directa en bloques independientes (RF-37/38). Pruebas.
+- [ ] T-043: Arreglar el menú: abre, responde al clic y ejecuta la opción elegida; ejecución directa en bloques independientes; cada archivo se ejecuta por separado, sin importar a otro (RF-37/38/43). Pruebas.
 
 ### Fase 9 — Selector de archivos
 - [ ] T-044: Menú desplegable de archivos con «Independiente», archivos de la página y «Nuevo archivo…» (nombre, lenguaje y fragmentos), en lugar del desplegable y el campo de nombre (RF-39).
@@ -125,7 +128,7 @@
 ## §6 Sticky notes: grupos
 
 ### Fase 13 — Dominio y servicio
-- [ ] T-077: Dominio puro en `domain/layout.ts`: grupo destino al soltar, mover grupo con sus notas, crecimiento del grupo, recolocar dentro del grupo y agrupar una selección (RF-72/73/74/80). Pruebas.
+- [ ] T-077: Dominio puro en `domain/layout.ts`: grupo destino al soltar, mover grupo con sus notas, crecimiento del grupo, recolocar dentro del grupo y agrupar una selección; una nota en un solo grupo y sin grupos anidados (RF-72/73/74/80/81). Pruebas.
 - [ ] T-078: Servicio: asignar y quitar `groupId`, mover grupo con miembros, redimensionar y borrar grupo liberando notas (RF-72/75/79). Pruebas.
 - [ ] T-079: Datos existentes: respetar `groupId` y recolocar notas fuera de su grupo al abrir el lienzo; persistencia de `collapsed` y migración si hace falta (RF-82/77). Pruebas.
 
@@ -152,3 +155,48 @@
 - [ ] T-086: e2e Playwright de grupos (soltar, mover, redimensionar, sacar, colapsar y agrupar selección).
 - [ ] T-087: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
 - [ ] T-088: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+
+## §7 Opciones de página: colores propios
+
+### Fase 16 — Diagnóstico y corrección
+- [ ] T-098: Reproducir en Windows, Linux y web, y registrar la causa en la spec (RF-94/95).
+- [ ] T-099: Prueba que falle con el caso reproducido (RF-94/95).
+- [ ] T-100: Corregir la causa en el componente compartido (RF-94/95/96).
+- [ ] T-101: Comprobar los demás usos de `AccentPicker` y `ColorInput`: icono de cabecera, portada, etiquetas, espacios de trabajo, diagramas y gráficas (RF-96).
+
+### Cierre
+- [ ] T-102: e2e Playwright: crear un color propio con predefinido y hexadecimal, con y sin degradado, y guardarlo.
+- [ ] T-103: Verificación en escritorio real (Windows y Linux) con `vnote-verify-desktop`.
+- [ ] T-104: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+
+## §8 Sincronización entre equipos sin conflictos falsos
+
+### Fase 17 — Diagnóstico y último punto común
+- [ ] T-105: Reproducir con dos equipos simulados los casos sin abrir, solo abrir y editar en ambos; registrar la causa en la spec (RF-97/98).
+- [ ] T-106: Comprobar que aplicar lo remoto y volver a serializar da los mismos bytes, y que los `id` de bloque se conservan; corregir si no (RF-98/111). Pruebas.
+- [ ] T-107: Guardar localmente el contenido del último punto común, con adaptadores web y escritorio y prueba de contrato (RF-99).
+
+### Fase 18 — Combinación
+- [ ] T-108: Fusión pura de páginas por bloque y propiedad: distintos, mismo bloque, borrar y editar, mover, anidados y solo metadatos (RF-98/99/100/101/102). Pruebas.
+- [ ] T-109: Comportamiento sin contenido base: conservar los bloques de ambos lados (RF-99/108). Pruebas.
+- [ ] T-110: Fusión de sticky notes, etiquetas y recordatorios por elemento, en lugar de favorecer siempre lo local (RF-102). Pruebas.
+- [ ] T-111: Bases de datos: choque en la misma fila con las reglas nuevas (RF-100/102). Pruebas.
+- [ ] T-112: Guardar la versión que perdió en «Versiones» con equipo y fecha, y poder restaurarla (RF-103). Pruebas.
+- [ ] T-113: Conectar la fusión a `computeThreeWayMerge` y al controlador; dejar de crear páginas duplicadas (RF-97/103/111). Pruebas de dos equipos.
+
+### Fase 19 — Cuándo se sincroniza
+- [ ] T-114: Sincronizar al cerrar con límite de tiempo, con puerto y adaptadores de escritorio y web (RF-104).
+- [ ] T-115: Al abrir, mostrar lo local y actualizar la página a la vista sin perder cursor ni texto (RF-105). Pruebas.
+
+### Fase 20 — Revisión
+- [ ] T-116: Una sola fuente de conflictos pendientes para insignia, botón y lista (RF-106). Pruebas.
+- [ ] T-117: Pantalla de comparación lado a lado con «Usar esta», «Usar la otra» y «Conservar ambas» (RF-107/108).
+- [ ] T-118: Propagar la resolución a los demás equipos (RF-109). Pruebas.
+- [ ] T-119: Limpiar las copias existentes iguales a su original y llevar las distintas a revisión, con punto de seguridad (RF-110). Pruebas.
+- [ ] T-120: i18n es-MX/en con paridad, accesibilidad y coherencia de diseño (RF-111).
+
+### Cierre
+- [ ] T-121: Actualizar RF-5.2 de la spec 007 y `docs/backup-format.md` si cambia el formato.
+- [ ] T-122: e2e Playwright de la revisión de conflictos.
+- [ ] T-123: Verificación real Windows ↔ Linux con la misma cuenta y `vnote-verify-desktop`.
+- [ ] T-124: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.

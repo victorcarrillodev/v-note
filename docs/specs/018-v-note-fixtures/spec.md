@@ -2,12 +2,19 @@
 
 > **Estado:** borrador (sin implementar). · Rama `fixtures`.
 > **Alcance:** requisitos EARS (QUÉ y POR QUÉ). El diseño está en `plan.md` y el seguimiento en `tasks.md`.
-> **Estructura:** una sección por área. Hoy: §1 Corrector ortográfico. Las demás áreas se añaden aquí conforme se definan.
+> **Estructura:** una sección por área. Hoy: §1 Corrector ortográfico, §2 Copiar y pegar, §3 Encabezados, §4 Bloque de código, §5 Columnas, §6 Sticky notes, §7 Colores propios y §8 Sincronización. Las demás áreas se añaden aquí conforme se definan.
 
 ## Contexto
 Lote de arreglos reportados al usar la app. Las decisiones salen de 24 preguntas de aclaración con la persona dueña del proyecto. Amplía las specs 009 y 016.
 
 ## §1 Corrector ortográfico
+
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: corregir el foco una vez en `SidePanel`, no en cada panel, y quitar el `setInterval` de 350 ms de la revisión.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (adaptadores del diccionario) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: rehacer la tarjeta del corrector y su navegación (RF-12 a RF-14).
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: e2e de los tres fallos: subrayado, campo «Cambiar por» y animación.
 
 ### Diagnóstico
 - **Diccionario:** tras corregir o agregar palabras, siguen subrayadas en la página hasta cerrar y reabrir la app. La lectura estática del código no halló la causa (hay una sola instancia de `PersonalDictionary` y `refreshSpell` vacía `reviewCache`); hay que reproducirlo. Sospechas: `SpellField.tsx` con sesión y `tick` propios, `add()` que sale si la palabra ya existe con etiqueta `en`, `replaceAll` al aplicar un respaldo (`App.tsx`).
@@ -51,6 +58,13 @@ Se mantiene como listado de páginas con errores y botón «Abrir» (`WorkspaceR
 
 ## §2 Copiar y pegar bloques
 
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: un solo mecanismo para copiar, cortar y duplicar; usar el formato propio del editor antes que crear otro.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (si hace falta el puerto de portapapeles) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: mejorar los avisos y la selección de bloques, sin cambiar los atajos conocidos.
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: ida y vuelta por cada tipo de bloque y pruebas de saneado con HTML peligroso.
+
 ### Diagnóstico
 - **Síntoma:** al copiar un componente (arrastrando sobre su contenido, con el asa de 6 puntos o con «Copiar» del menú del bloque) no se copia nada o solo se copia texto plano. Falla igual en Linux y Windows. No se sabe con certeza qué tipos de bloque fallan (especiales, de datos en propiedades y también de texto).
 - **Copia:** el editor es BlockNote 0.57 sobre ProseMirror; la copia usa el evento `copy` nativo. `copyBlock` (`BlockDragMenu.tsx`) hace `setSelection` + `focus` + `document.execCommand("copy")` sin `try/catch`, así que un fallo en WebKitGTK/WebView2 no deja rastro. No hay portapapeles propio, ni puerto en `platform-*`, ni plugin `clipboard-manager` en Tauri.
@@ -77,6 +91,13 @@ Se mantiene como listado de páginas con errores y botón «Abrir» (`WorkspaceR
 
 ## §3 Encabezados
 
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: una sola regla de alineación con tokens para los seis niveles, no seis ajustes sueltos.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-ui`, `vnote-i18n` (si cambia algún texto) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: cambiar espacios, asa y menús, sin tocar los tamaños de fuente (RF-34).
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: medidas en Playwright antes y después, por nivel.
+
 ### Diagnóstico
 - **Síntoma:** casi todos los encabezados (H1 a H6) se ven desfasados al editar, en cualquier contexto: el asa de 6 puntos y el botón + no quedan alineados con el texto, el espacio arriba y abajo es irregular y los menús o selectores (selector de nivel y menú «/») aparecen fuera de posición. También los encabezados desplegables.
 - **Lo visto en el código** (lectura rápida, sin ejecutar la app): el interlineado del encabezado es `line-height: 1.2` (`editing/ui/editor.css`) y la fuente de encabezados cambia por estilo de página (`--font-headings` en `page/ui/pageStyle.css`). El menú lateral y el selector de nivel viven en `editing/ui/BlockDragMenu.tsx`.
@@ -97,6 +118,13 @@ Se mantiene como listado de páginas con errores y botón «Abrir» (`WorkspaceR
 - Rediseñar la escala tipográfica de los encabezados (tamaños nuevos).
 
 ## §4 Bloque de código
+
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: reutilizar `codeFiles.ts` y el editor de código actual en la vista completa; dividir `CodeBlock.tsx` solo donde la tarea lo toque.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (atajos y ejecución) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: rediseñar la cabecera del bloque y crear la vista de archivo completo (RF-45 a RF-60).
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: el reparto del texto entre fragmentos no pierde ni un carácter, y el menú de «Ejecutar» funciona en e2e.
 
 ### Diagnóstico
 - **Síntoma:** el menú de flecha del botón «Ejecutar» no cambia de valor y no abre ni responde al clic. Además, la persona quiere elegir entre los distintos archivos de la misma página con un menú selector.
@@ -140,6 +168,13 @@ Funcionalidad nueva de la §4: ver, editar y controlar el código completo de un
 
 ## §5 Columnas
 
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: cálculo de anchos en funciones puras; reutilizar un tirador existente antes de crear otro.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (arrastre) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: tirador, barra flotante y proporciones como un solo conjunto claro.
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: los anchos suman 100 %, se conservan al recargar y sobreviven al respaldo.
+
 ### Diagnóstico
 - **Síntoma:** no se puede modificar el ancho entre las columnas.
 - **Lo visto en el código:** `columnList` (2 o 3 columnas, mínimo 2) y `column` están en `editor/editing/ui/layoutBlocks.tsx`. `column` no tiene propiedades (`propSchema: {}`) y `editor.css` las reparte siempre por igual (`.vn-column { flex: 1 1 0 }`). Por debajo de 640 px se apilan.
@@ -162,6 +197,13 @@ Funcionalidad nueva de la §4: ver, editar y controlar el código completo de un
 - Alto de columnas o alineación vertical del contenido.
 
 ## §6 Sticky notes: grupos
+
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: lógica de grupos en `domain/layout.ts` y un solo selector de color compartido con las páginas (RF-92).
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (arrastre) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: rediseñar grupos, notas y colores del lienzo y la cuadrícula.
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: migración de notas existentes sin pérdidas y contraste AA automático (RF-93).
 
 ### Diagnóstico
 - **Síntoma:** los grupos del lienzo libre no encapsulan las notas y no permiten meterlas de forma contextual ni visual.
@@ -205,3 +247,84 @@ Las notas y los grupos usan hoy 7 colores apagados (`STICKY_COLORS`: tokens `--b
 ### Fuera de alcance
 - Grupos anidados y notas en varios grupos.
 - Autoacomodo (rejilla o columna) dentro del grupo.
+
+## §7 Opciones de página: colores propios
+
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: corregir la causa en el componente compartido, no con un parche en `AccentPicker`.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-ui`, `vnote-i18n` (si cambia algún texto), `vnote-platform` (el fallo se reportó en Windows) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: mejorar el creador de color completo si la corrección lo toca, igual en todos sus usos.
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: prueba que falle antes del arreglo y comprobación en Windows.
+
+### Diagnóstico
+- **Síntoma:** en las opciones de la página, al crear un color propio (pestaña «Míos»), no se puede cambiar el color a seleccionar. Reportado en Windows; sin confirmar en Linux.
+- **Lo visto en el código** (lectura sin ejecutar): `AccentPicker` (`packages/modules/src/content/pages/ui/options/`) crea el color con uno o dos `ColorInput` de `@vnote/shared/design`. Cada `ColorInput` abre un `Popover` en un portal, fuera del `Drawer` no modal de `PageOptionsMenu.tsx`. El estado del color (`c1`, `c2`) y la vista previa parecen correctos.
+- **Sospecha, sin confirmar:** la interacción entre el panel de color y el `Drawer` (foco, clic fuera o capas). Hay que reproducirlo antes de corregir.
+
+### Requisitos funcionales (EARS)
+- **RF-94 (Cambiar el color):** Cuando la persona cree un color propio, el sistema deberá permitirle cambiar cada color (el primero y, con degradado, el segundo) desde los colores predefinidos o el campo hexadecimal, y reflejar el cambio al instante en la muestra y en la vista previa. «Guardar y usar» deberá guardar y aplicar el color elegido.
+- **RF-95 (Panel dentro de las opciones):** Mientras el panel de color esté abierto, el sistema deberá mantener abiertas las opciones de la página y aceptar clic, escritura y teclado dentro del panel. Escape deberá cerrar solo el panel de color y devolver el foco a su muestra.
+- **RF-96 (Alcance y plataformas):** La corrección deberá hacerse en el componente compartido donde esté la causa y funcionar igual en Windows, Linux y web, y en todos los lugares que usan `AccentPicker` (acento de página, color del icono de cabecera, etiquetas y espacios de trabajo).
+
+### Fuera de alcance
+- Renombrar, editar y borrar los colores guardados en «Míos»: está en RF-88 (§6).
+- Colores predefinidos nuevos o una rueda de color.
+
+## §8 Sincronización entre equipos sin conflictos falsos
+
+Modifica RF-5.2 de la spec 007: la copia de conflicto deja de ser la respuesta normal cuando una página cambió en dos equipos. Decisiones tomadas en 12 preguntas de aclaración.
+
+### Notas para comenzar
+- **Código (`/ponytail`):** invocar `ponytail` antes de cada tarea y optimizar y refactorizar el código que se toque. Aquí: una sola fusión por `id` para todos los archivos y una sola fuente de conflictos pendientes. Nunca simplificar a costa de perder datos.
+- **Auditoría con skills:** antes de tocar cada parte, invocar la skill del proyecto que la cubre y, al terminar, revisar el cambio contra ella: `vnote-feature`, `vnote-ui`, `vnote-i18n`, `vnote-platform` (cierre de ventana y almacenamiento) y `vnote-verify-desktop`.
+- **Hooks:** deben dispararse los de `.claude/settings.json`. Editar el código con Edit/Write (los cambios hechos por terminal no pasan por `guardBaselines`, `check-file` ni `postEdit`) y no cerrar la tarea si `stopCheck` falla.
+- **UI/UX:** se permiten cambios grandes si mejoran el uso y respetan el sentido visual de la app (`@vnote/shared/design`). Aquí: sustituir el aviso actual por la pantalla de comparación (RF-107).
+- **Validación:** una tarea solo se marca `[x]` con su prueba en verde, `bun run typecheck` y `bun run test` sin fallos y la evidencia en su ficha ODD. Aquí: pruebas de dos equipos en ambos órdenes y comprobación real Windows ↔ Linux.
+
+### Diagnóstico
+- **Síntoma:** tras trabajar en Windows y volver a Linux con la misma cuenta, varias páginas aparecen con «Conflicto pendiente de revisión». Al pulsar «Revisar conflictos» no pasa nada.
+- **Lo visto en el código** (`packages/modules/src/backup/` y `shell/ui/app/`, lectura sin ejecutar):
+  - `computeThreeWayMerge` (`domain/syncMerge.ts`) compara cada página completa por hash. Si cambió en los dos lados, gana la de `updatedAt` más reciente y la otra se guarda como página «(conflicto - equipo, fecha)», aunque se hayan editado bloques distintos.
+  - El archivo de la página incluye `updatedAt`, `position` y `favorite`: una diferencia solo en esos datos también crea una copia, en contra de RF-5.5 de la spec 007.
+  - Del último punto común solo se guardan los hashes (`baseManifest`), no el contenido. Sin él no se puede saber qué bloque cambió en cada equipo.
+  - En los demás archivos `.json` (por ejemplo `stickies.json`), si ambos lados cambiaron se compara la hora actual con la del respaldo remoto, así que en la práctica gana siempre lo local y lo del otro equipo se pierde sin aviso.
+  - «Revisar conflictos» solo desplaza la vista hasta el aviso. Descartar el aviso no actualiza el estado del controlador, así que la insignia puede seguir en «Conflicto» sin nada a donde ir.
+  - Se sincroniza 12 s después de dejar de escribir (máximo 60 s), al iniciar, al recuperar el foco o la conexión y por sondeo. No se encontró una sincronización al cerrar la app.
+- **Sin confirmar:** qué cambió en Linux en las páginas afectadas. Hay que reproducir tres casos: no abrirlas, solo abrirlas y editarlas.
+
+### Requisitos funcionales (EARS)
+**Traer y combinar**
+- **RF-97 (Traer lo último):** Cuando una página solo haya cambiado en otro equipo, el sistema deberá aplicar esos cambios en este equipo sin crear conflicto, copia ni aviso.
+- **RF-98 (Sin conflictos falsos):** Abrir o leer una página no deberá marcarla como modificada. Si las dos versiones solo difieren en metadatos (fecha, posición o favorito), el sistema deberá combinarlos sin crear conflicto.
+- **RF-99 (Bloques distintos):** Cuando los dos equipos hayan cambiado bloques distintos de una página, el sistema deberá combinar ambos cambios sin preguntar, incluidos bloques agregados, movidos y anidados.
+- **RF-100 (Mismo bloque):** Cuando los dos equipos hayan cambiado el mismo bloque, el sistema deberá conservar el de la versión más reciente de la página y guardar la otra según RF-103.
+- **RF-101 (Borrar y editar):** Si un equipo borró un bloque y el otro lo editó, deberá ganar la edición.
+- **RF-102 (Alcance):** La combinación deberá aplicarse a todo lo que se sincroniza: título, icono, portada y estilo (cada propiedad por separado); bases de datos (por fila y propiedad); sticky notes (por nota y grupo, con su posición); etiquetas y recordatorios. Un diagrama o dibujo contará como un solo bloque. Ningún cambio del otro equipo deberá perderse sin quedar recuperable.
+- **RF-103 (Recuperar lo que perdió):** Antes de reemplazar contenido, el sistema deberá guardar la versión que perdió en «Versiones» de la página, con el equipo de origen y la fecha, y permitir restaurarla. No deberá crear páginas duplicadas.
+
+**Cuándo se sincroniza**
+- **RF-104 (Al cerrar):** Cuando la persona cierre la app con cambios sin subir, el sistema deberá guardarlos y sincronizarlos con un límite de unos segundos. Si no termina o no hay conexión, deberá cerrar igual y subirlos en el siguiente inicio. La sincronización continua se mantiene.
+- **RF-105 (Al abrir):** Cuando se abra la app, el sistema deberá mostrar al instante lo local, traer lo nuevo en segundo plano y actualizar la página a la vista sin mover el cursor ni perder lo que se esté escribiendo.
+
+**Revisar**
+- **RF-106 (El botón funciona):** «Revisar conflictos» deberá abrir siempre la pantalla de revisión. La insignia y el botón solo deberán mostrarse mientras haya algo por revisar.
+- **RF-107 (Comparación lado a lado):** La pantalla deberá mostrar las dos versiones en columnas con el nombre del equipo y la fecha, resaltar las diferencias (no solo con color) y ofrecer «Usar esta», «Usar la otra» y «Conservar ambas». En pantallas estrechas, las versiones deberán apilarse o alternarse.
+- **RF-108 (Qué llega a revisión):** Solo deberán llegar a revisión las copias de conflicto ya existentes y los casos que no se puedan combinar con seguridad.
+- **RF-109 (Resolver en todos):** Cuando un conflicto se resuelva en un equipo, el aviso deberá desaparecer en los demás al sincronizar.
+- **RF-110 (Copias existentes):** El sistema deberá mandar a la papelera las copias «(conflicto - …)» con el mismo contenido que su original y dejar las distintas en la pantalla de revisión. No deberá borrar ninguna de forma definitiva.
+
+**Calidad**
+- **RF-111 (Seguridad y plataformas):** La combinación deberá dar el mismo resultado en ambos equipos, sin importar cuál sincronice primero, y no deberá repetir conflictos en ciclos siguientes. Deberá funcionar igual en Windows, Linux y web, y con todos los destinos. Las interfaces usarán `@vnote/shared/design`, con teclado, roles accesibles y textos es-MX/en con paridad.
+
+### Decisiones confirmadas y supuestos
+- **Confirmado:** gana lo más reciente en el mismo bloque (RF-100), gana la edición sobre el borrado (RF-101) y la versión que pierde va a «Versiones» (RF-103).
+- **Confirmado:** subida continua y al cerrar (RF-104); mostrar lo local y actualizar (RF-105); comparación lado a lado (RF-107); resolver en todos los equipos (RF-109); limpiar las copias iguales (RF-110).
+- **Supuesto:** «traerse todos los datos del último punto» se interpreta como RF-97 más RF-99: llega todo lo del otro equipo y, si aquí también hubo cambios, se suman.
+- **Supuesto:** los bloques no tienen fecha propia, así que «más reciente» usa la fecha de la página. Un reloj mal ajustado puede elegir la otra versión, que sigue recuperable.
+- **Supuesto:** la primera sincronización tras actualizar no tendrá el contenido del último punto común. En ese caso se conservan los bloques de ambos lados; puede reaparecer un bloque borrado, pero no se pierde texto.
+
+### Fuera de alcance
+- Edición simultánea en tiempo real.
+- Mezclar texto dentro de un mismo bloque o trazos de un mismo diagrama.
+- Cambiar de destinos o de proveedor de respaldo.

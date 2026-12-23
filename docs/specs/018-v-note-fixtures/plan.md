@@ -125,3 +125,42 @@ Módulo `packages/modules/src/stickies/`. Archivos: `domain/layout.ts`, `domain/
 - Unitarias: lógica de pertenencia, mover grupo con notas, crecimiento, recolocación de datos existentes, agrupar selección, borrar grupo.
 - e2e Playwright: soltar una nota en un grupo, mover el grupo, redimensionarlo, sacar la nota, colapsar y agrupar una selección; comprobar posiciones medidas.
 - Escritorio real (Linux y Windows) con `vnote-verify-desktop`; el arrastre es por punteros.
+
+## §7 Opciones de página: colores propios
+Archivos probables: `packages/shared/src/design/controls/` (`controls.tsx` con `ColorInput`, `Popover.tsx`, `Drawer.tsx`) y `packages/modules/src/content/pages/ui/options/AccentPicker.tsx`.
+
+### Orden de trabajo
+1. **Reproducir** en Windows, Linux y web, y anotar qué falla: si el panel no abre, si se cierra al hacer clic o si el valor no cambia. Registrar la causa en la spec.
+2. **Prueba que falle** con el caso reproducido.
+3. **Corregir la causa** en el componente compartido y revisar los demás usos de `ColorInput`, `Popover` y `Drawer`.
+4. **Coordinar con §6:** T-089 mueve `AccentPicker` a `packages/shared`; conviene corregir esto antes, porque las notas usarán el mismo creador (RF-88).
+
+### Pruebas
+- Unitaria: cambiar `c1` y `c2` actualiza la vista previa y el valor guardado.
+- e2e Playwright: abrir las opciones, crear un color propio con un predefinido y con hexadecimal, guardarlo y comprobar que se aplica y que las opciones siguen abiertas.
+- Escritorio real (Windows y Linux) con `vnote-verify-desktop`; el fallo se reportó en Windows.
+
+## §8 Sincronización entre equipos sin conflictos falsos
+Módulo `packages/modules/src/backup/`. Archivos: `domain/syncMerge.ts`, `domain/syncMergeDatabases.ts`, `domain/syncMergeShared.ts`, `ports/syncStatePort.ts`, `application/unifiedBackupController.ts`, `application/applyRemoteSync.ts`, `ui/ConflictNotice.tsx`; `shell/ui/app/` (`App.tsx`, `useUnifiedBackup.ts`, `useRemoteApply.ts`) y `content/history/` para «Versiones».
+
+### Orden de trabajo
+1. **Reproducir** con dos equipos simulados (`twoDeviceSync.integration.test.ts`): página sin abrir, solo abierta y editada en ambos. Comprobar también que aplicar lo remoto y volver a serializar da los mismos bytes; si no, el equipo cree que hubo un cambio local.
+2. **Contenido del último punto común:** guardar localmente, por el puerto de estado de sincronización, el contenido base de los archivos que se combinan, con adaptadores web y escritorio. No se sube al destino. Se actualiza solo tras un ciclo correcto y se borra al olvidar el destino.
+3. **Fusión pura de páginas** (`domain/`, TS puro): por `id` de bloque, con orden, anidado y propiedades de página por separado. Devuelve la página combinada y, si algo se reemplazó, la versión que perdió. Comprobar antes que los `id` de bloque se conservan al serializar y restaurar.
+4. **Resto de archivos:** misma idea por `id` para sticky notes, etiquetas y recordatorios, en lugar de la regla actual que siempre favorece lo local; revisar la misma fila en bases de datos. El Markdown se regenera de la página combinada, no se combina.
+5. **Versiones:** guardar la versión que perdió mediante la API pública de `content/history`, con equipo y fecha. Requiere un dato de origen en la instantánea y no debe quedar limitado por el intervalo de 10 minutos.
+6. **Aplicar en caliente:** revisar que la página abierta se actualice sin perder cursor ni texto en curso (`isPageActivelyEdited`, `deferredPages`).
+7. **Cierre:** puerto de ciclo de vida de la ventana con adaptadores en `platform-tauri` y `platform-web`. En web, el navegador no garantiza terminar la subida: se guarda local y se sube al volver. Usar `vnote-platform`.
+8. **Revisión:** diálogo lado a lado en `backup/ui`; el controlador pasa a ser la única fuente de los conflictos pendientes, para que insignia, botón y lista coincidan. Usar `vnote-ui` y `vnote-i18n`.
+9. **Resolver en todos:** un conflicto está pendiente mientras su página copia exista y no esté en la papelera. Así la resolución viaja con la sincronización normal. «Conservar ambas» convierte la copia en página normal con `id` nuevo.
+10. **Copias existentes:** comparar contenido sin metadatos ni título; las iguales a la papelera, una sola vez y tras crear un punto de seguridad local.
+
+### Riesgos
+- Un equipo sin actualizar seguirá creando copias de conflicto: hay que actualizar Windows y Linux.
+- Es código que puede perder datos: ninguna fase se da por cerrada sin las pruebas de dos equipos.
+
+### Pruebas
+- Unitarias de la fusión: bloques distintos, mismo bloque, borrar y editar, mover, anidados, solo metadatos, sin base, y mismo resultado en ambos órdenes.
+- Integración con dos equipos: ida y vuelta sin conflictos, ciclos repetidos sin cambios nuevos, sin conexión en ambos y resolución propagada.
+- e2e Playwright: «Revisar conflictos» abre la comparación, y cada botón resuelve y quita la insignia.
+- Escritorio real en Windows y Linux con la misma cuenta y `vnote-verify-desktop`.

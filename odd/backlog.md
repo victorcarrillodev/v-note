@@ -37,3 +37,5 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 - [ ] Fixtures del bloque de código: menú de ejecución y selector de archivos de la página. Ver `docs/specs/018-v-note-fixtures/` §4 y `odd/tasks/fixtures-bloque-codigo.md`.
 - [ ] Fixtures de columnas: ancho entre columnas, restablecer, agregar/quitar e intercambiar. Ver `docs/specs/018-v-note-fixtures/` §5 y `odd/tasks/fixtures-columnas.md`.
 - [ ] Fixtures de sticky notes: grupos que encapsulan notas en el lienzo libre. Ver `docs/specs/018-v-note-fixtures/` §6 y `odd/tasks/fixtures-sticky-grupos.md`.
+- [ ] Fixtures de opciones de página: no se puede cambiar el color al crear colores propios (Windows). Ver `docs/specs/018-v-note-fixtures/` §7 y `odd/tasks/fixtures-colores-propios.md`.
+- [ ] Fixtures de sincronización: conflictos falsos entre Windows y Linux, combinar por bloque y pantalla de revisión. Ver `docs/specs/018-v-note-fixtures/` §8 y `odd/tasks/fixtures-sincronizacion.md`.

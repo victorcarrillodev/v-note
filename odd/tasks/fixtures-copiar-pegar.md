@@ -4,7 +4,7 @@
 - **Estado:** Abierta (spec escrita, sin implementar)
 - **Fecha:** 2026-12-22
 - **Spec:** `docs/specs/018-v-note-fixtures/` (§2)
-- **Objetivo:** Que copiar, cortar, duplicar y pegar un bloque funcione por las tres vías (arrastre, asa de 6 puntos y menú «Copiar»), conserve tipo, propiedades y datos dentro de v-note, y llegue como texto + HTML con formato fuera de v-note, en web, Linux y Windows.
+- **Objetivo:** Que copiar, cortar, duplicar y pegar un bloque funcione por las tres vías (arrastre, asa de 6 puntos y menú «Copiar»), conserve tipo, propiedades y datos dentro de la app, y llegue como texto + HTML con formato fuera de ella, en web, Linux y Windows.
 
 ## Arquitectura
 `packages/modules/src/editor/editing/` (`BlockDragMenu.tsx`, `pasteHandler.ts`, `schema.tsx`), `content/databases` y el almacén de adjuntos del espacio (por sus puertos/`index.ts`) y `packages/shared/src/html/sanitize.ts`. Puerto de portapapeles con adaptadores solo si las pruebas en escritorio lo exigen.
