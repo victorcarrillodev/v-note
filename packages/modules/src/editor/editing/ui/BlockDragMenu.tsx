@@ -16,7 +16,7 @@ function TurnIntoItem() {
   const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
   if (!block || editor.schema.blockSchema[block.type]?.content !== "inline") return null;
   return (
-    <Components.Generic.Menu.Root position="right" sub portalElement={typeof document !== "undefined" ? document.body : null}>
+    <Components.Generic.Menu.Root position="right-start" sub portalElement={typeof document !== "undefined" ? document.body : null}>
       <Components.Generic.Menu.Trigger sub>
         <Components.Generic.Menu.Item className="bn-menu-item" subTrigger>{t("editor.turnInto")}</Components.Generic.Menu.Item>
       </Components.Generic.Menu.Trigger>
@@ -99,7 +99,7 @@ function BlockSpellItem() {
     { mode: "off", label: t("spell.block.off") },
   ];
   return (
-    <Components.Generic.Menu.Root position="right" sub portalElement={typeof document !== "undefined" ? document.body : null}>
+    <Components.Generic.Menu.Root position="right-start" sub portalElement={typeof document !== "undefined" ? document.body : null}>
       <Components.Generic.Menu.Trigger sub>
         <Components.Generic.Menu.Item className="bn-menu-item" subTrigger>{t("spell.block.menu")}</Components.Generic.Menu.Item>
       </Components.Generic.Menu.Trigger>
@@ -152,10 +152,27 @@ function PointerBlockDrag() {
   return null;
 }
 
+/** Centra el asa y el «+» con la primera línea del texto. Mide el interlineado real: vale para cualquier nivel, fuente, zoom y para los desplegables (BlockNote usa un valor fijo de H1 a H3 y ninguno de H4 a H6). */
+const FIRST_LINE_POSITION: ComponentProps<typeof SideMenuController>["floatingUIOptions"] = {
+  useFloatingOptions: {
+    middleware: [{
+      name: "firstLine",
+      fn: ({ y, rects, elements: { reference } }) => {
+        const text = (reference as { contextElement?: Element }).contextElement?.querySelector(".bn-inline-content");
+        if (!text) return {};
+        const top = text.getBoundingClientRect().top - reference.getBoundingClientRect().top;
+        return { y: y + top + (parseFloat(getComputedStyle(text).lineHeight) - rects.floating.height) / 2 };
+      },
+    }],
+  },
+};
+
 export function BlockSideMenu() {
+  // También los párrafos: al convertir uno en encabezado, el tipo que guarda BlockNote tarda en cambiar y el asa se quedaría en la posición vieja.
+  const text = useExtensionState(SideMenuExtension, { selector: (state) => ["paragraph", "heading"].includes(state?.block?.type ?? "") });
   return (
     <>
-      <SideMenuController sideMenu={CustomSideMenu} />
+      <SideMenuController sideMenu={CustomSideMenu} floatingUIOptions={text ? FIRST_LINE_POSITION : undefined} />
       <PointerBlockDrag />
     </>
   );

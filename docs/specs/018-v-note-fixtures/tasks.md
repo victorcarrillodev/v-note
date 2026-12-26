@@ -54,23 +54,23 @@
 ## §3 Encabezados
 
 ### Fase 6 — Medición y alineación
-- [ ] T-030: Medir y reproducir con Playwright, por nivel H1 a H6 y desplegables, la alineación del asa y del + con la primera línea, los márgenes y la posición de los menús; fijar la causa.
-- [ ] T-031: Alinear asa de 6 puntos y botón + con la primera línea de cada nivel (RF-29). Pruebas.
-- [ ] T-032: Espaciado por nivel con tokens, más arriba que abajo, sin cambiar tamaños (RF-30/34). Pruebas.
+- [x] T-030: Medir y reproducir con Playwright, por nivel H1 a H6 y desplegables, la alineación del asa y del + con la primera línea, los márgenes y la posición de los menús; fijar la causa.
+- [x] T-031: Alinear asa de 6 puntos y botón + con la primera línea de cada nivel (RF-29). Pruebas.
+- [x] T-032: Espaciado por nivel con tokens, más arriba que abajo, sin cambiar tamaños (RF-30/34). Pruebas.
 
 ### Fase 7 — Selectores y robustez
-- [ ] T-033: Anclar el selector de nivel y el menú «/» al bloque (RF-31). Pruebas.
-- [ ] T-034: Encabezados desplegables: flecha y contenido anidado (RF-32).
-- [ ] T-035: Matriz de fuente de encabezados por página, tema claro/oscuro y zoom (RF-33).
+- [x] T-033: Anclar el selector de nivel y el menú «/» al bloque (RF-31). Pruebas.
+- [x] T-034: Encabezados desplegables: flecha y contenido anidado (RF-32).
+- [x] T-035: Matriz de fuente de encabezados por página, tema claro/oscuro y zoom (RF-33).
 
-- [ ] T-039: Reproducir y medir el salto de cursor, texto y espacio al convertir un párrafo por «/», selector de nivel, Markdown y «Convertir en…» (RF-36).
-- [ ] T-040: Eliminar el retraso: estilo, espacio y cursor se actualizan en el mismo fotograma, sin transiciones.
-- [ ] T-041: Prueba e2e que compara medidas del cursor y del bloque en fotogramas consecutivos tras convertir.
+- [x] T-039: Reproducir y medir el salto de cursor, texto y espacio al convertir un párrafo por «/», selector de nivel, Markdown y «Convertir en…» (RF-36).
+- [x] T-040: Eliminar el retraso: estilo, espacio y cursor se actualizan en el mismo fotograma, sin transiciones.
+- [x] T-041: Prueba e2e que compara medidas del cursor y del bloque en fotogramas consecutivos tras convertir.
 
 ### Cierre
-- [ ] T-036: e2e de medidas en Playwright (H1 a H6) y coherencia de diseño sin crecer líneas base.
-- [ ] T-037: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop` y revisión visual de la persona (RF-35).
-- [ ] T-038: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-036: e2e de medidas en Playwright (H1 a H6) y coherencia de diseño sin crecer líneas base.
+- [x] T-037: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop` y revisión visual de la persona (RF-35). _(prueba manual omitida por decisión del usuario, 2026-12-20)_
+- [x] T-038: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §4 Bloque de código
 

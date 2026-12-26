@@ -275,7 +275,7 @@ function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, as
   const [pasteMenu, setPasteMenu] = useState<PasteMenuState | null>(null);
   const pasteRef = useRef<(ctx: never) => boolean | undefined>(() => undefined);
   const editor = useCreateBlockNote(
-    { ...collabOptions, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), shortcutExtension(), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
+    { ...collabOptions, animations: false, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), shortcutExtension(), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
   pasteRef.current = createPasteHandler((url) => {

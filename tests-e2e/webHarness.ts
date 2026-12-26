@@ -55,9 +55,11 @@ export async function ensureSpace(p: Page, name = "Personal") {
   if (await p.eval<boolean>(`!!${localBtnExpr}`)) {
     await p.eval(`(${localBtnExpr}).click()`);
     await p.waitFor("document.querySelector('aside nav')", 20000);
-    // Si aparece el modal de bienvenida (spec 012), omitirlo para dejar el editor listo.
-    await p.eval(`[...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Omitir')?.click()`);
-    await sleep(300);
+    // El recorrido de bienvenida (spec 012) sale un momento DESPUÉS de la barra lateral: sin esperarlo se queda abierto tapando la esquina inferior derecha.
+    const skipExpr = `[...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Omitir')`;
+    await p.waitFor(skipExpr, 20000);
+    await p.eval(`${skipExpr}.click()`);
+    await p.waitFor(`!${skipExpr}`, 5000);
   } else if (await p.eval<boolean>(`!!${SPACE_INPUT_EXPR}`)) {
     await p.eval(`(() => { const i = ${SPACE_INPUT_EXPR}; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(name)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await sleep(300);

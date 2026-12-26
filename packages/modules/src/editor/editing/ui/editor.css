@@ -132,12 +132,10 @@
 }
 .bn-container .bn-block-content[data-content-type="quote"] blockquote { border-left: 0; margin: 0; padding: 0; color: inherit; }
 
-/* Desplegables (lista y encabezados plegables): flecha discreta que gira al abrir, y el contenido entra con la misma animación que los menús. */
+/* Desplegables (lista y encabezados plegables): flecha discreta que gira al abrir. */
 .bn-container .bn-toggle-wrapper .bn-toggle-button { border-radius: var(--radius-base); color: var(--c-text-muted); transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
 .bn-container .bn-toggle-wrapper .bn-toggle-button:hover { background: var(--c-raised); color: var(--c-text); }
 .bn-container .bn-toggle-wrapper .bn-toggle-button svg { transition: transform var(--motion-base) var(--ease-out); }
-.bn-container .bn-block-content[data-show-children="true"] + .bn-block-group,
-.bn-container .bn-toggle-wrapper[data-show-children="true"] ~ .bn-block-group { animation: vn-expand var(--motion-slow) var(--ease-out); transform-origin: top; }
 
 /* El editor ocupa toda la página: su anillo de foco se ve como un marco alrededor del contenido. Aquí el cursor ya indica el foco. */
 .bn-editor:focus-visible { outline: none; box-shadow: none; }
@@ -177,9 +175,11 @@
 .bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block:has(> .bn-block-content:is([data-content-type="paragraph"], [data-content-type="heading"], [data-content-type="bulletListItem"], [data-content-type="numberedListItem"])),
 .bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block > .bn-block-content:is([data-content-type="paragraph"], [data-content-type="heading"], [data-content-type="bulletListItem"], [data-content-type="numberedListItem"]) { display: block; }
 .bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block > .bn-block-content:is([data-content-type="bulletListItem"], [data-content-type="numberedListItem"]) > .bn-inline-content { display: inline; }
-/* El aviso de párrafo vacío es un ::after del bloque: en bloque normal caería a la línea de abajo. Se saca del flujo y queda junto al cursor. */
+/* El aviso de párrafo vacío es un ::after del bloque: en bloque normal caería a la línea de abajo. Se saca del flujo y queda junto al cursor.
+   El párrafo declara su aire (el de la librería) para no heredar el del encabezado desplegable que lo contiene. */
+.bn-container [data-content-type="paragraph"] { --vn-above: 3px; }
 .bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block > .bn-block-content:is([data-content-type="paragraph"], [data-content-type="heading"])[data-is-empty-and-focused] { position: relative; }
-.bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block > .bn-block-content:is([data-content-type="paragraph"], [data-content-type="heading"])[data-is-empty-and-focused]::after { position: absolute; top: 0; left: 0; white-space: nowrap; pointer-events: none; }
+.bn-container .bn-block-group:has(> .bn-block-outer > .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) > .bn-block-outer > .bn-block > .bn-block-content:is([data-content-type="paragraph"], [data-content-type="heading"])[data-is-empty-and-focused]::after { position: absolute; top: var(--vn-above, 0); left: 0; white-space: nowrap; pointer-events: none; }
 /* Lo que no es texto corrido empieza debajo de la imagen. */
 .bn-container .bn-block-outer:has(> .bn-block > .bn-block-content:not([data-content-type="paragraph"], [data-content-type="heading"], [data-content-type="bulletListItem"], [data-content-type="numberedListItem"], [data-content-type="checkListItem"])) { clear: both; }
 .bn-container .bn-block-group::after { content: ""; display: block; clear: both; }
@@ -187,8 +187,27 @@
 .bn-container .vn-column .bn-block-outer:has(> .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) { float: none; max-width: 100%; margin-inline: 0; }
 @media (max-width: 640px) { .bn-container .bn-block-outer:has(> .bn-block > .bn-block-content:is([data-wrap="left"], [data-wrap="right"])) { float: none; max-width: 100%; margin-inline: 0; } }
 
-/* Títulos con interlineado propio: el cursor de escritura (y el de una línea vacía) sigue el tamaño del texto en vez del interlineado del cuerpo. */
-.bn-container .bn-block-content[data-content-type="heading"] .bn-inline-content { line-height: 1.2; }
+/* Encabezados H1 a H6 y desplegables (spec 018 §3): una sola regla; cada nivel solo cambia su aire (--vn-above, --vn-below) y el alto de su línea
+   (--vn-line: tamaño × 1.2). El desplegable declara las variables en su marco porque la flecha es hermana del texto y no hereda su tamaño.
+   El interlineado va en el bloque entero, no solo en el texto: también lo usa el aviso de línea vacía y así la altura no salta con la primera letra. */
+.bn-container .bn-toggle-frame { --vn-line: 1.5em; --vn-above: 3px; align-items: start; }
+.bn-container :is([data-content-type="heading"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-content-type="heading"])) { --vn-line: calc(3em * 1.2); --vn-above: var(--space-8); --vn-below: var(--space-2); }
+.bn-container :is([data-level="2"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-level="2"])) { --vn-line: calc(2em * 1.2); --vn-above: var(--space-6); --vn-below: var(--space-2); }
+.bn-container :is([data-level="3"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-level="3"])) { --vn-line: calc(1.3em * 1.2); --vn-above: var(--space-5); --vn-below: var(--space-1); }
+.bn-container :is([data-level="4"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-level="4"])) { --vn-line: calc(1em * 1.2); --vn-above: var(--space-4); --vn-below: var(--space-1); }
+.bn-container :is([data-level="5"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-level="5"])) { --vn-line: calc(0.9em * 1.2); --vn-above: var(--space-3); --vn-below: var(--space-1); }
+.bn-container :is([data-level="6"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-level="6"])) { --vn-line: calc(0.8em * 1.2); --vn-above: var(--space-2); --vn-below: var(--space-1); }
+/* El primer bloque de la página, de una columna o de un grupo no lleva aire arriba; si a un encabezado le sigue otro, solo cuenta el aire del segundo. */
+.bn-container .bn-block-outer:first-child > .bn-block > :is([data-content-type="heading"], .bn-toggle-frame:has(> .bn-toggle-slot > [data-content-type="heading"])),
+.bn-container .bn-block-outer:first-child > .bn-block > .bn-toggle-frame > .bn-toggle-slot > [data-content-type="heading"] { --vn-above: 0px; }
+.bn-container .bn-block-outer:has(+ .bn-block-outer > .bn-block > [data-content-type="heading"], + .bn-block-outer > .bn-block > .bn-toggle-frame > .bn-toggle-slot > [data-content-type="heading"]) > .bn-block > [data-content-type="heading"]:last-child,
+.bn-container .bn-block-outer:has(+ .bn-block-outer > .bn-block > [data-content-type="heading"], + .bn-block-outer > .bn-block > .bn-toggle-frame > .bn-toggle-slot > [data-content-type="heading"]) > .bn-block > .bn-toggle-frame:last-child:not(:has(> [aria-expanded="true"])) > .bn-toggle-slot > [data-content-type="heading"] { --vn-below: 0px; }
+.bn-container .bn-block-content[data-content-type="heading"] { line-height: 1.2; padding-block: var(--vn-above) var(--vn-below); }
+.bn-container.bn-mantine .bn-toggle-frame:has(> .bn-toggle-slot > .bn-block-content[data-content-type="heading"]) { padding-top: 0; }
+.bn-container .bn-toggle-frame > .bn-toggle-button { margin-top: calc(var(--vn-above) + (var(--vn-line) - var(--space-6)) / 2); }
+
+/* Selector de tipo de la barra de formato: al ras de su botón y del texto. La librería lo centra con `left` en línea y sobresale 40 px a la izquierda. */
+.bn-container :has(> .bn-formatting-toolbar) .bn-select { left: 0 !important; }
 
 /* Corrector ortográfico: subrayado ondulado según tipo (error, duda, pregunta en español); no cambia el documento. */
 .vn-misspelled { text-decoration: underline wavy var(--c-danger); text-decoration-skip-ink: none; text-underline-offset: 2px; }

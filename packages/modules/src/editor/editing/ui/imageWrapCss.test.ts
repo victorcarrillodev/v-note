@@ -25,6 +25,6 @@ describe("imagen con texto alrededor (CSS)", () => {
 
 describe("aviso de párrafo vacío junto a una imagen", () => {
   it("el aviso sale del flujo para no caer a la línea de abajo", () => {
-    expect(css).toMatch(/\[data-is-empty-and-focused\]::after \{ position: absolute; top: 0; left: 0;/);
+    expect(css).toMatch(/\[data-is-empty-and-focused\]::after \{ position: absolute; top: var\(--vn-above, 0\); left: 0;/);
   });
 });
