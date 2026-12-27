@@ -1,6 +1,6 @@
 # Especificación 018 — Fixtures (correcciones y pulido)
 
-> **Estado:** en curso: §3 (2026-12-26) implementada y aprobada por QA. · Rama `fixtures`.
+> **Estado:** en curso: §3 y §4 (2026-12-26) implementadas y aprobadas por QA. · Rama `fixtures`.
 > **Alcance:** requisitos EARS (QUÉ y POR QUÉ). El diseño está en `plan.md` y el seguimiento en `tasks.md`.
 > **Estructura:** una sección por área. Hoy: §1 Corrector ortográfico, §2 Copiar y pegar, §3 Encabezados, §4 Bloque de código, §5 Columnas, §6 Sticky notes, §7 Colores propios y §8 Sincronización. Las demás áreas se añaden aquí conforme se definan.
 

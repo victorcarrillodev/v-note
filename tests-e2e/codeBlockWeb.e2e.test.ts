@@ -30,7 +30,7 @@ describe("U-163 web", () => {
     await p.eval("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copiado = t; } }, configurable: true }); window.__copiado = null;");
     await p.click(".bn-editor [data-copy-code]");
     await sleep(200);
-    const label = () => p.eval<string>("document.querySelector('.bn-editor [data-copy-code]').innerText");
+    const label = () => p.eval<string>("document.querySelector('.bn-editor [data-copy-code]').getAttribute('aria-label')");
     expect(await label()).toContain("Copiado");
     expect(await p.eval<string>("window.__copiado")).toContain("const a = 1;");
     await sleep(1600);

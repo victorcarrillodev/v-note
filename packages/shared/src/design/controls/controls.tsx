@@ -7,13 +7,13 @@ import { cx } from "../cx";
 import { Icon } from "../Icon";
 import { colorPresets } from "../tokens";
 
-/** Casilla estándar de la aplicación: ≥ 18 px, foco visible y estado marcado con ícono (forma), no solo con color. Sin `label` visible, pasa `ariaLabel`. */
+/** Casilla estándar de la aplicación: ≥ 18 px y estado marcado con ícono (forma), no solo con color. Sin `label` visible, pasa `ariaLabel`; con un `label` corto, `ariaLabel` lo explica mejor (debe contener su texto). */
 export function Checkbox({ label, ariaLabel, checked, onChange, disabled = false, className }: { label?: ReactNode; ariaLabel?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; className?: string }) {
   const id = useId();
   return (
     <label htmlFor={id} className={cx("inline-flex min-h-6 items-center gap-2 text-[length:var(--text-ui-size)] [@media(pointer:coarse)]:min-h-11", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className)}>
       <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">
-        <input id={id} type="checkbox" aria-label={label === undefined ? ariaLabel : undefined} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
+        <input id={id} type="checkbox" aria-label={ariaLabel} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
         <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded border transition-colors duration-100", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
           {checked && <Icon name="check" size={14} />}
         </span>
@@ -25,7 +25,7 @@ export function Checkbox({ label, ariaLabel, checked, onChange, disabled = false
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
-/** Botón de opción estándar: círculo con punto interior (forma, no solo color), foco visible; el `<input type="radio">` sigue siendo el control real. */
+/** Botón de opción estándar: círculo con punto interior (forma, no solo color); el `<input type="radio">` sigue siendo el control real. */
 export function Radio({ name, checked, onChange, disabled = false, ariaLabel }: { name: string; checked: boolean; onChange: () => void; disabled?: boolean; ariaLabel?: string }) {
   return (
     <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">

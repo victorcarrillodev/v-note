@@ -34,7 +34,8 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 - [ ] Fixtures del corrector ortográfico (diccionario, campo «Cambiar por», animaciones, UI). Ver `docs/specs/018-v-note-fixtures/` y `odd/tasks/fixtures-corrector.md`.
 - [ ] Fixtures de copiar y pegar bloques (arrastre, asa, menú; cortar y duplicar). Ver `docs/specs/018-v-note-fixtures/` §2 y `odd/tasks/fixtures-copiar-pegar.md`.
 - [x] Fixtures de encabezados: desfases de H1–H6, asa, selectores y espacio. Ver `docs/specs/018-v-note-fixtures/` §3 y `odd/tasks/fixtures-encabezados.md`.
-- [ ] Fixtures del bloque de código: menú de ejecución y selector de archivos de la página. Ver `docs/specs/018-v-note-fixtures/` §4 y `odd/tasks/fixtures-bloque-codigo.md`.
+- [x] Fixtures del bloque de código: menú de ejecución y selector de archivos de la página. Ver `docs/specs/018-v-note-fixtures/` §4 y `odd/tasks/fixtures-bloque-codigo.md`.
+- [x] Exportar código a Markdown: un nombre de archivo con acento grave rompe la valla y se importa como párrafos; comillas, `\_` y `&amp;` alteran el nombre (`packages/modules/src/export/domain/markdown.ts`, `file=`). Anterior a la spec 018.
 - [ ] Fixtures de columnas: ancho entre columnas, restablecer, agregar/quitar e intercambiar. Ver `docs/specs/018-v-note-fixtures/` §5 y `odd/tasks/fixtures-columnas.md`.
 - [ ] Fixtures de sticky notes: grupos que encapsulan notas en el lienzo libre. Ver `docs/specs/018-v-note-fixtures/` §6 y `odd/tasks/fixtures-sticky-grupos.md`.
 - [ ] Fixtures de opciones de página: no se puede cambiar el color al crear colores propios (Windows). Ver `docs/specs/018-v-note-fixtures/` §7 y `odd/tasks/fixtures-colores-propios.md`.

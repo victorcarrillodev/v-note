@@ -46,6 +46,7 @@
     "mermaid": "^12.3.0",
     "papaparse": "^5.7.0",
     "pdfjs-dist": "^6.5.438",
+    "prosemirror-history": "1.5.1",
     "prosemirror-model": "1.25.12",
     "prosemirror-state": "1.4.4",
     "prosemirror-view": "1.42.8",

@@ -52,6 +52,19 @@ describe("Tabs (RF-6.1)", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Tablero" })).toHaveFocus();
   });
+  it("anuncia la pestaña con cambios y pide renombrar con doble clic o F2", async () => {
+    const onEdit = vi.fn();
+    render(<Tabs label="Archivos" value="a" onChange={() => {}} onEdit={onEdit} tabs={[{ value: "a", label: "main.py", changed: "con cambios" }, { value: "b", label: "util.js" }]} />);
+    const tab = screen.getByRole("tab", { name: "main.py con cambios" });
+    tab.focus();
+    await userEvent.keyboard("{F2}");
+    await userEvent.dblClick(screen.getByRole("tab", { name: "util.js" }));
+    expect(onEdit.mock.calls).toEqual([["a"], ["b"]]);
+  });
+  it("sin `onEdit` no ofrece el atajo", () => {
+    render(<Tabs label="Vistas" value="table" onChange={() => {}} tabs={tabs} />);
+    expect(screen.getByRole("tab", { name: "Tabla" })).not.toHaveAttribute("aria-keyshortcuts");
+  });
   it("marca el desbordamiento cuando no caben (desvanecimiento en el borde)", () => {
     const sw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
     const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");

@@ -48,7 +48,7 @@ it("escritorio: CSP, código ejecutable, estudio, zoom y PDF", async () => {
       await type(await editorEl(), String.fromCharCode(0xe009) + "a" + String.fromCharCode(0xe000));
       await type(await editorEl(), code);
       await sleep(500);
-    await click(await wd.find(".bn-editor [data-run-code]"));
+      await run("[...document.querySelectorAll('.bn-editor button')].find((b) => b.innerText === 'Ejecutar').click()");
       await until(`document.querySelector('.bn-editor [data-run-output]')?.innerText.includes('${expected}')`, ms);
     }
     await newPage("conpdf"); await click(await editorEl());

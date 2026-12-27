@@ -1,7 +1,7 @@
 // T-112, T-113, T-114, T-116, T-117 (prueba primero): controlador de un espacio de trabajo (lógica de interfaz, sin componentes).
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { FakeClock } from "@vnote/shared";
-import { type SqlParam, type SqlStore } from "@vnote/modules/content";
+import { loadCodeDraft, PageService, type CodeFileChange, type SqlParam, type SqlStore } from "@vnote/modules/content";
 import { migrate, migrations } from "@vnote/modules/content";
 import { QuickCapture } from "@vnote/modules/capture";
 import { createNodeSqliteStore } from "@vnote/modules/content/testing/nodeSqliteStore";
@@ -268,6 +268,38 @@ describe("deshacer la eliminación de la página abierta", () => {
   });
 });
 
+
+describe("borrador de la vista de archivo completo (spec 018, RF-53)", () => {
+  const draftOf = (text: string): CodeFileChange[] => [{ opened: { name: "a.py", language: "python", parts: [] }, fragments: [{ id: null, text }] }];
+  it("tras un guardado fallido, el reintento respeta un borrador más nuevo; si después también se borró, lo borra", async () => {
+    const page = must(await c.createPage(null, "A"));
+    const s = await c.openDocument(page.id);
+    const stored = async () => (await loadCodeDraft(db, page.id))?.[0]?.fragments[0]?.text;
+    const failing = vi.spyOn(PageService.prototype, "saveUpdate").mockResolvedValue({ ok: false, error: { code: "STORAGE", message: "disco ocupado" } } as never);
+    await c.saveCodeDraft(page.id, draftOf("uno"));
+    s.doc.getText("t").insert(0, "a");
+    await c.clearCodeDraft(page.id);
+    expect(await stored()).toBe("uno");
+    await c.saveCodeDraft(page.id, draftOf("dos"));
+    failing.mockRestore();
+    await s.flush();
+    expect(await stored()).toBe("dos");
+
+    vi.spyOn(PageService.prototype, "saveUpdate").mockResolvedValueOnce({ ok: false, error: { code: "STORAGE", message: "disco ocupado" } } as never);
+    s.doc.getText("t").insert(0, "b");
+    await c.clearCodeDraft(page.id);
+    void c.saveCodeDraft(page.id, draftOf("tres")); // sin esperar: así lo pide la vista al cerrarse
+    await c.clearCodeDraft(page.id);
+    await s.dispose();
+    expect(await stored()).toBeUndefined();
+  });
+  it("uno ilegible se ignora y se borra", async () => {
+    const page = must(await c.createPage(null, "A"));
+    await db.exec("INSERT INTO meta(key, value) VALUES (?, '[{')", [`code.draft.${page.id}`]);
+    expect(await c.codeDraft(page.id)).toBeNull();
+    expect(await db.query("SELECT key FROM meta WHERE key LIKE 'code.draft.%'")).toEqual([]);
+  });
+});
 
 describe("búsqueda por etiquetas", () => {
   it("filtra por etiquetas, con o sin texto", async () => {

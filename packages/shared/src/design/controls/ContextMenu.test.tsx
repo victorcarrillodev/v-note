@@ -15,6 +15,14 @@ describe("ContextMenu", () => {
     await userEvent.click(del);
     expect(onSelect).toHaveBeenCalledOnce();
   });
+  it("comparte con `Menu` el dato secundario, la marca y lo desactivado", async () => {
+    const off = vi.fn();
+    render(<ContextMenu items={[{ label: "Lista", checked: true, onSelect: () => {} }, { label: "Copiar", hint: "Ctrl+C", disabled: true, onSelect: off }]}><div>fila</div></ContextMenu>);
+    await userEvent.pointer({ keys: "[MouseRight]", target: screen.getByText("fila") });
+    expect(await screen.findByRole("menuitemradio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copiar Ctrl+C" }));
+    expect(off).not.toHaveBeenCalled();
+  });
   it("sin ítems no envuelve nada", () => {
     render(<ContextMenu items={[]}><div>fila</div></ContextMenu>);
     expect(screen.getByText("fila")).toBeInTheDocument();

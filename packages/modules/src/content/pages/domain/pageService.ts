@@ -1,6 +1,6 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
 import type { Clock } from "@vnote/shared";
-import type { SqlStore } from "../../db/ports/sqlStore";
+import type { SqlExecutor, SqlStore } from "../../db/ports/sqlStore";
 import { DocStore } from "../../docs/domain/docStore";
 import { fromYjs } from "../../blocks/domain/fromYjs";
 import { toYjs } from "../../blocks/domain/toYjs";
@@ -45,8 +45,8 @@ export class PageService {
     return saved.ok ? created : saved;
   }
 
-  /** Guarda una actualización del documento y reindexa el texto en una sola transacción. */
-  async saveUpdate(pageId: string, update: Uint8Array): Promise<Result<void>> {
+  /** Guarda una actualización del documento y reindexa el texto en una sola transacción, junto con lo que haga `also`. */
+  async saveUpdate(pageId: string, update: Uint8Array, also?: (tx: SqlExecutor) => Promise<void>): Promise<Result<void>> {
     const saved: { doc?: Y.Doc } = {}; // el documento ya cargado en la transacción, para el historial
     try {
       const r = await this.db.transaction(async (tx): Promise<Result<void>> => {
@@ -60,6 +60,7 @@ export class PageService {
         await indexPageTasksIn(tx, this.clock.now(), pageId, blocks); // las casillas con fecha son tareas
         await indexPageLinksIn(tx, pageId, blocks); // las menciones son enlaces
         await tx.exec("UPDATE pages SET updated_at = ? WHERE id = ?", [this.clock.now(), pageId]);
+        await also?.(tx);
         return ok(undefined);
       });
       // Historial (spec 015, RF-12): fuera de la transacción; nunca lanza ni deshace el guardado.

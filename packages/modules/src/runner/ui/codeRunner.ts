@@ -94,7 +94,9 @@ export class CodeRunner {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (r: RunResult, kill: boolean) => { clearTimeout(timer); this.settle(job, r, kill, worker); };
+    let started: number | undefined; // sin contar la carga del intérprete, como mide el Worker
+    // Si el Worker se corta (`kill`), él ya no puede decir cuánto duró.
+    const finish = (r: RunResult, kill: boolean) => { clearTimeout(timer); this.settle(job, kill && started !== undefined ? { ...r, ms: Date.now() - started } : r, kill, worker); };
     const arm = (ms: number, build: () => RunResult) => { clearTimeout(timer); timer = setTimeout(() => finish(build(), true), ms); };
 
     job.abort = () => finish(cancelled(), true);
@@ -104,6 +106,7 @@ export class CodeRunner {
       if ("phase" in m) {
         onPhase?.(m.phase);
         // El límite corre desde que empieza a ejecutar; la carga tiene su propio tope.
+        if (m.phase === "running") started = Date.now();
         if (m.phase === "running") arm(timeoutMs + 500, () => ({ ...empty, ok: false, timedOut: true, limitMs: timeoutMs }));
         return;
       }

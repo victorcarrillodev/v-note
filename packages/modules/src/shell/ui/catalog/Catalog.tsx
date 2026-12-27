@@ -15,9 +15,9 @@ import { InlineAlert } from "@vnote/shared/design";
 import { Menu } from "@vnote/shared/design";
 import { Popover } from "@vnote/shared/design";
 import { ActionBar, ColorInput, Disclosure, EmptyState, FloatingToolbar, Radio, SettingsSection, Tooltip } from "@vnote/shared/design";
-import { Dialog, Lightbox } from "@vnote/shared/design";
+import { Dialog, FullScreenDialog, Lightbox } from "@vnote/shared/design";
 import { ConfirmDialog } from "@vnote/shared/design";
-import { SidePanel } from "@vnote/shared/design";
+import { SidePanel, SplitButton } from "@vnote/shared/design";
 import { ChoiceMenu, ContextMenu, Drawer, ProgressIndicator, ScrollRegion, ViewLayout, ViewSection } from "@vnote/shared/design";
 import { createToastStore } from "@vnote/shared/feedback";
 import { ToastViewport } from "@vnote/shared/feedback";
@@ -56,6 +56,23 @@ function ModalDemo() {
       <Drawer open={drawer} onOpenChange={setDrawer} title="Propiedades"><p>Contenido del cajón.</p></Drawer>
       <SidePanel open={panel} onClose={() => setPanel(false)} title="Detalle"><p>Contenido del panel.</p></SidePanel>
     </div>
+  );
+}
+
+function FullScreenDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Abrir a pantalla completa</Button>
+      <FullScreenDialog open={open} onOpenChange={setOpen} title="Vista de ejemplo">
+        <div className="flex h-[var(--size-header-height)] shrink-0 items-center gap-1 border-b border-[var(--c-border)] px-3">
+          <span className="mr-auto">Barra propia</span>
+          <Popover align="end" trigger={<IconButton icon="settings" label="Ajustes de ejemplo" />}><Switch label="Ajuste" checked onChange={() => {}} /></Popover>
+          <IconButton icon="close" label="Cerrar" onClick={() => setOpen(false)} />
+        </div>
+        <p className="min-h-0 flex-1 overflow-auto p-4">Contenido de la vista.</p>
+      </FullScreenDialog>
+    </>
   );
 }
 
@@ -168,6 +185,7 @@ export function Catalog() {
         <Both name="Esqueleto"><Skeleton height={20} width={160} /></Both>
         <Both name="Aviso en línea"><div className="flex flex-col gap-2"><InlineAlert tone="info">Solo lectura</InlineAlert><InlineAlert tone="error" title="No se pudo respaldar" action={{ label: "Reintentar", onClick: () => {} }}>El token no es válido.</InlineAlert></div></Both>
         <Both name="Menú"><Menu label="Más acciones" items={[{ label: "Renombrar", icon: "edit", onSelect: () => {} }, { label: "Eliminar", icon: "delete", onSelect: () => {}, danger: true }]} /></Both>
+        <Both name="Botón dividido"><SplitButton label="Agregar" onClick={() => {}} menuLabel="Elegir dónde agregar" items={[{ label: "Esta página", onSelect: () => {} }, { label: "Global", onSelect: () => {} }]} /></Both>
         <Both name="Popover"><Popover trigger={<Button>Abrir popover</Button>}><p>Contenido del popover</p></Popover></Both>
         <Both name="Modal"><ModalDemo /></Both>
         <Both name="Confirmación destructiva"><p className="text-[length:var(--text-ui-size)]">Se abre desde «Abrir confirmación» del modal.</p></Both>
@@ -185,6 +203,9 @@ export function Catalog() {
         <Both name="Indicador de progreso"><div className="flex flex-col gap-2"><ProgressIndicator label="Exportando" done={3} total={10} cancelLabel="Cancelar" onCancel={() => {}} delayMs={0} /><ProgressIndicator label="Preparando" done={0} total={0} cancelLabel="Cancelar" delayMs={0} /></div></Both>
         <Both name="Región desplazable"><ScrollRegion label="Tabla ancha de ejemplo"><div className="flex w-max gap-2">{Array.from({ length: 12 }, (_, i) => <Card key={i}>{sample(`Columna ${i + 1}`)}</Card>)}</div></ScrollRegion></Both>
         <Both name="Vista y sección"><ViewLayout title="Tareas" description="Vista de ejemplo." actions={<Button size="sm">Nueva</Button>} className="!p-0"><ViewSection title="Hoy" hint="2 pendientes"><ListRow>Repasar redes</ListRow></ViewSection></ViewLayout></Both>
+        <Both name="Menú con opciones"><Menu label="Archivo" icon="collapse" items={[{ label: "Independiente", checked: false, onSelect: () => {} }, "separator", { label: "main.py", hint: "Python · 3 fragmentos", checked: true, onSelect: () => {} }, { label: "util.js", hint: "JavaScript · 1 fragmento", checked: false, onSelect: () => {} }, "separator", { label: "Dividir en el cursor", disabled: true, onSelect: () => {} }]} /></Both>
+        <Both name="Pestañas con cambios"><Tabs label="Archivos" value={tab} onChange={setTab} onEdit={() => {}} tabs={[{ value: "table", label: "main.py", changed: "con cambios" }, { value: "board", label: "util.js" }]} /></Both>
+        <Both name="Vista a pantalla completa"><FullScreenDemo /></Both>
         <Both name="Tooltip"><Tooltip label="Ayuda breve"><Button>Pasa el cursor</Button></Tooltip></Both>
       </section>
     </main>

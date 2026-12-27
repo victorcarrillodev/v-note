@@ -8,7 +8,7 @@ import { FakeClock } from "@vnote/shared";
 import { PageService } from "../../pages/domain/pageService";
 import { DocStore } from "../domain/docStore";
 import { DocSession } from "./docSession";
-import type { SqlStore } from "../../db/ports/sqlStore";
+import type { SqlExecutor, SqlStore } from "../../db/ports/sqlStore";
 
 let db: SqlStore;
 let clock: FakeClock;
@@ -141,6 +141,46 @@ describe("DocSession", () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(await rows()).toBe(0);
     await s.dispose();
+  });
+});
+
+describe("alongPending: algo más en la misma transacción que lo pendiente", () => {
+  const mark = (key: string) => (tx: SqlExecutor) => tx.exec("INSERT INTO meta(key, value) VALUES (?, '1')", [key]);
+  const marks = async () => (await db.query<{ key: string }>("SELECT key FROM meta WHERE key LIKE 'm%'")).map((r) => r.key);
+  it("se hace al guardar y una sola vez; sin nada pendiente no se acepta", async () => {
+    const s = await DocSession.open(svc, docs, pageId, { debounceMs: 100 });
+    expect(s.alongPending(mark("m0"))).toBe(false);
+    s.doc.getText("t").insert(0, "a");
+    expect(s.alongPending(mark("m1"))).toBe(true);
+    expect(await marks()).toEqual([]);
+    await s.flush();
+    s.doc.getText("t").insert(0, "b");
+    await s.dispose();
+    expect(await marks()).toEqual(["m1"]);
+  });
+  it("si falla, no queda ni una cosa ni la otra, y al reintentar quedan las dos", async () => {
+    const s = await DocSession.open(svc, docs, pageId, { debounceMs: 10, retryMs: 100 });
+    let fail = true;
+    s.doc.getText("t").insert(0, "a");
+    s.alongPending(async (tx) => { await mark("m1")(tx); if (fail) throw new Error("disco lleno"); });
+    await s.flush();
+    expect([await text(), await marks()]).toEqual(["", []]);
+    fail = false;
+    await vi.advanceTimersByTimeAsync(150);
+    expect([await text(), await marks()]).toEqual(["a", ["m1"]]);
+    await s.dispose();
+  });
+  it("varios `flush` a la vez no descartan lo que llega mientras guardan", async () => {
+    const s = await DocSession.open(svc, docs, pageId, { debounceMs: 10_000 });
+    const real = svc.saveUpdate.bind(svc);
+    let n = 0;
+    svc.saveUpdate = async (...a) => { const r = await real(...a); if (++n === 2) s.doc.getText("t").insert(0, "c"); return r; };
+    s.doc.getText("t").insert(0, "a");
+    const first = s.flush();
+    s.doc.getText("t").insert(0, "b");
+    await Promise.all([first, s.flush(), s.flush()]);
+    await s.dispose();
+    expect(await text()).toBe("cba");
   });
 });
 

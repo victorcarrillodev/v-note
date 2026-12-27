@@ -6,6 +6,8 @@ import { layoutMode, sidebarMode } from "./layoutMode";
 import { treeIndent } from "./treeIndent";
 import { monogram } from "@vnote/shared/design";
 import { formatCombo, toAriaShortcut } from "./formatCombo";
+import { settingsEsMX } from "../../i18n/es-MX";
+import { settingsEn } from "../../i18n/en";
 
 describe("migas de pan con truncado desde el medio (CL-1)", () => {
   const items = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), title: `N${i}` }));
@@ -86,16 +88,22 @@ describe("monograma del nombre (RF-13.2, CL-26)", () => {
 });
 
 describe("atajos según la plataforma (RF-16.3)", () => {
+  const translate = (texts: object) => (key: string) => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], texts) as string;
+  const [es, en] = [translate(settingsEsMX), translate(settingsEn)];
   it("en macOS Mod se muestra como ⌘ y Alt como ⌥", () => {
-    expect(formatCombo("Mod+K", "mac")).toBe("⌘K");
-    expect(formatCombo("Mod+Alt+N", "mac")).toBe("⌘⌥N");
-    expect(formatCombo("Mod+Shift+Space", "mac")).toBe("⌘⇧Espacio");
+    expect(formatCombo("Mod+K", "mac", es)).toBe("⌘K");
+    expect(formatCombo("Mod+Alt+N", "mac", es)).toBe("⌘⌥N");
+    expect(formatCombo("Mod+Shift+Space", "mac", es)).toBe("⌘⇧Espacio");
   });
   it("en el resto Mod se muestra como Ctrl", () => {
-    expect(formatCombo("Mod+K", "other")).toBe("Ctrl+K");
-    expect(formatCombo("Mod+Shift+F", "other")).toBe("Ctrl+Mayús+F");
+    expect(formatCombo("Mod+K", "other", es)).toBe("Ctrl+K");
+    expect(formatCombo("Mod+Shift+F", "other", es)).toBe("Ctrl+Mayús+F");
   });
-  it("sin atajo devuelve vacío", () => { expect(formatCombo(null, "mac")).toBe(""); });
+  it("en inglés los nombres de las teclas salen en inglés", () => {
+    expect(formatCombo("Mod+Alt+Shift+Space", "other", en)).toBe("Ctrl+Alt+Shift+Space");
+    expect(formatCombo("Mod+Shift+Space", "mac", en)).toBe("⌘⇧Space");
+  });
+  it("sin atajo devuelve vacío", () => { expect(formatCombo(null, "mac", es)).toBe(""); });
 });
 
 describe("atajos para tecnologías de apoyo (aria-keyshortcuts)", () => {

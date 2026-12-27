@@ -56,12 +56,12 @@ describe("bloque de código (U-163)", () => {
       <CodeBlockView block={block} editor={editor} contentRef={(node) => { if (node) node.textContent = "const a = 1;"; }} />,
     );
     const copy = screen.getByRole("button", { name: "Copiar código" });
-    expect(copy).toHaveTextContent("Copiar");
     await act(async () => { fireEvent.click(copy); });
     expect(writeText).toHaveBeenCalledWith("const a = 1;");
-    expect(copy).toHaveTextContent("Copiado");
+    expect(copy).toHaveAccessibleName("Copiado");
+    expect(screen.getByText("Copiado")).toHaveAttribute("role", "status");
     await act(async () => { vi.advanceTimersByTime(1500); });
-    expect(copy).toHaveTextContent("Copiar");
+    expect(copy).toHaveAccessibleName("Copiar código");
   });
 
   it("un fragmento de archivo muestra «archivo · n/total», hereda el lenguaje del primero y numera las líneas de corrido", async () => {
@@ -69,7 +69,7 @@ describe("bloque de código (U-163)", () => {
     const doc = [mk("b0", "python", "a = 1\nb = 2"), mk("b1", "javascript", "print(a)")];
     const editor = { updateBlock: vi.fn(), document: doc } as never;
     await renderWithI18n(<CodeBlockView block={doc[1] as never} editor={editor} contentRef={() => {}} />);
-    expect(screen.getByText("2/2")).toBeInTheDocument();
+    expect(screen.getByText("main.py · 2/2")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Lenguaje del bloque" })).toHaveAttribute("data-value", "python");
     expect(screen.getByRole("combobox", { name: "Lenguaje del bloque" })).toBeDisabled();
     expect(document.querySelector("[data-code-gutter]")?.textContent).toBe("3");

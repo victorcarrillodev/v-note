@@ -4,8 +4,14 @@ import { dropTarget, type BlockRect, type DropTarget } from "../domain/dropTarge
 
 /** Asa de arrastre del menú lateral de BlockNote 0.57 (ver `odd/tasks/015-window-state.md`). */
 const HANDLE = '.bn-side-menu [draggable="true"]';
-/** Distancia mínima antes de empezar a arrastrar: un clic corto sigue abriendo el menú del asa. */
-const THRESHOLD_PX = 4;
+/** Distancia mínima antes de empezar a arrastrar: un clic corto sigue siendo un clic. */
+export const THRESHOLD_PX = 4;
+/** Descarta, una vez, el clic que sigue a soltar un arrastre. */
+export function swallowClick() {
+  const swallow = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
+}
 /** Tolerancia a los lados del editor antes de considerar que se soltó fuera. */
 const SIDE_MARGIN_PX = 64;
 
@@ -88,10 +94,7 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       drag = null;
       if (!d?.active) return;
       d.line?.remove();
-      // El clic que sigue al soltar abriría el menú del asa: se descarta una vez.
-      const swallow = (ev: MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); };
-      document.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 0);
+      swallowClick(); // abriría el menú del asa
       const t = d.target;
       if (d.cancelled || !t || t.id === d.id) return;
       editor.transact(() => {

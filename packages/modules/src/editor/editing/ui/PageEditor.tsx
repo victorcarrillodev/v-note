@@ -31,7 +31,7 @@ import { DiagramDefaultsProvider, type DiagramDefaultsApi } from "../../diagram/
 import { Backlinks } from "./Backlinks";
 import { PageAttachments } from "@vnote/modules/content/ui";
 import { InboxTriage } from "./InboxTriage";
-import type { AssetStore, Page, PageNode } from "@vnote/modules/content";
+import type { AssetStore, CodeFileChange, Page, PageNode } from "@vnote/modules/content";
 import { createFileHandlers } from "./fileHandlers";
 import type { WorkspaceController } from "../../session/ui/controller";
 import { useTheme } from "@vnote/modules/settings/ui";
@@ -46,6 +46,10 @@ import type { LinkForm } from "@vnote/modules/weblinks";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { codeExtension } from "./code/codeExtension";
+import { applyCodeFiles } from "./code/applyCodeFiles";
+import { CodeFileView } from "./code/CodeFileView";
+import { CodeViewContext, type OpenCodeView } from "./code/CodeViewContext";
+import type { LooseEditor } from "./looseEditor";
 import { shortcutExtension } from "./shortcutInputRule";
 import { ShortcutButton } from "./ShortcutButton";
 import { spellExtension } from "./spellExtension";
@@ -69,6 +73,9 @@ function findPage(tree: readonly PageNode[], id: string): Page | null {
   while (stack.length) { const n = stack.pop()!; if (n.page.id === id) return n.page; stack.push(...n.children); }
   return null;
 }
+
+/** Editor de la página ya montado, con la sesión que lo guarda. */
+interface MountedEditor { readonly editor: LooseEditor; readonly session: DocSession }
 
 /** Editor de bloques de una página. El documento vive en Yjs y se guarda solo (DocSession). */
 export function PageEditor({ controller, pageId, assets }: { controller: WorkspaceController; pageId: string; assets?: AssetStore }) {
@@ -200,7 +207,36 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
     };
   }, [controller, pageId, remoteRev]);
 
+  // Vista de archivo completo (spec 018 §4). Vive aquí y no en `Editor`: una sincronización lo vuelve a montar y la vista debe seguir abierta.
+  const [codeView, setCodeView] = useState<{ pageId: string; blockId: string; settings: boolean } | null>(null);
+  const [codeEditor, setCodeEditor] = useState<MountedEditor | null>(null);
+  const openCodeView = useCallback<OpenCodeView>((blockId, options) => setCodeView({ pageId, blockId, settings: options?.settings === true }), [pageId]);
+  /** El borrador guardado es de la vista que está abierta: ella lo aplicará. */
+  const draftInView = useRef(false);
+  const closeCodeView = () => { draftInView.current = false; setCodeView(null); };
+  useEffect(() => closeCodeView, [pageId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onCodeDraft = (changes: readonly CodeFileChange[] | null) => {
+    draftInView.current = changes !== null;
+    void (changes ? controller.saveCodeDraft(pageId, changes) : controller.clearCodeDraft(pageId));
+  };
+  // Borrador que quedó de antes (recarga, cierre inesperado o página bloqueada): se aplica en cuanto la página se puede editar.
+  const editable = page?.locked === false;
+  useEffect(() => {
+    if (!codeEditor || !editable) return;
+    let live = true;
+    void controller.codeDraft(pageId).then((changes) => {
+      // Al cambiar de página, `codeEditor` puede ser por un momento el de la anterior.
+      if (!live || !changes || draftInView.current || codeEditor.session !== sessionRef.current) return;
+      applyCodeFiles(codeEditor.editor, changes);
+      void controller.clearCodeDraft(pageId);
+    });
+    return () => { live = false; };
+  }, [controller, pageId, codeEditor, editable]);
+
   return (
+    <>
+    {/* Antes que el editor de la página: al cambiar de página se desmonta primero y aún puede aplicarle los cambios. */}
+    {codeView?.pageId === pageId && <CodeFileView editor={codeEditor?.editor ?? null} blockId={codeView.blockId} settingsOpen={codeView.settings} readOnly={locked} onDraft={onCodeDraft} onClose={closeCodeView} />}
     <div className="relative mt-4" onKeyDownCapture={editAttempt} onPasteCapture={editAttempt} onDropCapture={editAttempt}>
       {floating && <TableOfContents headings={headings} activeId={activeId} onJump={jumpTo} />}
       {saveError && (
@@ -216,10 +252,11 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {n} <Button variant="ghost" size="sm" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>{t("editor.dismiss")}</Button>
         </p>
       ))}
-      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><Editor key={`${pageId}:${remoteRev}`} session={session} pageId={pageId} pageStyle={page?.style} onPatchStyle={(patch) => void controller.patchPageStyle(pageId, patch)} locked={locked} handlers={handlers} assets={assets ?? null} findPages={(q) => controller.findPages(q)} /></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
+      {session ? <ChartsProvider value={chartServices}><DatabaseEmbedProvider value={{ list: () => controller.listDatabases(), open: (id) => controller.openDatabaseById(id), openRow: (id) => void controller.select(id) }}><LinkProvider value={links}><DiagramDefaultsProvider value={diagramDefaults}><TocProvider value={{ headings, jump: jumpTo }}><CodeViewContext value={openCodeView}><Editor key={`${pageId}:${remoteRev}`} onEditor={setCodeEditor} session={session} pageId={pageId} pageStyle={page?.style} onPatchStyle={(patch) => void controller.patchPageStyle(pageId, patch)} locked={locked} handlers={handlers} assets={assets ?? null} findPages={(q) => controller.findPages(q)} /></CodeViewContext></TocProvider></DiagramDefaultsProvider></LinkProvider></DatabaseEmbedProvider></ChartsProvider> : <p role="status" className="opacity-70">{t("app.loading")}</p>}
       {session && assets ? <PageAttachments session={session} assets={assets} store={controller.store} /> : null}
       {session ? <Backlinks controller={controller} pageId={pageId} /> : null}
     </div>
+    </>
   );
 }
 
@@ -231,7 +268,7 @@ function isLongPage(editor: { prosemirrorState?: { doc: { firstChild: { childCou
   return (editor.prosemirrorState?.doc.firstChild?.childCount ?? 0) >= LONG_PAGE_BLOCKS;
 }
 
-function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, assets, findPages }: { session: DocSession; pageId: string; pageStyle: Page["style"] | undefined; onPatchStyle: (patch: StylePatch) => void; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; assets: AssetStore | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
+function Editor({ onEditor, session, pageId, pageStyle, onPatchStyle, locked, handlers, assets, findPages }: { /** Avisa del editor vigente; `null` al desmontarse. */ onEditor: (mounted: MountedEditor | null) => void; session: DocSession; pageId: string; pageStyle: Page["style"] | undefined; onPatchStyle: (patch: StylePatch) => void; locked: boolean; handlers: ReturnType<typeof createFileHandlers> | null; assets: AssetStore | null; findPages: (query: string) => Promise<{ id: string; title: string }[]> }) {
   const { i18n, t } = useTranslation();
   const { resolved } = useTheme();
   const collaboration = useMemo(
@@ -278,6 +315,7 @@ function Editor({ session, pageId, pageStyle, onPatchStyle, locked, handlers, as
     { ...collabOptions, animations: false, extensions: [...(collabOptions.extensions ?? []), codeExtension(t("editor.codeSuggestions")), shortcutExtension(), ...(speller ? [spellExtension(speller, (hit) => { if (hit.suggestions && hit.suggestions.length > 0) { setSpellMenu({ hit, suggestions: hit.suggestions }); return; } void speller.suggest(hit.text).then((suggestions) => setSpellMenu({ hit, suggestions })); })] : [])], schema, domAttributes: { editor: { "aria-label": t("editor.label") } }, pasteHandler: (ctx) => pasteRef.current(ctx as never), ...(handlers ? { uploadFile: handlers.uploadFile, resolveFileUrl: handlers.resolveFileUrl } : {}), dictionary: i18n.language.startsWith("es") ? bnEs : bnEn },
     [session, i18n.language],
   );
+  useEffect(() => { onEditor({ editor, session }); return () => onEditor(null); }, [editor, session, onEditor]);
   pasteRef.current = createPasteHandler((url) => {
     const view = editor.prosemirrorView;
     if (!view || locked || !view.state.selection.empty) return false;

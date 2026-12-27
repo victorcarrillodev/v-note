@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import type { PageService } from "../../pages/domain/pageService";
 import type { DocStore } from "../domain/docStore";
+import type { SqlExecutor } from "../../db/ports/sqlStore";
 
 /** Estado de guardado observable (para el indicador de la cabecera). */
 export type DocStatusEvent = { type: "edit" } | { type: "saved" } | { type: "failed"; message: string };
@@ -23,6 +24,7 @@ export type DocSessionOptions = {
  */
 export class DocSession {
   private pending: Uint8Array[] = [];
+  private also: ((tx: SqlExecutor) => Promise<void>)[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> | null = null;
   private disposed = false;
@@ -59,21 +61,29 @@ export class DocSession {
 
   /** Indica si hay pulsaciones locales aún sin persistir en SQLite. */
   hasPendingChanges(): boolean {
-    return this.pending.length > 0 || this.saving !== null;
+    return this.pending.length + this.also.length > 0 || this.saving !== null;
+  }
+
+  /** Ejecuta `run` en la misma transacción que guarda lo pendiente: o quedan las dos cosas o ninguna. `false` (y no se ejecuta) si no hay nada pendiente. */
+  alongPending(run: (tx: SqlExecutor) => Promise<void>): boolean {
+    if (this.pending.length === 0) return false;
+    this.also.push(run);
+    return true;
   }
 
   /** Guarda de inmediato lo pendiente. Si falla, lo conserva y reintenta más tarde. */
   async flush(): Promise<void> {
     clearTimeout(this.timer);
-    if (this.saving) await this.saving;
-    if (this.pending.length === 0) return;
+    while (this.saving) await this.saving; // otro `flush` que esperaba lo mismo pudo empezar ya otro guardado
+    if (this.pending.length + this.also.length === 0) return;
     this.saving = this.saveBatch().finally(() => { this.saving = null; });
     await this.saving;
   }
 
   private async saveBatch(): Promise<void> {
     const batch = this.pending.slice();
-    const r = await this.svc.saveUpdate(this.pageId, Y.mergeUpdates(batch));
+    const also = this.also.slice();
+    const r = await this.svc.saveUpdate(this.pageId, Y.mergeUpdates(batch), async (tx) => { for (const run of also) await run(tx); });
     if (!r.ok) {
       this.opts.onError?.(r.error.message);
       this.opts.onStatus?.({ type: "failed", message: r.error.message });
@@ -81,7 +91,8 @@ export class DocSession {
       return;
     }
     this.pending.splice(0, batch.length);
-    if (this.pending.length) this.schedule(this.opts.debounceMs); // llegaron cambios mientras se guardaba
+    this.also.splice(0, also.length);
+    if (this.pending.length + this.also.length) this.schedule(this.opts.debounceMs); // llegaron cambios mientras se guardaba
     else this.opts.onStatus?.({ type: "saved" });
     if (++this.savesSinceCompact >= this.opts.compactAfter) {
       this.savesSinceCompact = 0;

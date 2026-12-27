@@ -41,8 +41,8 @@ export function backspaceEdit(text: string, cursor: number, lang: string): Edit 
   return { from: cursor - 1, to: cursor + 1, text: "", cursor: cursor - 1 };
 }
 
-/** Enter conserva la sangría de la línea; tras `{`, `[` o `(` la aumenta y, entre un par, baja el cierre a su propia línea. */
-export function enterEdit(text: string, cursor: number, lang: string): Edit | null {
+/** Enter conserva la sangría de la línea; tras `{`, `[` o `(` la aumenta en `unit` y, entre un par, baja el cierre a su propia línea. */
+export function enterEdit(text: string, cursor: number, lang: string, unit = INDENT): Edit | null {
   if (lang === "text") return null;
   const lineStart = text.lastIndexOf("\n", cursor - 1) + 1;
   const indent = /^[ \t]*/.exec(text.slice(lineStart, cursor))?.[0] ?? "";
@@ -50,11 +50,11 @@ export function enterEdit(text: string, cursor: number, lang: string): Edit | nu
   const b = text[cursor];
   const bracket = a === "{" || a === "[" || a === "(";
   if (bracket && b !== undefined && OPEN[a] === b) {
-    const inner = `\n${indent}${INDENT}`;
+    const inner = `\n${indent}${unit}`;
     return { from: cursor, to: cursor, text: `${inner}\n${indent}`, cursor: cursor + inner.length };
   }
   const opens = bracket || (a === ":" && (lang === "python" || lang === "yaml"));
-  const extra = opens ? INDENT : "";
+  const extra = opens ? unit : "";
   if (indent === "" && extra === "") return null;
   const ins = `\n${indent}${extra}`;
   return { from: cursor, to: cursor, text: ins, cursor: cursor + ins.length };

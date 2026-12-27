@@ -21,6 +21,7 @@
 | `Drawer` | Barra lateral que entra desde la derecha y sale hacia la derecha (animaciones en `tokens.css`). | `controls/Drawer.tsx` |
 | `EmptyState` | Estado vacío: ícono, título, una línea de ayuda y, si procede, la acción que lo resuelve. | `controls/EmptyState.tsx` |
 | `FloatingToolbar` | Panel flotante anclado a un punto de la pantalla (p. | `controls/FloatingToolbar.tsx` |
+| `FullScreenDialog` | Vista modal que ocupa toda la ventana (editor de archivo completo): foco atrapado y devuelto, fondo inerte y Escape para cerrar. | `controls/FullScreenDialog.tsx` |
 | `IconButton` | Botón solo de ícono: el nombre accesible es OBLIGATORIO (también se muestra como tooltip). | `controls/IconButton.tsx` |
 | `InlineAlert` | Aviso persistente en el lugar donde ocurre algo (nivel 2 y 3 de la matriz de avisos). | `controls/InlineAlert.tsx` |
 | `Lightbox` | Visor de imagen a pantalla completa: zoom, arrastre con zoom y, si hay varias, navegación con flechas. | `controls/Lightbox.tsx` |
@@ -31,14 +32,15 @@
 | `SettingsSection` | Sección de ajustes: título, descripción opcional y los controles alineados debajo. | `controls/SettingsSection.tsx` |
 | `SidePanel` | Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió. | `controls/SidePanel.tsx` |
 | `Skeleton` | Esqueleto neutro que reserva el espacio (sin saltos de diseño). | `controls/Skeleton.tsx` |
+| `SplitButton` | Botón dividido: la acción habitual con un clic y una flecha con sus variantes. | `controls/SplitButton.tsx` |
 | `SwatchGrid` | Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible en cada muestra y la elegida marcada con contorno (no solo con color). | `controls/SwatchGrid.tsx` |
 | `Tabs` | Pestañas (vistas de una base): flechas para moverse; subrayado de acento y peso mayor en la activa; desvanecimiento si no caben. | `controls/Tabs.tsx` |
 | `TooltipProvider` | Compatibilidad: cada `Tooltip` lleva su propio proveedor (500 ms con ratón; con foco por teclado, al instante), así que este envoltorio es opcional. | `controls/Tooltip.tsx` |
 | `Tooltip` | Descripción corta de un control, normalmente solo de ícono. | `controls/Tooltip.tsx` |
 | `ViewLayout` | Marco común de las vistas secundarias (papelera, ajustes, respaldo…): columna centrada, título grande, descripción y acciones a la derecha. | `controls/ViewLayout.tsx` |
 | `ViewSection` | Bloque de una vista: tarjeta con título de nivel 2 y nota opcionales. | `controls/ViewLayout.tsx` |
-| `Checkbox` | Casilla estándar de la aplicación: ≥ 18 px, foco visible y estado marcado con ícono (forma), no solo con color. | `controls/controls.tsx` |
-| `Radio` | Botón de opción estándar: círculo con punto interior (forma, no solo color), foco visible; el `<input type="radio">` sigue siendo el control real. | `controls/controls.tsx` |
+| `Checkbox` | Casilla estándar de la aplicación: ≥ 18 px y estado marcado con ícono (forma), no solo con color. | `controls/controls.tsx` |
+| `Radio` | Botón de opción estándar: círculo con punto interior (forma, no solo color); el `<input type="radio">` sigue siendo el control real. | `controls/controls.tsx` |
 | `ColorInput` | Selector de color estándar: una muestra redonda que abre un panel con colores predefinidos y un campo hexadecimal, con el mismo estilo que el resto de menús (ya no se abre la ventana de color del sistema). | `controls/controls.tsx` |
 | `Slider` | Deslizador numérico (altura, opacidad, curvatura): valor entero o decimal entre `min` y `max`; teclado con flechas. | `controls/controls.tsx` |
 | `Switch` | — | `controls/controls.tsx` |

@@ -1,5 +1,5 @@
 import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
-import { type SqlStore } from "@vnote/modules/content";
+import { clearCodeDraft, loadCodeDraft, saveCodeDraft, type CodeFileChange, type SqlExecutor, type SqlStore } from "@vnote/modules/content";
 import { BoardService, DatabaseService, PagePropsHistory, type PageProps, pageStats, applyStylePatch, type StylePatch, fromYjs, savePageDefaultStyle, loadPageDefaultStyle, type PageStats, GraphService, LinkService, ViewService, DocSession, DocStore, HistoryService, PagesRepo, PageService, SearchIndex, SqliteSnapshotRepo, type SnapshotInfo, type AssetStore, type Backlink, type DocSessionOptions, type GraphData, type GraphOptions, type LinkTarget, type Page, type PageKind, type PageStyle, type RecentPage, type SearchHit, type PageNode, type TrashEntry, type Block } from "@vnote/modules/content";
 import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcome, type ExportPalette } from "@vnote/modules/export";
 import { QuickCapture } from "@vnote/modules/capture";
@@ -158,6 +158,29 @@ export class WorkspaceController {
 
   /** Sesiones abiertas: restaurar una versión guarda antes lo pendiente del editor para no perderlo. */
   private readonly openSessions = new Map<DocSession, string>();
+
+  /** Borrador de la vista de archivo completo (spec 018, RF-53). La base atiende las escrituras en el orden en que se piden: uno anterior nunca llega después de borrarlo. */
+  async codeDraft(pageId: string): Promise<CodeFileChange[] | null> {
+    await Promise.all([...this.openSessions].filter(([, id]) => id === pageId).map(([s]) => s.flush())); // con ese guardado puede irse un borrador ya aplicado
+    return loadCodeDraft(this.store, pageId);
+  }
+  /** Cuántos borradores se han pedido guardar de cada página: así un borrado pendiente sabe si después llegó otro. */
+  private readonly draftSaves = new Map<string, number>();
+  saveCodeDraft(pageId: string, changes: readonly CodeFileChange[]): Promise<void> {
+    this.draftSaves.set(pageId, (this.draftSaves.get(pageId) ?? 0) + 1);
+    return saveCodeDraft(this.store, pageId, changes);
+  }
+  /**
+   * Lo borra en la misma transacción que guarda lo que se acaba de aplicar a la página: si la app muere entre medias, ni se pierde ni se aplica dos veces.
+   * Si ese guardado falla y se reintenta, no se lleva un borrador guardado entretanto.
+   */
+  async clearCodeDraft(pageId: string): Promise<void> {
+    const saves = this.draftSaves.get(pageId);
+    const clear = async (tx: SqlExecutor) => { if (this.draftSaves.get(pageId) === saves) await clearCodeDraft(tx, pageId); };
+    const session = [...this.openSessions].find(([s, id]) => id === pageId && s.alongPending(clear));
+    if (session) await session[0].flush();
+    else await clearCodeDraft(this.store, pageId);
+  }
 
   /** Versiones guardadas de la página (spec 015, RF-14). */
   listVersions(pageId: string): Promise<SnapshotInfo[]> {

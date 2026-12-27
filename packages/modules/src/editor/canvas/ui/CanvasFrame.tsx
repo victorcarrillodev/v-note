@@ -33,7 +33,7 @@ type Props = {
   children: ReactNode;
 };
 
-const TOOL = "aria-pressed:bg-[var(--c-raised)] aria-pressed:text-[var(--c-text)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
+const TOOL = "[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])";
 
 /**

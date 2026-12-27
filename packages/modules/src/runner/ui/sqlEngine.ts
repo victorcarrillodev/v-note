@@ -18,7 +18,7 @@ function table(columns: string[], values: unknown[][]): string {
 
 /**
  * SQL con SQLite en WebAssembly sobre una base NUEVA en memoria por ejecución: no ve ni toca los datos de la persona.
- * El .wasm se pasa ya descargado (`binary`) o por su ruta (`locate`); en el Worker se descarga al arrancar, antes de que el bloqueo de red lo impida.
+ * El .wasm se pasa ya descargado (`binary`) o por su ruta (`locate`); el Worker lo descarga antes de que el bloqueo de red lo impida.
  */
 export async function runSql(code: string, opts: RunOptions = {}, wasm?: { locate?: Locate; binary?: ArrayBuffer | Promise<ArrayBuffer> }): Promise<RunResult> {
   const started = Date.now();

@@ -1,13 +1,23 @@
 import * as P from "@radix-ui/react-popover";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { returnFocus } from "./returnFocus";
 
 /** Popover con detección de colisiones (se voltea y desplaza), Escape y devolución de foco. Máximo 360 px. */
 export function Popover({ trigger, children, align = "start", open, onOpenChange, onCloseAutoFocus, wide = false }: { wide?: boolean; trigger: ReactNode; children: ReactNode; align?: "start" | "center" | "end"; open?: boolean; onOpenChange?: (o: boolean) => void; onCloseAutoFocus?: (e: Event) => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  // El foco vuelve sin abrir el tooltip del botón, que se quedaría el siguiente Escape.
+  const giveBack = (e: Event) => {
+    onCloseAutoFocus?.(e);
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    returnFocus(button.current, e.currentTarget as Element);
+  };
+  // Sobre los diálogos, bajo los menús que se abren dentro (+10) y bajo los avisos (`--z-toast`): con `--z-menu` quedaría detrás de un modal.
   return (
     <P.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange ? { onOpenChange } : {})}>
-      <P.Trigger asChild>{trigger}</P.Trigger>
+      <P.Trigger asChild ref={button}>{trigger}</P.Trigger>
       <P.Portal>
-        <P.Content data-pop sideOffset={4} align={align} collisionPadding={8} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})} className={`z-[var(--z-menu)] ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
+        <P.Content data-pop sideOffset={4} align={align} collisionPadding={8} onCloseAutoFocus={giveBack} className={`z-[calc(var(--z-dialog)+5)] ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
           {children}
         </P.Content>
       </P.Portal>

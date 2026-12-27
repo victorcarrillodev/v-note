@@ -1,20 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultBlockSpecs } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
-import { CODE_LANGUAGES, findLanguage } from "./code/languages";
-import { CODE_THEMES, useCodeTheme, type CodeThemeId } from "./code/codeTheme";
+import { findLanguage, languageOfFile } from "./code/languages";
+import { CodeLanguageField, useLanguageLabel } from "./code/CodeLanguageField";
+import { downloadText } from "./code/downloadText";
+import { RunProgress, useCodeRun } from "./code/codeRun";
+import { CodeViewContext } from "./code/CodeViewContext";
+import { FileNameField } from "./code/FileNameField";
+import { useCaretGuard, type CaretEditor } from "./code/useCaretGuard";
+import "./code/codeTheme"; // aplica el tema guardado
 import "./code/code.css";
-import { Button, Dropdown, Input, Menu } from "@vnote/shared/design";
+import { Button, IconButton, Menu, SplitButton, type MenuItem } from "@vnote/shared/design";
 import { groupCodeFiles, joinFile, type Block, type CodeFile } from "@vnote/modules/content";
 import { RunOutput } from "@vnote/modules/runner/ui";
-import { runnableLanguage, useRunner } from "@vnote/modules/runner/ui";
-import type { RunPhase, RunResult } from "@vnote/modules/runner/ui";
 import { ExplainCodeButton } from "@vnote/modules/assistant/ui";
 
 
-type CodeBlockEditor = { updateBlock: (id: string, update: { props: { language?: string; file?: string } }) => void; document?: unknown[]; onChange?: (cb: () => void) => (() => void) | void };
-type CodeBlock = { id: string; props: { language: string; file?: string } };
+type CodeBlockProps = { language?: string; file?: string; hidden?: boolean };
+type CodeBlockEditor = CaretEditor & { updateBlock: (id: string, update: { props: CodeBlockProps }) => void; document?: unknown[]; onChange?: (cb: () => void) => (() => void) | void };
+type CodeBlock = { id: string; props: CodeBlockProps & { language: string } };
+
+const ICON_SM = "!h-7 !w-7 shrink-0";
 
 /** Archivos de la página (bloques con la misma prop `file`); se recalcula al editar. shortcut: recorre todo el documento en cada cambio, optimizar si hay páginas con cientos de bloques de código. */
 function usePageFiles(editor: CodeBlockEditor): Map<string, CodeFile> {
@@ -50,11 +57,19 @@ async function copyText(text: string): Promise<void> {
   }
 }
 
+type HeaderItems = (MenuItem | "separator")[];
+
 export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock; editor: CodeBlockEditor; contentRef: (node: HTMLElement | null) => void }) {
   const { t } = useTranslation();
+  const openView = useContext(CodeViewContext);
   const [copied, setCopied] = useState(false);
-  const [theme, setTheme] = useCodeTheme();
+  const [collapsed, setCollapsed] = useState(false);
+  const [naming, setNaming] = useState<"new" | "rename" | null>(null);
+  const [peek, setPeek] = useState(false); // «Mostrar» en una página bloqueada: solo en pantalla, no se guarda
   const codeRef = useRef<HTMLElement | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const fileMenu = useRef<HTMLSpanElement>(null);
+  const focusNext = useRef<typeof bar | typeof fileMenu | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attach = useCallback(
     (node: HTMLElement | null) => {
@@ -73,125 +88,148 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
     timer.current = setTimeout(() => setCopied(false), 1500);
   };
 
-  // Ejecución (JavaScript y Python): la salida vive solo en pantalla, no en el documento.
-  const runner = useRunner();
-  const [phase, setPhase] = useState<RunPhase | "idle">("idle");
-  const [output, setOutput] = useState<RunResult | null>(null);
+  const editable = editor.isEditable !== false;
   const files = usePageFiles(editor);
   const fileName = (block.props.file ?? "").trim();
   const file = fileName ? files.get(fileName) : undefined;
   const part = file?.parts.find((p) => p.id === block.id);
+  const label = part ? t("editor.codeFile.label", { name: fileName, n: part.index, total: part.total }) : fileName || t("editor.codeFile.standalone");
+  const labelAria = part ? t("editor.codeFile.labelAria", { name: fileName, n: part.index, total: part.total }) : label;
+  const hidden = block.props.hidden === true && !peek;
+  useCaretGuard(editor, block.id, hidden ? "hidden" : collapsed ? "collapsed" : "visible", () => setCollapsed(false));
+
   // El primer fragmento define el lenguaje; los demás lo heredan.
   const inherited = file !== undefined && part !== undefined && part.index > 1;
   const effectiveLanguage = inherited ? file.language : block.props.language;
-  const runnable = runnableLanguage(effectiveLanguage, runner);
-  const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), []); // al desmontar, su ejecución no sigue ocupando la cola
-  const run = async (whole = true) => {
+  const found = findLanguage(effectiveLanguage);
+  const language = found ? found.value : effectiveLanguage || "text";
+  const languageLabel = useLanguageLabel();
+
+  const runner = useCodeRun(effectiveLanguage);
+  const { canRun, output } = runner;
+  const run = (whole = true, fromMenu = false) => {
     const fragment = codeRef.current?.textContent ?? "";
     // «Archivo completo»: une los fragmentos; el de este bloque se toma de la pantalla por si el documento aún no lo refleja.
     const live = groupCodeFiles((editor.document ?? []) as Block[]).get(fileName);
     const code = whole && live ? joinFile({ ...live, parts: live.parts.map((p) => (p.id === block.id ? { ...p, text: fragment } : p)) }) : fragment;
-    if (!runner || !runnable || code.trim() === "") return;
-    const mine = new AbortController();
-    abort.current = mine;
-    setOutput(null);
-    setPhase("running");
-    let result: RunResult;
-    try {
-      result = await runner.run(runnable, code, { onPhase: setPhase, signal: mine.signal });
-    } catch (e) {
-      result = { ok: false, stdout: "", stderr: "", ms: 0, errorKey: "start", error: e instanceof Error ? e.message : String(e) };
-    }
-    if (abort.current === mine) abort.current = null;
-    setPhase("idle");
-    setOutput(result);
+    setCollapsed(false); // colapsado no se vería la salida
+    void runner.run(code, fromMenu);
   };
 
-  const found = findLanguage(effectiveLanguage);
-  const known = found !== undefined;
-  const language = found ? found.value : effectiveLanguage || "text";
+  /** Todos los cambios en un solo paso deshacible. */
+  const update = (ids: readonly { id: string }[], props: CodeBlockProps) => {
+    const apply = () => { for (const { id } of ids) editor.updateBlock(id, { props }); };
+    if (editor.transact) editor.transact(apply);
+    else apply();
+  };
   const setFile = (name: string) => {
-    const target = name.trim() ? files.get(name.trim()) : undefined;
-    editor.updateBlock(block.id, { props: { file: name, ...(target ? { language: target.language } : {}) } });
+    // Un archivo existente impone su lenguaje; uno nuevo lo toma de su extensión.
+    const adopted = files.get(name)?.language ?? languageOfFile(name);
+    update([block], { file: name, ...(adopted ? { language: adopted } : {}) });
   };
-  const download = () => {
-    if (!file) return;
-    const url = URL.createObjectURL(new Blob([joinFile(file)], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = file.name; a.click();
-    URL.revokeObjectURL(url);
+  const named = (name: string | null, refocus: boolean) => {
+    if (name && naming === "new") setFile(name);
+    else if (name && file && name !== fileName) update(file.parts, { file: name });
+    setNaming(null);
+    if (refocus) focusNext.current = fileMenu;
   };
+  const setHidden = (value: boolean) => {
+    focusNext.current = bar;
+    if (editable) update([block], { hidden: value });
+    setPeek(!editable && !value);
+  };
+  // El control que tenía el foco se sustituye por otro: pasa al primer botón del grupo nuevo, ya pintado y con el menú cerrado.
+  useEffect(() => {
+    const group = focusNext.current;
+    focusNext.current = null;
+    if (group) setTimeout(() => group.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus());
+  }, [naming, hidden]);
+
+  const downloadItem: MenuItem = { label: t("editor.codeFile.download"), onSelect: () => { if (file) downloadText(file.name, joinFile(file)); } };
+  const fileItems: HeaderItems = [
+    { label: t("editor.codeFile.standalone"), checked: !fileName, onSelect: () => { if (fileName) setFile(""); } },
+    "separator",
+    ...[...files.values()].map((f): MenuItem => ({
+      label: f.name, checked: f.name === fileName, hint: `${languageLabel(f.language)} · ${t("editor.codeFile.fragments", { count: f.parts.length })}`,
+      onSelect: () => { if (f.name !== fileName) setFile(f.name); },
+    })),
+    ...(files.size ? ["separator" as const] : []),
+    { label: t("editor.codeFile.newFile"), icon: "create", onSelect: () => setNaming("new") },
+  ];
+  const moreItems: HeaderItems = [
+    ...(file && editable ? [
+      { label: t("editor.codeFile.rename"), onSelect: () => setNaming("rename") },
+      { label: t("editor.codeFile.hide"), onSelect: () => setHidden(true) },
+    ] : []),
+    ...(file && !canRun ? [downloadItem] : []),
+  ];
+  if (openView) moreItems.push(...(moreItems.length ? ["separator" as const] : []), { label: t("editor.codeFile.settings"), onSelect: () => openView(block.id, { settings: true }) });
+
   const lines = part ? Array.from({ length: part.text.split("\n").length }, (_, i) => part.startLine + i) : [];
+  const title = (
+    <span className="min-w-0 truncate px-1 font-medium" {...(openView ? { onDoubleClick: () => openView(block.id) } : {})}>
+      <span data-code-part aria-hidden="true">{hidden ? t("editor.codeFile.hiddenLabel", { label }) : label}</span>
+      <span className="sr-only">{hidden ? t("editor.codeFile.hiddenLabel", { label: labelAria }) : labelAria}</span>
+    </span>
+  );
   return (
-    <div data-code-block {...(file ? { "data-code-file": file.name } : {})} className={`w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--c-border)] ${file ? "border-l-4 border-l-[var(--c-accent)]" : ""}`}>
-      <div contentEditable={false} data-code-bar className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] px-3 py-1">
-        <div className="flex flex-wrap items-center gap-2">
-        <Dropdown
-          data-code-language=""
-          aria-label={t("editor.codeLanguage")}
-          value={language}
-          onChange={(e) => {
-            // El primer fragmento manda: los demás del archivo guardan el mismo lenguaje (así también se exporta).
-            for (const p of part?.index === 1 && file ? file.parts : [{ id: block.id }]) editor.updateBlock(p.id, { props: { language: e.target.value } });
-          }}
-          disabled={inherited}
-          size="sm"
-        >
-          {CODE_LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.value === "text" ? t("editor.codeText") : l.label}</option>)}
-          {!known && language !== "text" ? <option value={language}>{language}</option> : null}
-        </Dropdown>
-          <Dropdown
-            data-code-theme-select=""
-            aria-label={t("editor.codeTheme")}
-            value={theme}
-            onChange={(e) => setTheme(e.target.value as CodeThemeId)}
-            size="sm"
-          >
-            {CODE_THEMES.map((th) => <option key={th.value} value={th.value}>{th.label}</option>)}
-          </Dropdown>
-          <Dropdown data-code-mode="" aria-label={t("editor.codeFile.inFile")} value={fileName ? "file" : "standalone"} size="sm"
-            onChange={(e) => setFile(e.target.value === "file" ? (files.keys().next().value ?? "archivo") : "")}>
-            <option value="standalone">{t("editor.codeFile.standalone")}</option>
-            <option value="file">{t("editor.codeFile.inFile")}</option>
-          </Dropdown>
+    <div data-code-block {...(file ? { "data-code-file": file.name } : {})} className={`w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--c-border)] ${hidden ? "border-dashed" : ""} ${file ? "border-l-4 border-l-[var(--c-accent)] [border-left-style:solid]" : ""}`}>
+      {hidden ? (
+        <div ref={bar} contentEditable={false} data-code-bar className="flex min-h-8 items-center justify-between gap-2 px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
+          {title}
+          <Button variant="ghost" size="sm" aria-label={t("editor.codeFile.showAria", { label: labelAria })} onClick={() => setHidden(false)}>{t("editor.codeFile.show")}</Button>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {runner && runnable && (phase === "idle"
-            ? <>
-                <Button variant="primary" size="sm" data-run-code aria-label={t("editor.run.run")} onClick={() => void run()}>▶ {t("editor.run.run")}</Button>
-                {file && <Menu label={t("editor.codeFile.runMenu")} icon="collapse" items={[
-                  { label: t("editor.codeFile.runFile"), onSelect: () => void run(true) },
-                  { label: t("editor.codeFile.runFragment"), onSelect: () => void run(false) },
-                  { label: t("editor.codeFile.download"), onSelect: download, icon: "export" },
-                ]} />}
-              </>
-            : <>
-                <span role="status" className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{phase === "loading" ? t("editor.run.loading", { language: findLanguage(runnable)?.label ?? runnable }) : t("editor.run.running")}</span>
-                <Button variant="ghost" size="sm" aria-label={t("editor.run.stop")} onClick={() => abort.current?.abort()}>{t("editor.run.stop")}</Button>
-              </>)}
-          <ExplainCodeButton getCode={() => codeRef.current?.textContent ?? ""} language={language} />
-          <Button variant="ghost" size="sm" data-copy-code aria-label={t("editor.copyCode")} onClick={() => void copy()}>
-            {copied ? t("editor.copied") : t("editor.copy")}
-          </Button>
-        </div>
-      </div>
-      {fileName !== "" && (
-        <div contentEditable={false} data-code-filebar className="flex items-center gap-2 border-b border-[var(--c-border)] px-3 py-1">
-              <Input inline list={`vn-files-${block.id}`} data-code-file-name="" aria-label={t("editor.codeFile.name")} defaultValue={fileName} key={fileName}
-                onBlur={(e) => { const v = e.target.value.trim(); if (v !== fileName) setFile(v); }}
-                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
-              <datalist id={`vn-files-${block.id}`}>{[...files.keys()].map((n) => <option key={n} value={n} />)}</datalist>
-              {part && <span data-code-part className="whitespace-nowrap text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("editor.codeFile.part", { n: part.index, total: part.total })}</span>}
+      ) : (
+        <div ref={bar} contentEditable={false} data-code-bar className={`@container flex min-h-9 flex-wrap items-center gap-1 bg-[var(--c-card)] px-2 py-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] ${collapsed ? "" : "border-b border-[var(--c-border)]"}`}>
+          {/* Un solo grupo que cede ancho: un nombre largo se recorta y las acciones bajan de fila solo si el bloque es estrecho. */}
+          <div className={`flex min-w-0 flex-1 basis-60 items-center gap-1 ${naming ? "flex-wrap" : ""}`}>
+            <IconButton icon={collapsed ? "expand" : "collapse"} label={t(collapsed ? "editor.codeFile.expand" : "editor.codeFile.collapse")} aria-expanded={!collapsed} className={ICON_SM} onClick={() => setCollapsed(!collapsed)} />
+            {naming && editable
+              ? <FileNameField key={naming} value={naming === "rename" ? fileName : ""} names={[...files.keys()]} onDone={named} />
+              : <span ref={fileMenu} className="inline-flex min-w-0 items-center">
+                  {title}
+                  {editable && <Menu label={t("editor.codeFile.menu", { name: label })} icon="collapse" items={fileItems} triggerClassName={ICON_SM} />}
+                </span>}
+            <CodeLanguageField
+              language={effectiveLanguage} disabled={inherited}
+              // El primer fragmento manda: los demás del archivo guardan el mismo lenguaje (así también se exporta).
+              {...(editable ? { onChange: (value: string) => update(part?.index === 1 && file ? file.parts : [block], { language: value }) } : {})}
+            />
+            {collapsed && <span className="shrink-0 px-1 text-[var(--c-text-muted)] @max-xs:hidden">{t("editor.codeFile.lines", { count: (codeRef.current?.textContent ?? "").split("\n").length })}</span>}
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {canRun && (
+              <span ref={runner.group} className="inline-flex items-center gap-1">
+                {runner.idle
+                  ? file
+                    ? <SplitButton label={t("editor.run.run")} onClick={() => run()} menuLabel={t("editor.codeFile.runMenu")} items={[
+                        { label: t("editor.codeFile.runFragment"), onSelect: () => run(false, true) },
+                        { label: t("editor.codeFile.runFile"), onSelect: () => run(true, true) },
+                        downloadItem,
+                      ]} />
+                    : <Button size="sm" onClick={() => run()}>{t("editor.run.run")}</Button>
+                  : <RunProgress runner={runner} />}
+              </span>
+            )}
+            {openView && <IconButton icon="fullscreen" label={t("editor.codeFile.open")} data-code-open="" className={ICON_SM} onClick={() => openView(block.id)} />}
+            <IconButton icon={copied ? "check" : "copy"} label={t(copied ? "editor.copied" : "editor.copyCode")} data-copy-code className={ICON_SM} onClick={() => void copy()} />
+            <ExplainCodeButton getCode={() => codeRef.current?.textContent ?? ""} language={language} />
+            {moreItems.length > 0 && <Menu label={t("editor.codeFile.more")} items={moreItems} triggerClassName={ICON_SM} />}
+          </div>
+          <span role="status" className="sr-only">{copied && t("editor.copied")}</span>
+          <span role="status" className="sr-only">{output?.ok && t("editor.run.finished", { ms: output.ms })}</span>
         </div>
       )}
-      <div className="flex">
-      {file && <pre aria-hidden data-code-gutter contentEditable={false} className="m-0 select-none whitespace-pre py-3 pl-3 text-right text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)] text-[var(--c-text-muted)] font-[family-name:var(--font-mono)]">{lines.map((n) => <span key={n} className="block">{n}</span>)}</pre>}
-      <pre className="m-0 min-w-0 flex-1 overflow-x-auto p-3 text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)]">
-        <code ref={attach} data-code-content spellCheck={false} className="block whitespace-pre font-[family-name:var(--font-mono)] " />
-      </pre>
+      {/* Se oculta sin desmontarse: el editor escribe en `data-code-content`. */}
+      <div hidden={hidden || collapsed}>
+        <div data-code-area className="flex">
+          {file && <pre aria-hidden data-code-gutter contentEditable={false} className="m-0 select-none whitespace-pre py-3 pl-3 text-right text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)] text-[var(--c-text-muted)] font-[family-name:var(--font-mono)]">{lines.map((n) => <span key={n} className="block">{n}</span>)}</pre>}
+          <pre className="m-0 min-w-0 flex-1 overflow-x-auto p-3 text-[length:var(--text-ui-small-size)] leading-[var(--text-ui-small-line)]">
+            <code ref={attach} data-code-content spellCheck={false} className="block whitespace-pre font-[family-name:var(--font-mono)] " />
+          </pre>
+        </div>
+        {output && <RunOutput result={output} onClear={runner.clear} />}
       </div>
-      {output && <RunOutput result={output} onClear={() => setOutput(null)} />}
     </div>
   );
 }
@@ -202,7 +240,7 @@ const defaultCode = defaultBlockSpecs.codeBlock;
 export const codeBlock = createReactBlockSpec(
   {
     type: "codeBlock",
-    propSchema: { language: { default: "text" }, file: { default: "" } },
+    propSchema: { language: { default: "text" }, file: { default: "" }, hidden: { default: false } },
     content: "plain",
   },
   {

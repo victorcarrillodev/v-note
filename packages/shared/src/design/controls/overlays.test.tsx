@@ -7,7 +7,9 @@ import { Menu } from "./Menu";
 import { Popover } from "./Popover";
 import { Dialog } from "./Dialog";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { IconButton } from "./IconButton";
 import { SidePanel } from "./SidePanel";
+import { SplitButton } from "./SplitButton";
 import { TooltipProvider } from "./Tooltip";
 
 const items = [{ label: "Renombrar", onSelect: vi.fn() }, { label: "Duplicar", onSelect: vi.fn() }, { label: "Eliminar", onSelect: vi.fn(), danger: true }];
@@ -19,7 +21,8 @@ describe("Menu (teclado completo)", () => {
     const trigger = screen.getByRole("button", { name: "Más acciones" });
     trigger.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    // por encima de los paneles laterales, que usan --z-dialog
+    expect(await screen.findByRole("menu")).toHaveClass("z-[calc(var(--z-dialog)+10)]", "min-w-44");
     await userEvent.keyboard("{End}");
     expect(screen.getByRole("menuitem", { name: "Tres" })).toHaveFocus();
     await userEvent.keyboard("{Home}");
@@ -53,6 +56,29 @@ describe("Menu (teclado completo)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Acciones" }));
     expect((await screen.findByRole("menuitem", { name: "Eliminar" })).className).toContain("var(--c-danger)");
   });
+  it("marca la opción actual, enseña el dato secundario, separa grupos y salta lo desactivado", async () => {
+    const pick = vi.fn(), off = vi.fn();
+    render(<TooltipProvider><Menu label="Archivo" items={[
+      { label: "Independiente", checked: false, onSelect: vi.fn() },
+      "separator",
+      { label: "main.py", hint: "Python · 3 fragmentos", checked: true, onSelect: pick },
+      { label: "Dividir", disabled: true, onSelect: off },
+      { label: "Independiente", onSelect: vi.fn() },
+    ]} /></TooltipProvider>);
+    const trigger = screen.getByRole("button", { name: "Archivo" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("menuitemradio", { name: "main.py Python · 3 fragmentos" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: "Independiente" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Dividir" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Independiente" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Dividir" }));
+    expect(off).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /main\.py/ }));
+    expect(pick).toHaveBeenCalledOnce();
+  });
 });
 
 describe("Popover", () => {
@@ -64,6 +90,14 @@ describe("Popover", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByText("contenido")).toBeNull();
     expect(t).toHaveFocus();
+  });
+  it("al devolver el foco no abre el tooltip del botón, que se quedaría el siguiente Escape", async () => {
+    render(<Popover trigger={<IconButton icon="settings" label="Ajustes" />}><button>dentro</button></Popover>);
+    await userEvent.click(screen.getByRole("button", { name: "Ajustes" }));
+    await screen.findByRole("button", { name: "dentro" });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Ajustes" })).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
   it("cierra al hacer clic fuera", async () => {
     render(<div><Popover trigger={<button>Fecha</button>}><p>contenido</p></Popover><p>fuera</p></div>);
@@ -236,5 +270,20 @@ describe("SidePanel (no modal)", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+});
+
+describe("SplitButton", () => {
+  it("el botón hace la acción habitual y la flecha abre las variantes con teclado", async () => {
+    const onClick = vi.fn(); const onSelect = vi.fn();
+    render(<TooltipProvider><SplitButton label="Agregar" onClick={onClick} menuLabel="Elegir dónde" items={[{ label: "Aquí", onSelect }, { label: "Global", onSelect: vi.fn() }]} /></TooltipProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "Agregar" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    screen.getByRole("button", { name: "Elegir dónde" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("menuitem", { name: "Aquí" });
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

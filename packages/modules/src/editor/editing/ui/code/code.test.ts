@@ -31,6 +31,22 @@ describe("resaltado", () => {
       expect(tokenize(src, lang).length, lang).toBeGreaterThan(0);
     }
   });
+  it("reaprovechar el análisis anterior da los mismos colores que empezar de cero", async () => {
+    const base: Record<string, string> = { javascript: "const a = `x${b}`; // c\nfunction f(n) { return n /* y */ + 1 }\n".repeat(20), python: "def f(a):\n  if a:\n    return 'x'\n  return 1\n".repeat(20), html: "<p class='a'>x</p><script>let a = 1</script>\n".repeat(20), markdown: "# t\n**b** `c`\n\n- x\n".repeat(20) };
+    for (const [lang, start] of Object.entries(base)) {
+      await ensureLanguage(lang);
+      let text = start;
+      let seed = 7;
+      const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+      for (let i = 0; i < 60; i++) {
+        const at = next(text.length);
+        text = text.slice(0, at) + ["x", "\n", "`", "/*", "*/", "'", "  ", "{", "", "<"][next(10)]! + text.slice(at + next(3));
+        const incremental = tokenize(text, lang);
+        tokenize("\u0000", lang); // olvida el texto anterior: no comparte nada con él
+        expect(tokenize(text, lang), `${lang} ${i}`).toEqual(incremental);
+      }
+    }
+  });
   it("bash y SQL se colorean sin gramática", () => {
     expect(tokenize("# nota\necho $HOME", "bash").map((t) => t.cls)).toEqual(["tok-comment", "tok-keyword", "tok-variableName"]);
     expect(tokenize("SELECT 'a', 1 FROM t -- x", "sql").map((t) => t.cls)).toEqual(["tok-keyword", "tok-string", "tok-number", "tok-keyword", "tok-comment"]);

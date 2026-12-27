@@ -19,7 +19,8 @@ export function RunOutput({ result, onClear }: { result: RunResult; onClear: () 
       {result.stderr !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)] text-[var(--c-warning)]">{result.stderr}</pre>}
       {result.value !== undefined && <p className="m-0 font-[family-name:var(--font-mono)]">{t("editor.run.value")} {result.value}</p>}
       {message && <p role="alert" className="m-0 font-[family-name:var(--font-mono)] text-[var(--c-danger)]">{message}</p>}
-      <div className="mt-1 flex items-center justify-between text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
+      {/* Pegado abajo: con una salida larga en un panel con desplazamiento, «Limpiar» sigue a la vista. */}
+      <div className="sticky bottom-0 -mb-2 mt-1 bg-[var(--c-raised)] pb-2 flex items-center justify-between text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
         <span>{t("editor.run.took", { ms: result.ms })}</span>
         <Button variant="ghost" size="sm" className="underline" onClick={onClear}>{t("editor.run.clear")}</Button>
       </div>

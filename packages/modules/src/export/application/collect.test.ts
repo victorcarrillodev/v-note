@@ -59,6 +59,17 @@ describe("collectExportPages", () => {
     await repo.trash(p.id);
     expect((await collectExportPages(db, p.id, { withChildren: false })).ok).toBe(false);
   });
+  it("los fragmentos de código ocultos salen completos en el HTML y el PDF: se lee lo guardado, no la vista en pantalla (spec 018, RF-55)", async () => {
+    const created = await svc.create({ title: "Código" }); // sin `page()`: dos guardados de documentos distintos se mezclan en orden al azar
+    if (!created.ok) throw new Error("x");
+    const root = created.value;
+    const code =(id: string, text: string, hidden: boolean) => ({ id, type: "codeBlock", props: { language: "python", file: "main.py", hidden }, content: [{ type: "text" as const, text, styles: {} }], children: [] });
+    await svc.saveUpdate(root.id, updateFor([code("a", "x = 1\n\nif x < 2:\n    y = 3", true), code("b", "print(y)", false)]));
+    const r = await collectExportPages(db, root.id, { withChildren: false });
+    const out = await exportHtml({ pages: r.ok ? r.value : [] }, { assets: new MemoryAssetStore() });
+    expect(out.status === "done" && [...out.html.matchAll(/<code[^>]*>([^]*?)<\/code>/g)].map((m) => m[1])).toEqual(["x = 1\n\nif x &lt; 2:\n    y = 3", "print(y)"]);
+    expect(out.status === "done" && out.html).not.toMatch(/\[data-hidden|<pre[^>]*\shidden/); // la marca no esconde nada
+  });
   it("una página muy honda (1 000 niveles) se exporta sin desbordar la pila", async () => {
     let parent = (await page("n0", "x")).id;
     const root = parent;

@@ -187,7 +187,7 @@ describe("bloque de código (U-163)", () => {
       await sleep(300);
       await click(await find('.bn-editor [data-copy-code]'));
       await sleep(200);
-      const button = () => run<string>("return document.querySelector('.bn-editor [data-copy-code]').innerText");
+      const button = () => run<string>("return document.querySelector('.bn-editor [data-copy-code]').getAttribute('aria-label')");
       expect(await button()).toContain("Copiado");
       expect(await run<string | null>("return window.__copiado")).toContain("const a = 1;");
       await sleep(1600);

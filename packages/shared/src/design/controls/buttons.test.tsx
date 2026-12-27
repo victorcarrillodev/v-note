@@ -93,6 +93,16 @@ describe("Tooltip (RF-14.6)", () => {
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     vi.useRealTimers();
   });
+  it("no aparece con el botón apretado (arrastrar): se quedaría el Escape que cancela el arrastre", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<IconButton icon="drag" label="Mover" />);
+    const b = screen.getByRole("button", { name: "Mover" });
+    await user.pointer([{ target: b }, { keys: "[MouseLeft>]", target: b }]);
+    await act(async () => { vi.advanceTimersByTime(520); });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    vi.useRealTimers();
+  });
   it("Escape lo oculta y el foco sigue en el botón (no recibe el foco)", async () => {
     render(<TooltipProvider><IconButton icon="search" label="Buscar" /></TooltipProvider>);
     await userEvent.tab();

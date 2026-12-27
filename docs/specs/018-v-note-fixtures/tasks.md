@@ -75,36 +75,36 @@
 ## §4 Bloque de código
 
 ### Fase 8 — Menú de ejecución
-- [ ] T-042: Reproducir con prueba el fallo del menú de flecha de «Ejecutar» dentro del editor y fijar la causa.
-- [ ] T-043: Arreglar el menú: abre, responde al clic y ejecuta la opción elegida; ejecución directa en bloques independientes; cada archivo se ejecuta por separado, sin importar a otro (RF-37/38/43). Pruebas.
+- [x] T-042: Reproducir con prueba el fallo del menú de flecha de «Ejecutar» dentro del editor y fijar la causa.
+- [x] T-043: Arreglar el menú: abre, responde al clic y ejecuta la opción elegida; ejecución directa en bloques independientes; cada archivo se ejecuta por separado, sin importar a otro (RF-37/38/43). Pruebas.
 
 ### Fase 9 — Selector de archivos
-- [ ] T-044: Menú desplegable de archivos con «Independiente», archivos de la página y «Nuevo archivo…» (nombre, lenguaje y fragmentos), en lugar del desplegable y el campo de nombre (RF-39).
-- [ ] T-045: «Nuevo archivo…» en línea, renombrar en todos los fragmentos y rechazo de nombres vacíos o duplicados (RF-40). Pruebas.
-- [ ] T-046: Lenguaje heredado al elegir archivo y desaparición de archivos sin fragmentos (RF-41/42). Pruebas.
-- [ ] T-047: i18n es-MX/en con paridad (RF-44).
+- [x] T-044: Menú desplegable de archivos con «Independiente», archivos de la página y «Nuevo archivo…» (nombre, lenguaje y fragmentos), en lugar del desplegable y el campo de nombre (RF-39).
+- [x] T-045: «Nuevo archivo…» en línea, renombrar en todos los fragmentos y rechazo de nombres vacíos o duplicados (RF-40). Pruebas.
+- [x] T-046: Lenguaje heredado al elegir archivo y desaparición de archivos sin fragmentos (RF-41/42). Pruebas.
+- [x] T-047: i18n es-MX/en con paridad (RF-44).
 
 ### Fase 10 — Vista de archivo completo
-- [ ] T-051: Decidir el motor del editor de la vista (extender el propio o añadir una dependencia) y documentarlo en la ficha.
-- [ ] T-052: Dominio puro: unir fragmentos con límites, repartir texto editado, dividir, unir y reordenar sin mover bloques intermedios (RF-46/47/49). Pruebas.
-- [ ] T-053: Prop `hidden` en `codeBlock`, colapsar (temporal) y ocultar con línea compacta y «Mostrar» (RF-55). Pruebas.
-- [ ] T-054: Vista a pantalla completa: apertura desde el botón y doble clic en la etiqueta, pestañas, margen con numeración continua, separadores «fragmento n/total» ocultables (RF-45/46/48).
-- [ ] T-055: Barra de estado, plegado, resalte de línea, buscar/reemplazar e ir a línea (RF-50).
-- [ ] T-056: Autocompletado y pares, comentar y mover líneas, Tab/Shift+Tab y sangría automática (RF-51).
-- [ ] T-057: Dividir, unir y reordenar desde la vista, con deshacer (RF-49).
-- [ ] T-058: Ejecutar el archivo con el texto actual y panel de salida (RF-52).
-- [ ] T-059: Historial propio y aplicación como un solo paso al cerrar (RF-53).
-- [ ] T-060: Ajustes por persona: tema, tamaño de fuente, ajuste de línea y sangría (RF-54).
-- [ ] T-061: Accesibilidad (teclado, lector de pantalla, foco atrapado, Esc) e i18n es-MX/en (RF-56/57).
-- [ ] T-062: Exportar/importar y descargar con fragmentos ocultos incluidos (RF-55).
-- [ ] T-063: Conservar fragmentos vacíos y aplicar al cerrar sin preguntar (RF-58, RF-53). Pruebas.
-- [ ] T-064: Botón «+» y renombrar desde las pestañas (RF-59). Pruebas.
-- [ ] T-065: Detectar cambios externos y mostrar el banner «Recargar / Conservar mis cambios» (RF-60). Pruebas.
+- [x] T-051: Decidir el motor del editor de la vista (extender el propio o añadir una dependencia) y documentarlo en la ficha.
+- [x] T-052: Dominio puro: unir fragmentos con límites, repartir texto editado, dividir, unir y reordenar sin mover bloques intermedios (RF-46/47/49). Pruebas.
+- [x] T-053: Prop `hidden` en `codeBlock`, colapsar (temporal) y ocultar con línea compacta y «Mostrar» (RF-55). Pruebas.
+- [x] T-054: Vista a pantalla completa: apertura desde el botón y doble clic en la etiqueta, pestañas, margen con numeración continua, separadores «fragmento n/total» ocultables (RF-45/46/48).
+- [x] T-055: Barra de estado, plegado, resalte de línea, buscar/reemplazar e ir a línea (RF-50).
+- [x] T-056: Autocompletado y pares, comentar y mover líneas, Tab/Shift+Tab y sangría automática (RF-51).
+- [x] T-057: Dividir, unir y reordenar desde la vista, con deshacer (RF-49).
+- [x] T-058: Ejecutar el archivo con el texto actual y panel de salida (RF-52).
+- [x] T-059: Historial propio y aplicación como un solo paso al cerrar (RF-53).
+- [x] T-060: Ajustes por persona: tema, tamaño de fuente, ajuste de línea y sangría (RF-54).
+- [x] T-061: Accesibilidad (teclado, lector de pantalla, foco atrapado, Esc) e i18n es-MX/en (RF-56/57).
+- [x] T-062: Exportar/importar y descargar con fragmentos ocultos incluidos (RF-55).
+- [x] T-063: Conservar fragmentos vacíos y aplicar al cerrar sin preguntar (RF-58, RF-53). Pruebas.
+- [x] T-064: Botón «+» y renombrar desde las pestañas (RF-59). Pruebas.
+- [x] T-065: Detectar cambios externos y mostrar el banner «Recargar / Conservar mis cambios» (RF-60). Pruebas.
 
 ### Cierre
-- [ ] T-048: e2e Playwright de ejecución real en Python y JavaScript por los tres modos, y de la vista completa (editar, dividir, unir, reordenar, ejecutar, cerrar y deshacer).
-- [ ] T-049: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
-- [ ] T-050: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-048: e2e Playwright de ejecución real en Python y JavaScript por los tres modos, y de la vista completa (editar, dividir, unir, reordenar, ejecutar, cerrar y deshacer).
+- [x] T-049: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`. Linux: `tests-e2e/codeBlock.native.e2e.test.ts` (4 de 4). Windows: _(prueba manual omitida por decisión del usuario, 2026-12-20)_
+- [x] T-050: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §5 Columnas
 

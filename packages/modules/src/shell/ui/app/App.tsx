@@ -311,7 +311,7 @@ function Main({
   }, [preferences]);
 
   const bindings = loadBindings(preferences);
-  const shortcutOf = (id: string) => formatCombo(bindings[id] ?? null, detectPlatform());
+  const shortcutOf = (id: string) => formatCombo(bindings[id] ?? null, detectPlatform(), t);
   const ariaOf = (id: string) => toAriaShortcut(bindings[id] ?? null, detectPlatform());
   const stickyService = useMemo(() => (opened ? new StickyService(new SqliteStickyRepo(opened.controller.store), clock) : null), [opened, clock]);
   const paletteActions: PaletteAction[] = [
@@ -509,7 +509,7 @@ function Main({
   useEffect(() => { applyAppearance(document.documentElement, loadAppearance(preferences)); }, [preferences]);
   useEffect(() => installInputModality(), []); // puntero frente a teclado: decide si se ve el anillo de foco (spec 004, RF-5)
   const density = useDensity();
-  const searchCombo = formatCombo(loadBindings(preferences)["palette.open"] ?? null, detectPlatform());
+  const searchCombo = formatCombo(loadBindings(preferences)["palette.open"] ?? null, detectPlatform(), t);
 
   const [hasLocalData, setHasLocalData] = useState(false);
   useEffect(() => {

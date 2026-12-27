@@ -17,16 +17,13 @@ export async function launch(env: Record<string, string>) {
   await startApp(undefined, env);
 }
 
-/** Crea el espacio «Personal» si la app está en el primer inicio. */
+/** En el primer inicio elige «Solo en este equipo» y omite el recorrido de bienvenida, que sale un momento después de la barra lateral. */
 export async function ensureWorkspace() {
-  const needsCreate = await run<boolean>("return !!document.querySelector('[aria-label=\"Nombre del espacio\"]')").catch(() => false);
-  await sleep(300);
-  if (await run<boolean>("return !!document.querySelector('[aria-label=\"Nombre del espacio\"]')")) {
-    await type(await byLabel("Nombre del espacio"), "Personal");
-    await click(await button("Crear espacio"));
-  }
-  void needsCreate;
+  const local = "[...document.querySelectorAll('button')].find((b) => b.textContent.toLowerCase().includes('solo en este equipo'))";
+  for (let i = 0; i < 100 && !(await run<boolean>(`return !!(${local} || document.querySelector('aside nav'))`)); i++) await sleep(200);
+  const first = await run<boolean>(`const b = ${local}; b?.click(); return !!b`);
   await find("aside nav", 20000);
+  if (first) { await click(await button("Omitir")); await sleep(500); }
 }
 
 export async function newPage(title?: string) {

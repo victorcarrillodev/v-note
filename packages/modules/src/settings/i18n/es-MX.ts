@@ -97,5 +97,6 @@ export const settingsEsMX = {
     language: "Idioma",
     spanish: "Español (México)",
     english: "English",
+    keys: { shift: "Mayús", space: "Espacio" },
   },
 } as const;

@@ -1,4 +1,5 @@
 import { highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
+import { TreeFragment, type Tree } from "@lezer/common";
 import { findLanguage, type CodeLanguage, type CodeParser, type RegexRules } from "./languages";
 
 /** Tramo coloreado: `cls` es una clase `tok-*` (ver `code.css`). */
@@ -76,6 +77,25 @@ function regexTokens(text: string, rules: RegexRules): Token[] {
   return out;
 }
 
+/** Último análisis de cada lenguaje: al escribir, el texto casi no cambia y se reaprovecha lo que queda igual. */
+const parsed = new Map<CodeParser, { text: string; tree: Tree }>();
+
+function parse(parser: CodeParser, text: string): Tree {
+  const last = parsed.get(parser);
+  let fragments: readonly TreeFragment[] | undefined;
+  if (last) {
+    const max = Math.min(text.length, last.text.length);
+    let from = 0;
+    while (from < max && text[from] === last.text[from]) from++;
+    let tail = 0;
+    while (tail < max - from && text[text.length - 1 - tail] === last.text[last.text.length - 1 - tail]) tail++;
+    fragments = TreeFragment.applyChanges(TreeFragment.addTree(last.tree), [{ fromA: from, toA: last.text.length - tail, fromB: from, toB: text.length - tail }]);
+  }
+  const tree = parser.parse(text, fragments);
+  parsed.set(parser, { text, tree });
+  return tree;
+}
+
 /** Tramos con color del texto. Si la gramática aún no está cargada devuelve `[]` (llamar antes a `ensureLanguage`). */
 export function tokenize(text: string, languageName: string): Token[] {
   const lang = findLanguage(languageName);
@@ -85,7 +105,7 @@ export function tokenize(text: string, languageName: string): Token[] {
   if (!parser) return [];
   const tokens: Token[] = [];
   try {
-    highlightTree(parser.parse(text), highlighter, (from, to, cls) => { tokens.push({ from, to, cls: cls.split(/\s+/).filter((c) => c.startsWith("tok-"))[0] ?? cls }); });
+    highlightTree(parse(parser, text), highlighter, (from, to, cls) => { tokens.push({ from, to, cls: cls.split(/\s+/).filter((c) => c.startsWith("tok-"))[0] ?? cls }); });
   } catch {
     return [];
   }

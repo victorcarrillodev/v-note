@@ -2,10 +2,10 @@
  * Registro de lenguajes del bloque de código: nombre visible, gramática (Lezer, se carga a demanda)
  * y palabras para el autocompletado. Los lenguajes sin gramática Lezer (bash, sql) usan `tokenizer`.
  */
-import type { Tree } from "@lezer/common";
+import type { Tree, TreeFragment } from "@lezer/common";
 
 /** Lo mínimo que se necesita de una gramática Lezer: convertir texto en árbol. */
-export interface CodeParser { parse(input: string): Tree }
+export interface CodeParser { parse(input: string, fragments?: readonly TreeFragment[]): Tree }
 
 export interface CodeLanguage {
   readonly value: string;
@@ -69,3 +69,6 @@ for (const l of CODE_LANGUAGES) {
 export function findLanguage(name: string | undefined | null): CodeLanguage | undefined {
   return name ? BY_NAME.get(name.trim().toLowerCase()) : undefined;
 }
+
+/** Lenguaje según la extensión de un archivo; `undefined` si no tiene o no se conoce. */
+export const languageOfFile = (name: string): string | undefined => (name.includes(".") ? findLanguage(name.split(".").at(-1))?.value : undefined);

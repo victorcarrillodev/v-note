@@ -32,6 +32,17 @@ describe("CodeRunner", () => {
     expect(await p).toMatchObject({ ok: true, value: "2" });
   });
 
+  it("al detenerla dice cuánto corrió, sin contar la carga", async () => {
+    const stop = new AbortController();
+    const p = new CodeRunner(() => new FakeWorker()).run("python", "while True: pass", { signal: stop.signal });
+    const w = FakeWorker.all[0]!;
+    vi.advanceTimersByTime(3000);
+    w.say({ id: w.received[0]!.id, phase: "running" });
+    vi.advanceTimersByTime(2000);
+    stop.abort();
+    expect(await p).toMatchObject({ cancelled: true, ms: 2000 });
+  });
+
   it("avisa cuando el intérprete está cargando y cuando empieza a ejecutar", async () => {
     const phases: string[] = [];
     const runner = new CodeRunner(() => new FakeWorker());

@@ -200,6 +200,8 @@ body, #root, aside, main, header {
 [data-pop][data-state="open"] { animation: v-pop-in var(--motion-base) var(--ease-out); }
 [data-floating-toolbar] { animation: v-fade-in var(--motion-fast) var(--ease-out); }
 [data-inline-alert] { animation: v-alert-in var(--motion-base) var(--ease-out); }
+/* Contenido que cambia en su sitio (la tarjeta del corrector): aparece sin mover lo de alrededor. */
+[data-fade-in] { animation: v-fade-in var(--motion-base) var(--ease-out); }
 
 /* Reducir movimiento: sin desplazamientos ni escalas; como máximo desvanecimientos breves. */
 @media (prefers-reduced-motion: reduce) {

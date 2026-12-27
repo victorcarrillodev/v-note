@@ -10,7 +10,7 @@ import { migrations } from "@vnote/modules/content";
 import { MemoryAssetStore } from "@vnote/modules/content";
 import { toYjs } from "@vnote/modules/content";
 import { fromYjs } from "@vnote/modules/content";
-import { defaultProps, type Block } from "@vnote/modules/content";
+import { defaultProps, saveCodeDraft, type Block } from "@vnote/modules/content";
 import { serializeWorkspace, FORMAT_VERSION } from "./serialize";
 import type { SqlStore } from "@vnote/modules/content";
 
@@ -65,7 +65,7 @@ describe("JSON sin pérdida por página (T-170)", () => {
     expect(JSON.parse(text((await ser()).files, "data/cccccccc-3.json")).blocks).toEqual([]);
   });
   it("se restauran los bloques exactamente: JSON -> Yjs -> bloques es la identidad", async () => {
-    const blocks = [para("p1", "uno"), para("p2", "dos", { children: [para("p3", "hijo")] })];
+    const blocks = [para("p1", "uno"), para("p2", "dos", { children: [para("p3", "hijo")] }), para("c1", "x = 1", { type: "codeBlock", props: { language: "python", file: "main.py", hidden: true } })];
     await addPage("dddddddd-4", "X", null, "a0", blocks);
     const data = JSON.parse(text((await ser()).files, "data/dddddddd-4.json"));
     const y = new Y.Doc();
@@ -130,6 +130,13 @@ describe("archivo dorado (T-175)", () => {
     const snapshot = Object.fromEntries([...files.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, k.startsWith("assets/") ? `base64:${btoa(String.fromCharCode(...v))}` : new TextDecoder().decode(v)]));
     await expect(JSON.stringify(snapshot, null, 2) + "\n").toMatchFileSnapshot("./golden/backup-v2.json");
   });
+});
+
+it("el borrador de la vista de código no viaja: ni en el respaldo ni en la sincronización, que parte de los mismos archivos (spec 018, RF-53)", async () => {
+  await addPage("aaaaaaaa-1", "Uno", null, "a0", [para("b1", "x")]);
+  const { files } = await ser();
+  await saveCodeDraft(db, "aaaaaaaa-1", [{ opened: { name: "nuevo.py", language: "python", parts: [] }, fragments: [{ id: null, text: "sin aplicar" }] }]);
+  expect((await ser()).files).toEqual(files);
 });
 
 describe("determinismo (T-176)", () => {

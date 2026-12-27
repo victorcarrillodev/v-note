@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { Page, launchChrome } from "./cdp";
-import { ensureSpace, newPage, setValue } from "./webHarness";
+import { clickButton, ensureSpace, newPage, setValue } from "./webHarness";
 
 const WEB = resolve(__dirname, "../apps/web");
 const DIST = join(WEB, "dist");
@@ -45,7 +45,7 @@ const runCode = async (language: string, code: string, waitMs: number) => {
   await page.typeText(code);
   await sleep(300);
   await page.eval("document.querySelector('.bn-editor [data-run-output] button')?.click()"); // limpia la salida anterior
-  await page.click(".bn-editor [data-run-code]");
+  await clickButton(page, "Ejecutar");
   await page.waitFor("!!document.querySelector('.bn-editor [data-run-output]')", waitMs);
   return output();
 };
@@ -61,7 +61,7 @@ describe("ejecutar código con la CSP de escritorio", () => {
     await sleep(500);
     await page.key("Enter", "Enter", 13);
     await sleep(500);
-    expect(await page.eval<boolean>("!!document.querySelector('.bn-editor [data-run-code]')")).toBe(false); // «text»: aún no se puede ejecutar
+    expect(await page.eval<boolean>("[...document.querySelectorAll('.bn-editor button')].some((b) => b.innerText === 'Ejecutar')")).toBe(false); // «text»: aún no se puede ejecutar
 
     const js = await runCode("javascript", "console.log('hola desde js'); 6 * 7", 30_000);
     expect(js).toContain("hola desde js");

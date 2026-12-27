@@ -28,7 +28,8 @@ describe("ejecutar código", () => {
     expect(runner.run).toHaveBeenCalledWith("javascript", "console.log('x'); 6*7", expect.anything());
     expect(await screen.findByText(/salida-uno/)).toBeInTheDocument();
     expect(screen.getByText(/42/)).toBeInTheDocument();
-    expect(screen.getByText(/12 ms/)).toBeInTheDocument();
+    expect(screen.getByText("12 ms")).toBeInTheDocument();
+    expect(screen.getByText("Ejecución terminada en 12 ms")).toHaveAttribute("role", "status");
   });
 
   it("los errores y stderr se ven aparte, como error", async () => {
@@ -73,12 +74,13 @@ describe("ejecutar código", () => {
     expect(screen.queryByRole("button", { name: "Ejecutar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Copiar código" })).toBeInTheDocument();
   });
-  it("un bloque vacío no se ejecuta", async () => {
+  it("un bloque vacío no se ejecuta y lo dice", async () => {
     const runner = fakeRunner(async () => result());
     const user = userEvent.setup();
     await mount("javascript", "   ", runner);
     await user.click(screen.getByRole("button", { name: "Ejecutar" }));
     expect(runner.run).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("No hay código que ejecutar.");
   });
 
   it("si el bloque se desmonta mientras corre, su ejecución se cancela (no ocupa la cola)", async () => {

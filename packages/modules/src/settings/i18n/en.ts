@@ -97,5 +97,6 @@ export const settingsEn = {
     language: "Language",
     spanish: "Español (México)",
     english: "English",
+    keys: { shift: "Shift", space: "Space" },
   },
 } as const;

@@ -46,8 +46,12 @@ function cursorInCode(state: EditorState): { node: PMNode; start: number; offset
   return { node: $from.parent, start: $from.start(), offset: $from.parentOffset };
 }
 
+let popups = 0;
+
 class Popup {
   private el: HTMLDivElement | null = null;
+  private owner: HTMLElement | null = null;
+  private readonly id = `vn-code-complete-${++popups}`;
   items: Completion[] = [];
   index = 0;
   constructor(private readonly label: string) {}
@@ -61,7 +65,11 @@ class Popup {
       this.el.className = "vn-code-complete";
       this.el.setAttribute("role", "listbox");
       this.el.setAttribute("aria-label", this.label);
-      doc.body.appendChild(this.el);
+      this.el.id = this.id;
+      // Dentro de un diálogo modal: fuera de él no recibiría clics y pulsarla contaría como clic exterior.
+      (view.dom.closest("[role=dialog]") ?? doc.body).appendChild(this.el);
+      this.owner = view.dom;
+      this.owner.setAttribute("aria-controls", this.id);
     }
     const rect = view.coordsAtPos(at);
     this.el.style.left = `${Math.round(rect.left)}px`;
@@ -69,25 +77,43 @@ class Popup {
     this.el.replaceChildren(...items.map((it, i) => {
       const row = doc.createElement("div");
       row.setAttribute("role", "option");
-      row.setAttribute("aria-selected", String(i === this.index));
+      row.id = `${this.id}-${i}`;
       row.className = "vn-code-complete-item";
       row.dataset.kind = it.kind;
       row.textContent = it.label;
       row.addEventListener("mousedown", (e) => { e.preventDefault(); onPick(i); });
       return row;
     }));
-    this.el.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+    this.mark();
   }
   move(delta: number): void {
     if (!this.el) return;
     this.index = (this.index + delta + this.items.length) % this.items.length;
-    this.el.querySelectorAll("[role=option]").forEach((n, i) => n.setAttribute("aria-selected", String(i === this.index)));
+    this.mark();
   }
-  hide(): void { this.el?.remove(); this.el = null; this.index = 0; }
+  private mark(): void {
+    this.el?.querySelectorAll("[role=option]").forEach((n, i) => n.setAttribute("aria-selected", String(i === this.index)));
+    this.el?.children[this.index]?.scrollIntoView?.({ block: "nearest" });
+    this.owner?.setAttribute("aria-activedescendant", `${this.id}-${this.index}`);
+  }
+  hide(): void {
+    this.el?.remove();
+    this.owner?.removeAttribute("aria-activedescendant");
+    this.owner?.removeAttribute("aria-controls");
+    this.el = this.owner = null;
+    this.index = 0;
+  }
 }
 
-/** Crea la extensión; `label` es el nombre accesible de la lista de sugerencias (texto de la interfaz). */
-export function codeExtension(label: string) {
+export interface CodePluginOptions {
+  /** Sangría que agrega Enter tras abrir un bloque; por defecto, dos espacios. */
+  readonly indentUnit?: () => string;
+  /** El documento es un solo archivo: también sugiere los nombres de los demás bloques. */
+  readonly wholeDocument?: boolean;
+}
+
+/** Plugin de resaltado, autocompletado y pares; `label` es el nombre accesible de la lista de sugerencias (texto de la interfaz). */
+export function codePlugin(label: string, options: CodePluginOptions = {}): { plugin: Plugin; closeCompletions: () => boolean } {
   const popup = new Popup(label);
   let dismissedAt = -1;
   let explicit = false;
@@ -100,10 +126,12 @@ export function codeExtension(label: string) {
   const refresh = (view: EditorView): void => {
     const cur = cursorInCode(view.state);
     if (!cur) return popup.hide();
-    const text = cur.node.textContent;
     const abs = cur.start + cur.offset;
     if (dismissedAt === abs) return popup.hide();
-    const items = completionsFor(String(cur.node.attrs.language ?? "text"), text, cur.offset, explicit);
+    const { doc } = view.state;
+    const before = options.wholeDocument ? `${doc.textBetween(0, cur.start, "\n")}\n` : "";
+    const after = options.wholeDocument ? `\n${doc.textBetween(cur.start + cur.node.content.size, doc.content.size, "\n")}` : "";
+    const items = completionsFor(langOf(cur.node), before + cur.node.textContent + after, before.length + cur.offset, explicit);
     if (items.length === 0) return popup.hide();
     popup.show(view, items, abs, (i) => accept(view, i));
   };
@@ -131,9 +159,18 @@ export function codeExtension(label: string) {
     const { $from, $to, empty } = view.state.selection;
     if ($from.parent.type.name !== BLOCK || !$from.sameParent($to)) return false;
     const from = $from.parentOffset;
-    const smart = empty ? enterEdit($from.parent.textContent, from, langOf($from.parent)) : null;
+    const smart = empty ? enterEdit($from.parent.textContent, from, langOf($from.parent), options.indentUnit?.()) : null;
     popup.hide();
     return apply(view, $from.start(), smart ?? { from, to: $to.parentOffset, text: "\n", cursor: from + 1 });
+  };
+
+  /** Cierra la lista de sugerencias; `true` si estaba abierta. */
+  const closeCompletions = (): boolean => {
+    if (!popup.open) return false;
+    const cur = viewRef && cursorInCode(viewRef.state);
+    dismissedAt = cur ? cur.start + cur.offset : -1;
+    popup.hide();
+    return true;
   };
 
   const plugin = new Plugin<DecorationSet>({
@@ -170,13 +207,7 @@ export function codeExtension(label: string) {
         if (event.key === "ArrowDown") { popup.move(1); return true; }
         if (event.key === "ArrowUp") { popup.move(-1); return true; }
         if (event.key === "Enter" || event.key === "Tab") { accept(view, popup.index); return true; }
-        if (event.key === "Escape") {
-          const cur = cursorInCode(view.state);
-          dismissedAt = cur ? cur.start + cur.offset : -1;
-          popup.hide();
-          return true;
-        }
-        return false;
+        return event.key === "Escape" && closeCompletions();
       },
       handleDOMEvents: {
         blur: () => { popup.hide(); return false; },
@@ -201,5 +232,8 @@ export function codeExtension(label: string) {
     },
   });
 
-  return createExtension({ key: "vnCode", prosemirrorPlugins: [plugin] });
+  return { plugin, closeCompletions };
 }
+
+/** La extensión de los bloques de código de la página. */
+export const codeExtension = (label: string) => createExtension({ key: "vnCode", prosemirrorPlugins: [codePlugin(label).plugin] });

@@ -64,10 +64,17 @@ function render(blocks: Block[], indent: string, toc: readonly TocEntry[]): stri
       case "quote": lines.push(`> ${text(b)}`); break;
       case "divider": lines.push("---"); break;
       case "codeBlock": {
-        const file = typeof b.props.file === "string" ? b.props.file.trim() : "";
-        // Con `file=` el lenguaje se escribe siempre (sin él, la primera palabra de la cabecera se leería como lenguaje).
-        const lang = typeof b.props.language === "string" && (b.props.language !== "text" || file) ? b.props.language : "";
-        lines.push("```" + lang + (file ? ` file=${/\s/.test(file) ? `"${file}"` : file}` : ""), Array.isArray(b.content) ? plain(b.content) : "", "```");
+        // Los signos que Markdown o las comillas de `file=` interpretarían van como %XX; al importar se deshace.
+        const file = (typeof b.props.file === "string" ? b.props.file.trim() : "").replace(/["%&\\`]/g, encodeURIComponent);
+        // El fragmento oculto se exporta igual, con la marca `hidden` en la cabecera (RF-55).
+        const meta = (file ? ` file=${/\s/.test(file) ? `"${file}"` : file}` : "") + (b.props.hidden === true ? " hidden" : "");
+        // Con `file=` o `hidden` el lenguaje se escribe siempre (sin él, la primera palabra de la cabecera se leería como lenguaje).
+        const language = String(b.props.language || "text");
+        const lang = language !== "text" || meta ? language : "";
+        const code = Array.isArray(b.content) ? plain(b.content) : "";
+        // La valla es más larga que cualquiera que haya dentro del código; si no, lo cortaría a la mitad.
+        const fence = "`".repeat(Math.max(2, ...(code.match(/`{3,}/g) ?? []).map((f) => f.length)) + 1);
+        lines.push(fence + lang + meta, code.replaceAll("\n", `\n${indent}`), fence);
         break;
       }
       case "image": lines.push(`![${String(b.props.caption || b.props.name || "")}](${String(b.props.url ?? "")})`); break;
