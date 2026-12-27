@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, ChoiceMenu, Dialog, IconButton, Input } from "@vnote/shared/design";
+import { AreaInput, Button, ChoiceMenu, Dialog, IconButton, Input, cx, stickySurface } from "@vnote/shared/design";
 import { appendChecklistLine } from "../domain/markdown";
-import type { StickyBoard, StickyColor } from "../domain/types";
+import { DEFAULT_NEW_NOTE_COLOR, type StickyBoard, type StickyColor, type StickyColorStyle } from "../domain/types";
 import type { StickyService } from "../application/stickyService";
-import { StickyColorPicker } from "./StickyColorPicker";
+import { StickyColorPopover } from "./StickyColorPicker";
 
 /** Diálogo de captura rápida global (Ctrl+Shift+N) para crear una sticky note sin salir de la página actual. */
 export function QuickStickyDialog({
@@ -27,13 +27,15 @@ export function QuickStickyDialog({
   const [boardId, setBoardId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [color, setColor] = useState<StickyColor>("yellow");
+  const [color, setColor] = useState<StickyColor>(DEFAULT_NEW_NOTE_COLOR);
+  const [colorStyle, setColorStyle] = useState<StickyColorStyle>("fill");
 
   useEffect(() => {
     if (!open) return;
     setTitle("");
     setBody(initialLinkedPage ? `[[${initialLinkedPage}]]\n` : "");
-    setColor("yellow");
+    setColor(DEFAULT_NEW_NOTE_COLOR);
+    setColorStyle("fill");
     void (async () => {
       let list = await service.listBoards();
       if (list.length === 0) list = [await service.ensureDefaultBoard(t("stickies.defaultBoard"))];
@@ -45,10 +47,13 @@ export function QuickStickyDialog({
 
   const save = async () => {
     if (!boardId) return;
-    const created = await service.createNote(boardId, { title, body, color });
+    const created = await service.createNote(boardId, { title, body, color, colorStyle });
     onOpenChange(false);
     onCreated?.(boardId, created.id);
   };
+
+  const surface = stickySurface(color, colorStyle);
+  const isPanel = colorStyle === "panel";
 
   return (
     <Dialog
@@ -76,34 +81,47 @@ export function QuickStickyDialog({
           />
         )}
         <div
-          style={{ backgroundColor: `var(--block-${color}-bg)` }}
-          className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] p-4"
+          style={{ background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
+          className={cx("flex flex-col rounded-[var(--radius-lg)] border", isPanel ? "p-2" : "p-4")}
         >
-          <Input
-            bare
-            aria-label={t("stickies.titlePlaceholder")}
-            placeholder={t("stickies.titlePlaceholder")}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full bg-transparent text-[length:var(--text-ui-size)] font-semibold text-[var(--c-text)] outline-none"
-          />
-          <AreaInput
-            bare
-            autoFocus
-            rows={4}
-            aria-label={t("stickies.bodyPlaceholder")}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder={t("stickies.bodyPlaceholder")}
-            className="w-full resize-none bg-transparent text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2">
-            <StickyColorPicker value={color} onChange={setColor} />
-            <IconButton
-              icon="taskDone"
-              label={t("stickies.composer.addChecklist")}
-              onClick={() => setBody((b) => appendChecklistLine(b))}
+          <div
+            style={isPanel ? { background: surface.panelBg, color: surface.textColor } : undefined}
+            className={cx("flex flex-col gap-2", isPanel && "rounded-[var(--radius-md)] p-3 shadow-[var(--elevation-1)]")}
+          >
+            <Input
+              bare
+              aria-label={t("stickies.titlePlaceholder")}
+              placeholder={t("stickies.titlePlaceholder")}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full bg-transparent text-[length:var(--text-ui-size)] font-semibold"
             />
+            <AreaInput
+              bare
+              autoFocus
+              rows={4}
+              aria-label={t("stickies.bodyPlaceholder")}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={t("stickies.bodyPlaceholder")}
+              className="w-full resize-none bg-transparent text-[length:var(--text-ui-size)]"
+            />
+            <div
+              style={{ borderColor: surface.borderColor }}
+              className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+            >
+              <StickyColorPopover
+                value={color}
+                onChange={setColor}
+                colorStyle={colorStyle}
+                onColorStyleChange={setColorStyle}
+              />
+              <IconButton
+                icon="taskDone"
+                label={t("stickies.composer.addChecklist")}
+                onClick={() => setBody((b) => appendChecklistLine(b))}
+              />
+            </div>
           </div>
         </div>
       </div>

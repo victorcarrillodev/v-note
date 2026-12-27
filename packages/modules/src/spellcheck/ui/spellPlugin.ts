@@ -9,7 +9,9 @@ import type { Misspelling, SpellKind } from "../application/checkText";
 import { resolveAutoCorrect } from "../domain/autoCorrect";
 import type { Language } from "../domain/languages";
 import { isEnglishLang } from "../domain/spellSettings";
+import { normalizeWord } from "../domain/wordList";
 import { createReviewCache } from "../application/reviewCache";
+import { sentenceContext } from "../domain/sentenceContext";
 
 export interface SpellHit {
   text: string;
@@ -31,6 +33,8 @@ export interface SpellError {
   suggestions?: string[];
   isError?: boolean;
   blockOffset?: number;
+  /** Frase alrededor del hallazgo, para mostrarlo resaltado en el panel. Falta si el hallazgo es la frase entera. */
+  context?: { before: string; after: string };
 }
 
 export interface SpellPluginOptions {
@@ -45,7 +49,11 @@ export interface SpellPluginOptions {
   isAutoCorrectSuppressed?: (word: string) => boolean;
   onAutoCorrectRevert?: (word: string) => void;
   blockMode?: (blockId: string) => "off" | "es" | "en" | undefined;
+  /** ¿Está encendido nuestro corrector? Mientras lo esté se apaga el del navegador, que subraya por su cuenta. */
+  isActive?: () => boolean;
 }
+
+interface Range { from: number; to: number }
 
 interface LastAutoCorrect {
   from: number;
@@ -61,6 +69,12 @@ interface PluginState {
   lastAutoCorrect: LastAutoCorrect | null;
   typingPos: number | null;
   grammarHoldBlockPos: number | null;
+  /** Error que señala el panel de revisión. */
+  active: Range | null;
+  /** Quién sigue la revisión (el panel abierto). Es siempre el mismo conjunto. */
+  watchers: Set<() => void>;
+  /** Hallazgos de antes del último cambio, ya en su nuevo lugar: se muestran mientras su bloque se revisa otra vez. */
+  carried: SpellError[];
 }
 
 type Cache = ReturnType<typeof createReviewCache>;
@@ -121,21 +135,81 @@ function blocksOf(
   return out;
 }
 
+function stateBlocks(state: EditorState): Block[] {
+  const spec = spellKey.get(state)?.spec as { maskCode?: SpellPluginOptions["maskCode"]; blockMode?: SpellPluginOptions["blockMode"] } | undefined;
+  return blocksOf(state.doc, spec?.maskCode, spec?.blockMode);
+}
+
+const placed = (b: Block, found: readonly Misspelling[]): SpellError[] => found.map((m) => ({
+  text: m.text,
+  from: b.start + m.start,
+  to: b.start + m.end,
+  blockOffset: m.start,
+  ...(m.kind ? { kind: m.kind } : {}),
+  ...(m.suggestions ? { suggestions: m.suggestions } : {}),
+  ...(m.isError !== undefined ? { isError: m.isError } : {}),
+}));
+
 /** Todos los hallazgos del documento (incluye palabras en inglés permitidas para el panel de revisión). */
 export function collectFindings(state: EditorState): SpellError[] {
   const cache = spellKey.getState(state)?.cache;
-  const spec = spellKey.get(state)?.spec as { maskCode?: SpellPluginOptions["maskCode"]; blockMode?: SpellPluginOptions["blockMode"] } | undefined;
-  if (!cache) return [];
-  return blocksOf(state.doc, spec?.maskCode, spec?.blockMode).flatMap((b) =>
-    (cache.get(b.key) ?? []).map((m) => ({
-      text: m.text,
-      from: b.start + m.start,
-      to: b.start + m.end,
-      blockOffset: m.start,
-      ...(m.kind ? { kind: m.kind } : {}),
-      ...(m.suggestions ? { suggestions: m.suggestions } : {}),
-      ...(m.isError !== undefined ? { isError: m.isError } : {}),
-    })));
+  return cache ? stateBlocks(state).flatMap((b) => placed(b, cache.last(b.key) ?? [])) : [];
+}
+
+/** Lo que enseña el panel: los hallazgos con su frase y si aún falta texto por revisar (mientras tanto conserva lo anterior). */
+export function reviewFindings(state: EditorState): { errors: SpellError[]; checking: boolean } {
+  const ps = spellKey.getState(state);
+  if (!ps) return { errors: [], checking: false };
+  let checking = false;
+  const errors = stateBlocks(state).flatMap((b) => {
+    if (!ps.cache.get(b.key)) checking = true;
+    const last = ps.cache.last(b.key);
+    const found = last
+      ? placed(b, last)
+      : ps.carried.filter((e) => e.from >= b.start && e.to <= b.start + b.text.length).map((e) => ({ ...e, blockOffset: e.from - b.start }));
+    return found.map(({ context: _old, ...e }) => {
+      const context = sentenceContext(b.text, e.from - b.start, e.to - b.start);
+      return context ? { ...e, context } : e;
+    });
+  });
+  return { errors, checking };
+}
+
+/** Tipos de una palabra suelta: la misma palabra puede cambiar de uno a otro según sus mayúsculas, porque cambian sus sugerencias. */
+const WORD_KINDS = new Set<SpellKind>(["spelling", "doubt", "joined", "english"]);
+
+/** Todas las apariciones señaladas de un hallazgo en la página, sin distinguir mayúsculas. Lo que parece sigla («IA») no se señala y no se toca. */
+export function occurrencesOf(state: EditorState, target: SpellError): SpellError[] {
+  const text = normalizeWord(target.text);
+  const isWord = (e: SpellError) => WORD_KINDS.has(e.kind ?? "spelling");
+  const same = reviewFindings(state).errors.filter((e) =>
+    e.isError !== false && normalizeWord(e.text) === text && (e.kind === target.kind || (isWord(target) && isWord(e))));
+  return [...new Map(same.map((e) => [e.from, e])).values()]; // un mismo lugar puede tener dos hallazgos
+}
+
+/** Avisa tras cada cambio del documento o de la revisión. Devuelve cómo dejar de escuchar. */
+export function watchSpell(view: EditorView, listener: () => void): () => void {
+  const watchers = spellKey.getState(view.state)?.watchers;
+  watchers?.add(listener);
+  return () => void watchers?.delete(listener);
+}
+
+/** Resalta un hallazgo, deja el cursor al final y lo trae a la vista, sin tomar el foco. `null` quita el resaltado. */
+export function showSpellError(view: EditorView, at: Range | null): void {
+  if (!at && !spellKey.getState(view.state)?.active) return;
+  const tr = view.state.tr.setMeta(spellKey, { active: at && { from: at.from, to: at.to } });
+  if (at) tr.setSelection(TextSelection.create(tr.doc, at.to));
+  view.dispatch(tr);
+  if (!at) return;
+  // ProseMirror solo se desplaza a la selección si el editor tiene el foco.
+  const show = () => view.dom.querySelector(".vn-spell-active")?.scrollIntoView?.({ block: "nearest" });
+  show();
+  // Mientras el panel entra, la columna se estrecha y el texto se recoloca (tokens.css): se sigue al error hasta que termine.
+  const moving = view.dom.closest("#contenido")?.parentElement?.getAnimations?.() ?? [];
+  if (moving.length === 0) return;
+  const follow = new ResizeObserver(show);
+  follow.observe(view.dom);
+  void Promise.allSettled(moving.map((a) => a.finished)).then(() => { follow.disconnect(); show(); });
 }
 
 /** Solo los hallazgos marcados como error en el editor (excluye inglés permitido). */
@@ -174,6 +248,7 @@ function visibleErrors(state: EditorState): SpellError[] {
 
 export function spellPlugin(opts: SpellPluginOptions): Plugin {
   let current: EditorView | null = null;
+  const watchers = new Set<() => void>();
   let grammarTimer: ReturnType<typeof setTimeout> | undefined;
   const useGrammarHold = opts.debounceMs === undefined;
 
@@ -216,12 +291,27 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
         lastAutoCorrect: null,
         typingPos: null,
         grammarHoldBlockPos: null,
+        active: null,
+        watchers,
+        carried: [],
       }),
-      apply: (tr, value, _oldState, newState): PluginState => {
+      apply: (tr, value, oldState, newState): PluginState => {
         const meta = tr.getMeta(spellKey) as unknown;
         let lastAutoCorrect = value.lastAutoCorrect;
         let typingPos = value.typingPos;
         let grammarHoldBlockPos = value.grammarHoldBlockPos;
+        const moved = <T extends Range>(r: T): T | null => {
+          const from = tr.mapping.map(r.from, 1), to = tr.mapping.map(r.to, -1);
+          return to > from ? { ...r, from, to } : null;
+        };
+        let active = value.active && moved(value.active);
+        let carried = value.carried;
+        if (tr.docChanged) {
+          carried = watchers.size === 0 ? [] : reviewFindings(oldState).errors.flatMap((e) => {
+            const at = moved(e);
+            return at && tr.doc.textBetween(at.from, at.to, undefined, "￼") === e.text ? [at] : [];
+          });
+        }
 
         if (meta && typeof meta === "object") {
           if ("lastAutoCorrect" in meta) {
@@ -230,6 +320,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
           if ("releaseGrammar" in meta) {
             grammarHoldBlockPos = null;
           }
+          if ("active" in meta) active = (meta as { active: Range | null }).active;
         } else if (meta === "refresh" || meta === "idle") {
           if (meta === "idle") typingPos = null;
         } else if (lastAutoCorrect && (tr.docChanged || tr.selectionSet)) {
@@ -242,7 +333,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
             const prevChar = $head.parentOffset > 0
               ? $head.parent.textBetween($head.parentOffset - 1, $head.parentOffset)
               : "";
-            typingPos = /[\p{L}\p{N}_'’]/u.test(prevChar) ? newState.selection.from : null;
+            typingPos = /[\p{L}\p{M}\p{N}_'’]/u.test(prevChar) ? newState.selection.from : null;
             if (useGrammarHold) {
               const before = $head.parent.textBetween(0, $head.parentOffset, undefined, "￼");
               const sentenceClosed = /[.!?…]\s*$/u.test(before);
@@ -255,7 +346,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
           typingPos = null;
         }
 
-        return { cache: value.cache, lastAutoCorrect, typingPos, grammarHoldBlockPos };
+        return { ...value, lastAutoCorrect, typingPos, grammarHoldBlockPos, active, carried };
       },
     },
     view(view) {
@@ -269,6 +360,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
             if (hold !== null) scheduleGrammarRelease();
             else { clearTimeout(grammarTimer); grammarTimer = undefined; }
           }
+          for (const w of [...watchers]) w();
         },
         destroy: () => {
           clearTimeout(grammarTimer);
@@ -279,6 +371,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
       };
     },
     props: {
+      attributes: (): Record<string, string> => (opts.isActive?.() ? { spellcheck: "false" } : {}),
       handleKeyDown: (view, event) => {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === ".") {
           if (!view.state.selection.empty) return false;
@@ -317,7 +410,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
         if (inInlineCode) return false;
 
         const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼");
-        const match = /[\p{L}]+$/u.exec(textBefore);
+        const match = /[\p{L}\p{M}]+$/u.exec(textBefore);
         if (!match) return false;
         const word = match[0];
         const beforeWord = textBefore.slice(0, match.index);
@@ -353,10 +446,13 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
         return true;
       },
       // shortcut: se recalcula en cada transacción (lookups en caché); si una página enorme lo siente, memoizar por doc.
-      decorations: (state) => DecorationSet.create(
-        state.doc,
-        visibleErrors(state).map((e) => Decoration.inline(e.from, e.to, { class: classForSpellKind(e.kind) })),
-      ),
+      decorations: (state) => {
+        const active = spellKey.getState(state)?.active;
+        return DecorationSet.create(state.doc, [
+          ...visibleErrors(state).map((e) => Decoration.inline(e.from, e.to, { class: classForSpellKind(e.kind) })),
+          ...(active ? [Decoration.inline(active.from, active.to, { class: "vn-spell-active" })] : []),
+        ]);
+      },
       handleDOMEvents: {
         contextmenu: (view, event) => {
           const e = event as MouseEvent;

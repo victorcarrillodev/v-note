@@ -1,6 +1,6 @@
 // Corrector (spec 009 + spec 016): subrayados de 3 niveles, panel de revisión, «Cambiar por» y revisión de todo el espacio, en navegador real.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { clickButton, ensureSpace, newPage, startWeb, type Web } from "./webHarness";
+import { clickButton, ensureSpace, goToSpellError, newPage, startWeb, type Web } from "./webHarness";
 
 let web: Web;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,12 +38,15 @@ describe("corrector ortográfico (navegador real)", () => {
 
     await clickButton(p, "Ortografía");
     await p.waitFor(`!!${PANEL}`);
-    expect(await p.eval<string>(`${PANEL}.innerText`)).toMatch(/Todas \d+/);
-    // «Cambiar por» trae la primera sugerencia; se escribe la propia y Enter reemplaza
-    await clickButton(p, "Ir al error «cassa»");
-    await p.waitFor("!!document.querySelector('input[aria-label=\"Cambiar por\"], label')");
-    await p.eval(`(() => { const l = [...document.querySelectorAll('label')].find(l => l.innerText.trim() === 'Cambiar por'); const i = document.getElementById(l.htmlFor); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'casa'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); })()`);
-    await p.waitFor("document.querySelector('.bn-editor').innerText.includes('Hola casa')", 10000);
+    expect(await p.eval<string>(`${PANEL}.innerText`)).toMatch(/\d+ de \d+/);
+    // «Cambiar por» recibe el foco con la propuesta seleccionada; se escribe la propia y Enter reemplaza
+    await goToSpellError(p, "cassa");
+    const field = "document.getElementById([...document.querySelectorAll('label')].find(l => l.innerText.trim() === 'Cambiar por')?.htmlFor)";
+    await p.eval(`${field}.focus(); ${field}.select()`);
+    await p.typeText("casita");
+    await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await p.waitFor("document.querySelector('.bn-editor').innerText.includes('Hola casita decasa')", 10000);
 
     // Revisión de todo el espacio: la página con errores aparece en la lista
     await clickButton(p, "Revisar todo el espacio");

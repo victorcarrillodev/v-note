@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Button, Icon, MUTED, PlainButton } from "@vnote/shared/design";
-import type { StickyColor } from "../domain/types";
+import { Button, Icon, PlainButton, cx, stickySurface } from "@vnote/shared/design";
+import type { StickyColor, StickyColorStyle } from "../domain/types";
 
 export interface RelatedStickyItem {
   id: string;
@@ -8,6 +8,7 @@ export interface RelatedStickyItem {
   title: string;
   snippet: string;
   color: StickyColor;
+  colorStyle?: StickyColorStyle;
 }
 
 /**
@@ -44,21 +45,35 @@ export function PageRelatedStickies({
 
       {items.length > 0 && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <PlainButton
-              key={item.id}
-              onClick={() => onOpenSticky(item.boardId, item.id)}
-              style={{ backgroundColor: `var(--block-${item.color}-bg)` }}
-              className="flex flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--c-border)] p-3 text-left transition-shadow hover:border-[var(--c-accent)] hover:shadow-[var(--elevation-1)]"
-            >
-              <span className="truncate text-[length:var(--text-ui-small-size)] font-semibold text-[var(--c-text)]">
-                {item.title || t("stickies.untitled")}
-              </span>
-              {item.snippet && (
-                <span className={`line-clamp-2 ${MUTED}`}>{item.snippet}</span>
-              )}
-            </PlainButton>
-          ))}
+          {items.map((item) => {
+            const surface = stickySurface(item.color, item.colorStyle ?? "fill");
+            const isPanel = item.colorStyle === "panel";
+            return (
+              <PlainButton
+                key={item.id}
+                onClick={() => onOpenSticky(item.boardId, item.id)}
+                style={{ background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
+                className={cx(
+                  "flex flex-col rounded-[var(--radius-md)] border text-left transition-shadow hover:border-[var(--c-accent)] hover:shadow-[var(--elevation-1)]",
+                  isPanel ? "p-1.5" : "p-3",
+                )}
+              >
+                <span
+                  style={isPanel ? { background: surface.panelBg, color: surface.textColor } : undefined}
+                  className={cx("flex w-full flex-col gap-1", isPanel && "rounded-[var(--radius-xs)] p-2")}
+                >
+                  <span className="truncate text-[length:var(--text-ui-small-size)] font-semibold">
+                    {item.title || t("stickies.untitled")}
+                  </span>
+                  {item.snippet && (
+                    <span style={{ color: surface.mutedColor }} className="line-clamp-2 text-[length:var(--text-note-size)]">
+                      {item.snippet}
+                    </span>
+                  )}
+                </span>
+              </PlainButton>
+            );
+          })}
         </div>
       )}
     </section>

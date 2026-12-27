@@ -5,7 +5,7 @@ export const BLOCK_TYPES = [
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
-/** Bloques de maquetación: sin contenido propio, solo hijos (`columnList` > `column` > bloques). En Yjs no llevan `blockContainer`. */
+/** Bloques de maquetación: sin contenido propio, solo hijos (`columnList` > `column` > bloques). En Yjs no llevan `blockContainer`. `column` guarda su ancho en `width` (porcentaje). */
 export const LAYOUT_TYPES: ReadonlySet<string> = new Set(["columnList", "column"]);
 
 export type Styles = Record<string, true | string>;

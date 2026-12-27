@@ -1,4 +1,4 @@
-import { PersonalDictionary } from "@vnote/modules/spellcheck";
+import { PersonalDictionary, createWorkspaceDictionaryStore } from "@vnote/modules/spellcheck";
 import { MemoryPersonalStore } from "@vnote/modules/spellcheck/testing";
 import { describe, it, expect, vi } from "vitest";
 import { FakeClock, ok, err } from "@vnote/shared";
@@ -220,7 +220,7 @@ async function createDevice(opts: {
     clock,
     device: { deviceId: opts.deviceId, deviceName: opts.deviceName },
     portablePreferences: () => prefs,
-    personalDictionary: () => dictionary.list(),
+    personalDictionary: () => dictionary.backupEntries(),
   });
 
   const controller = new UnifiedBackupController({
@@ -706,5 +706,82 @@ describe("twoDeviceSync integration (T-057, T-058, T-059)", () => {
     devB.clock.advance(20_000);
     await devB.controller.runBidirectionalSync();
     expect(devB.dictionary.list()).toEqual(["alfa", "beta", "gamma"]);
+  });
+
+  it("quitar la última palabra (global y de un espacio) desaparece en el otro equipo y no vuelve en este (spec 018)", async () => {
+    const cloud = createSharedCloudDestination();
+    const devA = await createDevice({ deviceId: "dev-a", deviceName: "Laptop A", dest: cloud, startMs: 10_000 });
+    for (const id of ["ws-1", "ws-2"]) if (!(await devA.mgr.create({ id, name: id })).ok) throw new Error("create");
+    const wordsIn = async (dev: typeof devA, id = "ws-1") => {
+      const opened = await dev.mgr.open(id);
+      if (!opened.ok) throw new Error("open");
+      const dict = new PersonalDictionary(createWorkspaceDictionaryStore(opened.value.store));
+      await dict.load();
+      return dict;
+    };
+    const sync = async (dev: typeof devA) => {
+      dev.clock.advance(20_000);
+      expect(["success", "unchanged"]).toContain((await dev.controller.runBidirectionalSync()).status);
+    };
+    await devA.dictionary.add("alfa"); await (await wordsIn(devA)).add("beta");
+    await sync(devA);
+    const devB = await createDevice({ deviceId: "dev-b", deviceName: "Desktop B", dest: cloud, startMs: 12_000 });
+    await sync(devB);
+    expect([devB.dictionary.list(), (await wordsIn(devB)).list()]).toEqual([["alfa"], ["beta"]]);
+
+    await devA.dictionary.remove("alfa"); await (await wordsIn(devA)).remove("beta");
+    for (const dev of [devA, devB, devA, devB]) await sync(dev);
+    for (const dev of [devA, devB]) expect([dev.dictionary.list(), (await wordsIn(dev)).list()]).toEqual([[], []]);
+
+    const { files } = await devB.service.buildLocalState();
+    expect(files.get("app/personal-dictionary.txt")?.byteLength).toBe(0);
+    expect(files.get("workspaces/ws-1/dictionary.txt")?.byteLength).toBe(0);
+    expect(files.has("workspaces/ws-2/dictionary.txt")).toBe(false); // nunca lo usó
+  });
+
+  it("las palabras de la página y las del espacio llegan al otro equipo; agregadas a la vez en los dos, no se pierde ninguna (spec 018 RF-3)", async () => {
+    const cloud = createSharedCloudDestination();
+    const devA = await createDevice({ deviceId: "dev-a", deviceName: "Laptop A", dest: cloud, startMs: 10_000 });
+    if (!(await devA.mgr.create({ id: "ws-1", name: "Común" })).ok) throw new Error("create");
+    const open = async (dev: typeof devA) => {
+      const opened = await dev.mgr.open("ws-1");
+      if (!opened.ok) throw new Error("open");
+      const { store } = opened.value;
+      const words = new PersonalDictionary(createWorkspaceDictionaryStore(store));
+      await words.load();
+      return { store, words, pages: new PagesRepo(store, dev.clock) };
+    };
+    const sync = async (dev: typeof devA) => {
+      dev.clock.advance(20_000);
+      expect(["success", "unchanged"]).toContain((await dev.controller.runBidirectionalSync()).status);
+    };
+    const setPageWords = async (dev: typeof devA, id: string, spellIgnoredWords: string[]) => {
+      const r = await (await open(dev)).pages.setProps(id, { style: { spellIgnoredWords } });
+      if (!r.ok) throw new Error(r.error.message);
+    };
+    /** Palabras de todas las páginas (incluye la copia de conflicto, si la hubo). */
+    const pageWords = async (dev: typeof devA) => {
+      const rows = await (await open(dev)).store.query<{ id: string }>("SELECT id FROM pages WHERE deleted_at IS NULL");
+      const all = await Promise.all(rows.map(async ({ id }) => { const r = await (await open(dev)).pages.get(id); return r.ok ? r.value.style.spellIgnoredWords ?? [] : []; }));
+      return [...new Set(all.flat())].sort();
+    };
+
+    const page = await new PageService((await open(devA)).store, devA.clock).create({ title: "Notas" });
+    if (!page.ok) throw new Error(page.error.message);
+    await setPageWords(devA, page.value.id, ["zurblo"]);
+    await (await open(devA)).words.add("trampelo");
+    await sync(devA);
+    const devB = await createDevice({ deviceId: "dev-b", deviceName: "Desktop B", dest: cloud, startMs: 12_000 });
+    await sync(devB);
+    expect([await pageWords(devB), (await open(devB)).words.list()]).toEqual([["zurblo"], ["trampelo"]]);
+
+    // Sin conexión, cada equipo agrega la suya en la misma página y en el mismo espacio.
+    await setPageWords(devA, page.value.id, ["dea", "zurblo"]); await (await open(devA)).words.add("espacioa");
+    await setPageWords(devB, page.value.id, ["deb", "zurblo"]); await (await open(devB)).words.add("espaciob");
+    for (const dev of [devA, devB, devA, devB]) await sync(dev);
+    for (const dev of [devA, devB]) {
+      expect((await open(dev)).words.list()).toEqual(["espacioa", "espaciob", "trampelo"]);
+      expect(await pageWords(dev)).toEqual(["dea", "deb", "zurblo"]);
+    }
   });
 });

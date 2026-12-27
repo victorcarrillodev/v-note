@@ -58,6 +58,21 @@ Spec completa: `docs/architecture.md`. Scream architecture con módulos vertical
 - Respaldo multi-destino: los tokens y credenciales van solo en el llavero del sistema, nunca en el repo, en logs ni en archivos de configuración. Exporta de forma determinista e incremental al destino configurado por el usuario (Carpeta local, Google Drive, Dropbox, GitHub, etc.) actualizando in-place sin copias basura.
 - Nunca escribas datos del usuario fuera de su workspace local ni los envíes a servicios externos no configurados explícitamente por el usuario para respaldo o funciones opcionales (Unsplash).
 
+## Flujo con subagentes (siempre)
+
+Toda sección de spec o cambio de código que no sea trivial se hace con los subagentes de `.claude/agents/`. La sesión principal coordina: reparte, integra, revisa el diff y es la única que marca tareas y hace commit (cuando la persona lo pida).
+
+| Subagente | Se encarga de |
+|---|---|
+| `vnote-programador` | Código: dominio, casos de uso, puertos, adaptadores y conexión con la interfaz. |
+| `vnote-disenador` | Evaluar la interfaz actual, proponer el diseño y construir estilos, animaciones y componentes visuales. |
+| `vnote-qa` | Reproducir errores con pruebas que fallen y verificar cada requisito con evidencia. No corrige código de producto. |
+
+1. **Preparar (en paralelo):** QA reproduce los errores con pruebas rojas; el diseñador evalúa y entrega su propuesta sin editar código de producto.
+2. **Construir:** el programador y el diseñador implementan. Solo en paralelo si no comparten archivos; cada uno recibe su lista de tareas, RF y archivos.
+3. **Verificar:** QA revisa todos los RF y responde «Aprobado» o «Devuelto». Lo devuelto vuelve a quien corresponda y QA lo revisa otra vez.
+4. **Cerrar:** la sesión principal corre `bun run typecheck` y `bun run test`, marca `[x]` solo lo que tiene evidencia, y actualiza la ficha ODD y `odd/backlog.md`.
+
 ## Skills y hooks
 
 Skills en `.claude/skills/<nombre>/SKILL.md`. Invócalas antes de empezar el trabajo que cubren:

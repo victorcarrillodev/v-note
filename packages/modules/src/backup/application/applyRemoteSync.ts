@@ -3,13 +3,12 @@ import {
   type AssetStore,
 } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
-import { parseWordList } from "@vnote/modules/spellcheck";
-import { DICTIONARY_PATH } from "../domain/syncMerge";
+import { DICTIONARY_PATH, WORKSPACE_DICTIONARY_FILE } from "../domain/syncMerge";
 import { parsePortablePreferences, toFlatPortablePreferences, type PortablePreferenceKey } from "../domain/portablePrefs";
 import type { MergePlan } from "../domain/syncMerge";
 import type { UnifiedAppMetadata, UnifiedWorkspaceMeta } from "./appBackupService";
 import { restoreFromFiles } from "./restore";
-import { DATA_FILE_RE, dec, invalid } from "./remotePageRows";
+import { DATA_FILE_RE, dec, invalid, wordsFrom } from "./remotePageRows";
 import { WS_DATA_FILE_RE, WS_FILE_RE, WS_META_FILE_RE, applyIncrementalWorkspaceFiles, ensureWorkspace, readWorkspaceNameFromFiles } from "./applyWorkspaceFiles";
 export type ActiveEditorGuard = {
   isPageActivelyEdited(workspaceId: string, pageId: string): boolean;
@@ -22,8 +21,8 @@ export type ApplyRemoteSyncDeps = {
   activeWorkspaceId?: string | null;
   editorGuard?: ActiveEditorGuard;
   onPreferencesApplied?: (prefs: Partial<Record<PortablePreferenceKey, unknown>>) => void | Promise<void>;
-  /** Recibe la lista completa del diccionario personal que llegó del destino (ya fusionada). */
-  onPersonalDictionaryApplied?: (words: string[]) => void | Promise<void>;
+  /** Recibe la lista completa del diccionario personal que llegó del destino (ya fusionada) y la local con la que se fusionó. */
+  onPersonalDictionaryApplied?: (words: string[], base?: string[]) => void | Promise<void>;
 };
 
 export type DeferredRemotePage = {
@@ -43,6 +42,9 @@ export type ApplyRemoteSyncResult = {
   deferredPages: DeferredRemotePage[];
   preferencesApplied: boolean;
 };
+
+/** Palabras que había aquí al calcular el plan; `undefined` si el plan no viene de una fusión. */
+const wordsBase = (plan: MergePlan, path: string): string[] | undefined => plan.localFiles && (wordsFrom(plan.localFiles, path) ?? []);
 
 /**
  * Aplica de forma atómica los cambios remotos de un `MergePlan` sobre SQLite, `WorkspaceManager`
@@ -170,7 +172,7 @@ export async function applyRemoteSync(
       if (!restored.ok) return restored;
       appliedPages += restored.value.pages;
     } else {
-      const inc = await applyIncrementalWorkspaceFiles(relFiles, { store: opened.value.store, assets });
+      const inc = await applyIncrementalWorkspaceFiles(relFiles, { store: opened.value.store, assets }, wordsBase(plan, `workspaces/${wsId}/${WORKSPACE_DICTIONARY_FILE}`));
       if (!inc.ok) return inc;
       appliedPages += inc.value.appliedPages;
     }
@@ -217,9 +219,9 @@ export async function applyRemoteSync(
   }
 
   // 6. Aplicar el diccionario personal
-  const dictBytes = plan.toApplyLocally.get(DICTIONARY_PATH);
-  if (dictBytes) {
-    try { await deps.onPersonalDictionaryApplied?.(parseWordList(new TextDecoder("utf-8", { fatal: true }).decode(dictBytes))); } catch { /* ilegible: se ignora sin abortar */ }
+  const words = wordsFrom(plan.toApplyLocally, DICTIONARY_PATH);
+  if (words) {
+    try { await deps.onPersonalDictionaryApplied?.(words, wordsBase(plan, DICTIONARY_PATH)); } catch { /* no se pudo guardar: se ignora sin abortar */ }
   }
 
   return ok({

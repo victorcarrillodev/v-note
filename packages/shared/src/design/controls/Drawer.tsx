@@ -3,6 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../cx";
 import { IconButton } from "./IconButton";
+import { returnFocus, returnTargets } from "./returnFocus";
 
 const WIDTH = { m: "w-[var(--size-panel-width)]", l: "w-[var(--size-drawer-width)]" } as const;
 
@@ -10,6 +11,7 @@ const WIDTH = { m: "w-[var(--size-panel-width)]", l: "w-[var(--size-drawer-width
  * Barra lateral que entra desde la derecha y sale hacia la derecha (animaciones en `tokens.css`). Se cierra con Escape, con la X o con un clic fuera.
  * - `modal` (por defecto): velo que atenúa el fondo, foco atrapado y el resto de la interfaz bloqueada (ajustes de la app).
  * - `modal={false}`: sin velo y la página sigue viva, para ver los cambios al instante y usar «Deshacer» en los avisos (opciones de la página).
+ * Al cerrar, el foco vuelve a quien abrió salvo que la persona (o el panel siguiente) ya lo tenga en otro sitio.
  * `restoreFocus` decide al cerrar si el foco vuelve a quien abrió (falso cuando otro panel toma el relevo).
  * `keepOpenOn`: selector de elementos de fuera cuyo clic no cierra (el propio botón que la abre, para que funcione como alternador).
  */
@@ -31,13 +33,14 @@ export function Drawer({ open, onOpenChange, title, children, size = "l", modal 
         {modal && <D.Overlay data-drawer-overlay className="fixed inset-0 z-[var(--z-scrim)] bg-[var(--c-scrim)]" />}
         <D.Content
           data-drawer
+          ref={(el) => { if (el) returnTargets.set(el, () => opener.current); }}
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             // El foco inicial va al primer control del cuerpo: si fuera la X, su tooltip se abriría y se quedaría el primer Escape.
             const first = body.current?.querySelector<HTMLElement>("input, textarea, select, button, [href], [tabindex]:not([tabindex='-1'])");
             if (first) { e.preventDefault(); first.focus(); }
           }}
-          onCloseAutoFocus={(e) => { e.preventDefault(); if (restoreFocus?.() !== false) opener.current?.focus(); }}
+          onCloseAutoFocus={(e) => { e.preventDefault(); if (restoreFocus?.() !== false) returnFocus(opener.current, e.currentTarget as Element); }}
           // Un control abierto dentro del panel (lista desplegable) usa el primer Escape para cerrarse, no para cerrar el panel.
           onEscapeKeyDown={(e) => { if ((e.target as Element | null)?.closest?.("[data-handles-escape]")) e.preventDefault(); }}
           onInteractOutside={(e) => { if ((e.target as Element | null)?.closest?.(keep)) e.preventDefault(); }}

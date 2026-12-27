@@ -1,11 +1,13 @@
 import { BlockColorsItem, DragHandleMenu, RemoveBlockItem, SideMenu, SideMenuController, TableColumnHeaderItem, TableRowHeaderItem, useBlockNoteEditor, useComponentsContext, useExtensionState } from "@blocknote/react";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { SideMenuExtension } from "@blocknote/core/extensions";
-import { useEffect, type ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBlockTypeItems } from "./blockTypeItems";
 import { blockNameKey } from "./blockLabel";
 import { useBlockSpell } from "./BlockSpellContext";
+import { selectBlock } from "./blockClipboard";
+import { useBlockClipboard } from "./useBlockClipboard";
 import { usePointerBlockDrag } from "./usePointerBlockDrag";
 
 /** «Convertir en» del menú del asa: solo en bloques con texto, para no perder contenido. */
@@ -41,30 +43,10 @@ function TurnIntoItem() {
   );
 }
 
-/** Copia el bloque con el portapapeles del editor (conserva formato y se puede pegar entre notas). */
-function copyBlock(editor: BlockNoteEditor<any, any, any>, id: string) {
-  editor.setSelection(id, id);
-  editor.focus();
-  document.execCommand("copy");
-}
-
-/** Rótulo con el tipo de bloque; resalta el bloque con color mientras el menú está abierto y permite Ctrl+C. */
+/** Rótulo con el tipo de bloque; resalta el bloque con color mientras el menú está abierto. */
 function BlockHeader() {
   const { t, i18n } = useTranslation();
-  const editor = useBlockNoteEditor<any, any, any>();
   const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
-  const id = block?.id;
-  useEffect(() => {
-    if (!id) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !window.getSelection()?.toString()) {
-        e.preventDefault();
-        copyBlock(editor, id);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); };
-  }, [editor, id]);
   if (!block) return null;
   const key = blockNameKey(block);
   return (
@@ -78,7 +60,7 @@ function BlockHeader() {
 
 /** Mueve el bloque una posición hacia arriba o hacia abajo (alternativa fiable al arrastre en Windows/WebView2). */
 function moveBlock(editor: BlockNoteEditor<any, any, any>, id: string, dir: "up" | "down") {
-  editor.setSelection(id, id);
+  selectBlock(editor, id);
   editor.focus();
   if (dir === "up") editor.moveBlocksUp();
   else editor.moveBlocksDown();
@@ -119,12 +101,26 @@ function BlockSpellItem() {
   );
 }
 
+const HINT = "ml-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]";
+
 function BlockMenu() {
   const { t } = useTranslation();
   const editor = useBlockNoteEditor<any, any, any>();
+  const { copyBlock, duplicateBlock } = useBlockClipboard(editor);
   const block = useExtensionState(SideMenuExtension, { selector: (state) => state?.block });
   const Components = useComponentsContext()!;
   const dict = editor.dictionary.drag_handle;
+  const copyHint = useRef<HTMLSpanElement>(null), cutHint = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const hint = { c: copyHint, x: cutHint }[e.key.toLowerCase()];
+      if (!hint || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      hint.current?.click(); // la opción misma: copiar quita el foco del menú, y si quedara abierto Escape no lo cerraría ni volvería el asa
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); };
+  }, []);
   return (
     <DragHandleMenu>
       <BlockHeader />
@@ -133,7 +129,9 @@ function BlockMenu() {
       <BlockColorsItem>{dict.colors_menuitem}</BlockColorsItem>
       <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "up")}>{t("editor.moveUp")}</Components.Generic.Menu.Item>
       <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && moveBlock(editor, block.id, "down")}>{t("editor.moveDown")}</Components.Generic.Menu.Item>
-      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(editor, block.id)}>{t("editor.copyBlock")} <span className="ml-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">Ctrl+C</span></Components.Generic.Menu.Item>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(block.id)}>{t("editor.copyBlock")} <span ref={copyHint} className={HINT}>Ctrl+C</span></Components.Generic.Menu.Item>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && copyBlock(block.id, true)}>{t("editor.cutBlock")} <span ref={cutHint} className={HINT}>Ctrl+X</span></Components.Generic.Menu.Item>
+      <Components.Generic.Menu.Item className="bn-menu-item" onClick={() => block && duplicateBlock(block.id)}>{t("editor.duplicateBlock")}</Components.Generic.Menu.Item>
       <TableRowHeaderItem>{dict.header_row_menuitem}</TableRowHeaderItem>
       <TableColumnHeaderItem>{dict.header_column_menuitem}</TableColumnHeaderItem>
       <RemoveBlockItem><span className="text-[var(--c-danger)]">{dict.delete_menuitem}</span></RemoveBlockItem>

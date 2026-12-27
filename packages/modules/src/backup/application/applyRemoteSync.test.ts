@@ -13,6 +13,8 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { serializeWorkspace } from "../domain/serialize";
 import type { MergePlan } from "../domain/syncMerge";
+import { PersonalDictionary, loadWorkspaceWords, saveWorkspaceWords } from "@vnote/modules/spellcheck";
+import { MemoryPersonalStore } from "@vnote/modules/spellcheck/testing";
 import { applyDeferredPage, applyRemoteSync } from "./applyRemoteSync";
 
 const enc = new TextEncoder();
@@ -300,5 +302,26 @@ describe("applyRemoteSync (T-042 a T-046)", () => {
     let called = false;
     await applyRemoteSync({ workspaces: mgr, assetsFor, onPersonalDictionaryApplied: () => { called = true; } }, emptyPlan());
     expect(called).toBe(false);
+  });
+});
+
+describe("diccionarios durante una sincronización (spec 018)", () => {
+  it("una palabra agregada después de tomar la copia no se pierde, ni la global ni la del espacio", async () => {
+    const mgr = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), new FakeClock(10_000));
+    await mgr.create({ name: "Uno", id: "ws-1" });
+    const opened = await mgr.open("ws-1");
+    if (!opened.ok) throw new Error("open");
+    await saveWorkspaceWords(opened.value.store, ["alfa", "enmedio"]);
+    const personal = new PersonalDictionary(new MemoryPersonalStore());
+    await personal.add("alfa"); await personal.add("enmedio");
+    const words = (t: string) => new Map([["app/personal-dictionary.txt", enc.encode(t)], ["workspaces/ws-1/dictionary.txt", enc.encode(t)]]);
+
+    const res = await applyRemoteSync(
+      { workspaces: mgr, assetsFor: makeAssetsFor(), onPersonalDictionaryApplied: (list, base) => personal.replaceAll(list, base) },
+      emptyPlan({ localFiles: words("alfa\n"), toApplyLocally: words("alfa\nremota\n") }),
+    );
+    expect(res.ok).toBe(true);
+    expect(personal.list()).toEqual(["alfa", "enmedio", "remota"]);
+    expect(await loadWorkspaceWords(opened.value.store)).toEqual(["alfa", "enmedio", "remota"]);
   });
 });

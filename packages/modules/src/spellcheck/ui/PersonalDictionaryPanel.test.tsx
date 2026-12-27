@@ -1,15 +1,18 @@
 // T-19 (S6): pantalla del diccionario personal.
 import { describe, it, expect, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithDictionaries } from "@vnote/shared/testing";
+import { TooltipProvider } from "@vnote/shared/design";
+import { ToastProvider } from "@vnote/shared/feedback";
 import { spellcheckEsMX } from "../i18n/es-MX";
 import { spellcheckEn } from "../i18n/en";
 import { PersonalDictionary } from "../application/personalDictionary";
 import { MemoryPersonalStore } from "../application/testSupport/fakes";
+import type { ScopedDictionary } from "../domain/dictionaryScope";
 import { PersonalDictionaryPanel } from "./PersonalDictionaryPanel";
 
-const render = (ui: React.ReactElement) => renderWithDictionaries(ui, { "es-MX": spellcheckEsMX, en: spellcheckEn });
+const render = (ui: React.ReactElement) => renderWithDictionaries(<TooltipProvider><ToastProvider>{ui}</ToastProvider></TooltipProvider>, { "es-MX": spellcheckEsMX, en: spellcheckEn });
 async function setup(words: string[] = []) {
   const store = new MemoryPersonalStore(); store.words = words;
   const dict = new PersonalDictionary(store); await dict.load();
@@ -26,7 +29,7 @@ describe("PersonalDictionaryPanel", () => {
   it("lista las palabras con su conteo", async () => {
     await setup(["alfa", "beta"]);
     expect(await screen.findByText("alfa")).toBeInTheDocument();
-    expect(screen.getByText("2 palabras")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Global (2)" })).toHaveAttribute("aria-selected", "true");
   });
   it("busca por subcadena", async () => {
     const { user } = await setup(["alfa", "beta", "zeta"]);
@@ -61,5 +64,75 @@ describe("PersonalDictionaryPanel", () => {
     await user.click(dd);
     await user.click(await screen.findByRole("menuitemradio", { name: "Técnico" }));
     await waitFor(() => expect(dict.tagOf("deploy")).toBe("tech"));
+  });
+});
+
+describe("PersonalDictionaryPanel: alcances (spec 018 RF-4)", () => {
+  /** Alcance en memoria que anota el orden de las operaciones. */
+  function scoped(words: string[], log: string[] = [], name = ""): ScopedDictionary {
+    const map = new Map<string, "es" | "en" | "tech" | undefined>(words.map((w) => [w, undefined]));
+    const listeners = new Set<() => void>();
+    const done = () => { for (const l of listeners) l(); return Promise.resolve(); };
+    return {
+      entries: (q = "") => [...map].filter(([w]) => w.includes(q)).map(([word, tag]) => (tag ? { word, tag } : { word })),
+      add: (w, tag) => { log.push(`${name}+${w}`); map.set(w, tag); return done(); },
+      remove: (w) => { log.push(`${name}-${w}`); map.delete(w); return done(); },
+      setTag: (w, tag) => { map.set(w, tag); return done(); },
+      subscribe: (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    };
+  }
+  async function open(over: Partial<React.ComponentProps<typeof PersonalDictionaryPanel>>) {
+    const dictionary = new PersonalDictionary(new MemoryPersonalStore()); await dictionary.load();
+    await render(<PersonalDictionaryPanel dictionary={dictionary} {...over} />);
+    return { dictionary, user: userEvent.setup() };
+  }
+  it("cada pestaña muestra sus palabras y de dónde son; importar y exportar solo en Global", async () => {
+    const { user } = await open({ page: { name: "Redes", dictionary: scoped(["vlan"]) }, workspace: { name: "Escuela", dictionary: scoped([]) } });
+    expect(screen.getByRole("button", { name: "Exportar lista (.txt)" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Página (1)" }));
+    expect(screen.getByText("vlan")).toBeInTheDocument();
+    expect(screen.getByText("Página: Redes")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exportar lista (.txt)" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Espacio (0)" }));
+    expect(screen.getByText("Espacio: Escuela")).toBeInTheDocument();
+    expect(screen.getByText("Este espacio no tiene palabras propias.")).toBeInTheDocument();
+  });
+  it("sin página ni espacio abiertos lo explica y no ofrece mover", async () => {
+    const { user, dictionary } = await open({});
+    await user.click(screen.getByRole("tab", { name: "Página" }));
+    expect(screen.getByText("Abre una página para ver sus palabras.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Espacio" }));
+    expect(screen.getByText("Abre un espacio para ver sus palabras.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Global (0)" }));
+    await dictionary.add("alfa");
+    expect(await screen.findByText("alfa")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mover «alfa»" })).toBeNull();
+  });
+  it("mover agrega en el destino antes de quitar del origen", async () => {
+    const log: string[] = [];
+    const { user } = await open({ page: { name: "Redes", dictionary: scoped(["vlan"], log, "p") }, workspace: { name: "Escuela", dictionary: scoped([], log, "w") } });
+    await user.click(screen.getByRole("tab", { name: "Página (1)" }));
+    await user.click(screen.getByRole("button", { name: "Mover «vlan»" }));
+    expect((await screen.findAllByRole("menuitem")).map((i) => i.textContent)).toEqual(["Mover a: Este espacio", "Mover a: Global"]);
+    await user.click(screen.getByRole("menuitem", { name: "Mover a: Este espacio" }));
+    expect(await screen.findByRole("tab", { name: "Espacio (1)" })).toBeInTheDocument();
+    expect(log).toEqual(["w+vlan", "p-vlan"]);
+  });
+  it("quitar se puede deshacer y conserva la etiqueta", async () => {
+    const page = scoped([]); await page.add("deploy", "en");
+    const { user } = await open({ page: { name: "Redes", dictionary: page } });
+    await user.click(screen.getByRole("tab", { name: "Página (1)" }));
+    await user.click(screen.getByRole("button", { name: "Quitar «deploy»" }));
+    expect(await screen.findByText("Esta página no tiene palabras propias.")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Deshacer" }));
+    expect(await screen.findByText("deploy")).toBeInTheDocument();
+    expect(page.entries()).toEqual([{ word: "deploy", tag: "en" }]);
+  });
+  it("se entera de los cambios hechos en otra parte", async () => {
+    const page = scoped(["vlan"]);
+    const { user } = await open({ page: { name: "Redes", dictionary: page } });
+    await user.click(screen.getByRole("tab", { name: "Página (1)" }));
+    await act(() => page.add("subred"));
+    expect(screen.getByText("subred")).toBeInTheDocument();
   });
 });

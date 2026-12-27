@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   autoCorrectWord,
   looksLikeEnglishContext,
+  replacementFor,
   resolveAutoCorrect,
   safeFixForFinding,
   SAFE_CORRECTIONS_EN,
@@ -102,6 +103,22 @@ describe("resolveAutoCorrect", () => {
       separator: " ",
       allowBlockStart: true,
     })).toBeUndefined();
+  });
+});
+
+describe("replacementFor (spec 018 RF-9)", () => {
+  it.each([
+    ["Cassa", "cassa", "casa", "Casa"],
+    ["CASSA", "cassa", "casa", "CASA"],
+    ["cassa", "Cassa", "Casa", "casa"],
+    ["CASSA", "Cassa", "Casa", "CASA"],
+    ["Problemma", "PROBLEMMA", "PROBLEMA", "Problema"],
+    ["cassa", "cassa", "Casa", "Casa"], // la seleccionada, tal como se escribió
+    ["githubb", "Githubb", "GitHub", "GitHub"],
+    ["nuevayork", "Nuevayork", "Nueva York", "Nueva York"],
+    ["¿Que", "¿que", "¿qué", "¿Qué"],
+  ])("«%s», al cambiar «%s» por «%s», queda «%s»", (occurrence, word, replacement, expected) => {
+    expect(replacementFor(occurrence, word, replacement)).toBe(expected);
   });
 });
 

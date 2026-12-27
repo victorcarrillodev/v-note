@@ -179,6 +179,7 @@ export async function resolveInitialSync(
     }
 
     const plan: MergePlan = {
+      localFiles: local.files,
       toApplyLocally: dl.value,
       toDeleteLocally,
       toUpload: new Map(),

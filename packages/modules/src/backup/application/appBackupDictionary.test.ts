@@ -8,7 +8,7 @@ import { AppBackupService } from "./appBackupService";
 import { splitUnifiedBackup } from "./restoreAll";
 
 const dec = new TextDecoder();
-async function build(words?: () => string[]) {
+async function build(words?: () => string[] | null) {
   const clock = new FakeClock(1_000);
   const mgr = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
   await mgr.create({ name: "Personal" });
@@ -26,8 +26,14 @@ describe("respaldo del diccionario personal", () => {
     const b = await build(() => ["c", "a", "b"]);
     expect(a.get("app/personal-dictionary.txt")).toEqual(b.get("app/personal-dictionary.txt"));
   });
-  it("sin palabras o sin la dependencia no hay archivo", async () => {
-    expect((await build(() => [])).has("app/personal-dictionary.txt")).toBe(false);
+  it("si se quitó la última palabra el archivo queda vacío, y se puede restaurar (spec 018)", async () => {
+    const files = await build(() => []);
+    expect(files.get("app/personal-dictionary.txt")?.byteLength).toBe(0);
+    const split = splitUnifiedBackup(files);
+    expect(split.ok && split.value.personalDictionary).toEqual([]);
+  });
+  it("si nunca se usó, o sin la dependencia, no hay archivo", async () => {
+    expect((await build(() => null)).has("app/personal-dictionary.txt")).toBe(false);
     expect((await build()).has("app/personal-dictionary.txt")).toBe(false);
   });
   it("splitUnifiedBackup devuelve las palabras del respaldo (y [] si no hay)", async () => {

@@ -1,7 +1,7 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
 import type { Clock } from "@vnote/shared";
 import { newId } from "@vnote/shared";
-import type { SqlStore } from "../../db/ports/sqlStore";
+import type { SqlExecutor, SqlStore } from "../../db/ports/sqlStore";
 import { positionBetween } from "./positions";
 import { DAY_MS, TRASH_RETENTION_DAYS } from "./trash";
 import { parseStyle, styleToText, type PageStyle } from "./style";
@@ -240,6 +240,15 @@ export class PagesRepo {
     return rows.map(toPage);
   }
 
+  /** Inserta una página copiada de otra, sin su marca de favorita, dentro de una transacción ya abierta por quien llama. */
+  async insertCopyIn(tx: SqlExecutor, p: Page): Promise<void> {
+    await tx.exec(
+      "INSERT INTO pages(id, parent_id, position, title, icon, cover, kind, favorite, style, description, locked, cover_credit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
+      [p.id, p.parentId, p.position, p.title, p.icon, p.cover, p.kind, styleToText(p.style), p.description, p.locked ? 1 : 0,
+        p.coverCredit ? JSON.stringify(p.coverCredit) : null, p.createdAt, p.updatedAt],
+    );
+  }
+
   /** Duplica una página (y, si se pide, todo su subárbol) con ids nuevos, colocándola justo después de la original. */
   async duplicate(id: string, opts: { withChildren: boolean }): Promise<Result<Page>> {
     const source = await this.get(id);
@@ -254,11 +263,7 @@ export class PagesRepo {
       const i = siblings.findIndex((s) => s.id === id);
       const position = positionBetween(siblings[i]?.position ?? null, siblings[i + 1]?.position ?? null);
       const copy = async (from: Page, parentId: string | null, pos: string, copyId: string) => {
-        await tx.exec(
-          "INSERT INTO pages(id, parent_id, position, title, icon, cover, kind, favorite, style, description, locked, cover_credit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
-          [copyId, parentId, pos, from.title, from.icon, from.cover, from.kind, styleToText(from.style), from.description, from.locked ? 1 : 0,
-            from.coverCredit ? JSON.stringify(from.coverCredit) : null, now, now],
-        );
+        await this.insertCopyIn(tx, { ...from, id: copyId, parentId, position: pos, createdAt: now, updatedAt: now });
         if (!opts.withChildren) return;
         const kids = await tx.query<Row>("SELECT * FROM pages WHERE parent_id = ? AND deleted_at IS NULL ORDER BY position", [from.id]);
         for (const k of kids) await copy(toPage(k), copyId, k.position, newId());

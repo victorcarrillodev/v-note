@@ -11,13 +11,14 @@ import {
   type SqlStore,
 } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
+import { mergeWorkspaceWords } from "@vnote/modules/spellcheck";
 import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../domain/assetNotes";
 import { insertStickies, validateStickies, type StickiesBackup } from "../domain/stickies";
 import { insertDatabases, validateDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { FORMAT_VERSION } from "../domain/serialize";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
 import type { UnifiedWorkspaceMeta } from "./appBackupService";
-import { DATA_FILE_RE, type ParsedPage, dec, invalid, parseJsonObject, parsePageEntry, styleFrom, upsertDatabaseInTx, upsertPageInTx } from "./remotePageRows";
+import { DATA_FILE_RE, type ParsedPage, dec, invalid, parseJsonObject, parsePageEntry, styleFrom, upsertDatabaseInTx, upsertPageInTx, wordsFrom } from "./remotePageRows";
 
 // Aplicación incremental de los archivos de un espacio y alta del espacio si no existe (spec 013, T-008: movido sin cambios desde applyRemoteSync.ts).
 export const WS_FILE_RE = /^workspaces\/([^/]+)\/(.+)$/;
@@ -27,6 +28,8 @@ export const WS_META_FILE_RE = /^workspaces\/([^/]+)\/workspace\.json$/;
 export async function applyIncrementalWorkspaceFiles(
   relFiles: Map<string, Uint8Array>,
   target: { store: SqlStore; assets: AssetStore },
+  /** Diccionario del espacio cuando se calculó la fusión; sin él, lo que llega se une a lo que hay. */
+  wordsBase?: readonly string[],
 ): Promise<Result<{ appliedPages: number }, AppError>> {
   let formatVersion = FORMAT_VERSION;
   const wsBytes = relFiles.get("workspace.json");
@@ -142,6 +145,8 @@ export async function applyIncrementalWorkspaceFiles(
     }
   }
 
+  const words = wordsFrom(relFiles);
+
   for (const [, bytes] of assets) {
     await target.assets.put(bytes);
   }
@@ -181,6 +186,7 @@ export async function applyIncrementalWorkspaceFiles(
     if (pageDefaultStyle !== null) {
       await savePageDefaultStyle(tx, pageDefaultStyle);
     }
+    if (words) await mergeWorkspaceWords(tx, words, wordsBase);
   });
 
   return ok({ appliedPages: pages.length });

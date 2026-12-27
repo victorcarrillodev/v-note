@@ -74,15 +74,29 @@ describe("PersonalDictionary", () => {
     await dict.replaceAll(["alfa"]);
     expect(store.writes).toBe(0);
   });
-  it("persiste etiquetas de idioma y en «Solo español» no ignora palabras etiquetadas como en", async () => {
+  it("persiste las etiquetas de idioma y acepta la palabra lleve la que lleve (spec 018 RF-1)", async () => {
     await dict.add("deploy", "en");
     await dict.add("kubernetes", "tech");
     expect(dict.tagOf("deploy")).toBe("en");
-    expect(dict.isIgnored("deploy", "p1", { allowEnglish: true })).toBe(true);
-    expect(dict.isIgnored("deploy", "p1", { allowEnglish: false })).toBe(false);
-    expect(dict.isIgnored("kubernetes", "p1", { allowEnglish: false })).toBe(true);
     expect(dict.exportEntries()).toEqual(["deploy\ten", "kubernetes\ttech"]);
+    for (const w of ["deploy", "kubernetes"]) expect(dict.isIgnored(w, "p1")).toBe(true);
     await dict.setTag("deploy", "tech");
-    expect(dict.isIgnored("deploy", "p1", { allowEnglish: false })).toBe(true);
+    expect(dict.exportEntries()).toEqual(["deploy\ttech", "kubernetes\ttech"]);
+  });
+  it("agregar sin etiqueta una palabra que ya estaba como «en» la acepta también sin inglés permitido (spec 018 RF-1)", async () => {
+    await dict.add("deploy", "en");
+    await dict.add("deploy");
+    expect(dict.tagOf("deploy")).toBeUndefined();
+    expect(dict.isIgnored("deploy", "p1")).toBe(true);
+  });
+  it("distingue vacío de nunca usado, también al adoptar una lista vacía de otro equipo (spec 018)", async () => {
+    expect(dict.backupEntries()).toBeNull();
+    await dict.replaceAll([]);
+    expect(dict.backupEntries()).toEqual([]);
+    expect(store.writes).toBe(1);
+    await dict.replaceAll([]);
+    expect(store.writes).toBe(1);
+    const reopened = new PersonalDictionary(store); await reopened.load();
+    expect(reopened.backupEntries()).toEqual([]);
   });
 });

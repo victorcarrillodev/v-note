@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Schema } from "prosemirror-model";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { classForSpellKind, spellPlugin, collectErrors, refreshSpell, type SpellHit } from "./spellPlugin";
+import { classForSpellKind, spellPlugin, collectErrors, refreshSpell, showSpellError, type SpellHit } from "./spellPlugin";
 import type { Misspelling } from "../application/checkText";
 
 const schema = new Schema({
@@ -49,6 +49,31 @@ describe("classForSpellKind", () => {
     expect(classForSpellKind("capital")).toBe("vn-spell-question");
     expect(classForSpellKind("repeated")).toBe("vn-spell-question");
     expect(classForSpellKind("doubt")).toBe("vn-spell-doubt");
+  });
+});
+
+describe("showSpellError", () => {
+  it("si la columna se está estrechando, sigue al error en cada cambio de tamaño y deja de hacerlo al terminar (spec 018 RF-112)", async () => {
+    let resized = () => {}, finish = () => {};
+    const disconnect = vi.fn(), scroll = vi.fn();
+    vi.stubGlobal("ResizeObserver", class { constructor(cb: () => void) { resized = cb; } observe() {} disconnect = disconnect; });
+    const native = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      host.innerHTML = `<main id="contenido"></main>`;
+      const main = host.firstElementChild as HTMLElement;
+      view = new EditorView(main, { state: EditorState.create({ schema, doc: doc(["paragraph", "hola zzcasa"]), plugins: [spellPlugin({ check, onMisspelledMenu: () => {} })] }) });
+      showSpellError(view, { from: 6, to: 12 });
+      expect(scroll).toHaveBeenCalledTimes(1); // columna quieta: una vez y ya
+      host.getAnimations = () => [{ finished: new Promise<void>((r) => { finish = r; }) } as unknown as Animation];
+      showSpellError(view, { from: 6, to: 12 });
+      resized();
+      expect(scroll).toHaveBeenCalledTimes(3);
+      expect(disconnect).not.toHaveBeenCalled();
+      finish(); await flush();
+      expect(disconnect).toHaveBeenCalledOnce();
+      expect(scroll).toHaveBeenCalledTimes(4);
+    } finally { Element.prototype.scrollIntoView = native; vi.unstubAllGlobals(); }
   });
 });
 

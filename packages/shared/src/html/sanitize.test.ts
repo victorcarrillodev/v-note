@@ -1,6 +1,6 @@
 // T-129, T-130 (prueba primero): todo HTML pegado o importado se sanea; nunca llega código ejecutable al documento (CL-24).
 import { describe, it, expect } from "vitest";
-import { sanitizeHtml } from "./sanitize";
+import { isSafeUrl, sanitizeHtml } from "./sanitize";
 
 const dangerous = (html: string) => {
   const d = document.createElement("div");
@@ -88,6 +88,16 @@ describe("corpus de entradas maliciosas (T-130)", () => {
       const once = sanitizeHtml(html);
       expect(sanitizeHtml(once)).toBe(once);
     }
+  });
+});
+
+describe("isSafeUrl: direcciones que puede guardar un bloque (spec 018, RF-21)", () => {
+  it("acepta web, correo, teléfono, imágenes incrustadas, adjuntos y rutas relativas", () => {
+    for (const u of ["https://x.test/a?b=1", "mailto:a@x.test", "tel:+52", "data:image/png;base64,iVBORw0KGgo=", `asset:${"a".repeat(64)}`, "/ruta", "#ancla"]) expect(isSafeUrl(u), u).toBe(true);
+  });
+  it("rechaza esquemas activos, también disfrazados con caracteres que el navegador ignora", () => {
+    const [ls, nul, tab] = [0x2028, 0, 9].map((c) => String.fromCharCode(c));
+    for (const u of ["javascript:x()", "JaVaScRiPt:x()", `java${tab}script:x()`, `${ls}javascript:x()`, `${nul}javascript:x()`, " vbscript:x", "data:text/html,x", "data:image/svg+xml;base64,PHN2Zz4=", "asset:javascript:x()"]) expect(isSafeUrl(u), JSON.stringify(u)).toBe(false);
   });
 });
 

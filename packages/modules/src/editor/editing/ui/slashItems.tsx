@@ -6,6 +6,8 @@ import type { ReactElement } from "react";
 import { Icon } from "@vnote/shared/design";
 import type { IconName } from "@vnote/shared/design";
 
+import { columnsAround } from "./blockClipboard";
+import { COLUMNS_OPEN_EVENT } from "./ColumnRow";
 import { GENERATE_CARDS_EVENT } from "./study/generateCards";
 
 type T = (key: string) => string;
@@ -43,10 +45,14 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     const first = (list as { children: { children: { id: string }[] }[] }).children[0]?.children[0];
     if (first) e.setTextCursorPosition(first.id, "start");
   });
-  // Dentro de una columna no se ofrecen más columnas (no se anidan).
-  const nested = () => { try { return (editor as BlockNoteEditor<any, any, any>).getParentBlock((editor as BlockNoteEditor<any, any, any>).getTextCursorPosition().block)?.type === "column"; } catch { return false; } };
+  // Dentro de una columna, a cualquier profundidad, no se ofrecen más columnas (no se anidan): se ajustan las que hay.
+  let row: string | null = null;
+  try { row = columnsAround(editor, editor.getTextCursorPosition().block.id); } catch { /* sin cursor de texto */ }
+  const adjust = mk(t("columns.slashAdjust"), t("columns.hintAdjust"), ["columnas", "columns", "ancho", "width", "layout"], "board", () => {
+    setTimeout(() => window.dispatchEvent(new CustomEvent(COLUMNS_OPEN_EVENT, { detail: { id: row, focus: true } })), 0);
+  });
   return [
-    ...(nested() ? [] : [columns(2), columns(3)]),
+    ...(row ? [adjust] : [columns(2), columns(3)]),
     mk(t("study.equation.slash"), t("study.equation.hint"), ["ecuacion", "ecuación", "formula", "fórmula", "latex", "katex", "math"], "equation", at("equation")),
     mk(t("study.math.slash"), t("study.math.hint"), ["ecuacion en linea", "ecuación en línea", "inline", "formula en linea", "latex", "$"], "equation", () => (editor as BlockNoteEditor<any, any, any>).insertInlineContent([{ type: "math", props: { formula: "" } }, " "] as never)),
     mk(t("editor.shortcut.slash"), t("editor.shortcut.hint"), ["atajo", "shortcut", "kbd", "tecla", "combinacion", "combinación"], "keyboard", () => (editor as BlockNoteEditor<any, any, any>).insertInlineContent([{ type: "shortcut", props: { keys: "" } }, " "] as never)),
@@ -70,7 +76,7 @@ function customItems(editor: BlockNoteEditor<any, any, any>, t: T): Item[] {
     mk(t("editor.linkCard"), t("editor.linkCardHint"), ["enlace", "link", "url", "tarjeta", "liga", "marcador", "bookmark"], "link", at("linkCard")),
     mk(t("weblinks.slashEmbed"), t("weblinks.slashHint"), ["embed", "incrustar", "video", "youtube", "vimeo", "mapa", "figma", "loom", "liga"], "link", at("embed")),
     // Cornell trae columnas: dentro de una columna no se ofrece (no se anidan).
-    ...TEMPLATE_IDS.filter((id) => id !== "cornell" || !nested()).map(template),
+    ...TEMPLATE_IDS.filter((id) => id !== "cornell" || !row).map(template),
   ];
 }
 

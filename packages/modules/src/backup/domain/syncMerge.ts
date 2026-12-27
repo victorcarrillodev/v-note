@@ -7,7 +7,7 @@ import {
 import { evaluateTombstone, mergeTombstones } from "./tombstones";
 import { type ConflictCopy, DB_PATH_RE, type JsonObject, type MergeInput, type MergePlan, PAGE_PATH_RE, type RecoveredWorkspace, SUPPORTED_SYNC_FORMAT_VERSION, type SyncWarning, WS_PREFIX_RE, compareStrings, enc, formatConflictDate, parseUpdatedAt, pushUnique, remoteDeviceLabel, shouldRemoteWin, tryParseJsonObject } from "./syncMergeShared";
 import { mergeDatabaseObjects } from "./syncMergeDatabases";
-import { DICTIONARY_PATH, mergeDictionaryPath, mergePreferencesPath, mergeWorkspacesPath, readWorkspacesMetaMap } from "./syncMergeAppFiles";
+import { isDictionaryPath, mergeDictionaryPath, mergePreferencesPath, mergeWorkspacesPath, readWorkspacesMetaMap } from "./syncMergeAppFiles";
 
 async function createPageConflictCopy(params: {
   workspaceId: string;
@@ -193,10 +193,17 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
   const sortedPaths = [...allPaths].sort(compareStrings);
 
   for (const path of sortedPaths) {
-    if (path === "app/preferences.json" || path === "app/workspaces.json" || path === DICTIONARY_PATH) continue;
+    if (path === "app/preferences.json" || path === "app/workspaces.json") continue; // se fusionan al final
 
     const wsMatch = WS_PREFIX_RE.exec(path);
     if (wsMatch && handledWorkspaces.has(wsMatch[1]!)) continue;
+    // Diccionarios (el global y el de cada espacio): unión de palabras.
+    const wsFile = wsMatch && `workspaces/${wsMatch[1]!}/workspace.json`;
+    const wsRemoved = wsFile !== null && input.base?.files[wsFile] !== undefined && input.remoteManifest.files[wsFile] === undefined;
+    if (isDictionaryPath(path) && !wsRemoved) {
+      mergeDictionaryPath({ path, input, localSha: localShas.get(path), toApplyLocally, toUpload });
+      continue;
+    }
 
     const baseSha = input.base?.files[path]?.sha256;
     const localBytes = input.localFiles.get(path);
@@ -408,9 +415,6 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
     warnings,
   });
 
-  // 3b. Fusionar el diccionario personal (unión de palabras)
-  mergeDictionaryPath({ input, localSha: localShas.get(DICTIONARY_PATH), toApplyLocally, toUpload });
-
   // 4. Fusionar app/workspaces.json (T-017 + T-018 + T-019)
   await mergeWorkspacesPath({
     input,
@@ -423,6 +427,7 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
   });
 
   return ok({
+    localFiles: input.localFiles,
     toApplyLocally,
     toDeleteLocally,
     toUpload,
@@ -434,4 +439,4 @@ export async function computeThreeWayMerge(input: MergeInput): Promise<DestResul
 }
 export { SUPPORTED_SYNC_FORMAT_VERSION } from "./syncMergeShared";
 export type { ConflictCopy, MergeInput, MergePlan, SyncDeviceInfo, SyncWarning } from "./syncMergeShared";
-export { DICTIONARY_PATH } from "./syncMergeAppFiles";
+export { DICTIONARY_PATH, WORKSPACE_DICTIONARY_FILE } from "./syncMergeAppFiles";

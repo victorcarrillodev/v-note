@@ -14,6 +14,7 @@ export function spellExtension(session: SpellSession, onMenu: (hit: SpellHit) =>
     isAutoCorrectSuppressed: (word) => session.isAutoCorrectSuppressed(word),
     onAutoCorrectRevert: (word) => session.recordAutoCorrectRevert(word),
     blockMode: (blockId) => session.blockMode(blockId),
+    isActive: () => session.langs().length > 0,
   });
   return createExtension({ key: "vnSpell", prosemirrorPlugins: [plugin] });
 }

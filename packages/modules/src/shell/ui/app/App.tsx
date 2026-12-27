@@ -1,7 +1,7 @@
 import { newId } from "@vnote/shared";
 import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
-import { Button, Dialog, InlineAlert } from "@vnote/shared/design";
+import { Button, Dialog, InlineAlert, SAVED_ACCENTS_EVENT, loadSavedAccents } from "@vnote/shared/design";
 import { commitImport } from "@vnote/modules/import";
 import { ImportView } from "@vnote/modules/import/ui";
 import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
@@ -54,7 +54,7 @@ import { Sidebar } from "../sidebar/Sidebar";
 import { WorkspaceAssetsContext } from "@vnote/modules/workspaces/ui";
 import { TrashView } from "@vnote/modules/content/ui";
 import { TagsView } from "@vnote/modules/tags/ui";
-import { WorkspaceReviewHost, useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
+import { SpellcheckProvider, WorkspaceReviewHost, useSpellcheckServices, type OpenDictionaries } from "@vnote/modules/spellcheck/ui";
 import { createSpellSession } from "@vnote/modules/spellcheck";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
@@ -101,6 +101,15 @@ export function App({ services, preferences, renderPageBody }: AppProps) {
     },
   }), [preferences]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncSavedAccents = () => {
+      trackedPreferences.set("savedAccents", JSON.stringify(loadSavedAccents()));
+    };
+    window.addEventListener(SAVED_ACCENTS_EVENT, syncSavedAccents);
+    return () => window.removeEventListener(SAVED_ACCENTS_EVENT, syncSavedAccents);
+  }, [trackedPreferences]);
+
   const body = (
     <ToastProvider><AppErrorBoundary><Main renderPageBody={renderPageBody} preferences={trackedPreferences} onPortablePrefSetRef={onPortablePrefSetRef} /></AppErrorBoundary></ToastProvider>
   );
@@ -130,9 +139,7 @@ function Main({
   const theme = useTheme();
   const { workspaces, clock, backup, unifiedBackup, updates, systemInfo, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
   const spell = useSpellcheckServices();
-  // Revisión de todo el espacio: no pertenece a una página, así que no hay «ignorar en la página».
-  const workspaceSpell = useMemo(() => (spell ? createSpellSession(spell, () => ({ pageId: "workspace" })) : null), [spell]);
-  const personalDictionaryHooks = useMemo(() => (spell ? { onPersonalDictionaryApplied: (words: string[]) => spell.personal.replaceAll(words) } : {}), [spell]);
+  const personalDictionaryHooks = useMemo(() => (spell ? { onPersonalDictionaryApplied: (words: string[], base?: string[]) => spell.personal.replaceAll(words, base) } : {}), [spell]);
   const [view, setView] = useState<View>("loading");
   // La pantalla de carga se quita solo cuando la app ya puede usarse (sale de "loading").
   useEffect(() => { if (view !== "loading") hideSplash(); }, [view]);
@@ -156,6 +163,20 @@ function Main({
   const shortcutState = useGlobalShortcut(globalShortcut?.service, preferences, globalShortcut?.command ?? "");
   const viewRef = useRef(view);
   viewRef.current = view;
+  // Dentro de la app el corrector conoce además el diccionario del espacio abierto.
+  const openDictionary = opened?.controller.dictionary;
+  const openSpell = useMemo(() => spell && { ...spell, workspace: openDictionary }, [spell, openDictionary]);
+  // Revisión de todo el espacio: cada página se revisa con sus propios datos (`pagesText`).
+  const workspaceSpell = useMemo(() => (openSpell ? createSpellSession(openSpell, () => ({ pageId: "workspace" })) : null), [openSpell]);
+  const openDictionaries = (): OpenDictionaries => {
+    if (!opened) return {};
+    const { controller, workspace } = opened;
+    const id = controller.getSnapshot().selectedId, page = id ? controller.pageInTree(id) : null;
+    return {
+      workspace: { name: workspace.name, dictionary: controller.dictionary },
+      ...(page ? { page: { name: page.title.trim() || t("app.untitled"), dictionary: controller.pageDictionary(page.id) } } : {}),
+    };
+  };
   const workspaceText = useCallback(() => opened?.controller.pagesText() ?? Promise.resolve([]), [opened]);
   const openedRef = useRef(opened);
   openedRef.current = opened;
@@ -410,7 +431,7 @@ function Main({
       return null;
     }
     const controller = new WorkspaceController(r.value.store, clock);
-    await controller.refresh();
+    await Promise.all([controller.refresh(), controller.dictionary.load()]);
     setOpened({ workspace: r.value.workspace, controller });
     setView("page");
     preferences.set(LAST_WORKSPACE_KEY, r.value.workspace.id);
@@ -763,6 +784,7 @@ function Main({
   };
 
   return (
+    <SpellcheckProvider value={openSpell}>
     <GlobalShortcutProvider value={shortcutState}>
     <AppShell sidebar={sidebar} preferences={preferences} header={header} focusMode={focusMode} onExitFocus={() => setFocusMode(false)}>
       {updates && <UpdateNotice check={updates.check} onDownload={updates.openDownload} />}
@@ -872,9 +894,9 @@ function Main({
           }}
         />
       )}
-      <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} systemInfo={systemInfo} />
+      <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} preferences={preferences} systemInfo={systemInfo} dictionaries={openDictionaries()} />
       {view === "trash" && opened && <TrashView controller={opened.controller} />}
-      {opened && workspaceSpell && <WorkspaceReviewHost source={workspaceText} session={workspaceSpell} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
+      {opened && workspaceSpell && <WorkspaceReviewHost source={workspaceText} subscribe={opened.controller.subscribe} session={workspaceSpell} onOpenPage={(id) => { void opened.controller.select(id); setView("page"); }} />}
       {view === "tags" && opened && (
         <TagsView
           controller={opened.controller}
@@ -990,5 +1012,6 @@ function Main({
       )}
     </AppShell>
     </GlobalShortcutProvider>
+    </SpellcheckProvider>
   );
 }

@@ -27,8 +27,11 @@ export function formatWordEntry(word: string, tag?: WordLangTag): string {
   return tag ? `${norm}\t${tag}` : norm;
 }
 
-function mergeEntries(lines: readonly string[]): WordEntry[] {
-  const map = new Map<string, WordLangTag | undefined>();
+export type WordMap = Map<string, WordLangTag | undefined>;
+
+/** Líneas → palabras únicas; si una se repite, gana la que lleva etiqueta. */
+export function wordMap(lines: readonly string[]): WordMap {
+  const map: WordMap = new Map();
   for (const line of lines) {
     const entry = parseWordEntry(line);
     if (!entry) continue;
@@ -36,16 +39,36 @@ function mergeEntries(lines: readonly string[]): WordEntry[] {
       map.set(entry.word, entry.tag);
     }
   }
+  return map;
+}
+
+/** Entradas ordenadas, opcionalmente filtradas por texto. */
+export function wordEntries(map: WordMap, query = ""): WordEntry[] {
+  const q = normalizeWord(query);
   return [...map.entries()]
+    .filter(([w]) => w.includes(q))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([word, tag]) => (tag ? { word, tag } : { word }));
 }
 
+const wordLines = (map: WordMap): string[] => wordEntries(map).map((e) => formatWordEntry(e.word, e.tag));
+
 export function parseWordList(text: string): string[] {
-  return mergeEntries(text.split(/\r?\n/)).map((e) => formatWordEntry(e.word, e.tag));
+  return wordLines(wordMap(text.split(/\r?\n/)));
 }
 
 export function serializeWordList(words: readonly string[]): string {
-  const list = mergeEntries(words).map((e) => formatWordEntry(e.word, e.tag));
+  const list = wordLines(wordMap(words));
   return list.length ? `${list.join("\n")}\n` : "";
+}
+
+/**
+ * Lista que llega de una sincronización más lo que la persona cambió mientras corría: `base` es lo que había
+ * cuando se tomó la copia y `current` lo que hay ahora. Así no se pierde una palabra agregada en medio.
+ */
+export function rebaseWords(incoming: readonly string[], base: readonly string[], current: readonly string[]): string[] {
+  const next = wordMap(incoming), was = wordMap(base), now = wordMap(current);
+  for (const word of was.keys()) if (!now.has(word)) next.delete(word);
+  for (const [word, tag] of now) if (!was.has(word) || was.get(word) !== tag) next.set(word, tag);
+  return wordLines(next);
 }

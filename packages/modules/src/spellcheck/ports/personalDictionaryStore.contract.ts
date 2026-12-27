@@ -4,8 +4,8 @@ import type { PersonalDictionaryStore } from "./personalDictionaryStore";
 
 export function personalDictionaryStoreContract(name: string, make: () => { open: () => PersonalDictionaryStore }): void {
   describe(`PersonalDictionaryStore · ${name}`, () => {
-    it("sin datos devuelve lista vacía", async () => {
-      expect(await make().open().read()).toEqual([]);
+    it("si nunca se escribió devuelve null, que no es lo mismo que una lista vacía", async () => {
+      expect(await make().open().read()).toBeNull();
     });
     it("lo escrito se lee igual, también desde una instancia nueva", async () => {
       const m = make();

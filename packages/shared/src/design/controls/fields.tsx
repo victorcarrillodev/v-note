@@ -19,11 +19,11 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 const describe = (id: string, error?: string) => ({ "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined });
 
 /** Campo de texto con etiqueta visible; el error se comunica con borde, `aria-invalid` y un MENSAJE (no solo color). */
-export function TextField({ label, value, onChange, error, type = "text", placeholder, disabled, className, ariaLabel }: { ariaLabel?: string; label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; placeholder?: string; disabled?: boolean; className?: string }) {
+export function TextField({ label, value, onChange, error, type = "text", placeholder, disabled, className, ariaLabel, spellCheck }: { ariaLabel?: string; spellCheck?: boolean; label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; placeholder?: string; disabled?: boolean; className?: string }) {
   const id = useId();
   return (
     <Field id={id} label={label} error={error}>
-      <input id={id} type={type} {...(ariaLabel ? { "aria-label": ariaLabel } : {})} value={value} placeholder={placeholder} disabled={disabled} onChange={(e) => onChange(e.target.value)} {...describe(id, error)} className={cx(CONTROL, "h-8", border(error), className)} />
+      <input id={id} type={type} spellCheck={spellCheck} {...(ariaLabel ? { "aria-label": ariaLabel } : {})} value={value} placeholder={placeholder} disabled={disabled} onChange={(e) => onChange(e.target.value)} {...describe(id, error)} className={cx(CONTROL, "h-8", border(error), className)} />
     </Field>
   );
 }

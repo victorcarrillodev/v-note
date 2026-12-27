@@ -5,10 +5,16 @@ import { TooltipProvider } from "@vnote/shared/design";
 import { renderWithDictionaries } from "@vnote/shared/testing";
 import { stickiesEsMX } from "../i18n/es-MX";
 import { stickiesEn } from "../i18n/en";
-import type { StickyNote } from "../domain/types";
+import { pagesEsMX } from "../../content/pages/i18n/es-MX";
+import { pagesEn } from "../../content/pages/i18n/en";
+import type { StickyGroup, StickyNote } from "../domain/types";
 import { StickyCard, type StickyCardActions } from "./StickyCard";
 
-const renderSticky = (ui: Parameters<typeof renderWithDictionaries>[0]) => renderWithDictionaries(ui, { "es-MX": stickiesEsMX, en: stickiesEn });
+const renderSticky = (ui: Parameters<typeof renderWithDictionaries>[0]) =>
+  renderWithDictionaries(ui, {
+    "es-MX": { ...stickiesEsMX, ...pagesEsMX },
+    en: { ...stickiesEn, ...pagesEn },
+  });
 
 const sampleNote: StickyNote = {
   id: "n1",
@@ -16,7 +22,8 @@ const sampleNote: StickyNote = {
   groupId: null,
   title: "Lista",
   body: "- [ ] Tarea 1\nTexto **negrita**",
-  color: "yellow",
+  color: "#fcf75f",
+  colorStyle: "fill",
   tags: ["estudio"],
   pinned: false,
   archived: false,
@@ -31,6 +38,10 @@ const sampleNote: StickyNote = {
   updatedAt: 1,
 };
 
+const sampleGroups: StickyGroup[] = [
+  { id: "g1", boardId: "b1", title: "Estudio", color: "#5f8efc", x: 0, y: 0, width: 320, height: 240, collapsed: false },
+];
+
 const makeActions = (): StickyCardActions => ({
   onUpdate: vi.fn(),
   onToggleChecklist: vi.fn(),
@@ -44,6 +55,7 @@ const makeActions = (): StickyCardActions => ({
   onRestore: vi.fn(),
   onDeleteForever: vi.fn(),
   onExpand: vi.fn(),
+  onAssignGroup: vi.fn(),
 });
 
 describe("StickyCard", () => {
@@ -74,5 +86,33 @@ describe("StickyCard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Fijar arriba|Pin to top/ }));
     expect(actions.onPin).toHaveBeenCalledWith("n1", true);
+  });
+
+  it("expone data-sticky-color, data-sticky-style, selección (.vn-selected) y asignación de grupo en menú", async () => {
+    const actions = makeActions();
+    const onToggleSelect = vi.fn();
+    await renderSticky(
+      <TooltipProvider>
+        <StickyCard
+          note={{ ...sampleNote, colorStyle: "panel" }}
+          actions={actions}
+          groups={sampleGroups}
+          selected
+          onToggleSelect={onToggleSelect}
+        />
+      </TooltipProvider>,
+    );
+
+    const card = screen.getByTestId("sticky-card-n1");
+    expect(card).toHaveAttribute("data-sticky-color", "#fcf75f");
+    expect(card).toHaveAttribute("data-sticky-style", "panel");
+    expect(card.className).toContain("vn-selected");
+
+    await userEvent.click(screen.getByRole("button", { name: /Seleccionar sticky note|Select sticky note/ }));
+    expect(onToggleSelect).toHaveBeenCalledWith("n1", true);
+
+    await userEvent.click(screen.getByRole("button", { name: /Acciones de sticky note|Sticky note actions/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Estudio/ }));
+    expect(actions.onAssignGroup).toHaveBeenCalledWith("n1", "g1");
   });
 });

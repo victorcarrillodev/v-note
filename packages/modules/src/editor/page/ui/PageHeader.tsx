@@ -185,7 +185,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
   );
 
   const titleField = (onCover: boolean) => (
-    <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs}
+    <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs} ignoredWords={page.style.spellIgnoredWords}
       ref={titleRef} rows={1} readOnly={locked} data-page-title=""
       aria-label={t("page.titleLabel")} placeholder={t("page.titlePlaceholder")}
       value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onTitleKey}
@@ -199,7 +199,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
     const cls = cx("w-full break-words bg-transparent text-left text-[length:var(--text-ui-size)]", onCover ? ON_COVER : "text-[var(--c-text-muted)]", iconOverlap ? "mt-4" : "mt-2");
     // Fuera de edición se corta en dos líneas; al editar se ve completa (CL-4).
     return editingDesc && !locked ? (
-      <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs}
+      <SpellField as="textarea" pageId={page.id} override={page.style.spellLangs} ignoredWords={page.style.spellIgnoredWords}
         autoFocus rows={1} maxLength={280} aria-label={t("pageHeader.description")} placeholder={t("pageHeader.descriptionPlaceholder")}
         value={descDraft} onChange={(e) => setDescDraft(e.target.value)} onBlur={commitDesc} onKeyDown={onDescKey}
         onFocus={(e) => grow(e.currentTarget)} onInput={(e) => grow(e.currentTarget)}

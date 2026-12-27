@@ -8,6 +8,7 @@ export const PORTABLE_PREFERENCE_KEYS = [
   "editorPrefs",
   "unsplashEnabled",
   "spellAutoCorrectSkip",
+  "savedAccents",
 ] as const;
 
 export type PortablePreferenceKey = (typeof PORTABLE_PREFERENCE_KEYS)[number];

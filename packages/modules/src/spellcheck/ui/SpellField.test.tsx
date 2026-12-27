@@ -93,4 +93,23 @@ describe("SpellField", () => {
     expect(await screen.findByRole("menuitem", { name: "hola" })).toBeInTheDocument();
     expect(screen.getByRole("menu").style.transform).toContain("-100%");
   });
+  it.each<[string, (d: PersonalDictionary) => void | Promise<void>]>([
+    ["agregar al diccionario", (d) => d.add("holaa")],
+    ["ignorar", (d) => d.ignoreInSession("holaa")],
+    ["ignorar en la página", (d) => d.ignoreInPage("field", "holaa")],
+    ["aplicar el diccionario del respaldo (replaceAll)", (d) => d.replaceAll(["holaa"])],
+  ])("%s desde otra superficie quita el subrayado (spec 018 RF-1)", async (_name, change) => {
+    await setup(<Harness />);
+    expect(marks()).toEqual(["holaa"]);
+    await act(async () => { await change(personal); await vi.advanceTimersByTimeAsync(400); });
+    expect(marks()).toEqual([]);
+  });
+  it("apaga el corrector del navegador solo donde trabaja el nuestro", async () => {
+    await setup(<Harness />);
+    expect(screen.getByLabelText("campo")).toHaveAttribute("spellcheck", "false");
+  });
+  it("sin nuestro corrector no toca el del navegador", async () => {
+    await setup(<Harness />, false);
+    expect(screen.getByLabelText("campo")).not.toHaveAttribute("spellcheck");
+  });
 });

@@ -7,5 +7,6 @@ export * from "./PersonalDictionaryPanel";
 export * from "./SpellcheckContext";
 export * from "./SpellcheckSettings";
 export * from "./SpellReviewHost";
+export * from "./useSpellActions";
 export * from "./SpellField";
 export * from "./WorkspaceReviewHost";

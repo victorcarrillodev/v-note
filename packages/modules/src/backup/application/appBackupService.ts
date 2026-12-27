@@ -21,7 +21,7 @@ import {
 } from "../domain/portablePrefs";
 import { FORMAT_VERSION, serializeWorkspace } from "../domain/serialize";
 import { mergeTombstones } from "../domain/tombstones";
-import { DICTIONARY_PATH } from "../domain/syncMerge";
+import { DICTIONARY_PATH, WORKSPACE_DICTIONARY_FILE } from "../domain/syncMerge";
 import { serializeWordList } from "@vnote/modules/spellcheck";
 import { restoreAsNewWorkspace } from "./restoreFlows";
 import type { Skipped } from "./runBackup";
@@ -80,6 +80,7 @@ function isCanonicalSyncPath(path: string): boolean {
   return (
     rel === "workspace.json" ||
     rel === "page-defaults.json" ||
+    rel === WORKSPACE_DICTIONARY_FILE ||
     rel === "reminders.json" ||
     rel === "tags.json" ||
     rel === "asset-notes.json" ||
@@ -163,8 +164,8 @@ export class AppBackupService {
       assetsFor: (location: string) => AssetStore;
       clock: Clock;
       preferences?: () => Record<string, unknown>;
-      /** Palabras del diccionario personal (global del usuario); sin esto o vacío no se escribe el archivo. */
-      personalDictionary?: () => readonly string[];
+      /** Palabras del diccionario personal (global del usuario); sin esto o con `null` (nunca se usó) no se escribe el archivo. */
+      personalDictionary?: () => readonly string[] | null;
       portablePreferences?: () => PortablePreferencesPayload | Record<string, unknown>;
       onRemotePreferences?: (preferences: Record<string, unknown>) => void;
       manifestStore?: BaseManifestStore;
@@ -281,8 +282,8 @@ export class AppBackupService {
       files.set("app/preferences.json", prefsBytes);
     }
 
-    const words = this.d.personalDictionary?.() ?? [];
-    if (words.length > 0) files.set(DICTIONARY_PATH, enc.encode(serializeWordList(words)));
+    const words = this.d.personalDictionary?.();
+    if (words) files.set(DICTIONARY_PATH, enc.encode(serializeWordList(words)));
 
     const activeIds = new Set(workspaces.map((w) => w.id));
     for (const cachedId of this.workspaceCache.keys()) {

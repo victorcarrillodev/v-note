@@ -8,7 +8,7 @@
 2. **Calidez sobria**: papel cálido en claro, carbón neutro en oscuro, un solo acento azul, sin degradados en la interfaz.
 3. **Orientación constante**: barra lateral y cabecera siempre en el mismo lugar.
 4. **Nunca temer perder algo**: deshacer antes que preguntar; confirmar solo lo irreversible.
-5. **Accesible por defecto**: AA en ambos temas, foco visible, teclado completo, movimiento reducible.
+5. **Accesible por defecto**: AA en ambos temas, teclado completo, movimiento reducible.
 6. **Honestidad**: la interfaz solo muestra lo que el producto realmente hace.
 7. **Local y privado**: ningún recurso visual viene de internet.
 
@@ -156,7 +156,7 @@ Puntos de corte: ≥ 1 280 px amplio; 1 040–1 279 px normal; 900–1 039 px es
 
 ## Foco y objetivos de clic
 
-Anillo doble: 2 px de acento + 2 px de separación con la superficie. Objetivos de clic mínimos de 24 × 24 px; controles principales 32 px.
+Sin indicador de foco: ningún control dibuja anillo, contorno ni borde de acento al enfocarse, en ningún lugar (decisión del usuario, 2026-12-10, confirmada el 2026-12-25). Quedan el borde neutro del campo donde se escribe, la opción activa de menús y listas, y el contraste forzado del sistema. Objetivos de clic mínimos de 24 × 24 px; controles principales 32 px.
 
 ## Íconos
 
@@ -180,6 +180,7 @@ Excepciones vigentes (spec 011, registradas al cerrar la migración; las líneas
 
 - `reminders/ui/reminders/ReminderPopup.tsx` (`role="alertdialog"`, regla `ownOverlay`): es el contenido de una ventana del sistema propia, no una capa sobre la app; no hay nada que superponer ni foco que atrapar, y el rol lo usan la prueba unitaria y la e2e de la ventana de recordatorios.
 - `editor/canvas/ui/CanvasFrame.tsx` (regla `ownOverlay`): la vista ampliada es el mismo lienzo puesto en `fixed`; pasarla a `Dialog` lo desmontaría y perdería el estado del diagrama dentro del editor.
+- `editor/page/ui/PageHeader.tsx` (`text-white` ×5, regla `twScale`): texto sobre la imagen de portada, oscurecida con `--c-scrim`; ningún token es blanco en ambos temas. Se retira cuando exista un token `--c-on-media` en todos los temas.
 - Campos `Input`/`AreaInput` con `bare` (aspecto propio): editores de código y LaTeX (`EquationBlock`, `InlineMath`, `MermaidBlock`, `FlashcardBlock`), edición en el globo del mapa mental, combobox de `NodePageLink`, selectores de archivo ocultos (`cells`, `GalleryBlock`, `CoverPicker`, `IconPicker`), fecha nativa (`DateInput`) y ajuste de portada (`CoverAdjust`).
 - Hojas `.css` existentes (`cssAllowlist.json`): estilos sobre BlockNote, el tema de sintaxis del código, gráficas, estudio, subrayado, fecha, estilo y zoom de página, repaso y la base de cada app. No se crean nuevas.
 - Piezas de sistema añadidas para cerrar la migración (spec 011, T-016): `Input`/`AreaInput` (campo sin etiqueta propia; `inline` para celdas, `bare` solo para envolturas como `SpellField` y los casos de arriba), `FilePicker`, `Slider` y `PlainButton` (botón sin estilo propio para miniaturas, muestras, píldoras y filas de árbol; si parece un botón normal, usa `Button`). `SCRIM` exporta el velo de los modales para superficies de terceros (paleta de comandos).

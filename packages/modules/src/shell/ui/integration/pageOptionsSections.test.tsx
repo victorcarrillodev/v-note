@@ -138,7 +138,7 @@ describe("color de acento (E-123)", () => {
     expect(JSON.parse(localStorage.getItem("vnote.page.savedAccents")!)).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Eliminar este color" }));
     expect(swatches()).toHaveLength(0);
-    expect(page().style.accent).toBeUndefined();
+    expect(page().style.accent).toMatch(/~/);
   });
 });
 

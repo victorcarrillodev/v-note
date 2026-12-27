@@ -86,7 +86,16 @@ const TECH_PREFIX = /[/\\._@#$:-]$/;
 
 function matchCase(word: string, fix: string): string {
   if (word === word.toUpperCase() && word.length > 1) return fix.toUpperCase();
-  return word[0] === word[0]!.toUpperCase() ? fix[0]!.toUpperCase() + fix.slice(1) : fix;
+  const first = /\p{L}/u.exec(word)?.[0] ?? ""; // un hallazgo puede empezar con «¿»
+  return first !== first.toLowerCase() ? fix.replace(/\p{L}/u, (c) => c.toUpperCase()) : fix;
+}
+
+/** «Cambiar todas»: el reemplazo escrito para `word`, con las mayúsculas de otra aparición de la misma palabra. */
+export function replacementFor(occurrence: string, word: string, replacement: string): string {
+  if (occurrence === word) return replacement;
+  // Si las mayúsculas del reemplazo solo copian las de `word`, no son suyas; las propias («GitHub») se conservan.
+  const lower = replacement.toLowerCase();
+  return matchCase(occurrence, word !== word.toLowerCase() && matchCase(word, lower) === replacement ? lower : replacement);
 }
 
 /** Corrección segura de una palabra recién escrita, respetando mayúsculas; undefined si no hay. */

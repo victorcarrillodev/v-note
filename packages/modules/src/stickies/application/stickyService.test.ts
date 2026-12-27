@@ -22,7 +22,7 @@ describe("StickyService", () => {
 
     const n = await service.createNote(board.id, { title: "Idea", body: "- [ ] Probar #vnote", color: "blue" });
     expect(n.tags).toEqual(["vnote"]);
-    expect(n.color).toBe("blue");
+    expect(n.color).toBe("#5f8efc");
 
     const toggled = await service.toggleChecklist(n.id, 0);
     expect(toggled?.body).toBe("- [x] Probar #vnote");
@@ -66,5 +66,90 @@ describe("StickyService", () => {
     const pageId = await service.convertToPage(n.id, createPage);
     expect(pageId).toBe("page-99");
     expect(createPage).toHaveBeenCalledWith("Nota 1", "Contenido");
+  });
+
+  it("asigna, cambia y quita groupId al mover notas (RF-72, RF-75)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const g1 = await service.createGroup(board.id, "Grupo 1");
+    const g2 = await service.createGroup(board.id, "Grupo 2");
+    const n = await service.createNote(board.id, { title: "Nota", x: 10, y: 10 });
+
+    const movedToG1 = await service.moveNoteToPosition(n.id, g1.x + 12, g1.y + 12, g1.id);
+    expect(movedToG1?.groupId).toBe(g1.id);
+
+    const assignedToG2 = await service.assignNoteToGroup(n.id, g2.id);
+    expect(assignedToG2?.groupId).toBe(g2.id);
+
+    const removed = await service.moveNoteToPosition(n.id, 600, 600, null);
+    expect(removed?.groupId).toBeNull();
+  });
+
+  it("mueve un grupo junto con sus notas conservando el offset relativo (RF-73)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const g = await service.createGroup(board.id, "Grupo");
+    const n = await service.createNote(board.id, {
+      title: "Miembro",
+      groupId: g.id,
+      x: g.x + 24,
+      y: g.y + 36,
+    });
+
+    await service.moveGroup(board.id, g.id, g.x + 100, g.y + 50);
+
+    const [updatedGroup] = await service.listGroups(board.id);
+    const [updatedNote] = await service.listNotes(board.id);
+    expect(updatedGroup?.x).toBe(g.x + 100);
+    expect(updatedGroup?.y).toBe(g.y + 50);
+    expect(updatedNote?.x).toBe(n.x + 100);
+    expect(updatedNote?.y).toBe(n.y + 50);
+  });
+
+  it("libera las notas en su posición actual al borrar un grupo (RF-79)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const g = await service.createGroup(board.id, "Temporal");
+    const n = await service.createNote(board.id, {
+      title: "Libre",
+      groupId: g.id,
+      x: g.x + 20,
+      y: g.y + 20,
+    });
+
+    await service.deleteGroup(g.id);
+
+    expect(await service.listGroups(board.id)).toEqual([]);
+    const [after] = await service.listNotes(board.id);
+    expect(after?.groupId).toBeNull();
+    expect(after?.x).toBe(n.x);
+    expect(after?.y).toBe(n.y);
+  });
+
+  it("persiste el estado colapsado de un grupo (RF-77)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const g = await service.createGroup(board.id, "Colapsable");
+
+    await service.setGroupCollapsed(board.id, g.id, true);
+    const [loaded] = await service.listGroups(board.id);
+    expect(loaded?.collapsed).toBe(true);
+  });
+
+  it("agrupa una selección de notas creando un grupo que las envuelve (RF-80)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const n1 = await service.createNote(board.id, { title: "N1", x: 100, y: 100 });
+    const n2 = await service.createNote(board.id, { title: "N2", x: 400, y: 300 });
+
+    const group = await service.groupNotes(board.id, [n1.id, n2.id], "Selección");
+    expect(group).not.toBeNull();
+    expect(group!.x).toBeLessThanOrEqual(n1.x);
+    expect(group!.y).toBeLessThanOrEqual(n1.y);
+    expect(group!.x + group!.width).toBeGreaterThanOrEqual(n2.x + n2.width);
+    expect(group!.y + group!.height).toBeGreaterThanOrEqual(n2.y + n2.height);
+
+    const notes = await service.listNotes(board.id);
+    expect(notes.every((n) => n.groupId === group!.id)).toBe(true);
   });
 });

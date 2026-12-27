@@ -1,7 +1,7 @@
 import { appError, err, ok, type Result } from "@vnote/shared";
 import { newId } from "@vnote/shared";
 import type { Clock } from "@vnote/shared";
-import type { SqlStore } from "../../db/ports/sqlStore";
+import type { SqlExecutor } from "../../db/ports/sqlStore";
 import { isValidHash } from "./hash";
 
 /** Zona marcada: fracciones (0 a 1) del ancho y alto, para que no dependa del tamaño en pantalla. */
@@ -15,7 +15,7 @@ const invalid = (message: string) => err(appError("INVALID", message));
 
 /** Notas sobre zonas de un PDF o una imagen. El archivo original nunca se modifica. */
 export class AssetNotesService {
-  constructor(private db: SqlStore, private clock: Clock) {}
+  constructor(private db: SqlExecutor,private clock: Clock) {}
 
   async list(hash: string): Promise<AssetNote[]> {
     const rows = await this.db.query<Row>("SELECT * FROM asset_notes WHERE hash = ? ORDER BY page, y, x, id", [hash]);

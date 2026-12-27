@@ -171,6 +171,7 @@ export function SpotlightTour({ open, onClose, onFinish }: SpotlightTourProps) {
       {/* Tarjeta flotante interactiva del recorrido */}
       <div
         role="region"
+        data-right-edge
         aria-label={t("welcomeModal.title", { app: brand.name })}
         className="fixed bottom-6 right-6 z-[var(--z-dialog)] w-80 max-w-[calc(100vw-2rem)]"
       >

@@ -14,12 +14,12 @@ export class WebPersonalDictionaryStore implements PersonalDictionaryStore {
     this.storage = storage === undefined ? defaultStorage() : storage;
   }
 
-  async read(): Promise<string[]> {
+  async read(): Promise<string[] | null> {
     try {
       const raw = this.storage?.getItem(this.key);
       if (raw != null) return parseWordList(raw);
     } catch { /* bloqueado: se usa la copia en memoria */ }
-    return this.fallback ? [...this.fallback] : [];
+    return this.fallback && [...this.fallback];
   }
 
   async write(words: string[]): Promise<void> {

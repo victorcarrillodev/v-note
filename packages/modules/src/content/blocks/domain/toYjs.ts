@@ -80,6 +80,7 @@ function container(b: Block): Y.XmlElement {
   if (LAYOUT_TYPES.has(b.type)) {
     const layout = new Y.XmlElement(b.type);
     layout.setAttribute("id", b.id);
+    if (b.props.width !== undefined) layout.setAttribute("width", b.props.width as never);
     layout.insert(0, b.children.map(container));
     return layout;
   }

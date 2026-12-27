@@ -31,8 +31,8 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 - [ ] `study-features-2`: nueva revisión independiente del aislamiento de Python (L6).
 - [ ] `release-readiness` T-4 y T-8: instaladores y donaciones (pospuestos por el usuario).
 - [ ] Bloques de código: proyectos multiarchivo (un archivo importa a otro; requiere sistema de archivos virtual en los Workers de JS/Python). Ver `odd/tasks/bloques-de-codigo-archivo-fragmentado.md`.
-- [ ] Fixtures del corrector ortográfico (diccionario, campo «Cambiar por», animaciones, UI). Ver `docs/specs/018-v-note-fixtures/` y `odd/tasks/fixtures-corrector.md`.
-- [ ] Fixtures de copiar y pegar bloques (arrastre, asa, menú; cortar y duplicar). Ver `docs/specs/018-v-note-fixtures/` §2 y `odd/tasks/fixtures-copiar-pegar.md`.
+- [x] Fixtures del corrector ortográfico (diccionario, campo «Cambiar por», animaciones, UI). Ver `docs/specs/018-v-note-fixtures/` y `odd/tasks/fixtures-corrector.md`.
+- [x] Fixtures de copiar y pegar bloques (arrastre, asa, menú; cortar y duplicar). Ver `docs/specs/018-v-note-fixtures/` §2 y `odd/tasks/fixtures-copiar-pegar.md`.
 - [x] Fixtures de encabezados: desfases de H1–H6, asa, selectores y espacio. Ver `docs/specs/018-v-note-fixtures/` §3 y `odd/tasks/fixtures-encabezados.md`.
 - [x] Fixtures del bloque de código: menú de ejecución y selector de archivos de la página. Ver `docs/specs/018-v-note-fixtures/` §4 y `odd/tasks/fixtures-bloque-codigo.md`.
 - [x] Exportar código a Markdown: un nombre de archivo con acento grave rompe la valla y se importa como párrafos; comillas, `\_` y `&amp;` alteran el nombre (`packages/modules/src/export/domain/markdown.ts`, `file=`). Anterior a la spec 018.

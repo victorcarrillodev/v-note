@@ -1,11 +1,11 @@
 import type { SqlStore } from "@vnote/modules/content";
-import { boardViewModeOf, normalizeTags, stickyColorOf, type StickyBoard, type StickyGroup, type StickyNote } from "../domain/types";
+import { boardViewModeOf, normalizeTags, stickyColorOf, stickyColorStyleOf, type StickyBoard, type StickyGroup, type StickyNote } from "../domain/types";
 import type { StickyRepo } from "../ports/stickyRepo";
 
 type BoardRow = { id: string; name: string; view_mode: string; sort_order: number; created_at: number; updated_at: number };
-type GroupRow = { id: string; board_id: string; title: string; color: string; x: number; y: number; width: number; height: number };
+type GroupRow = { id: string; board_id: string; title: string; color: string; x: number; y: number; width: number; height: number; collapsed: number };
 type NoteRow = {
-  id: string; board_id: string; group_id: string | null; title: string; body: string; color: string; tags_json: string;
+  id: string; board_id: string; group_id: string | null; title: string; body: string; color: string; color_style: string; tags_json: string;
   pinned: number; archived: number; trashed_at: number | null; sort_order: number; x: number; y: number; width: number; height: number;
   reminder_at: string | null; created_at: number; updated_at: number;
 };
@@ -28,6 +28,7 @@ const toGroup = (r: GroupRow): StickyGroup => ({
   y: r.y,
   width: r.width,
   height: r.height,
+  collapsed: r.collapsed === 1,
 });
 
 const parseTags = (raw: string): string[] => {
@@ -46,6 +47,7 @@ const toNote = (r: NoteRow): StickyNote => ({
   title: r.title,
   body: r.body,
   color: stickyColorOf(r.color),
+  colorStyle: stickyColorStyleOf(r.color_style),
   tags: parseTags(r.tags_json),
   pinned: r.pinned === 1,
   archived: r.archived === 1,
@@ -89,14 +91,15 @@ export class SqliteStickyRepo implements StickyRepo {
 
   async saveGroup(g: StickyGroup): Promise<void> {
     await this.db.exec(
-      `INSERT INTO sticky_groups(id, board_id, title, color, x, y, width, height)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET title=excluded.title, color=excluded.color, x=excluded.x, y=excluded.y, width=excluded.width, height=excluded.height`,
-      [g.id, g.boardId, g.title, g.color, g.x, g.y, g.width, g.height],
+      `INSERT INTO sticky_groups(id, board_id, title, color, x, y, width, height, collapsed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET title=excluded.title, color=excluded.color, x=excluded.x, y=excluded.y, width=excluded.width, height=excluded.height, collapsed=excluded.collapsed`,
+      [g.id, g.boardId, g.title, g.color, g.x, g.y, g.width, g.height, g.collapsed ? 1 : 0],
     );
   }
 
   async deleteGroup(id: string): Promise<void> {
+    await this.db.exec("UPDATE sticky_notes SET group_id = NULL WHERE group_id = ?", [id]);
     await this.db.exec("DELETE FROM sticky_groups WHERE id = ?", [id]);
   }
 
@@ -122,15 +125,15 @@ export class SqliteStickyRepo implements StickyRepo {
 
   async saveNote(n: StickyNote): Promise<void> {
     await this.db.exec(
-      `INSERT INTO sticky_notes(id, board_id, group_id, title, body, color, tags_json, pinned, archived, trashed_at, sort_order, x, y, width, height, reminder_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO sticky_notes(id, board_id, group_id, title, body, color, color_style, tags_json, pinned, archived, trashed_at, sort_order, x, y, width, height, reminder_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          board_id=excluded.board_id, group_id=excluded.group_id, title=excluded.title, body=excluded.body,
-         color=excluded.color, tags_json=excluded.tags_json, pinned=excluded.pinned, archived=excluded.archived,
+         color=excluded.color, color_style=excluded.color_style, tags_json=excluded.tags_json, pinned=excluded.pinned, archived=excluded.archived,
          trashed_at=excluded.trashed_at, sort_order=excluded.sort_order, x=excluded.x, y=excluded.y,
          width=excluded.width, height=excluded.height, reminder_at=excluded.reminder_at, updated_at=excluded.updated_at`,
       [
-        n.id, n.boardId, n.groupId, n.title, n.body, n.color, JSON.stringify(n.tags),
+        n.id, n.boardId, n.groupId, n.title, n.body, n.color, stickyColorStyleOf(n.colorStyle), JSON.stringify(n.tags),
         n.pinned ? 1 : 0, n.archived ? 1 : 0, n.trashedAt, n.sortOrder,
         n.x, n.y, n.width, n.height, n.reminderAt, n.createdAt, n.updatedAt,
       ],

@@ -24,7 +24,7 @@ export type UnifiedBackupDeps = {
   unifiedBackup: AppServices["unifiedBackup"];
   preferences: PreferenceStore;
   spell: ReturnType<typeof useSpellcheckServices>;
-  personalDictionaryHooks: { onPersonalDictionaryApplied?: (words: string[]) => void };
+  personalDictionaryHooks: { onPersonalDictionaryApplied?: (words: string[], base?: string[]) => void | Promise<void> };
   editorGuard: ActiveEditorGuard;
   openedRef: { readonly current: { workspace: { id: string } } | null };
   applyRemotePreferencesRef: { readonly current: (prefs: Partial<Record<PortablePreferenceKey, unknown>>) => void };
@@ -57,7 +57,7 @@ export function useUnifiedBackup({
       clock,
       manifestStore,
       portablePreferences: () => readPortablePreferences(preferences),
-      ...(spell ? { personalDictionary: () => spell.personal.exportEntries() } : {}),
+      ...(spell ? { personalDictionary: () => spell.personal.backupEntries() } : {}),
       onRemotePreferences: (prefs) => applyRemotePreferencesRef.current(prefs),
     });
   }, [unifiedBackup, backup, workspaces, clock, preferences, spell]);

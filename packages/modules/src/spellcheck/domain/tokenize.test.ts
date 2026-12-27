@@ -14,6 +14,10 @@ describe("tokenize", () => {
   it("conserva tildes, eñes y diéresis", () => {
     expect(words("canción pingüino año")).toEqual(["canción", "pingüino", "año"]);
   });
+  it("no parte una palabra con tilde descompuesta (NFD, texto pegado de macOS o PDF; spec 018 RF-1)", () => {
+    const word = "canción".normalize("NFD");
+    expect(words(`una ${word}`)).toEqual(["una", word]);
+  });
   it("conserva apóstrofes internos (rectos y tipográficos), no los de los bordes", () => {
     expect(words("don't it’s 'quoted'")).toEqual(["don't", "it’s", "quoted"]);
   });

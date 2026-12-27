@@ -1,6 +1,6 @@
 # Especificación 018 — Fixtures (correcciones y pulido)
 
-> **Estado:** en curso: §3 y §4 (2026-12-26) implementadas y aprobadas por QA. · Rama `fixtures`.
+> **Estado:** en curso: §1 (2026-12-23), §2 (2026-12-25), §3 y §4 (2026-12-26) implementadas y aprobadas por QA. · Rama `fixtures`.
 > **Alcance:** requisitos EARS (QUÉ y POR QUÉ). El diseño está en `plan.md` y el seguimiento en `tasks.md`.
 > **Estructura:** una sección por área. Hoy: §1 Corrector ortográfico, §2 Copiar y pegar, §3 Encabezados, §4 Bloque de código, §5 Columnas, §6 Sticky notes, §7 Colores propios y §8 Sincronización. Las demás áreas se añaden aquí conforme se definan.
 
@@ -48,6 +48,7 @@ Lote de arreglos reportados al usar la app. Las decisiones salen de 24 preguntas
 - **RF-13 (Navegación):** El panel deberá mostrar una sola tarjeta activa con botones Anterior / Siguiente y contador «n de N».
 - **RF-14 (Aviso de inglés):** El aviso de palabra reconocida en inglés deberá ocupar una línea. Las palabras «posible inglés» que no son error deberán listarse en una sección aparte, colapsada.
 - **RF-15 (Sistema de diseño):** La UI deberá usar solo componentes y tokens de `@vnote/shared/design`, con textos en `i18n` es-MX/en con paridad.
+- **RF-112 (La página se hace a un lado):** Mientras un `SidePanel` esté abierto en una pantalla ancha, el sistema deberá reducir el ancho del contenido para que el panel no lo tape, con la misma animación de entrada y salida (RF-10). En pantallas estrechas, el panel deberá seguir encima. Deberá resolverse en `@vnote/shared/design`, igual para todos los `SidePanel`.
 
 ### «Revisar todo el espacio»
 Se mantiene como listado de páginas con errores y botón «Abrir» (`WorkspaceReviewHost`). Solo se le aplican RF-1 (las palabras agregadas dejan de contarse), RF-6 y RF-10.
@@ -289,6 +290,7 @@ Modifica RF-5.2 de la spec 007: la copia de conflicto deja de ser la respuesta n
   - El archivo de la página incluye `updatedAt`, `position` y `favorite`: una diferencia solo en esos datos también crea una copia, en contra de RF-5.5 de la spec 007.
   - Del último punto común solo se guardan los hashes (`baseManifest`), no el contenido. Sin él no se puede saber qué bloque cambió en cada equipo.
   - En los demás archivos `.json` (por ejemplo `stickies.json`), si ambos lados cambiaron se compara la hora actual con la del respaldo remoto, así que en la práctica gana siempre lo local y lo del otro equipo se pierde sin aviso.
+  - `isCanonicalSyncPath` (`application/appBackupService.ts`) no incluye `stickies.json`, así que en los flujos que lo usan las sticky notes del otro equipo podrían no llegar. Falta comprobarlo (T-110).
   - «Revisar conflictos» solo desplaza la vista hasta el aviso. Descartar el aviso no actualiza el estado del controlador, así que la insignia puede seguir en «Conflicto» sin nada a donde ir.
   - Se sincroniza 12 s después de dejar de escribir (máximo 60 s), al iniciar, al recuperar el foco o la conexión y por sondeo. No se encontró una sincronización al cerrar la app.
 - **Sin confirmar:** qué cambió en Linux en las páginas afectadas. Hay que reproducir tres casos: no abrirlas, solo abrirlas y editarlas.

@@ -2,6 +2,8 @@
 // Un acento se guarda como texto: «#rrggbb» (sólido) o «#rrggbb~#rrggbb» (degradado de dos paradas).
 // Promovido a `@vnote/shared/design` (Spec 017, T-002) porque lo usan `content`, `tags`, `workspaces` y `diagrams`.
 
+import { contrastRatio } from "./contrast";
+
 export const ACCENT_PALETTE_SIZE = 66;
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
@@ -63,11 +65,94 @@ export function onColor(hex: string): "#000000" | "#ffffff" {
   return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#000000" : "#ffffff";
 }
 
-/** Texto legible sobre un acento sólido o degradado (se calcula sobre el color medio de las paradas). */
+/** Texto legible sobre un acento sólido o degradado (se calcula sobre el extremo más desfavorable). */
 export function accentOnColor(v: CustomAccent): "#000000" | "#ffffff" {
   const stops = accentStops(v).filter((x): x is string => !!x);
-  const mid = [1, 3, 5].map((i) => Math.round(stops.reduce((n, h) => n + parseInt(h.slice(i, i + 2), 16), 0) / stops.length));
-  return onColor("#" + mid.map((c) => c.toString(16).padStart(2, "0")).join(""));
+  const minBlack = Math.min(...stops.map((s) => contrastRatio("#000000", s)));
+  const minWhite = Math.min(...stops.map((s) => contrastRatio("#ffffff", s)));
+  return minBlack >= minWhite ? "#000000" : "#ffffff";
+}
+
+export type StickyColorStyle = "fill" | "panel";
+
+export interface StickySurface {
+  background: string;
+  textColor: string;
+  mutedColor: string;
+  borderColor: string;
+  panelBg: string;
+  effectiveStops: string[];
+  groupHeaderBackground: string;
+  groupBodyBackground: string;
+  groupBorderColor: string;
+}
+
+function mixHex(hex: string, target: "#ffffff" | "#000000", alpha: number): string {
+  const targetVal = target === "#ffffff" ? 255 : 0;
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((i) => {
+        const ch = parseInt(hex.slice(i, i + 2), 16);
+        return Math.round(ch * (1 - alpha) + targetVal * alpha)
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
+/** Calcula la superficie, contraste AA y colores de grupo para un acento en estilo "fill" o "panel". */
+export function stickySurface(accent: CustomAccent, style: StickyColorStyle = "fill"): StickySurface {
+  const [a] = accentStops(accent);
+  const groupBodyBackground = `color-mix(in srgb, ${a} 12%, transparent)`;
+  const groupBorderColor = `color-mix(in srgb, ${a} 55%, rgba(0,0,0,0.2))`;
+
+  if (style === "panel") {
+    const bg = accentSwatch(accent);
+    return {
+      background: bg,
+      textColor: "#1f1e1b",
+      mutedColor: "#4b4945",
+      borderColor: "rgba(0,0,0,0.14)",
+      panelBg: "#faf9f7",
+      effectiveStops: ["#faf9f7"],
+      groupHeaderBackground: bg,
+      groupBodyBackground,
+      groupBorderColor,
+    };
+  }
+
+  const textColor = accentOnColor(accent);
+  const stops = accentStops(accent).filter((x): x is string => !!x);
+  let alpha = 0;
+  let effectiveStops = stops;
+  const veilTarget = textColor === "#000000" ? "#ffffff" : "#000000";
+
+  if (Math.min(...stops.map((s) => contrastRatio(textColor, s))) < 4.5) {
+    while (alpha < 1) {
+      alpha = Math.min(1, Math.round((alpha + 0.02) * 100) / 100);
+      effectiveStops = stops.map((s) => mixHex(s, veilTarget, alpha));
+      if (Math.min(...effectiveStops.map((s) => contrastRatio(textColor, s))) >= 4.6) break;
+    }
+  }
+
+  const veilRgb = textColor === "#000000" ? "255,255,255" : "0,0,0";
+  const swatch = accentSwatch(accent);
+  const background =
+    alpha > 0 ? `linear-gradient(rgba(${veilRgb},${alpha}), rgba(${veilRgb},${alpha})), ${swatch}` : swatch;
+
+  return {
+    background,
+    textColor,
+    mutedColor: textColor === "#000000" ? "rgba(0,0,0,0.68)" : "rgba(255,255,255,0.78)",
+    borderColor: textColor === "#000000" ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.22)",
+    panelBg: "#faf9f7",
+    effectiveStops,
+    groupHeaderBackground: background,
+    groupBodyBackground,
+    groupBorderColor,
+  };
 }
 
 /** Variables CSS de un acento propio: color base, texto de acento legible, texto sobre el acento y, si es degradado, el relleno. */

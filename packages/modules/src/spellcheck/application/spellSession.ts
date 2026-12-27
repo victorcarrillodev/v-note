@@ -1,10 +1,12 @@
 import type { Language } from "../domain/languages";
 import { createAutoCorrectLearning } from "../domain/autoCorrectLearning";
-import { normalizeWord } from "../domain/wordList";
+import type { DictionaryScope, ScopedDictionary } from "../domain/dictionaryScope";
+import type { SpellKind } from "../domain/misspelled";
+import { normalizeWord, wordMap } from "../domain/wordList";
 import { effectiveSpellConfig, isSpanishLang, type SpellSettings } from "../domain/spellSettings";
 import type { SpellEngine } from "../ports/spellEngine";
 import type { GrammarEngine } from "../ports/grammarEngine";
-import { analyzeText, checkText, suggestFor, type Misspelling } from "./checkText";
+import { analyzeText, suggestFor, type Misspelling } from "./checkText";
 import type { PersonalDictionary } from "./personalDictionary";
 import type { AutoCorrectSkipStore } from "./spellPrefs";
 
@@ -12,7 +14,10 @@ export type BlockSpellMode = "off" | "es" | "en";
 
 export interface SpellServices {
   engine: SpellEngine;
+  /** Alcance Global, más lo ignorado en memoria. */
   personal: PersonalDictionary;
+  /** Alcance del espacio abierto, si hay uno. */
+  workspace?: ScopedDictionary | undefined;
   settings: () => SpellSettings;
   autoCorrectSkip?: AutoCorrectSkipStore;
   grammarEngine?: GrammarEngine;
@@ -23,34 +28,70 @@ export interface PageSpellInfo {
   override?: readonly string[] | undefined;
   spanishOnly?: boolean | undefined;
   noCloud?: boolean | undefined;
+  /** Palabras del diccionario de la página (`style.spellIgnoredWords`). */
   ignoredWords?: readonly string[] | undefined;
   blockOverrides?: Readonly<Record<string, BlockSpellMode>> | undefined;
-  onIgnoreInPage?: ((word: string) => void) | undefined;
+  /** Para agregar en el alcance Página; sin él ese alcance no se ofrece. */
+  dictionary?: ScopedDictionary | undefined;
 }
 
-const bareWord = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export interface AnalyzeOptions {
+  allowBlockStart?: boolean;
+  forceLang?: "es" | "en";
+  /** Revisar como otra página (revisión de todo el espacio). */
+  page?: PageSpellInfo;
+}
 
 /** Lo que un editor necesita del corrector para una página: revisar, sugerir y las acciones del menú. */
 export function createSpellSession(services: SpellServices, page: () => PageSpellInfo) {
   const { engine, personal } = services;
   const fallbackSkip = createAutoCorrectLearning();
   const loaded = new Set<Language>();
-  const config = () => {
-    const info = page();
-    return effectiveSpellConfig(services.settings(), info.override, {
-      spanishOnly: info.spanishOnly,
-      noCloud: info.noCloud,
-    });
-  };
+  const configOf = (info: PageSpellInfo) => effectiveSpellConfig(services.settings(), info.override, {
+    spanishOnly: info.spanishOnly,
+    noCloud: info.noCloud,
+  });
+  const config = () => configOf(page());
   const langs = () => config().langs;
   const ready = async (ls: readonly Language[]) => {
     for (const l of ls) if (!loaded.has(l)) { await engine.load(l); loaded.add(l); }
   };
-  const extraIgnoredSet = (): ReadonlySet<string> | undefined => {
-    const list = page().ignoredWords;
-    if (!list || list.length === 0) return undefined;
-    return new Set(list.map(normalizeWord).filter(Boolean));
+  /** Palabras de la página y del espacio; las globales las conoce `personal`. */
+  const scopedWords = (info: PageSpellInfo): ReadonlySet<string> => new Set([
+    ...wordMap(info.ignoredWords ?? []).keys(),
+    ...(services.workspace?.entries() ?? []).map((e) => e.word),
+  ]);
+  const scoped = (scope: DictionaryScope): ScopedDictionary =>
+    (scope === "page" ? page().dictionary : scope === "workspace" ? services.workspace : undefined) ?? personal;
+
+  /** Agrega y devuelve cómo deshacerlo: la palabra queda como estaba en ese alcance. */
+  const add = async (word: string, scope: DictionaryScope = "global", kind?: SpellKind): Promise<() => Promise<void>> => {
+    const dictionary = scoped(scope), w = normalizeWord(word);
+    const had = dictionary.entries(w).find((e) => e.word === w);
+    await dictionary.add(word, kind === "english" ? "en" : undefined);
+    return () => (had ? dictionary.setTag(w, had.tag) : dictionary.remove(w));
   };
+
+  const analyze = async (text: string, opts?: AnalyzeOptions): Promise<Misspelling[]> => {
+    const info = opts?.page ?? page();
+    const cfg = configOf(info);
+    await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
+    return analyzeText(text, {
+      engine,
+      personal,
+      langs: cfg.langs,
+      ...(cfg.primaryLang ? { primaryLang: cfg.primaryLang } : {}),
+      englishLangs: cfg.englishLangs,
+      allowEnglish: cfg.allowEnglish,
+      allowCloud: cfg.allowCloud,
+      ...(opts?.allowBlockStart !== undefined ? { allowBlockStart: opts.allowBlockStart } : {}),
+      ...(opts?.forceLang ? { forceLang: opts.forceLang } : {}),
+      extraIgnored: scopedWords(info),
+      ...(services.grammarEngine ? { grammarEngine: services.grammarEngine } : {}),
+      pageId: info.pageId,
+    });
+  };
+
   return {
     langs,
     primaryLang: () => config().primaryLang,
@@ -70,62 +111,32 @@ export function createSpellSession(services: SpellServices, page: () => PageSpel
       if (services.autoCorrectSkip) services.autoCorrectSkip.recordRevert(word);
       else fallbackSkip.recordRevert(word);
     },
-    /** Marca «Es inglés»: global con etiqueta EN, salvo si choca con español sin tilde (solo esa aparición). */
-    markAsEnglish: (word: string, suggestions: readonly string[] = [], offset?: number): void | Promise<void> => {
-      const collides = suggestions.some((s) => s !== word && bareWord(s) === bareWord(word));
-      if (!collides) return personal.add(word, "en");
-      if (offset !== undefined) personal.ignoreOccurrence(page().pageId, word, offset);
-      else personal.ignoreInSession(word);
-    },
-    async check(text: string, opts?: { allowBlockStart?: boolean; forceLang?: "es" | "en" }): Promise<Misspelling[]> {
-      const cfg = config();
-      await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
-      const extraIgnored = extraIgnoredSet();
-      return checkText(text, {
-        engine,
-        personal,
-        langs: cfg.langs,
-        ...(cfg.primaryLang ? { primaryLang: cfg.primaryLang } : {}),
-        englishLangs: cfg.englishLangs,
-        allowEnglish: cfg.allowEnglish,
-        allowCloud: cfg.allowCloud,
-        ...(opts?.allowBlockStart !== undefined ? { allowBlockStart: opts.allowBlockStart } : {}),
-        ...(opts?.forceLang ? { forceLang: opts.forceLang } : {}),
-        ...(extraIgnored ? { extraIgnored } : {}),
-        ...(services.grammarEngine ? { grammarEngine: services.grammarEngine } : {}),
-        pageId: page().pageId,
-      });
-    },
-    async analyze(text: string, opts?: { allowBlockStart?: boolean; forceLang?: "es" | "en" }): Promise<Misspelling[]> {
-      const cfg = config();
-      await ready([...new Set([...cfg.langs, ...cfg.englishLangs])]);
-      const extraIgnored = extraIgnoredSet();
-      return analyzeText(text, {
-        engine,
-        personal,
-        langs: cfg.langs,
-        ...(cfg.primaryLang ? { primaryLang: cfg.primaryLang } : {}),
-        englishLangs: cfg.englishLangs,
-        allowEnglish: cfg.allowEnglish,
-        allowCloud: cfg.allowCloud,
-        ...(opts?.allowBlockStart !== undefined ? { allowBlockStart: opts.allowBlockStart } : {}),
-        ...(opts?.forceLang ? { forceLang: opts.forceLang } : {}),
-        ...(extraIgnored ? { extraIgnored } : {}),
-        ...(services.grammarEngine ? { grammarEngine: services.grammarEngine } : {}),
-        pageId: page().pageId,
-      });
-    },
+    analyze,
+    /** Solo los errores (sin el inglés permitido). */
+    check: async (text: string, opts?: AnalyzeOptions) => (await analyze(text, opts)).filter((f) => f.isError !== false),
     async suggest(word: string): Promise<string[]> {
       const cfg = config();
       await ready(cfg.langs);
       return suggestFor(word, cfg.langs, engine);
     },
-    add: (word: string) => personal.add(word),
-    ignoreOnce: (word: string) => personal.ignoreInSession(word),
-    ignoreInPage: (word: string) => {
-      const norm = normalizeWord(word);
-      personal.ignoreInPage(page().pageId, norm);
-      if (norm) page().onIgnoreInPage?.(norm);
+    /** Alcances donde se puede agregar ahora mismo. */
+    scopes: (): DictionaryScope[] => [...(page().dictionary ? ["page" as const] : []), ...(services.workspace ? ["workspace" as const] : []), "global"],
+    add,
+    /** Solo esa aparición; sin lugar conocido, la palabra en toda la sesión. */
+    ignoreOnce: (word: string, offset?: number) => {
+      if (offset === undefined) personal.ignoreInSession(word);
+      else personal.ignoreOccurrence(page().pageId, word, offset);
+    },
+    /** Todas en la página, solo hasta cerrar la app. Devuelve cómo deshacerlo. */
+    ignoreInPage: (word: string): (() => void) => {
+      const { pageId } = page();
+      personal.ignoreInPage(pageId, word);
+      return () => personal.unignoreInPage(pageId, word);
+    },
+    /** Avisa cuando cambia lo aceptado en cualquier alcance. El de la página llega con sus propiedades. */
+    subscribe: (listener: () => void): (() => void) => {
+      const stops = [personal.subscribe(listener), services.workspace?.subscribe(listener)];
+      return () => { for (const stop of stops) stop?.(); };
     },
   };
 }

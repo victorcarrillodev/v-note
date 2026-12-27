@@ -1,11 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { Checkbox, Chip, Icon, IconButton, Menu, PlainButton, Popover, cx, type MenuItem } from "@vnote/shared/design";
+import {
+  Checkbox,
+  Chip,
+  Icon,
+  IconButton,
+  Menu,
+  PlainButton,
+  cx,
+  stickySurface,
+  type MenuItem,
+} from "@vnote/shared/design";
 import { isTagOnlyLine, parseInlineTokens, parseStickyLines } from "../domain/markdown";
-import type { StickyColor, StickyNote } from "../domain/types";
-import { StickyColorPicker } from "./StickyColorPicker";
+import type { StickyColor, StickyColorStyle, StickyGroup, StickyNote } from "../domain/types";
+import { StickyColorPopover } from "./StickyColorPicker";
 
 export type StickyCardActions = {
-  onUpdate: (id: string, patch: { title?: string; body?: string; color?: StickyColor }) => void;
+  onUpdate: (id: string, patch: { title?: string; body?: string; color?: StickyColor; colorStyle?: StickyColorStyle }) => void;
   onToggleChecklist: (id: string, lineIndex: number) => void;
   onPin: (id: string, pinned: boolean) => void;
   onArchive: (id: string, archived: boolean) => void;
@@ -17,28 +27,60 @@ export type StickyCardActions = {
   onRestore: (id: string) => void;
   onDeleteForever: (id: string) => void;
   onExpand: (note: StickyNote) => void;
+  onAssignGroup?: (noteId: string, groupId: string | null) => void;
   onOpenPageLink?: (title: string) => void;
   onTagClick?: (tag: string) => void;
 };
 
 /**
- * Tarjeta de sticky note estilo Google Keep: fondo pastel suave adaptado al tema,
- * botón real de Fijar arriba a la derecha, acciones limpias al pasar el mouse/foco,
- * checklists interactivos y etiquetas/enlaces clicables sin duplicación.
+ * Tarjeta de sticky note: superficie adaptada con contraste AA («Lleno» o «Con panel»),
+ * selección opcional en lienzo, asignación a grupos, checklists interactivos y barra de acciones.
  */
 export function StickyCard({
   note,
   actions,
+  groups,
+  selected = false,
+  selectionActive = false,
+  onToggleSelect,
   className = "",
   dragHandleProps,
 }: {
   note: StickyNote;
   actions: StickyCardActions;
+  groups?: readonly StickyGroup[];
+  selected?: boolean;
+  selectionActive?: boolean;
+  onToggleSelect?: (id: string, additive: boolean) => void;
   className?: string;
   dragHandleProps?: Record<string, unknown>;
 }) {
   const { t } = useTranslation();
   const trashed = note.trashedAt !== null;
+  const surface = stickySurface(note.color, note.colorStyle);
+  const isPanel = note.colorStyle === "panel";
+
+  const groupItems: MenuItem[] =
+    !trashed && groups && actions.onAssignGroup
+      ? [
+          ...(note.groupId !== null
+            ? [
+                {
+                  label: t("stickies.actions.removeFromGroup"),
+                  icon: "close" as const,
+                  onSelect: () => actions.onAssignGroup?.(note.id, null),
+                },
+              ]
+            : []),
+          ...groups
+            .filter((g) => g.id !== note.groupId)
+            .map((g) => ({
+              label: `${t("stickies.actions.addToGroup")}: ${g.title || t("stickies.canvas.groupTitle")}`,
+              icon: "folder" as const,
+              onSelect: () => actions.onAssignGroup?.(note.id, g.id),
+            })),
+        ]
+      : [];
 
   const menuItems: MenuItem[] = trashed
     ? [
@@ -46,6 +88,7 @@ export function StickyCard({
         { label: t("stickies.actions.deleteForever"), icon: "delete", danger: true, onSelect: () => actions.onDeleteForever(note.id) },
       ]
     : [
+        ...groupItems,
         { label: note.archived ? t("stickies.actions.unarchive") : t("stickies.actions.archive"), icon: "inbox", onSelect: () => actions.onArchive(note.id, !note.archived) },
         { label: t("stickies.actions.duplicate"), icon: "duplicate", onSelect: () => actions.onDuplicate(note.id) },
         { label: t("stickies.actions.copy"), icon: "copy", onSelect: () => actions.onCopy(note) },
@@ -60,7 +103,7 @@ export function StickyCard({
       if (tok.kind === "italic") return <em key={i}>{tok.text}</em>;
       if (tok.kind === "code") {
         return (
-          <code key={i} className="rounded bg-[var(--c-card)] px-1 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-small-size)]">
+          <code key={i} className="rounded bg-[var(--c-card)] px-1 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-small-size)] text-[var(--c-text)]">
             {tok.text}
           </code>
         );
@@ -81,7 +124,11 @@ export function StickyCard({
         );
       }
       if (tok.kind === "tag") {
-        return <span key={i} className="text-[var(--c-text-muted)]">#{tok.tag}</span>;
+        return (
+          <span key={i} style={{ color: surface.mutedColor }}>
+            #{tok.tag}
+          </span>
+        );
       }
       return <span key={i}>{tok.text}</span>;
     });
@@ -89,23 +136,44 @@ export function StickyCard({
   const lines = parseStickyLines(note.body).filter((line) => !(line.kind === "text" && isTagOnlyLine(line.text)));
   const hasFooterMeta = note.tags.length > 0 || Boolean(note.reminderAt);
 
-  return (
-    <article
-      data-testid={`sticky-card-${note.id}`}
-      data-sticky-color={note.color}
-      style={{ backgroundColor: `var(--block-${note.color}-bg)` }}
+  const innerContent = (
+    <div
+      style={isPanel ? { background: surface.panelBg, color: surface.textColor } : undefined}
       className={cx(
-        "group relative flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] p-3.5 text-[var(--c-text)] shadow-[var(--elevation-1)] transition-all duration-[var(--motion-base)] hover:border-[var(--c-border-control)] hover:shadow-[var(--elevation-2)]",
-        className,
+        "flex flex-1 flex-col gap-2",
+        isPanel && "rounded-[var(--radius-md)] p-3 shadow-[var(--elevation-1)]",
       )}
     >
-      {/* Cabecera limpia: solo asa real en Lienzo + botón real de Fijar arriba a la derecha */}
+      {/* Cabecera: botón de selección opcional, asa de arrastre en Lienzo, contenido clicable y botón de Fijar */}
       <div className="flex items-start gap-1.5">
+        {onToggleSelect && !trashed && (
+          <PlainButton
+            aria-label={t("stickies.canvas.selectNote")}
+            aria-pressed={selected}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect(note.id, true);
+            }}
+            className={cx(
+              "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none",
+              selected
+                ? "border-[var(--c-text)] bg-[var(--c-text)] text-[var(--c-card)] opacity-100"
+                : cx(
+                    "border-[var(--c-border-control)] bg-[var(--c-card)] text-[var(--c-text)]",
+                    selectionActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+                  ),
+            )}
+          >
+            {selected && <Icon name="check" size={14} />}
+          </PlainButton>
+        )}
+
         {dragHandleProps && (
           <span
             {...dragHandleProps}
             aria-label={t("stickies.title")}
-            className="mt-0.5 inline-flex cursor-grab items-center text-[var(--c-text-muted)] active:cursor-grabbing"
+            style={{ color: surface.mutedColor }}
+            className="vn-grab mt-0.5 inline-flex items-center"
           >
             <Icon name="drag" size={14} />
           </span>
@@ -115,15 +183,25 @@ export function StickyCard({
           role="button"
           tabIndex={0}
           aria-label={note.title.trim() || t("stickies.untitled")}
-          onClick={() => { if (!trashed) actions.onExpand(note); }}
-          onKeyDown={(e) => { if (!trashed && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); actions.onExpand(note); } }}
-          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 text-left text-[length:var(--text-ui-size)] outline-none"
+          onClick={(e) => {
+            if (onToggleSelect && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+              e.stopPropagation();
+              onToggleSelect(note.id, true);
+              return;
+            }
+            if (!trashed) actions.onExpand(note);
+          }}
+          onKeyDown={(e) => {
+            if (!trashed && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              actions.onExpand(note);
+            }
+          }}
+          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 text-left text-[length:var(--text-ui-size)]"
         >
-          {note.title.trim() && (
-            <h3 className="font-semibold leading-snug text-[var(--c-text)]">{note.title}</h3>
-          )}
+          {note.title.trim() && <h3 className="font-semibold leading-snug">{note.title}</h3>}
           {lines.length === 0 && !note.title.trim() ? (
-            <p className="text-[var(--c-text-muted)]">{t("stickies.bodyPlaceholder")}</p>
+            <p style={{ color: surface.mutedColor }}>{t("stickies.bodyPlaceholder")}</p>
           ) : (
             <div className="flex flex-col gap-1">
               {lines.map((line) => {
@@ -132,7 +210,11 @@ export function StickyCard({
                     <div key={line.lineIndex} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={line.checked}
-                        label={<span className={line.checked ? "line-through text-[var(--c-text-muted)]" : ""}>{renderInline(line.text)}</span>}
+                        label={
+                          <span style={line.checked ? { color: surface.mutedColor } : undefined} className={line.checked ? "line-through" : ""}>
+                            {renderInline(line.text)}
+                          </span>
+                        }
                         onChange={() => actions.onToggleChecklist(note.id, line.lineIndex)}
                       />
                     </div>
@@ -146,14 +228,23 @@ export function StickyCard({
                     </div>
                   );
                 }
-                return <p key={line.lineIndex} className="min-h-4 whitespace-pre-wrap">{renderInline(line.text)}</p>;
+                return (
+                  <p key={line.lineIndex} className="min-h-4 whitespace-pre-wrap">
+                    {renderInline(line.text)}
+                  </p>
+                );
               })}
             </div>
           )}
         </div>
 
         {!trashed && (
-          <div className={cx("shrink-0 transition-opacity duration-[var(--motion-fast)]", note.pinned ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100")}>
+          <div
+            className={cx(
+              "shrink-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none",
+              note.pinned ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+            )}
+          >
             <IconButton
               icon="favorite"
               label={note.pinned ? t("stickies.actions.unpin") : t("stickies.actions.pin")}
@@ -191,23 +282,46 @@ export function StickyCard({
         </div>
       )}
 
-      {/* Barra de acciones discreta al pie: visible solo al pasar el mouse o enfocar */}
+      {/* Barra de acciones discreta al pie */}
       <footer
-        className="flex items-center justify-end gap-0.5 pt-1 opacity-0 transition-opacity duration-[var(--motion-fast)] group-hover:opacity-100 group-focus-within:opacity-100"
+        className="flex items-center justify-end gap-0.5 pt-1 opacity-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none group-hover:opacity-100 group-focus-within:opacity-100"
         onClick={(e) => e.stopPropagation()}
       >
         {!trashed && (
           <>
-            <Popover trigger={<IconButton icon="palette" label={t("stickies.actions.color")} />}>
-              <div className="p-1">
-                <StickyColorPicker value={note.color} onChange={(c) => actions.onUpdate(note.id, { color: c })} />
-              </div>
-            </Popover>
+            <StickyColorPopover
+              variant="icon"
+              value={note.color}
+              onChange={(c) => actions.onUpdate(note.id, { color: c })}
+              colorStyle={note.colorStyle}
+              onColorStyleChange={(cs) => actions.onUpdate(note.id, { colorStyle: cs })}
+            />
             <IconButton icon="edit" label={t("stickies.actions.expand")} onClick={() => actions.onExpand(note)} />
           </>
         )}
         <Menu label={t("stickies.actions.more")} items={menuItems} />
       </footer>
+    </div>
+  );
+
+  return (
+    <article
+      data-testid={`sticky-card-${note.id}`}
+      data-sticky-color={note.color}
+      data-sticky-style={note.colorStyle}
+      style={{
+        background: surface.background,
+        color: surface.textColor,
+        borderColor: surface.borderColor,
+      }}
+      className={cx(
+        "group relative flex flex-col rounded-[var(--radius-lg)] border shadow-[var(--elevation-1)] transition-all duration-[var(--motion-base)] motion-reduce:transition-none hover:shadow-[var(--elevation-2)]",
+        isPanel ? "p-2" : "p-3.5",
+        selected && "vn-selected",
+        className,
+      )}
+    >
+      {innerContent}
     </article>
   );
 }

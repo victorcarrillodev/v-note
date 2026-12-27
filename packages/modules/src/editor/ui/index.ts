@@ -7,6 +7,7 @@ export * from "../editing/ui/PageEditor";
 export * from "../editing/ui/code/languages";
 export * from "../editing/ui/schema";
 export * from "../editing/ui/slashItems";
+export { WorkspaceClipboardProvider, type WorkspaceClipboard } from "../editing/ui/useBlockClipboard";
 export * from "../editing/ui/study/EquationBlock";
 export * from "../editing/ui/study/MermaidBlock";
 export * from "../editing/ui/study/generateCards";

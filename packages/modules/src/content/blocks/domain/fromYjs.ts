@@ -79,7 +79,7 @@ function tableContent(table: Y.XmlElement): TableContent {
 const isBlock = (k: unknown): k is Y.XmlElement => k instanceof Y.XmlElement && (k.nodeName === "blockContainer" || LAYOUT_TYPES.has(k.nodeName));
 
 function container(c: Y.XmlElement): Block {
-  if (LAYOUT_TYPES.has(c.nodeName)) return { id: String(c.getAttribute("id")), type: c.nodeName, props: {}, content: undefined, children: c.toArray().filter(isBlock).map(container) };
+  if (LAYOUT_TYPES.has(c.nodeName)) return { id: String(c.getAttribute("id")), type: c.nodeName, props: cleanProps({ width: c.getAttribute("width") }), content: undefined, children: c.toArray().filter(isBlock).map(container) };
   const kids = c.toArray();
   const contentNode = kids.find((k) => k instanceof Y.XmlElement && !isElement(k, "blockGroup")) as Y.XmlElement | undefined;
   const group = kids.find((k) => isElement(k, "blockGroup")) as Y.XmlElement | undefined;

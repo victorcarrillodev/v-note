@@ -128,6 +128,7 @@ export function useRemoteApply({
       if (result.appliedPages > 0 || result.deletedPages > 0) {
         await cur.controller.refresh();
       }
+      await cur.controller.dictionary.load(); // el respaldo escribe las palabras del espacio en su base
     }
   };
 }

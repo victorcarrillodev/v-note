@@ -20,7 +20,9 @@ import { parseStyle, styleToText, type PageStyle } from "@vnote/modules/content"
 import { parseCover, parseCoverCredit } from "@vnote/modules/content";
 import { cleanDescription } from "@vnote/modules/content";
 import { savePageDefaultStyle } from "@vnote/modules/content";
-import type { ParsedPage } from "./remotePageRows";
+import { mergeWorkspaceWords } from "@vnote/modules/spellcheck";
+import { WORKSPACE_DICTIONARY_FILE } from "../domain/syncMerge";
+import { wordsFrom, type ParsedPage } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
@@ -36,7 +38,7 @@ export async function listBackups(client: GitHubClient, branch: string): Promise
   return r.ok ? ok(r.value) : fromBackupError(r.error);
 }
 
-const NEEDED = (p: string) => p === "workspace.json" || p === "page-defaults.json" || p === "trash.json" || p === "reminders.json" || p === "tags.json" || p === "asset-notes.json" || p === "stickies.json" || p === "diagram-defaults.json" || p.startsWith("databases/") || p.startsWith("data/") || p.startsWith("assets/");
+const NEEDED = (p: string) => p === "workspace.json" || p === "page-defaults.json" || p === WORKSPACE_DICTIONARY_FILE || p === "trash.json" || p === "reminders.json" || p === "tags.json" || p === "asset-notes.json" || p === "stickies.json" || p === "diagram-defaults.json" || p.startsWith("databases/") || p.startsWith("data/") || p.startsWith("assets/");
 
 /** Descarga de un commit los archivos necesarios para restaurar (no los Markdown, que son solo de lectura). */
 export async function readBackup(client: GitHubClient, commitSha: string): Promise<Result<Map<string, Uint8Array>>> {
@@ -70,7 +72,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const styleFrom = (v: unknown): PageStyle => (isRecord(v) ? parseStyle(JSON.stringify(v)) : {});
 
 /** Valida TODO el respaldo antes de escribir nada. Los campos de estilo dañados se descartan sin abortar (RNF-5). */
-export async function validateBackup(files: Map<string, Uint8Array>): Promise<Result<{ diagramDefaults: DiagramDefaults; pageDefaultStyle: PageStyle; pages: PageData[]; assets: [string, Uint8Array][]; databases: DbFile[]; reminders: RemindersFile | null; tags: TagsFile | null; assetNotes: AssetNoteRow[]; stickies: StickiesBackup }>> {
+export async function validateBackup(files: Map<string, Uint8Array>): Promise<Result<{ diagramDefaults: DiagramDefaults; pageDefaultStyle: PageStyle; pages: PageData[]; assets: [string, Uint8Array][]; databases: DbFile[]; reminders: RemindersFile | null; tags: TagsFile | null; assetNotes: AssetNoteRow[]; stickies: StickiesBackup; words: string[] | undefined }>> {
   const ws = parseJson(files.get("workspace.json"), "workspace.json");
   if (!ws.ok) return ws;
   if (typeof ws.value.formatVersion !== "number") return invalid("workspace.json no indica la versión del formato");
@@ -166,7 +168,7 @@ export async function validateBackup(files: Map<string, Uint8Array>): Promise<Re
   if (files.has("page-defaults.json")) {
     try { pageDefaultStyle = styleFrom(JSON.parse(dec.decode(files.get("page-defaults.json")))); } catch { /* dañado: se ignora */ }
   }
-  return ok({ pageDefaultStyle, pages, assets, databases: dbs.value.databases, reminders: dbs.value.reminders, tags: tags.value, assetNotes: assetNotes.value, stickies: stickies.value, diagramDefaults });
+  return ok({ pageDefaultStyle, pages, assets, databases: dbs.value.databases, reminders: dbs.value.reminders, tags: tags.value, assetNotes: assetNotes.value, stickies: stickies.value, diagramDefaults, words: wordsFrom(files) });
 }
 
 async function writeValidatedWorkspace(
@@ -213,6 +215,7 @@ async function writeValidatedWorkspace(
       await insertStickies(tx, validated.stickies);
       await restoreDiagramDefaults(tx, validated.diagramDefaults);
       await savePageDefaultStyle(tx, validated.pageDefaultStyle);
+      if (validated.words) await mergeWorkspaceWords(tx, validated.words); // se une a lo que haya: nunca se pierde una palabra
       const restored = new Set(validated.pages.map((p) => p.id));
       for (const h of history) {
         if (restored.has(h.page_id)) await tx.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES (?, ?, ?, ?)", [h.id, h.page_id, h.created_at, h.content]);

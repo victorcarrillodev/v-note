@@ -1,12 +1,13 @@
 // U-055 a U-063 (RF-14.6, RF-11.3, RF-7.5, CL-28): menú, popover, modal de formulario, confirmación destructiva y panel lateral.
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Menu } from "./Menu";
 import { Popover } from "./Popover";
 import { Dialog } from "./Dialog";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Drawer } from "./Drawer";
 import { IconButton } from "./IconButton";
 import { SidePanel } from "./SidePanel";
 import { SplitButton } from "./SplitButton";
@@ -270,6 +271,134 @@ describe("SidePanel (no modal)", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+  it("volver a renderizar con otro `onClose` no quita el foco del campo del panel (spec 018 RF-6)", () => {
+    const panel = (open: boolean) => <><button>Abrir</button><SidePanel open={open} onClose={() => {}} title="Detalle"><input aria-label="campo" /></SidePanel></>;
+    const { rerender } = render(panel(false));
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(panel(true));
+    screen.getByLabelText("campo").focus();
+    rerender(panel(true));
+    expect(screen.getByLabelText("campo")).toHaveFocus();
+  });
+  it("si un campo de dentro toma el foco al abrir, al cerrar vuelve a quien abrió", () => {
+    const panel = (open: boolean) => <><button>Abrir</button><SidePanel open={open} onClose={() => {}} title="Detalle"><input aria-label="campo" autoFocus /></SidePanel></>;
+    const { rerender } = render(panel(false));
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(panel(true));
+    expect(screen.getByLabelText("campo")).toHaveFocus();
+    rerender(panel(false));
+    expect(screen.getByRole("button", { name: "Abrir" })).toHaveFocus();
+  });
+  it("`restoreFocus` falso deja el foco donde lo puso quien lo usa", () => {
+    const panel = (open: boolean) => <><button>Abrir</button><button>Editor</button><SidePanel open={open} onClose={() => {}} title="Detalle" restoreFocus={() => { screen.getByRole("button", { name: "Editor" }).focus(); return false; }}>x</SidePanel></>;
+    const { rerender } = render(panel(false));
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(panel(true)); rerender(panel(false));
+    expect(screen.getByRole("button", { name: "Editor" })).toHaveFocus();
+  });
+  it("si la persona ya está en otro sitio, cerrar no le quita el foco (spec 018 RF-6)", async () => {
+    render(<P />);
+    await userEvent.click(screen.getByRole("button", { name: "Detalle" }));
+    await screen.findByRole("complementary");
+    screen.getByRole("button", { name: "Otro control" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Otro control" })).toHaveFocus();
+  });
+  it("`restoreFocus` con un elemento: el foco de dentro vuelve a él y no a quien abrió", () => {
+    const panel = (open: boolean) => <><button>Abrir</button><button>Editor</button><SidePanel open={open} onClose={() => {}} title="Detalle" restoreFocus={() => screen.getByRole("button", { name: "Editor" })}><input aria-label="campo" /></SidePanel></>;
+    const { rerender } = render(panel(false));
+    screen.getByRole("button", { name: "Abrir" }).focus();
+    rerender(panel(true));
+    screen.getByLabelText("campo").focus();
+    rerender(panel(false));
+    expect(screen.getByRole("button", { name: "Editor" })).toHaveFocus();
+  });
+  it("Escape cierra primero el menú abierto dentro, y no cierra desde un control que lo maneja", async () => {
+    const onClose = vi.fn();
+    render(<TooltipProvider><SidePanel open onClose={onClose} title="Detalle"><Menu label="Más" items={items} /><input aria-label="campo" data-handles-escape="" /><button>dentro</button></SidePanel></TooltipProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "Más" }));
+    await screen.findByRole("menu");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByLabelText("campo"));
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    screen.getByRole("button", { name: "dentro" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it("al cerrar conserva su contenido, inerte, hasta que termina la animación de salida (spec 018 RF-10)", () => {
+    // jsdom no aplica hojas de estilo: se simula solo el nombre de la animación de cada estado.
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const cs = real(el, pseudo);
+      return el.matches("[data-side-panel]") ? Object.create(cs, { animationName: { get: () => `v-sidepanel-${el.getAttribute("data-state") === "open" ? "in" : "out"}` }, display: { value: "flex" } }) as CSSStyleDeclaration : cs;
+    });
+    try {
+      const { rerender } = render(<SidePanel open onClose={() => {}} title="Fase"><p>2026-03-10</p></SidePanel>);
+      rerender(<SidePanel open={false} onClose={() => {}} title="">{null}</SidePanel>);
+      const panel = document.querySelector("[data-side-panel]")!;
+      expect(panel).toHaveAttribute("data-state", "closed");
+      expect(panel).toHaveAttribute("inert");
+      expect(panel).toHaveTextContent("Fase");
+      expect(panel).toHaveTextContent("2026-03-10");
+      act(() => { panel.dispatchEvent(Object.assign(new Event("animationend", { bubbles: true }), { animationName: "v-sidepanel-out" })); });
+      expect(document.querySelector("[data-side-panel]")).toBeNull();
+    } finally { spy.mockRestore(); }
+  });
+});
+
+describe("Drawer que cede el paso a un SidePanel (spec 018 RF-6)", () => {
+  function Options({ field }: { field: boolean }) {
+    const [drawer, setDrawer] = useState(false);
+    const [panel, setPanel] = useState(false);
+    return (
+      <TooltipProvider>
+        <IconButton icon="settings" label="Opciones" onClick={() => setDrawer(true)} />
+        <Drawer open={drawer} onOpenChange={setDrawer} title="Opciones de la página" modal={false}><button onClick={() => { setDrawer(false); setPanel(true); }}>Pasar</button></Drawer>
+        <SidePanel open={panel} onClose={() => setPanel(false)} title="Detalle">{field && <input aria-label="campo" autoFocus />}</SidePanel>
+      </TooltipProvider>
+    );
+  }
+  const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 20))); // Radix devuelve el foco en el turno siguiente
+  it("el campo que ya tomó el foco lo conserva cuando el cajón termina de salir", async () => {
+    render(<Options field />);
+    await userEvent.click(screen.getByRole("button", { name: "Opciones" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pasar" }));
+    await settled();
+    expect(screen.getByLabelText("campo")).toHaveFocus();
+  });
+  it.each(["Escape", "X"])("si nadie tomó el foco lo recibe el panel, y al cerrar con %s vuelve al botón de opciones sin abrir su tooltip", async (how) => {
+    render(<Options field={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opciones" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pasar" }));
+    await settled();
+    expect(screen.getByRole("complementary")).toHaveFocus();
+    if (how === "X") await userEvent.click(screen.getByRole("button", { name: "Cerrar" })); else await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Opciones" })).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+  it("de un SidePanel a otro: el segundo recibe el foco y hereda el destino del primero", async () => {
+    function Relay() {
+      const [at, setAt] = useState(0);
+      return (
+        <>
+          <button onClick={() => setAt(1)}>Abrir</button><button>Editor</button>
+          <SidePanel open={at === 1} onClose={() => setAt(0)} title="Uno" restoreFocus={() => screen.getByRole("button", { name: "Editor" })}><button onClick={() => setAt(2)}>Pasar</button></SidePanel>
+          <SidePanel open={at === 2} onClose={() => setAt(0)} title="Dos">x</SidePanel>
+        </>
+      );
+    }
+    render(<TooltipProvider><Relay /></TooltipProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pasar" }));
+    expect(screen.getByRole("complementary", { name: "Dos" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Editor" })).toHaveFocus();
   });
 });
 

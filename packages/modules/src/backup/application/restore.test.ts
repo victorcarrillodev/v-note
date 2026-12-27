@@ -8,7 +8,7 @@ import { migrate } from "@vnote/modules/content";
 import { migrations } from "@vnote/modules/content";
 import { FakeClock } from "@vnote/shared";
 import { MemoryAssetStore } from "@vnote/modules/content";
-import { PageService } from "@vnote/modules/content";
+import { DocStore, fromYjs, PageService, type Block } from "@vnote/modules/content";
 import { PagesRepo } from "@vnote/modules/content";
 import { SearchIndex } from "@vnote/modules/content";
 import { GitHubClient } from "../application/destinations/githubClient";
@@ -17,6 +17,7 @@ import { serializeWorkspace } from "../domain/serialize";
 import { stableJson } from "@vnote/shared";
 import { listBackups, overwriteFromFiles, readBackup, restoreFromFiles } from "./restore";
 import type { SqlStore } from "@vnote/modules/content";
+import { loadWorkspaceWords, saveWorkspaceWords } from "@vnote/modules/spellcheck";
 
 const DAY = 86_400_000;
 let db: SqlStore;
@@ -156,6 +157,16 @@ describe("reconstruir páginas, jerarquía, adjuntos y papelera (T-215, T-216)",
     expect(tree[0]!.children.map((n) => n.page.id)).toEqual([b.id]);
     expect(must(await repo.get(a.id)).createdAt).toBe(must(await new PagesRepo(db, clock).get(a.id)).createdAt);
   });
+  it("los anchos de las columnas vuelven con sus decimales, y sin ancho si no lo tenían (spec 018, RF-66)", async () => {
+    const row = (...widths: (number | undefined)[]): Block => ({ id: `fila${widths[0]}`, type: "columnList", props: {}, content: undefined, children: widths.map((width, i) => ({ id: `c${widths[0]}${i}`, type: "column", props: width ? { width } : {}, content: undefined, children: [para(`texto ${i}`)] })) });
+    const blocks = [row(100 / 3, 200 / 3), row(undefined, undefined)];
+    const page = must(await svc.create({ title: "Columnas" }));
+    await svc.saveUpdate(page.id, updateFor(blocks));
+    await backup();
+    const target = await fresh();
+    must(await restoreFromFiles(must(await readBackup(client, gh.headSha()!)), target));
+    expect(fromYjs((await new DocStore(target.store, clock).loadIn(target.store, page.id)).getXmlFragment("doc"))).toEqual(blocks);
+  });
   it("la búsqueda funciona de inmediato en el espacio restaurado", async () => {
     await seed(); await backup();
     const target = await fresh();
@@ -239,5 +250,48 @@ describe("sobrescribir con un respaldo (spec 015, historial)", () => {
     const files = must(await readBackup(client, gh.headSha()!));
     must(await overwriteFromFiles(files, { store: db, assets }));
     expect(await all()).toEqual(before);
+  });
+});
+
+describe("diccionario del espacio (spec 018, RF-16)", () => {
+  it("viaja en `dictionary.txt`, se restaura y un espacio sin palabras no cambia sus archivos", async () => {
+    await seed();
+    const before = await filesOf(db, assets);
+    expect(before.has("dictionary.txt")).toBe(false);
+    await saveWorkspaceWords(db, ["Tauri", "deploy\ten"]);
+    const files = await filesOf(db, assets);
+    expect(new TextDecoder().decode(files.get("dictionary.txt"))).toBe("deploy\ten\ntauri\n");
+    const target = await fresh();
+    must(await restoreFromFiles(files, target));
+    expect(asMap(await filesOf(target.store, target.assets))).toEqual(asMap(files));
+    files.delete("dictionary.txt");
+    expect(asMap(files)).toEqual(asMap(before));
+  });
+  it("se lee de un respaldo de GitHub", async () => {
+    await seed(); await saveWorkspaceWords(db, ["tauri"]); await backup();
+    const [commit] = must(await listBackups(client, "main"));
+    expect(must(await readBackup(client, commit!.sha)).has("dictionary.txt")).toBe(true);
+  });
+  it("sobrescribir con un respaldo viejo, o con uno ilegible, conserva las palabras de aquí", async () => {
+    await seed();
+    const old = await filesOf(db, assets);
+    await saveWorkspaceWords(db, ["tauri"]);
+    must(await overwriteFromFiles(old, { store: db, assets }));
+    must(await overwriteFromFiles(new Map([...old, ["dictionary.txt", new Uint8Array([0xff, 0xfe])]]), { store: db, assets }));
+    must(await overwriteFromFiles(new Map([...old, ["dictionary.txt", new TextEncoder().encode("otra\n")]]), { store: db, assets }));
+    expect(await loadWorkspaceWords(db)).toEqual(["otra", "tauri"]);
+  });
+  it("un archivo vacío se respalda en GitHub, se restaura igual y no borra las palabras de aquí al sobrescribir", async () => {
+    await seed();
+    await saveWorkspaceWords(db, []);
+    await backup();
+    const files = must(await readBackup(client, gh.headSha()!));
+    expect(files.get("dictionary.txt")?.byteLength).toBe(0);
+    const target = await fresh();
+    must(await restoreFromFiles(files, target));
+    expect(asMap(await filesOf(target.store, target.assets))).toEqual(asMap(await filesOf(db, assets)));
+    await saveWorkspaceWords(db, ["tauri"]);
+    must(await overwriteFromFiles(files, { store: db, assets }));
+    expect(await loadWorkspaceWords(db)).toEqual(["tauri"]);
   });
 });

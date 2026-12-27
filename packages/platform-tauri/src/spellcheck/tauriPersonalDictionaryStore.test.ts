@@ -27,9 +27,9 @@ describe("TauriPersonalDictionaryStore", () => {
     expect(ops).toEqual(["write:personal-dictionary.txt.tmp", "rename:personal-dictionary.txt.tmp->personal-dictionary.txt"]);
     expect(new TextDecoder().decode(files.get("personal-dictionary.txt"))).toBe("tauri\nvite\n");
   });
-  it("un archivo ilegible (UTF-8 inválido) se trata como lista vacía", async () => {
+  it("un archivo ilegible (UTF-8 inválido) se trata como si no existiera: vacío se sincronizaría como «se quitaron todas»", async () => {
     const { fs, files } = fakeFs();
     files.set("personal-dictionary.txt", new Uint8Array([0xff, 0xfe, 0xfd]));
-    expect(await new TauriPersonalDictionaryStore(fs).read()).toEqual([]);
+    expect(await new TauriPersonalDictionaryStore(fs).read()).toBeNull();
   });
 });

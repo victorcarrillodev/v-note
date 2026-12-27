@@ -11,12 +11,13 @@ import { onSpellSettingsChanged } from "../application/spellPrefs";
 import type { Misspelling } from "../application/checkText";
 import { classForSpellKind } from "./spellPlugin";
 import { SpellMenu } from "./SpellMenu";
+import { useSpellActions } from "./useSpellActions";
 import { useSpellcheckServices } from "./SpellcheckContext";
 
 /* Los manejadores aceptan eventos de `input` o de `textarea` según `as`. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Handlers = { onChange?: (e: ChangeEvent<any>) => void; onKeyDown?: (e: KeyboardEvent<any>) => void; onInput?: (e: FormEvent<any>) => void; onBlur?: (e: FocusEvent<any>) => void; onFocus?: (e: FocusEvent<any>) => void };
-type FieldProps = Omit<ComponentPropsWithoutRef<"input">, keyof Handlers | "ref"> & Handlers & { as?: "input" | "textarea"; pageId?: string; override?: readonly string[] | undefined; rows?: number; ref?: Ref<any> };
+type FieldProps = Omit<ComponentPropsWithoutRef<"input">, keyof Handlers | "ref"> & Handlers & { as?: "input" | "textarea"; pageId?: string; override?: readonly string[] | undefined; ignoredWords?: readonly string[] | undefined; rows?: number; ref?: Ref<any> };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const MIRROR_COPY = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight", "textIndent", "textTransform", "textAlign", "wordSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing"] as const;
@@ -28,15 +29,16 @@ export function SpellField(props: FieldProps) {
   return <Checked {...props} />;
 }
 
-function FieldTag({ as = "input", pageId: _p, override: _o, ...rest }: FieldProps): ReactNode {
+function FieldTag({ as = "input", pageId: _p, override: _o, ignoredWords: _i, ...rest }: FieldProps): ReactNode {
   return as === "textarea" ? <AreaInput bare {...(rest as object)} /> : <Input bare {...rest} />;
 }
 
 function Checked(props: FieldProps) {
-  const { as = "input", pageId = "field", override, ref: outerRef, onContextMenu, onScroll, onKeyDown, ...rest } = props;
+  const { as = "input", pageId = "field", override, ignoredWords, ref: outerRef, onContextMenu, onScroll, onKeyDown, ...rest } = props;
   const value = props.value as string;
   const services = useSpellcheckServices()!;
-  const speller = useMemo(() => createSpellSession(services, () => ({ pageId, override })), [services, pageId, override]);
+  const speller = useMemo(() => createSpellSession(services, () => ({ pageId, override, ignoredWords })), [services, pageId, override, ignoredWords]);
+  const actions = useSpellActions(speller)!;
   const field = useRef<(HTMLInputElement & HTMLTextAreaElement) | null>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<Misspelling[]>([]);
@@ -46,8 +48,10 @@ function Checked(props: FieldProps) {
   useEffect(() => onSpellSettingsChanged(() => setTick((n) => n + 1)), []);
   useEffect(() => {
     let alive = true;
-    const id = setTimeout(() => { void speller.check(value).then((m) => { if (alive) setErrors(m); }).catch(() => { if (alive) setErrors([]); }); }, DEBOUNCE_MS);
-    return () => { alive = false; clearTimeout(id); };
+    const check = () => { void speller.check(value).then((m) => { if (alive) setErrors(m); }).catch(() => { if (alive) setErrors([]); }); };
+    const id = setTimeout(check, DEBOUNCE_MS);
+    const stop = speller.subscribe(check); // aceptar una palabra en cualquier parte la quita enseguida
+    return () => { alive = false; clearTimeout(id); stop(); };
   }, [speller, value, tick]);
 
   // El espejo copia tipografía y caja del campo y se coloca exactamente encima (mismo bloque contenedor).
@@ -72,8 +76,6 @@ function Checked(props: FieldProps) {
     field.current = el;
     if (typeof outerRef === "function") outerRef(el); else if (outerRef) (outerRef as { current: unknown }).current = el;
   };
-  const respell = () => setTick((n) => n + 1);
-
   const parts: ReactNode[] = [];
   let at = 0;
   for (const e of errors) {
@@ -87,7 +89,7 @@ function Checked(props: FieldProps) {
   const Tag = as;
   return (
     <>
-      <Tag {...(rest as object)} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
+      <Tag {...(rest as object)} {...(speller.langs().length > 0 ? { spellCheck: false } : {})} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
         onKeyDown={((e: KeyboardEvent<HTMLElement>) => {
           (onKeyDown as ((e: KeyboardEvent<HTMLElement>) => void) | undefined)?.(e);
           if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ".")) return;
@@ -123,10 +125,10 @@ function Checked(props: FieldProps) {
             Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f), "value")!.set!.call(f, next); // dispara el onChange de React
             f.dispatchEvent(new Event("input", { bubbles: true }));
           }}
-          onAdd={() => void speller.add(menu.hit.text).then(respell)}
-          {...(speller.isSpanishPrimary() ? { onMarkEnglish: () => void Promise.resolve(speller.markAsEnglish(menu.hit.text, menu.suggestions, menu.hit.start)).then(respell) } : {})}
-          onIgnore={() => { speller.ignoreOnce(menu.hit.text); respell(); }}
-          onIgnoreAll={() => { speller.ignoreInPage(menu.hit.text); respell(); }}
+          onAdd={() => void actions.add(menu.hit.text, "global", menu.hit.kind)}
+          {...(speller.isSpanishPrimary() ? { onMarkEnglish: () => void actions.add(menu.hit.text, "global", "english") } : {})}
+          onIgnore={() => speller.ignoreOnce(menu.hit.text, menu.hit.start)}
+          onIgnoreAll={() => actions.ignoreAll(menu.hit.text)}
           onClose={() => setMenu(null)} />
       )}
     </>

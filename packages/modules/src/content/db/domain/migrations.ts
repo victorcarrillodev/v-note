@@ -336,4 +336,27 @@ export const migrations: Migration[] = [
       await tx.exec("CREATE INDEX page_snapshots_page ON page_snapshots(page_id, created_at)");
     },
   },
+  {
+    version: 18,
+    name: "sticky groups colapsados y colores vivos con estilo",
+    up: async (tx) => {
+      await tx.exec("ALTER TABLE sticky_groups ADD COLUMN collapsed INTEGER NOT NULL DEFAULT 0");
+      await tx.exec(
+        "ALTER TABLE sticky_notes ADD COLUMN color_style TEXT NOT NULL DEFAULT 'fill' CHECK (color_style IN ('fill','panel'))",
+      );
+      const legacyMap: ReadonlyArray<[string, string]> = [
+        ["yellow", "#fcf75f"],
+        ["blue", "#5f8efc"],
+        ["green", "#5ffc93"],
+        ["pink", "#fc5fd2"],
+        ["purple", "#a35ffc"],
+        ["orange", "#fc995f"],
+        ["gray", "#6b6a66"],
+      ];
+      for (const [legacy, hex] of legacyMap) {
+        await tx.exec("UPDATE sticky_notes SET color = ? WHERE color = ?", [hex, legacy]);
+        await tx.exec("UPDATE sticky_groups SET color = ? WHERE color = ?", [hex, legacy]);
+      }
+    },
+  },
 ];

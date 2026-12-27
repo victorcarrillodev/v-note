@@ -40,6 +40,8 @@ export type MergeInput = {
 };
 
 export type MergePlan = {
+  /** Archivos locales con los que se calculó el plan: permite conservar lo que cambió mientras corría la sincronización. */
+  localFiles?: ReadonlyMap<string, Uint8Array>;
   toApplyLocally: Map<string, Uint8Array>;
   toDeleteLocally: string[];
   toUpload: Map<string, Uint8Array>;

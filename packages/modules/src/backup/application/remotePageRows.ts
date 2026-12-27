@@ -16,7 +16,9 @@ import {
   type PageStyle,
   type SqlExecutor,
 } from "@vnote/modules/content";
+import { parseWordList } from "@vnote/modules/spellcheck";
 import { type DbFile } from "../domain/databases";
+import { WORKSPACE_DICTIONARY_FILE } from "../domain/syncMerge";
 
 // Lectura y escritura en SQLite de páginas y bases de datos que llegan del remoto (spec 013, T-008: movido sin cambios desde applyRemoteSync.ts).
 
@@ -31,6 +33,13 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 export const styleFrom = (v: unknown): PageStyle => (isRecord(v) ? parseStyle(JSON.stringify(v)) : {});
+
+/** Palabras de un diccionario del respaldo; si falta o es ilegible se ignora sin abortar. */
+export function wordsFrom(files: ReadonlyMap<string, Uint8Array>, path = WORKSPACE_DICTIONARY_FILE): string[] | undefined {
+  const raw = files.get(path);
+  if (!raw) return undefined;
+  try { return parseWordList(new TextDecoder("utf-8", { fatal: true }).decode(raw)); } catch { return undefined; }
+}
 
 export type ParsedPage = {
   id: string;

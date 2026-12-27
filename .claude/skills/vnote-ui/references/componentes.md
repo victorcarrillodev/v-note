@@ -3,6 +3,7 @@
 
 | Componente | Para qué sirve | Archivo |
 |---|---|---|
+| `AccentPicker` | Selector de color de acento compartido: «Predeterminado» opcional, tres paletas de 66 (vivos, pastel y degradados), colores propios guardados con nombre y edición no destructiva, y selector opcional de estilo «Lleno» / «Con panel». | `controls/AccentPicker.tsx` |
 | `ActionBar` | Fila de acciones al pie de una tarjeta o bloque: el selector va a la izquierda y `end` (botones) a la derecha. | `controls/ActionBar.tsx` |
 | `Button` | Botón del estándar. | `controls/Button.tsx` |
 | `PlainButton` | Botón sin estilo propio para controles de aspecto único (miniatura, muestra de color, píldora, interruptor de árbol): trae `type="button"`; el aspecto lo pones tú con tokens. | `controls/Button.tsx` |
@@ -30,7 +31,7 @@
 | `ProgressIndicator` | Progreso con porcentaje y «Cancelar» para operaciones largas; solo aparece tras el retardo. | `controls/ProgressIndicator.tsx` |
 | `ScrollRegion` | Región con desplazamiento horizontal propio (tablas anchas, tablero, calendario): no ensancha la pantalla y sugiere más contenido con un desvanecimiento. | `controls/ScrollRegion.tsx` |
 | `SettingsSection` | Sección de ajustes: título, descripción opcional y los controles alineados debajo. | `controls/SettingsSection.tsx` |
-| `SidePanel` | Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió. | `controls/SidePanel.tsx` |
+| `SidePanel` | Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió, salvo que la persona ya esté en otro sitio. | `controls/SidePanel.tsx` |
 | `Skeleton` | Esqueleto neutro que reserva el espacio (sin saltos de diseño). | `controls/Skeleton.tsx` |
 | `SplitButton` | Botón dividido: la acción habitual con un clic y una flecha con sus variantes. | `controls/SplitButton.tsx` |
 | `SwatchGrid` | Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible en cada muestra y la elegida marcada con contorno (no solo con color). | `controls/SwatchGrid.tsx` |

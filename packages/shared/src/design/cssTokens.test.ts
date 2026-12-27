@@ -76,6 +76,32 @@ describe("reglas globales", () => {
     expect(m).toContain("transition-duration");
     expect(m).toMatch(/scroll-behavior:\s*auto/);
   });
+  it("SidePanel entra y sale con sus tokens, y «reducir movimiento» acorta la salida sin quitarla (spec 018 RF-10)", () => {
+    expect(css).toContain('[data-side-panel][data-state="open"] { animation: v-sidepanel-in var(--motion-slow) var(--ease-out); }');
+    expect(css).toContain('[data-side-panel][data-state="closed"] { animation: v-sidepanel-out var(--motion-exit) var(--ease-in) forwards; }');
+    // Con `animation: none` no habría `animationend` y el panel cerrado no se desmontaría.
+    const m = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+    expect(m).toMatch(/\*, \*::before, \*::after \{\s*animation-duration: 0\.01ms !important;/);
+    expect(m).not.toMatch(/animation(-name)?:\s*none/);
+  });
+  it("en ventana ancha la columna de #contenido deja sitio al SidePanel abierto y se mueve a la vez que él (spec 018 RF-112)", () => {
+    const media = /@media \(min-width: 1280px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+    const all = [...media.replace(/\/\*.*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)].map((r) => [r[1]!.trim(), r[2]!] as const);
+    const opened = all.filter(([s]) => s.includes("[data-side-panel]"));
+    const resting = all.filter(([s, body]) => !s.includes("[data-side-panel]") && body.includes("transition"));
+    expect([opened.length, resting.length]).toEqual([2, 2]);
+    // Los mismos tokens que el panel: entrada con el panel abierto, salida en reposo. Un transform movería al propio panel, que vive dentro de la columna.
+    for (const [, body] of opened) { expect(body).toContain("var(--size-panel-width)"); expect(body).toMatch(/transition: [\w-]+ var\(--motion-slow\) var\(--ease-out\);/); }
+    for (const [, body] of resting) expect(body).toMatch(/transition: [\w-]+ var\(--motion-exit\) var\(--ease-in\);/);
+    expect(media.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/transform|translate/);
+    // Los selectores, sobre la misma estructura que AppShell: abierto coinciden la columna (cabecera y contenido), el lienzo ampliado y lo flotante marcado; al salir, nada.
+    const selector = opened.map(([s]) => s).join(", ");
+    document.body.innerHTML = `<div><aside></aside><div id="columna"><header></header><main id="contenido"><div data-canvas-frame></div><div id="ampliado" data-canvas-frame data-expanded></div><aside data-side-panel data-state="open"></aside></main></div></div><button id="flotante" data-right-edge></button>`;
+    expect([...document.querySelectorAll(selector)].map((e) => e.id)).toEqual(["columna", "ampliado", "flotante"]);
+    document.querySelector("[data-side-panel]")!.setAttribute("data-state", "closed");
+    expect(document.querySelectorAll(selector)).toHaveLength(0);
+    document.body.innerHTML = "";
+  });
   it("contraste forzado: bordes y foco con colores del sistema (RF-14.11)", () => {
     const m = /@media \(forced-colors: active\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
     expect(m).toContain("CanvasText");

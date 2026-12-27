@@ -1,6 +1,7 @@
 import type { Language } from "../domain/languages";
 import type { Misspelling, SpellKind } from "../domain/misspelled";
 import { checkableWords } from "../domain/skip";
+import { normalizeWord } from "../domain/wordList";
 import { isEnglishLang, isSpanishLang } from "../domain/spellSettings";
 import { analyzeSpanishQuestions } from "../domain/spanishQuestions";
 import { analyzeSpanishDoubts } from "../domain/spanishDoubts";
@@ -92,8 +93,9 @@ export async function analyzeText(
     : (spanishPrimary ? langs.filter(isEnglishLang) : activePrimaryGroup);
 
   const isIgnoredAt = (word: string, offset: number) =>
-    Boolean(extraIgnored?.has(word.normalize("NFC").trim().toLowerCase()))
-    || personal.isOccurrenceIgnored(word, pageId, offset, { allowEnglish: effectiveAllowEnglish });
+    Boolean(extraIgnored?.has(normalizeWord(word)))
+    || personal.has(word) // lo agregado a mano vale siempre, aunque lleve etiqueta «en» y el inglés esté apagado
+    || personal.isOccurrenceIgnored(word, pageId, offset);
 
   const candidates = checkableWords(text).filter((t) => !isIgnoredAt(t.text, t.start));
   const unique = [...new Set(candidates.map((t) => t.text))];
@@ -101,7 +103,7 @@ export async function analyzeText(
   const allToCheck = [...new Set([...activePrimaryGroup, ...enGroup])];
   const known = new Map<Language, Map<string, boolean>>();
   for (const l of allToCheck) {
-    const res = await engine.check(l, unique);
+    const res = await engine.check(l, unique.map((w) => w.normalize("NFC"))); // los diccionarios están en NFC
     known.set(l, new Map(unique.map((w, i) => [w, res[i] ?? true])));
   }
 
@@ -335,6 +337,6 @@ export async function checkText(text: string, deps: CheckDeps): Promise<Misspell
 
 // Las sugerencias son caras: se piden solo cuando se necesitan.
 export async function suggestFor(word: string, langs: readonly Language[], engine: SpellEngine): Promise<string[]> {
-  const lists = await Promise.all(langs.map((l) => engine.suggest(l, word)));
+  const lists = await Promise.all(langs.map((l) => engine.suggest(l, word.normalize("NFC"))));
   return rankSuggestions(word, lists.flat(), MAX_SUGGESTIONS);
 }

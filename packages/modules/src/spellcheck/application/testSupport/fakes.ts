@@ -5,7 +5,7 @@ import type { PersonalDictionaryStore } from "../../ports/personalDictionaryStor
 export class MemoryPersonalStore implements PersonalDictionaryStore {
   words: string[] = [];
   writes = 0;
-  async read() { return [...this.words]; }
+  async read() { return this.writes || this.words.length ? [...this.words] : null; }
   async write(words: string[]) { this.words = [...words]; this.writes++; }
 }
 

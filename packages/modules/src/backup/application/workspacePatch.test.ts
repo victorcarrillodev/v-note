@@ -13,6 +13,7 @@ import { appendTextUpdate, para, updateFor } from "@vnote/modules/content/testin
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { TagService } from "@vnote/modules/tags";
+import { loadWorkspaceWords, saveWorkspaceWords } from "@vnote/modules/spellcheck";
 import { serializeWorkspace } from "../domain/serialize";
 import { applyWorkspacePatch, saveConflictCopyPage } from "./workspacePatch";
 
@@ -123,6 +124,17 @@ describe("applyWorkspacePatch (sincronización incremental sobre SQLite)", () =>
     expect(r.ok).toBe(true);
     expect((await new PagesRepo(pc.store, pc.clock).tree()).map((n) => n.page.id)).toEqual([p2.value.id]);
     expect(await tags.list()).toEqual([]);
+  });
+
+  it("un diccionario vacío se acepta sin borrar las palabras de aquí (spec 018)", async () => {
+    const pc = await makeWs();
+    const put = new Map([["dictionary.txt", new Uint8Array()]]);
+    const apply = () => applyWorkspacePatch({ store: pc.store, assets: pc.assets }, { put, remove: [] });
+    expect((await apply()).ok).toBe(true);
+    expect(await loadWorkspaceWords(pc.store)).toEqual([]);
+    await saveWorkspaceWords(pc.store, ["kernel"]);
+    expect((await apply()).ok).toBe(true);
+    expect(await loadWorkspaceWords(pc.store)).toEqual(["kernel"]);
   });
 
   it("saveConflictCopyPage crea una página hermana «(conflicto ...)» con todo el contenido desplazado sin perder texto", async () => {

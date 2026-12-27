@@ -155,10 +155,27 @@
   padding-inline: var(--space-2);
 }
 
-/* Columnas: 2 o 3 a partes iguales; en pantallas angostas se apilan. */
-.bn-container .vn-columns { display: flex; gap: var(--space-4); width: 100%; clear: both; }
-.bn-container .vn-column { flex: 1 1 0; min-width: 0; }
-@media (max-width: 640px) { .bn-container .vn-columns { flex-direction: column; gap: 0; } }
+/* Columnas (spec 018 §5): 2 o 3. La fila declara el porcentaje de cada una (--vn-w1 a --vn-w3) y va como `flex-grow`, que ya descuenta el espacio.
+   En ese espacio (48 px) caben el asa de la columna siguiente y el tirador, que lo ocupa entero. */
+.bn-container { --vn-column-gap: var(--space-12); }
+.bn-container .vn-column-row { --vn-w1: 1; --vn-w2: 1; --vn-w3: 1; position: relative; width: 100%; clear: both; }
+.bn-container .vn-columns { display: flex; gap: var(--vn-column-gap); }
+.bn-container .vn-columns .node-column:nth-child(1) { --vn-w: var(--vn-w1); }
+.bn-container .vn-columns .node-column:nth-child(2) { --vn-w: var(--vn-w2); }
+.bn-container .vn-columns .node-column:nth-child(3) { --vn-w: var(--vn-w3); }
+.bn-container .vn-column { flex: var(--vn-w) 1 0; min-width: 0; }
+.bn-container :is([data-active-column="1"] .node-column:nth-child(1), [data-active-column="2"] .node-column:nth-child(2), [data-active-column="3"] .node-column:nth-child(3)) .vn-column { border-radius: var(--radius-md); background: var(--c-raised); }
+.bn-container .vn-column-handle { position: absolute; inset-block: 0; width: var(--vn-column-gap); outline: none; touch-action: pan-y; user-select: none; }
+.bn-container .vn-column-mark { position: absolute; inset: 0; width: 2px; height: var(--space-6); margin: auto; border-radius: var(--radius-full); transition: background-color var(--motion-fast) var(--ease-out); }
+.bn-container .vn-column-row:is(:hover, [data-editing], [data-bar], :has(> .vn-column-handle:focus)) .vn-column-mark { background: var(--c-border-control); }
+.bn-container .vn-column-handle:is(:hover, :focus, [data-dragging]) .vn-column-mark { height: 100%; }
+.bn-container .vn-column-row .vn-column-handle[data-dragging] .vn-column-mark { background: var(--c-accent); }
+/* Mismo corte que `max-sm`, con el que la barra oculta sus controles de ancho. */
+@media not all and (min-width: 40rem) {
+  .bn-container .vn-columns { flex-direction: column; gap: 0; }
+  .bn-container .vn-column { flex: none; }
+  .bn-container .vn-column-handle { display: none; }
+}
 
 /* Imagen con texto alrededor. Margen lateral de 48 px para el asa de seis puntos, ancho máximo del 60 % y al menos ~200 px para el texto.
    Todo bloque que no sea texto corrido (tabla, código, otra imagen…) empieza debajo; los flotantes nunca se salen de su grupo. */
@@ -213,6 +230,8 @@
 .vn-misspelled { text-decoration: underline wavy var(--c-danger); text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .vn-spell-doubt { text-decoration: underline dotted var(--c-text-muted); text-decoration-skip-ink: none; text-underline-offset: 2px; }
 .vn-spell-question { text-decoration: underline wavy var(--c-accent); text-decoration-skip-ink: none; text-underline-offset: 2px; }
+/* Error que señala el panel de revisión, con el color de la selección; el margen lo separa de la cabecera al traerlo a la vista. */
+.vn-spell-active { background: color-mix(in srgb, var(--c-accent) 24%, transparent); scroll-margin-block: 96px; }
 .vn-spellfield-mirror .vn-misspelled,
 .vn-spellfield-mirror .vn-spell-doubt,
 .vn-spellfield-mirror .vn-spell-question { color: transparent; }

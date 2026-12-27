@@ -19,6 +19,7 @@ describe("portablePrefs (T-012, T-013)", () => {
       "editorPrefs",
       "unsplashEnabled",
       "spellAutoCorrectSkip",
+      "savedAccents",
     ]);
   });
 
@@ -32,6 +33,7 @@ describe("portablePrefs (T-012, T-013)", () => {
       editorPrefs: { lineNumbers: true },
       unsplashEnabled: false,
       spellAutoCorrectSkip: ["tambien"],
+      savedAccents: [{ value: "#112233", name: "Azul" }],
       undefinedKey: undefined,
       // Elementos prohibidos que nunca deben viajar en el respaldo:
       backup_unified: { kind: "github", repo: "user/notes" },
@@ -56,6 +58,7 @@ describe("portablePrefs (T-012, T-013)", () => {
         editorPrefs: { value: { lineNumbers: true }, updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
         unsplashEnabled: { value: false, updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
         spellAutoCorrectSkip: { value: ["tambien"], updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
+        savedAccents: { value: [{ value: "#112233", name: "Azul" }], updatedAt: 1_700_000_000_000, deviceId: "dev-a" },
       },
     });
     expect(Object.keys(payload.entries).sort()).toEqual([...PORTABLE_PREFERENCE_KEYS].sort());

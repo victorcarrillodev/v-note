@@ -36,7 +36,7 @@ export type SnapshotActionsDeps = {
   openedRef: { readonly current: { workspace: { id: string } } | null };
   applyRemotePreferencesRef: { readonly current: (prefs: Partial<Record<PortablePreferenceKey, unknown>>) => void };
   handleRemoteAppliedRef: { readonly current: (result: ApplyRemoteSyncResult) => Promise<void> };
-  personalDictionaryHooks: { onPersonalDictionaryApplied?: (words: string[]) => void };
+  personalDictionaryHooks: { onPersonalDictionaryApplied?: (words: string[], base?: string[]) => void | Promise<void> };
 };
 
 /** Acciones del panel de respaldo sobre instantáneas: revisiones remotas, exportar e importar, y deshacer la última restauración. */

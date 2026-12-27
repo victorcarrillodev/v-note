@@ -7,8 +7,7 @@ import { IconButton } from "@vnote/shared/design";
 import { ViewLayout, ViewSection } from "@vnote/shared/design";
 import { EmptyState } from "@vnote/shared/feedback";
 import type { TagsUiPort } from "../ports/tagsUi";
-import { Popover } from "@vnote/shared/design";
-import { AccentPicker } from "@vnote/modules/content/ui";
+import { AccentPicker, Popover } from "@vnote/shared/design";
 import { TagChip, tagSwatch } from "./TagChip";
 
 type PageRef = { id: string; title: string };

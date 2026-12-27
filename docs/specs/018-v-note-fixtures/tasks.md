@@ -6,50 +6,51 @@
 
 ### Fase 1 — Diagnóstico y foco
 - [x] T-001: Crear ficha ODD (`odd/tasks/fixtures-corrector.md`) y Spec 018 (`spec.md`, `plan.md`, `tasks.md`).
-- [ ] T-002: Reproducir con prueba el subrayado que persiste tras agregar/corregir palabras y fijar la causa (RF-1).
-- [ ] T-003: `SidePanel`: devolver el foco solo al cerrar; `onClose` estable en `SpellReviewHost` y `WorkspaceReviewHost`; no re-renderizar si `errors` no cambia (RF-6).
-- [ ] T-004: `ChangeBox`: precarga de la primera sugerencia sin pisar lo escrito, clic en sugerencia rellena, teclado Enter / Ctrl+Enter / Esc / ↑↓; «Cambiar todas» reemplaza todas las apariciones de la página abierta (RF-7/8/9). Pruebas.
+- [x] T-002: Reproducir con prueba el subrayado que persiste tras agregar/corregir palabras y fijar la causa (RF-1).
+- [x] T-003: `SidePanel`: devolver el foco solo al cerrar; `onClose` estable en `SpellReviewHost` y `WorkspaceReviewHost`; no re-renderizar si `errors` no cambia (RF-6).
+- [x] T-004: `ChangeBox`: precarga de la primera sugerencia sin pisar lo escrito, clic en sugerencia rellena, teclado Enter / Ctrl+Enter / Esc / ↑↓; «Cambiar todas» reemplaza todas las apariciones de la página abierta (RF-7/8/9). Pruebas.
 
 ### Fase 2 — Diccionario por alcance
-- [ ] T-005: `PersonalDictionary` con alcances página/espacio/global (precedencia: cualquiera), notificación y refresco inmediato en editor, panel, `SpellField` y revisión del espacio (RF-1/16).
-- [ ] T-006: Puerto y adaptadores web/Tauri por espacio y por página; incluir en respaldo/sync (RF-3).
-- [ ] T-007: Botón dividido «Agregar al diccionario» y marcar inglés permitido (`markAsEnglish`); «Ignorar todas en la página» sigue aparte, temporal y deshacible (RF-2/5/17).
-- [ ] T-008: Lista de palabras por alcance en Ajustes del corrector (quitar y mover) (RF-4).
+- [x] T-005: `PersonalDictionary` con alcances página/espacio/global (precedencia: cualquiera), notificación y refresco inmediato en editor, panel, `SpellField` y revisión del espacio (RF-1/16).
+- [x] T-006: Puerto y adaptadores web/Tauri por espacio y por página; incluir en respaldo/sync (RF-3).
+- [x] T-007: Botón dividido «Agregar al diccionario» y marcar inglés permitido (`markAsEnglish`); «Ignorar todas en la página» sigue aparte, temporal y deshacible (RF-2/5/17).
+- [x] T-008: Lista de palabras por alcance en Ajustes del corrector (quitar y mover) (RF-4).
 
 ### Fase 3 — Animaciones y UI
-- [ ] T-009: `SidePanel` con salida animada y keyframes `v-sidepanel-out` en `build-css.ts`; pruebas (RF-10).
-- [ ] T-010: Transiciones de tarjeta, chips y botones con tokens de motion (RF-11).
-- [ ] T-011: Rediseño de la tarjeta (RF-12), navegación Anterior/Siguiente con contador (RF-13), aviso de inglés corto y sección «posible inglés» (RF-14).
-- [ ] T-012: i18n es-MX/en y paridad (RF-15).
+- [x] T-009: `SidePanel` con salida animada y keyframes `v-sidepanel-out` en `build-css.ts`; pruebas (RF-10).
+- [x] T-010: Transiciones de tarjeta, chips y botones con tokens de motion (RF-11).
+- [x] T-011: Rediseño de la tarjeta (RF-12), navegación Anterior/Siguiente con contador (RF-13), aviso de inglés corto y sección «posible inglés» (RF-14).
+- [x] T-012: i18n es-MX/en y paridad (RF-15).
+- [x] T-126: El contenido se hace a un lado con un `SidePanel` abierto en pantallas anchas (RF-112). Pruebas.
 
 ### Cierre
-- [ ] T-013: e2e Playwright de los 3 bugs.
-- [ ] T-125: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
-- [ ] T-014: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y estado de la spec.
+- [x] T-013: e2e Playwright de los 3 bugs.
+- [x] T-125: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`. _(prueba manual omitida por decisión del usuario, 2026-12-20)_
+- [x] T-014: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y estado de la spec.
 
 ## §2 Copiar y pegar bloques
 
 ### Fase 4 — Diagnóstico y copia
-- [ ] T-015: Matriz de pruebas por tipo de bloque (copiar → pegar) para reproducir y listar qué falla y en qué formato.
-- [ ] T-016: `copyBlock`: `try/catch`, aviso de error y mismo mecanismo para Cortar y Duplicar (RF-18/23). Pruebas.
-- [ ] T-017: Selección por arrastre y por asa + Ctrl/Cmd+C copian el bloque completo (RF-18). Pruebas.
+- [x] T-015: Matriz de pruebas por tipo de bloque (copiar → pegar) para reproducir y listar qué falla y en qué formato.
+- [x] T-016: `copyBlock`: `try/catch`, aviso de error y mismo mecanismo para Cortar y Duplicar (RF-18/23). Pruebas.
+- [x] T-017: Selección por arrastre y por asa + Ctrl/Cmd+C copian el bloque completo (RF-18). Pruebas.
 
 ### Fase 5 — Pegado
-- [ ] T-018: El evento `copy` emite `blocknote/html`; añadir serialización en `schema.tsx` donde falte (RF-19).
-- [ ] T-019: `pasteHandler` consume `blocknote/html` validado contra el esquema; ida y vuelta por tipo de bloque (RF-20/21).
-- [ ] T-020: `sanitizeHtml` sigue bloqueando HTML externo peligroso; pruebas de no regresión (RF-21).
-- [ ] T-021: Texto + HTML con formato al pegar en otras aplicaciones (RF-22).
-- [ ] T-022: Solo si hace falta: puerto de portapapeles y adaptadores web/Tauri (`vnote-platform`) (RF-24).
+- [x] T-018: El evento `copy` emite `blocknote/html`; añadir serialización en `schema.tsx` donde falte (RF-19).
+- [x] T-019: `pasteHandler` consume `blocknote/html` validado contra el esquema; ida y vuelta por tipo de bloque (RF-20/21).
+- [x] T-020: `sanitizeHtml` sigue bloqueando HTML externo peligroso; pruebas de no regresión (RF-21).
+- [x] T-021: Texto + HTML con formato al pegar en otras aplicaciones (RF-22).
+- [x] T-022: Solo si hace falta: puerto de portapapeles y adaptadores web/Tauri (`vnote-platform`) (RF-24). _(no hizo falta: el evento de copia del WebView basta)_
 
-- [ ] T-026: Copiar varios bloques con sus hijos conservando orden y jerarquía (RF-25). Pruebas.
-- [ ] T-027: Pegado de vista de base de datos: enlace en el mismo espacio y duplicado con filas en otro espacio (RF-26). Pruebas.
-- [ ] T-028: Copiar adjuntos (imágenes y archivos) al espacio destino y marcar enlaces rotos (RF-27). Pruebas.
-- [ ] T-029: Posición del pegado y aviso «Copiado» / error, con i18n es-MX/en (RF-28).
+- [x] T-026: Copiar varios bloques con sus hijos conservando orden y jerarquía (RF-25). Pruebas.
+- [x] T-027: Pegado de vista de base de datos: enlace en el mismo espacio y duplicado con filas en otro espacio (RF-26). Pruebas.
+- [x] T-028: Copiar adjuntos (imágenes y archivos) al espacio destino y marcar enlaces rotos (RF-27). Pruebas.
+- [x] T-029: Posición del pegado y aviso «Copiado» / error, con i18n es-MX/en (RF-28).
 
 ### Cierre
-- [ ] T-023: e2e Playwright (tres vías, cortar, duplicar; misma página y otra página).
-- [ ] T-024: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
-- [ ] T-025: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-023: e2e Playwright (tres vías, cortar, duplicar; misma página y otra página).
+- [x] T-024: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`. _(prueba manual omitida por decisión del usuario, 2026-12-20)_
+- [x] T-025: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §3 Encabezados
 
@@ -179,7 +180,7 @@
 ### Fase 18 — Combinación
 - [ ] T-108: Fusión pura de páginas por bloque y propiedad: distintos, mismo bloque, borrar y editar, mover, anidados y solo metadatos (RF-98/99/100/101/102). Pruebas.
 - [ ] T-109: Comportamiento sin contenido base: conservar los bloques de ambos lados (RF-99/108). Pruebas.
-- [ ] T-110: Fusión de sticky notes, etiquetas y recordatorios por elemento, en lugar de favorecer siempre lo local (RF-102). Pruebas.
+- [ ] T-110: Fusión de sticky notes, etiquetas y recordatorios por elemento, en lugar de favorecer siempre lo local; comprobar que `stickies.json` está en `isCanonicalSyncPath` (RF-102). Pruebas.
 - [ ] T-111: Bases de datos: choque en la misma fila con las reglas nuevas (RF-100/102). Pruebas.
 - [ ] T-112: Guardar la versión que perdió en «Versiones» con equipo y fecha, y poder restaurarla (RF-103). Pruebas.
 - [ ] T-113: Conectar la fusión a `computeThreeWayMerge` y al controlador; dejar de crear páginas duplicadas (RF-97/103/111). Pruebas de dos equipos.

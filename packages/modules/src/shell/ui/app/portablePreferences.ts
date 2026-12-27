@@ -1,5 +1,5 @@
 import type { i18n as I18n } from "i18next";
-import { isPaletteId } from "@vnote/shared/design";
+import { isPaletteId, loadSavedAccents, parseSavedAccents, saveSavedAccents } from "@vnote/shared/design";
 import type { PortablePreferenceKey } from "@vnote/modules/backup";
 import { applyAppearance, applyTheme, loadAppearance, parseThemeMode, type PreferenceStore, type useTheme } from "@vnote/modules/settings/ui";
 
@@ -15,6 +15,7 @@ export const TRACKED_PORTABLE_PREF_KEYS = new Set([
   "unsplashEnabled",
   "unsplash.enabled",
   "spellAutoCorrectSkip",
+  "savedAccents",
 ]);
 
 export function readPortablePreferences(preferences: PreferenceStore): Record<string, unknown> {
@@ -38,6 +39,13 @@ export function readPortablePreferences(preferences: PreferenceStore): Record<st
   const skipRaw = preferences.get("spellAutoCorrectSkip");
   if (skipRaw !== null) {
     try { out.spellAutoCorrectSkip = JSON.parse(skipRaw); } catch { /* formato inválido: se omite */ }
+  }
+  const savedAccentsRaw = preferences.get("savedAccents");
+  if (savedAccentsRaw !== null) {
+    try { out.savedAccents = parseSavedAccents(JSON.parse(savedAccentsRaw)); } catch { /* formato inválido */ }
+  } else {
+    const localSaved = loadSavedAccents();
+    if (localSaved.length > 0) out.savedAccents = localSaved;
   }
   return out;
 }
@@ -108,6 +116,12 @@ export function applyPortablePreferences(
     const clean = [...new Set(prefs.spellAutoCorrectSkip.filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase()).filter(Boolean))].sort();
     preferences.set("spellAutoCorrectSkip", JSON.stringify(clean));
     changedKeys.push("spellAutoCorrectSkip");
+  }
+  if (prefs.savedAccents !== undefined) {
+    const parsed = parseSavedAccents(prefs.savedAccents);
+    saveSavedAccents(parsed);
+    preferences.set("savedAccents", JSON.stringify(parsed));
+    changedKeys.push("savedAccents");
   }
   for (const key of changedKeys) {
     dispatchStoragePreference(key, preferences.get(key));

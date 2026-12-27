@@ -14,6 +14,7 @@ export const pagesEsMX = {
       tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", mine: "Míos" },
       vivid: "Vivo", pastel: "Pastel", gradient: "Degradado", mine: "Color propio",
       noneSaved: "Aún no tienes colores propios. Crea uno y guárdalo.", color1: "Color", color2: "Segundo color", gradientOn: "Degradado", save: "Guardar y usar", remove: "Eliminar este color",
+      name: "Nombre", namePlaceholder: "Nombre (opcional)…", edit: "Editar", saveChanges: "Guardar cambios", cancelEdit: "Cancelar", maxReached: "Alcanzaste el límite de {{max}} colores propios.",
     },
     typography: { body: "Fuente del texto", headings: "Fuente de los títulos" },
     spacing: {

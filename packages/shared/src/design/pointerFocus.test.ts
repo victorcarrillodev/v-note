@@ -1,6 +1,6 @@
 // R-021 a R-023, R-026, R-027, R-029, R-030 (prueba primero): reglas globales de puntero y de foco (plan 004, §6 y DP-13/DP-14).
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { colors } from "@vnote/shared/design";
 import { contrastRatio } from "./contrast";
@@ -80,6 +80,13 @@ describe("foco sin resaltado (decisión del usuario, 2026-12-10)", () => {
   it("ningún elemento dibuja contorno al enfocarse", () => {
     expect(css).toMatch(/\*:focus,\s*\*:focus-visible\s*\{\s*outline:\s*none/);
     expect(css).not.toMatch(/outline:\s*2px solid var\(--c-accent\)/);
+  });
+  it("ningún módulo ni componente lo vuelve a poner por su cuenta (en cualquier lugar, 2026-12-25)", () => {
+    const root = resolve(__dirname, "../../..");
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /^[^/\\]+[/\\]src[/\\].*\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f) && !/design[/\\](tokens\.css|build-css\.ts)$/.test(f));
+    const ring = /:focus(-visible|-within)?[^{}]*\{[^}]*outline:(?!\s*(none|0))|focus(-visible|-within)?:(outline(?!-none)|ring)/;
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => ring.test(readFileSync(resolve(root, f), "utf8")))).toEqual([]);
   });
 });
 

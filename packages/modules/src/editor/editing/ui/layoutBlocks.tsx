@@ -1,16 +1,17 @@
 import { createBlockSpec, defaultBlockSpecs, type BlockConfig, imageParse, imageRender, imageToExternalHTML } from "@blocknote/core";
 import { createReactBlockSpec } from "@blocknote/react";
+import { ColumnRow } from "./ColumnRow";
 
-/** Una columna: contiene bloques normales (no otras columnas). Solo existe dentro de `columnList`. */
+/** Una columna: contiene bloques normales (no otras columnas). Solo existe dentro de `columnList`. `width`: porcentaje; sin él, partes iguales. */
 export const columnBlock = createReactBlockSpec(
-  { type: "column", propSchema: {}, content: "none", layoutOnly: true, placeable: "namedOnly", children: { exclude: ["columnList"] } },
+  { type: "column", propSchema: { width: { default: undefined, type: "number" } }, content: "none", layoutOnly: true, placeable: "namedOnly", children: { exclude: ["columnList"] } },
   { renderFrame: ({ slotRef }) => <div className="vn-column" ref={slotRef} /> },
 );
 
 /** Fila de 2 o 3 columnas. Si queda con una sola, se deshace sola. */
 export const columnListBlock = createReactBlockSpec(
   { type: "columnList", propSchema: {}, content: "none", layoutOnly: true, children: { allow: ["column"], min: 2 } },
-  { renderFrame: ({ slotRef }) => <div className="vn-columns" ref={slotRef} /> },
+  { renderFrame: ({ block, editor, slotRef }) => <ColumnRow block={block as never} editor={editor} slotRef={slotRef} /> },
 );
 
 export const IMAGE_WRAPS = ["none", "left", "right"] as const;

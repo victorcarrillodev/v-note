@@ -10,10 +10,15 @@ import { SqliteStickyRepo } from "../application/sqliteStickyRepo";
 import { StickyService } from "../application/stickyService";
 import { stickiesEsMX } from "../i18n/es-MX";
 import { stickiesEn } from "../i18n/en";
+import { pagesEsMX } from "../../content/pages/i18n/es-MX";
+import { pagesEn } from "../../content/pages/i18n/en";
 import { StickiesView } from "./StickiesView";
 
 const renderSticky = (ui: Parameters<typeof renderWithDictionaries>[0]) =>
-  renderWithDictionaries(ui, { "es-MX": stickiesEsMX, en: stickiesEn });
+  renderWithDictionaries(ui, {
+    "es-MX": { ...stickiesEsMX, ...pagesEsMX },
+    en: { ...stickiesEn, ...pagesEn },
+  });
 
 describe("StickiesView", () => {
   it("crea post-it, alterna entre cuadrícula y lienzo libre y filtra", async () => {
@@ -39,6 +44,9 @@ describe("StickiesView", () => {
     await userEvent.type(screen.getByLabelText(/Título|Title/), "Mi idea");
     await userEvent.click(screen.getByRole("button", { name: /^Guardar$|^Save$/ }));
     await waitFor(() => expect(screen.getByTestId("sticky-card-id-2")).toBeTruthy());
+
+    // El filtro por color muestra «Todos los colores» + el color en uso
+    expect(screen.getByRole("button", { name: /Todos los colores|All colors/ })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("radio", { name: /Lienzo libre|Free canvas/ }));
     expect(await screen.findByTestId("sticky-canvas")).toBeTruthy();

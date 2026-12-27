@@ -7,7 +7,7 @@ import type { SystemInfoPort } from "@vnote/modules/settings";
 import { displayCombo, loadBindings, saveBindings } from "@vnote/modules/settings/ui";
 import { useGlobalShortcutState } from "@vnote/modules/capture/ui";
 import { AppearancePanel } from "@vnote/modules/settings/ui";
-import { SpellcheckSettings } from "@vnote/modules/spellcheck/ui";
+import { SpellcheckSettings, type OpenDictionaries } from "@vnote/modules/spellcheck/ui";
 import { WeblinksSettings } from "@vnote/modules/weblinks/ui";
 import { UnsplashPanel } from "@vnote/modules/unsplash/ui";
 import { AssistantSettings } from "@vnote/modules/assistant/ui";
@@ -20,8 +20,10 @@ import { Dropdown } from "@vnote/shared/design";
 
 type Pending = { actionId: string; combo: string; others: string[] };
 
+type SettingsProps = { preferences: PreferenceStore; systemInfo?: SystemInfoPort | undefined; dictionaries?: OpenDictionaries | undefined };
+
 /** Secciones de ajustes, sin marco: las usan la vista de página completa y la barra lateral. */
-function SettingsContent({ preferences, systemInfo }: { preferences: PreferenceStore; systemInfo?: SystemInfoPort | undefined }) {
+function SettingsContent({ preferences, systemInfo, dictionaries }: SettingsProps) {
   const { t, i18n } = useTranslation();
   const [bindings, setBindings] = useState<Bindings>(() => loadBindings(preferences));
   const [capturing, setCapturing] = useState<string | null>(null);
@@ -75,7 +77,7 @@ function SettingsContent({ preferences, systemInfo }: { preferences: PreferenceS
       </ViewSection>
 
       <AppearancePanel preferences={preferences} />
-      <SpellcheckSettings preferences={preferences} />
+      <SpellcheckSettings preferences={preferences} dictionaries={dictionaries} />
       <WeblinksSettings preferences={preferences} />
 
       <UnsplashPanel />
@@ -143,13 +145,13 @@ function SettingsContent({ preferences, systemInfo }: { preferences: PreferenceS
 
 
 /** Ajustes como vista de página completa. */
-export function SettingsView({ preferences, systemInfo }: { preferences: PreferenceStore; systemInfo?: SystemInfoPort | undefined }) {
+export function SettingsView(props: SettingsProps) {
   const { t } = useTranslation();
-  return <ViewLayout title={t("settings.title")}><SettingsContent preferences={preferences} systemInfo={systemInfo} /></ViewLayout>;
+  return <ViewLayout title={t("settings.title")}><SettingsContent {...props} /></ViewLayout>;
 }
 
 /** Ajustes como barra lateral que se desliza desde la derecha (botón «Ajustes» de la app). */
-export function SettingsPanel({ open, onOpenChange, preferences, systemInfo }: { open: boolean; onOpenChange: (o: boolean) => void; preferences: PreferenceStore; systemInfo?: SystemInfoPort | undefined }) {
+export function SettingsPanel({ open, onOpenChange, ...props }: SettingsProps & { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useTranslation();
-  return <Drawer open={open} onOpenChange={onOpenChange} title={t("settings.title")}><SettingsContent preferences={preferences} systemInfo={systemInfo} /></Drawer>;
+  return <Drawer open={open} onOpenChange={onOpenChange} title={t("settings.title")}><SettingsContent {...props} /></Drawer>;
 }

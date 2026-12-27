@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import * as Y from "yjs";
 import { BlockNoteEditor } from "@blocknote/core";
 import { defaultProps, fromYjs, toYjs, type Block } from "@vnote/modules/content";
+import { blocksToHtml, newReport } from "../../../export/domain/html";
 import { blocksToMarkdown } from "../../../export/domain/markdown";
 import { buildSlashItems } from "./slashItems";
 import { schema } from "./schema";
@@ -16,6 +17,16 @@ describe("columnas", () => {
     const ydoc = new Y.Doc();
     toYjs(doc, ydoc.getXmlFragment("doc"));
     expect(fromYjs(ydoc.getXmlFragment("doc"))).toEqual(doc);
+  });
+  const wide = (a: number, b: number): Block[] => [{ ...doc[0]!, children: [a, b].map((width, i) => ({ ...doc[0]!.children[i]!, props: { width } })) }];
+  it("el ancho se conserva, con decimales, al escribirse y leerse (spec 018, RF-66)", () => {
+    const blocks = wide(100 / 3, 200 / 3), ydoc = new Y.Doc();
+    toYjs(blocks, ydoc.getXmlFragment("doc"));
+    expect(fromYjs(ydoc.getXmlFragment("doc"))).toEqual(blocks);
+  });
+  it.each([["sin anchos", doc, ["50", "50"]], ["con anchos", wide(100 / 3, 200 / 3), ["33.33", "66.67"]], ["con anchos que no cuadran", wide(50, 25), ["50", "50"]]])("en HTML, %s, el ancho sale como flex-grow", (_, blocks, want) => {
+    const html = blocksToHtml(blocks, { assets: new Map(), databases: new Map(), pageAnchors: new Map(), report: newReport() });
+    expect([...html.matchAll(/flex:([\d.]+) 1/g)].map((m) => m[1])).toEqual(want);
   });
   it("en Markdown su contenido sale seguido", () => {
     expect(blocksToMarkdown(doc)).toMatch(/^uno\n\ndos\n?$/);

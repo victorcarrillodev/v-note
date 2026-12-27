@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PageNode } from "@vnote/modules/content";
-import type { Workspace } from "@vnote/modules/workspaces";
-import { DatabasePage, ExportDialog, PageBody, PageHeader, PageStyleScope, WorkspaceController, useWorkspace } from "@vnote/modules/editor/ui";
+import { importFromWorkspace, type Workspace } from "@vnote/modules/workspaces";
+import { DatabasePage, ExportDialog, PageBody, PageHeader, PageStyleScope, WorkspaceClipboardProvider, WorkspaceController, useWorkspace, type WorkspaceClipboard } from "@vnote/modules/editor/ui";
 import { GuideInteractivePanel, type GuideFeatureId } from "@vnote/modules/guide/ui";
 import type { StickyService } from "@vnote/modules/stickies";
 import { PageRelatedStickies, type RelatedStickyItem } from "@vnote/modules/stickies/ui";
@@ -44,11 +44,22 @@ export function PageArea({
 }) {
   const { t } = useTranslation();
   const snap = useWorkspace(controller);
-  const { backup, exporter: exporterSvc } = useServices();
+  const { workspaces, clock, backup, exporter: exporterSvc } = useServices();
   // Los archivos de la portada viven en el almacén del espacio (escritorio y web los aportan por el respaldo o la exportación).
   // Una sola instancia por espacio: si cambiara en cada render, la imagen de la portada se volvería a cargar (parpadeo).
   const assetsRuntime = backup ?? exporterSvc;
   const assets = useMemo(() => assetsRuntime?.assetsFor(workspace.location), [assetsRuntime, workspace.location]);
+  // Pegar bloques copiados en otro espacio (spec 018, RF-26 y RF-27): aquí se sabe qué espacios existen y cómo abrirlos.
+  const clipboard = useMemo<WorkspaceClipboard>(() => ({
+    workspaceId: workspace.id,
+    ...(assetsRuntime && assets ? {
+      importFrom: async (sourceId, blocks, pageId) => {
+        const r = await importFromWorkspace({ workspaces, assetsFor: assetsRuntime.assetsFor, clock }, sourceId, blocks, { store: controller.store, assets, pageId });
+        await controller.refresh(); // las filas de una base copiada son páginas nuevas
+        return r;
+      },
+    } : {}),
+  }), [workspace.id, assetsRuntime, assets, workspaces, clock, controller]);
   const [exporting, setExporting] = useState<string | null>(null);
   const [relatedStickies, setRelatedStickies] = useState<RelatedStickyItem[]>([]);
   const currentPage = snap.selectedId ? findPage(snap.tree, snap.selectedId) : null;
@@ -69,6 +80,7 @@ export function PageArea({
           title: n.title,
           snippet: n.body.replace(/\[\[[^\]]+\]\]/g, "").trim().slice(0, 120),
           color: n.color,
+          colorStyle: n.colorStyle,
         })),
       );
     });
@@ -108,7 +120,7 @@ export function PageArea({
     <PageBody style={pageStyle}>
       <div data-tour="editor-area">
         <PageHeader controller={controller} pageId={snap.selectedId} assets={assets} workspaceName={workspace.name} {...(onExport ? { onExport } : {})} />
-        {renderPageBody?.(snap.selectedId, controller, workspace)}
+        <WorkspaceClipboardProvider value={clipboard}>{renderPageBody?.(snap.selectedId, controller, workspace)}</WorkspaceClipboardProvider>
         {guideMode && (
           <GuideInteractivePanel
             mode={guideMode}

@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { createSpellSession } from "./spellSession";
 import { PersonalDictionary } from "./personalDictionary";
+import { createListDictionary } from "./listDictionary";
 import { FakeEngine, MemoryPersonalStore } from "./testSupport/fakes";
 import type { SpellSettings } from "../domain/spellSettings";
 
@@ -65,14 +66,45 @@ describe("createSpellSession", () => {
     s.recordAutoCorrectRevert("tambien");
     expect(s.isAutoCorrectSuppressed("tambien")).toBe(true);
   });
-  it("markAsEnglish añade globalmente si no choca y solo la aparición si choca con tilde española", async () => {
+  it("agregar una palabra en inglés la marca «en» y vale siempre, aunque choque con español o el inglés esté apagado (spec 018)", async () => {
     const s = make();
-    await s.markAsEnglish("Kubernetes", []);
-    expect(personal.has("kubernetes")).toBe(true);
-    await s.markAsEnglish("conclusion", ["conclusión"], 3);
-    expect(personal.has("conclusion")).toBe(false);
-    expect(personal.isOccurrenceIgnored("conclusion", "p1", 3)).toBe(true);
-    expect(personal.isOccurrenceIgnored("conclusion", "p1", 20)).toBe(false);
+    await s.add("conclusion", "global", "english");
+    expect(personal.tagOf("conclusion")).toBe("en");
+    settings = { ...settings, allowEnglish: false };
+    expect(await s.check("hola conclusion")).toEqual([]);
+  });
+  it("agrega en el alcance elegido, vale desde cualquiera y se puede deshacer", async () => {
+    const list = (words: string[]) => createListDictionary({ read: () => words, update: async (change) => { words = change(words); }, subscribe: () => () => {} });
+    const dictionary = list([]), workspace = list([]);
+    const s = createSpellSession({ engine, personal, workspace, settings: () => settings }, () => ({ pageId: "p1", dictionary, ignoredWords: dictionary.entries().map((e) => e.word) }));
+    expect(s.scopes()).toEqual(["page", "workspace", "global"]);
+    expect(make().scopes()).toEqual(["global"]);
+    const undo = await s.add("paginaa", "page");
+    await s.add("espacioo", "workspace", "english");
+    expect(workspace.entries()).toEqual([{ word: "espacioo", tag: "en" }]);
+    expect(personal.list()).toEqual([]);
+    expect(await s.check("paginaa espacioo")).toEqual([]);
+    await undo();
+    expect((await s.check("paginaa espacioo")).map((m) => m.text)).toEqual(["paginaa"]);
+  });
+  it("ignorar una aparición no afecta a las demás", async () => {
+    const s = make();
+    s.ignoreOnce("holaa", 0);
+    expect((await s.check("holaa hola holaa")).map((m) => m.start)).toEqual([11]);
+  });
+  it("ignorar todas en la página se deshace", async () => {
+    const s = make();
+    const undo = s.ignoreInPage("holaa");
+    expect(await s.check("holaa")).toEqual([]);
+    undo();
+    expect(await s.check("holaa")).toHaveLength(1);
+  });
+  it("revisar como otra página usa sus palabras, su idioma y lo ignorado en ella", async () => {
+    const s = make();
+    personal.ignoreInPage("p2", "zeta");
+    expect(await s.check("zeta propia", { page: { pageId: "p2", ignoredWords: ["propia\ten"] } })).toEqual([]);
+    expect(await s.check("zeta propia")).toHaveLength(2);
+    expect((await s.check("hola", { page: { pageId: "p2", override: ["en-GB"] } })).map((m) => m.text)).toEqual(["hola"]);
   });
   it("spanishOnly desactiva la aceptación de inglés aunque el ajuste global incluya en-US", async () => {
     const s = createSpellSession(
@@ -105,23 +137,19 @@ describe("createSpellSession", () => {
     await sNoCloud.check("hola");
     expect(calls).toEqual([]);
   });
-  it("respeta ignoredWords persistidas, llama onIgnoreInPage y expone blockMode / forceLang", async () => {
-    const persisted: string[] = [];
+  it("respeta ignoredWords persistidas y expone blockMode / forceLang", async () => {
     const s = createSpellSession(
       { engine, personal, settings: () => settings },
       () => ({
         pageId: "p1",
         ignoredWords: ["Persisted"],
         blockOverrides: { b1: "off", b2: "en" },
-        onIgnoreInPage: (w) => persisted.push(w),
       }),
     );
     expect(s.blockMode("b1")).toBe("off");
     expect(s.blockMode("b2")).toBe("en");
     expect(s.blockMode("b3")).toBeUndefined();
     expect(await s.check("persisted hola")).toEqual([]);
-    s.ignoreInPage("Palabra");
-    expect(persisted).toEqual(["palabra"]);
     expect((await s.check("hola", { forceLang: "en" })).map((m) => m.text)).toEqual(["hola"]);
   });
 });

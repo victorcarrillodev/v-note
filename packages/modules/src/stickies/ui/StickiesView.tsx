@@ -15,6 +15,7 @@ import {
 } from "@vnote/shared/design";
 import {
   boardViewModeOf,
+  DEFAULT_NEW_NOTE_COLOR,
   type BoardViewMode,
   type StickyBoard,
   type StickyColor,
@@ -24,7 +25,7 @@ import {
 import type { StickyService } from "../application/stickyService";
 import { StickyCanvas } from "./StickyCanvas";
 import type { StickyCardActions } from "./StickyCard";
-import { StickyColorPicker } from "./StickyColorPicker";
+import { StickyColorFilter } from "./StickyColorPicker";
 import { StickyComposer } from "./StickyComposer";
 import { StickyConvertDialog } from "./StickyConvertDialog";
 import { StickyDetailDialog } from "./StickyDetailDialog";
@@ -99,7 +100,8 @@ export function StickiesView({
     const target = list.find((b) => b.id === activeBoardId) ?? list[0]!;
     if (target.id !== activeBoardId) onSelectBoard(target.id);
     const [n, g] = await Promise.all([service.listNotes(target.id), service.listGroups(target.id)]);
-    setNotes(n);
+    const finalNotes = g.length > 0 ? await service.reconcileBoardGroups(target.id) : n;
+    setNotes(finalNotes);
     setGroups(g);
   }, [service, activeBoardId, onSelectBoard, onBoardsChanged, t]);
 
@@ -119,6 +121,28 @@ export function StickiesView({
       onInitialNoteHandled?.();
     }
   }, [initialNoteId, notes, onInitialNoteHandled]);
+
+  const scopedNotes = useMemo(
+    () =>
+      notes.filter((n) => {
+        if (scope === "trash") return n.trashedAt !== null;
+        if (scope === "archive") return n.trashedAt === null && n.archived;
+        return n.trashedAt === null && !n.archived;
+      }),
+    [notes, scope],
+  );
+
+  const usedColors = useMemo(() => {
+    const seen = new Set<StickyColor>();
+    for (const n of scopedNotes) seen.add(n.color);
+    return [...seen];
+  }, [scopedNotes]);
+
+  useEffect(() => {
+    if (colorFilter && !usedColors.includes(colorFilter)) {
+      setColorFilter("");
+    }
+  }, [colorFilter, usedColors]);
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
@@ -190,6 +214,7 @@ export function StickiesView({
     onRestore: (id) => void service.restoreNote(id).then(reload),
     onDeleteForever: (id) => setConfirmDeleteId(id),
     onExpand: (note) => setExpanded(note),
+    onAssignGroup: (noteId, groupId) => void service.assignNoteToGroup(noteId, groupId).then(reload),
     onTagClick: (tag) => setTagFilter((prev) => (prev === tag ? "" : tag)),
     ...(onOpenPageLink ? { onOpenPageLink: handleOpenPageLink } : {}),
   };
@@ -318,7 +343,7 @@ export function StickiesView({
           />
         </div>
 
-        <StickyColorPicker allowAll value={colorFilter} onChange={setColorFilter} />
+        <StickyColorFilter usedColors={usedColors} value={colorFilter} onChange={setColorFilter} />
 
         {allTags.length > 0 && (
           <ChoiceMenu
@@ -342,7 +367,7 @@ export function StickiesView({
       {/* Barra rápida estilo Google Keep para crear una sticky note al vuelo */}
       {scope === "active" && (
         <StickyComposer
-          defaultColor={colorFilter || "yellow"}
+          defaultColor={colorFilter || DEFAULT_NEW_NOTE_COLOR}
           pages={availablePages}
           onCreate={(input) => {
             void service.createNote(currentBoard.id, input).then(reload);
@@ -358,14 +383,19 @@ export function StickiesView({
           groups={groups}
           actions={actions}
           onMoveNote={(id, x, y) => void service.updateNote(id, { x, y }).then(reload)}
+          onDropNote={(id, x, y, targetGroupId) => void service.moveNoteToPosition(id, x, y, targetGroupId).then(reload)}
           onResizeNote={(id, width, height) => void service.updateNote(id, { width, height }).then(reload)}
-          onMoveGroup={(id, x, y) => void service.updateGroup(currentBoard.id, id, { x, y }).then(reload)}
+          onMoveGroup={(id, x, y) => void service.moveGroup(currentBoard.id, id, x, y).then(reload)}
+          onResizeGroup={(id, width, height) => void service.resizeGroup(currentBoard.id, id, width, height).then(reload)}
+          onToggleCollapseGroup={(id, collapsed) => void service.setGroupCollapsed(currentBoard.id, id, collapsed).then(reload)}
+          onChangeGroupColor={(id, color) => void service.updateGroup(currentBoard.id, id, { color }).then(reload)}
           onRenameGroup={(id, title) => void service.updateGroup(currentBoard.id, id, { title }).then(reload)}
           onDeleteGroup={(id) => void service.deleteGroup(id).then(reload)}
           onCreateGroup={() => void service.createGroup(currentBoard.id, t("stickies.canvas.groupTitle")).then(reload)}
+          onGroupSelected={(noteIds) => void service.groupNotes(currentBoard.id, noteIds, t("stickies.canvas.groupTitle")).then(reload)}
           onCreateNoteAt={(x, y) => {
             void service
-              .createNote(currentBoard.id, { color: colorFilter || "yellow", x, y })
+              .createNote(currentBoard.id, { color: colorFilter || DEFAULT_NEW_NOTE_COLOR, x, y })
               .then(async (created) => {
                 await reload();
                 setExpanded(created);
@@ -382,6 +412,8 @@ export function StickiesView({
       ) : (
         <StickyGrid
           notes={visibleNotes}
+          groups={scope === "active" ? groups : []}
+          hasFilters={hasFilters}
           actions={actions}
           reorderable={scope === "active" && !hasFilters}
           onReorder={(ids) => void service.reorderNotes(currentBoard.id, ids).then(reload)}

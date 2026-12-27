@@ -9,6 +9,7 @@ const lines = (...l: string[]) => l.map((x) => "  " + x).join("\n");
 
 const colorVars = (t: "light" | "dark") => [
   ...Object.entries(colors).map(([k, v]) => `--c-${kebab(k)}: ${v[t]};`),
+  "--c-on-media: #FFFFFF; /* texto sobre portada o velo oscuro: blanco en todos los temas */",
   ...Object.entries(chips).flatMap(([k, v]) => [`--chip-${k}-fg: ${v[t].fg};`, `--chip-${k}-bg: ${v[t].bg};`]),
   ...Object.entries(blockColors).flatMap(([k, v]) => [`--block-${k}-text: ${v[t].text};`, `--block-${k}-bg: ${v[t].bg};`]),
   ...Object.entries(underlineColors).map(([k, v]) => `--underline-${k}: ${v[t]};`),
@@ -185,6 +186,7 @@ body, #root, aside, main, header {
 @keyframes v-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes v-drawer-out { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes v-sidepanel-in { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: none; } }
+@keyframes v-sidepanel-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(100%); } }
 @keyframes v-dialog-in { from { opacity: 0; transform: translate(-50%, 6px) scale(0.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes v-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes v-alert-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -195,7 +197,21 @@ body, #root, aside, main, header {
 [data-drawer-overlay][data-state="open"],
 [data-dialog-overlay][data-state="open"] { animation: v-fade-in var(--motion-base) linear; }
 [data-drawer-overlay][data-state="closed"] { animation: v-fade-out var(--motion-slow) linear forwards; }
-[data-side-panel] { animation: v-sidepanel-in var(--motion-slow) var(--ease-out); }
+[data-side-panel][data-state="open"] { animation: v-sidepanel-in var(--motion-slow) var(--ease-out); }
+[data-side-panel][data-state="closed"] { animation: v-sidepanel-out var(--motion-exit) var(--ease-in) forwards; }
+/* Con un SidePanel abierto en ventana ancha, la cabecera y el contenido (la columna de #contenido) le dejan su sitio. 1280 px es el corte «ancho» del estándar (BREAKPOINTS):
+   con la barra lateral quedan 660 px para leer; por debajo el panel va encima. Se mueve a la vez que el panel: la regla de reposo es la salida y la del panel abierto, la entrada.
+   Se anima el margen (como el ancho de la barra lateral) y no un transform, que arrastraría al propio panel y a lo demás en fixed dentro de la columna.
+   El texto se recoloca durante el recorrido: quien acabe de llevar la vista a un punto debe seguirlo (showSpellError). */
+@media (min-width: 1280px) {
+  :has(> #contenido) { position: relative; }
+  /* Lo flotante pegado al borde derecho de la ventana no sigue a la columna: se marca con data-right-edge. */
+  :has(> #contenido), [data-right-edge] { transition: margin-right var(--motion-exit) var(--ease-in); }
+  :root:has([data-side-panel][data-state="open"]) :is(:has(> #contenido), [data-right-edge]) { margin-right: var(--size-panel-width); transition: margin-right var(--motion-slow) var(--ease-out); }
+  /* Un lienzo ampliado ocupa toda la ventana: también deja sitio, o su botón de salir quedaría tapado. */
+  [data-canvas-frame][data-expanded] { max-width: 100%; transition: max-width var(--motion-exit) var(--ease-in); }
+  :root:has([data-side-panel][data-state="open"]) [data-canvas-frame][data-expanded] { max-width: calc(100% - var(--size-panel-width)); transition: max-width var(--motion-slow) var(--ease-out); }
+}
 [data-dialog-content][data-state="open"] { animation: v-dialog-in var(--motion-slow) var(--ease-out); }
 [data-pop][data-state="open"] { animation: v-pop-in var(--motion-base) var(--ease-out); }
 [data-floating-toolbar] { animation: v-fade-in var(--motion-fast) var(--ease-out); }

@@ -94,4 +94,9 @@ describe("restablecer estilo (E-050)", () => {
     const after = must(await hist.resetStyle(p.id));
     expect(propsOf(after).style).toEqual({ spellLangs: ["en-US"] });
   });
+  it("conserva el diccionario de la página (spec 018)", async () => {
+    const p = must(await repo.create({ title: "A" }));
+    await hist.set(p.id, { style: { accent: "red", spellIgnoredWords: ["holaa\ten"] } });
+    expect(propsOf(must(await hist.resetStyle(p.id))).style).toEqual({ spellIgnoredWords: ["holaa\ten"] });
+  });
 });

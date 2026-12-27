@@ -29,43 +29,52 @@ export function readWorkspacesMetaMap(bytes: Uint8Array | undefined): {
 }
 
 export const DICTIONARY_PATH = "app/personal-dictionary.txt";
+/** Diccionario de un espacio, dentro de su carpeta (spec 018, RF-16). */
+export const WORKSPACE_DICTIONARY_FILE = "dictionary.txt";
+export const isDictionaryPath = (path: string): boolean => path === DICTIONARY_PATH || /^workspaces\/[^/]+\/dictionary\.txt$/.test(path);
 const canonicalWords = (b: Uint8Array | undefined): string => (b ? serializeWordList(parseWordList(utf8Decoder.decode(b))) : "");
 
 /**
- * Diccionario personal: si solo un lado cambió, gana ese; si cambiaron los dos, se une (sin duplicados).
+ * Diccionario personal o de un espacio: si solo un lado cambió, gana ese; si cambiaron los dos, se une (sin duplicados).
  * shortcut: la unión no propaga borrados cuando ambos lados editaron a la vez. La base solo guarda hashes, no las palabras;
  * para bajas sincronizadas habría que guardar la lista base en el estado local (reconfirmado en spec 013, T-016).
+ * Un archivo vacío es una lista más («se quitaron todas»); que falte solo dice que nunca se usó o que lo quitó una
+ * versión que no lo conoce, así que no borra nada.
  */
 export function mergeDictionaryPath(params: {
+  path: string;
   input: MergeInput;
   localSha: string | undefined;
   toApplyLocally: Map<string, Uint8Array>;
   toUpload: Map<string, Uint8Array>;
 }): void {
-  const { input, localSha, toApplyLocally, toUpload } = params;
-  const baseSha = input.base?.files[DICTIONARY_PATH]?.sha256;
-  const remoteSha = input.remoteManifest.files[DICTIONARY_PATH]?.sha256;
+  const { path, input, localSha, toApplyLocally, toUpload } = params;
+  const baseSha = input.base?.files[path]?.sha256;
+  const remoteSha = input.remoteManifest.files[path]?.sha256;
   if (localSha === remoteSha) return;
-  const localBytes = input.localFiles.get(DICTIONARY_PATH);
-  const remoteBytes = input.remoteFiles.get(DICTIONARY_PATH);
+  const localBytes = input.localFiles.get(path);
+  const remoteBytes = input.remoteFiles.get(path);
   const localChanged = localSha !== baseSha;
   const remoteChanged = remoteSha !== baseSha;
   const local = canonicalWords(localBytes);
   let remote: string;
   try { remote = canonicalWords(remoteBytes); } catch { return; } // remoto ilegible: no se toca
-  if (remoteChanged && remoteBytes === undefined) return; // eliminado o no descargado: no se borra nada local
-  if (local === remote) return;
+  if (remoteChanged && remoteBytes === undefined) { // eliminado o no descargado: no se borra nada local
+    if (remoteSha === undefined && localBytes !== undefined) toUpload.set(path, localBytes); // el manifiesto lo sigue nombrando: tiene que existir
+    return;
+  }
+  if (localBytes && remoteBytes && local === remote) return;
   if (localBytes === undefined || (remoteChanged && !localChanged)) {
-    if (remoteBytes !== undefined) toApplyLocally.set(DICTIONARY_PATH, enc.encode(remote));
+    if (remoteBytes !== undefined) toApplyLocally.set(path, enc.encode(remote));
     return;
   }
   if (!remoteChanged || remoteBytes === undefined) {
-    toUpload.set(DICTIONARY_PATH, enc.encode(local));
+    toUpload.set(path, enc.encode(local));
     return;
   }
   const merged = serializeWordList(parseWordList(`${local}\n${remote}`));
-  if (merged !== local) toApplyLocally.set(DICTIONARY_PATH, enc.encode(merged));
-  if (merged !== remote) toUpload.set(DICTIONARY_PATH, enc.encode(merged));
+  if (merged !== local) toApplyLocally.set(path, enc.encode(merged));
+  if (merged !== remote) toUpload.set(path, enc.encode(merged));
 }
 
 export async function mergePreferencesPath(params: {

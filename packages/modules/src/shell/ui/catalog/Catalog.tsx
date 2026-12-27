@@ -5,7 +5,7 @@ import { Icon } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
 import { IconButton } from "@vnote/shared/design";
 import { TextField, TextArea, Select, Input, AreaInput, FilePicker, Slider, PlainButton } from "@vnote/shared/design";
-import { Checkbox, Switch, Segmented, SwatchGrid, VIVID_ACCENTS, accentSwatch } from "@vnote/shared/design";
+import { AccentPicker, Checkbox, Switch, Segmented, SwatchGrid, VIVID_ACCENTS, accentSwatch } from "@vnote/shared/design";
 import { Chip, ChipList } from "@vnote/shared/design";
 import { Tabs } from "@vnote/shared/design";
 import { Card, CountBadge, Progress, ListRow } from "@vnote/shared/design";
@@ -102,7 +102,7 @@ export function Catalog() {
   const [tab, setTab] = useState("table");
   const [text, setText] = useState("");
   return (
-    <main className="mx-auto max-w-6xl p-8 text-[var(--c-text)]">
+    <main id="contenido" className="mx-auto max-w-6xl p-8 text-[var(--c-text)]">
       <h1 className="mb-6 text-[length:var(--text-page-title-size)] font-bold">Catálogo de componentes</h1>
 
       <section aria-label="Colores" className="mb-10">
@@ -175,6 +175,7 @@ export function Catalog() {
         <Both name="Casilla"><div className="flex flex-col gap-1"><Checkbox label="Marcada" checked onChange={() => {}} /><Checkbox label="Sin marcar" checked={false} onChange={() => {}} /></div></Both>
         <Both name="Interruptor"><Switch label="Ancho completo" checked={on} onChange={setOn} /></Both>
         <Both name="Cuadrícula de muestras"><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 22).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
+        <Both name="Selector de acento"><div className="w-80 max-w-full"><AccentPicker value={VIVID_ACCENTS[0]} onChange={() => {}} /></div></Both>
         <Both name="Control segmentado"><Segmented label="Densidad" value={seg} onChange={setSeg} options={[{ value: "a", label: "Cómoda" }, { value: "b", label: "Compacta" }]} /></Both>
         <Both name="Etiqueta"><div className="flex flex-wrap gap-2"><Chip>Neutra</Chip><Chip tone="info">Info</Chip><Chip tone="success" onRemove={() => {}} removeLabel="Quitar éxito">Éxito</Chip><ChipList chips={[{ id: "1", label: "Uno" }, { id: "2", label: "Dos" }, { id: "3", label: "Tres" }]} max={1} moreLabel={(n) => `+${n}`} /></div></Both>
         <Both name="Pestañas"><Tabs label="Vistas" value={tab} onChange={setTab} tabs={[{ value: "table", label: "Tabla" }, { value: "board", label: "Tablero" }]} /></Both>

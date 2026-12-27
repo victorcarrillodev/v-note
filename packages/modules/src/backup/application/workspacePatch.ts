@@ -28,7 +28,8 @@ import { insertAssetNotes, validateAssetNotes, type AssetNoteRow } from "../doma
 import { insertStickies, validateStickies, type StickiesBackup } from "../domain/stickies";
 import { insertDatabases, type DbFile, type RemindersFile } from "../domain/databases";
 import { insertTags, validateTags, type TagsFile } from "../domain/tags";
-import { upsertPageInTx, type ParsedPage } from "./remotePageRows";
+import { mergeWorkspaceWords } from "@vnote/modules/spellcheck";
+import { upsertPageInTx, wordsFrom, type ParsedPage } from "./remotePageRows";
 
 const dec = new TextDecoder();
 const KINDS = new Set(["note", "board", "database"]);
@@ -269,6 +270,8 @@ export async function applyWorkspacePatch(
     pageDefaultToSet = {};
   }
 
+  const words = wordsFrom(ops.put);
+
   try {
     for (const [, bytes] of assetsToPut) await target.assets.put(bytes);
     const index = new SearchIndex(target.store, systemClock);
@@ -324,6 +327,9 @@ export async function applyWorkspacePatch(
       if (pageDefaultToSet !== undefined) {
         await savePageDefaultStyle(tx, pageDefaultToSet);
       }
+
+      // shortcut: el respaldo sin fusión a tres vías une las palabras y no propaga bajas; usar la fusión completa si hace falta.
+      if (words) await mergeWorkspaceWords(tx, words);
     });
 
     return ok({ updatedPageIds: pagesToUpsert.map((p) => p.id), removedPageIds });

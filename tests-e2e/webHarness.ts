@@ -94,6 +94,19 @@ export async function mention(p: Page, trigger: "@" | "[[", query: string) {
   await p.key("Enter", "Enter", 13); await sleep(500);
 }
 
+/** Con la revisión ortográfica abierta, avanza con «Siguiente error» hasta la tarjeta de `word`. */
+export async function goToSpellError(p: Page, word: string) {
+  const card = `document.querySelector("section[aria-label='Revisión ortográfica'] strong")?.innerText`;
+  await p.waitFor(`!!${card}`, 10000);
+  const total = await p.eval<number>(`Number(/\\d+ de (\\d+)/.exec(document.querySelector("section[aria-label='Revisión ortográfica']").innerText)[1])`);
+  for (let i = 0; i < total; i++) {
+    if (await p.eval<boolean>(`${card} === ${JSON.stringify(word)}`)) return;
+    await clickButton(p, "Siguiente error");
+    await sleep(200);
+  }
+  throw new Error(`«${word}» no está entre los ${total} errores del panel`);
+}
+
 /** Clic REAL (ratón) en una pestaña por su texto: las pestañas de Radix se activan con el botón del ratón, no con `element.click()`. */
 export async function clickTab(p: Page, text: string) {
   // un panel que se desliza al abrirse deja la pestaña a mitad de camino: se espera a que sea ella la que recibe el clic

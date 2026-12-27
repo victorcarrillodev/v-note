@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { PlainButton } from "./Button";
 import { Tooltip } from "./Tooltip";
 
-const SWATCH = "aspect-square w-full rounded-full aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]";
+const SWATCH = "aspect-square w-full rounded-full aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)]";
 
 /**
  * Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible

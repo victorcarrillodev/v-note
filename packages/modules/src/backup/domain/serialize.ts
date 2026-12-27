@@ -14,6 +14,8 @@ import { serializeDatabases, serializeReminders } from "./databases";
 import { normalizeStyle, parseStyle } from "@vnote/modules/content";
 import { parseCoverCredit } from "@vnote/modules/content";
 import { loadPageDefaultStyle } from "@vnote/modules/content";
+import { loadWorkspaceWords, serializeWordList } from "@vnote/modules/spellcheck";
+import { WORKSPACE_DICTIONARY_FILE } from "./syncMergeAppFiles";
 
 /** v2 (spec 005): estilo, descripción, bloqueo y crédito de portada por página, `page-defaults.json`, y `fullWidth` pasa al estilo. */
 export const FORMAT_VERSION = 2;
@@ -87,6 +89,9 @@ export async function serializeWorkspace(
   // Estilo predeterminado del espacio (spec 005, RF-8.5): solo si se definió.
   const pageDefault = normalizeStyle(await loadPageDefaultStyle(store));
   if (pageDefault) put("page-defaults.json", stableJson(pageDefault));
+  // Diccionario del espacio (spec 018, RF-16): solo si se usó alguna vez; vacío dice que se quitaron todas las palabras.
+  const words = await loadWorkspaceWords(store);
+  if (words) put(WORKSPACE_DICTIONARY_FILE, serializeWordList(words));
 
   put("trash.json", stableJson(rows.filter((r) => r.deleted_at !== null).map((r) => ({ id: r.id, deletedAt: r.deleted_at, deletedRootId: r.deleted_root_id }))));
   put("workspace.json", stableJson({ formatVersion: FORMAT_VERSION, id: workspace.id, name: workspace.name, pageCount: rows.length }));

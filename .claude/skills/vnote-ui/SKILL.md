@@ -37,7 +37,7 @@ El sistema vive en `packages/shared/src/design` (se importa de `@vnote/shared/de
 - **Excepción**: se documenta en la guía (sección «Excepciones al estándar») con motivo y aprobación; nunca se añade a las líneas base (`coherence.baseline.json`, `cssAllowlist.json`, `looseValues.baseline.json`), que **solo pueden encogerse**.
 
 ## Lista de verificación antes de dar la UI por terminada
-- Estados: reposo, hover, foco visible, activo, deshabilitado, error, carga, vacío.
+- Estados: reposo, hover, activo, deshabilitado, error, carga, vacío. **Sin indicador de foco** (decisión del usuario): ni anillo, ni contorno, ni borde de acento; no lo propongas.
 - Teclado completo y nombres accesibles (ícono solo = `IconButton`).
 - Claro y oscuro, y hasta 900 px de ancho.
 - Textos con i18n (es/en), nunca escritos a mano en el componente.

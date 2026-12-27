@@ -15,6 +15,7 @@ Módulo `packages/modules/src/spellcheck/` (sin carpetas técnicas nuevas; arqui
    - `backup/domain/portablePrefs.ts`: incluir los diccionarios por espacio/página en respaldo.
    - `ui/SpellSettingsPanel.tsx`: lista por pestañas con quitar y mover.
 4. **Animaciones (RF-10/11):** `SidePanel` con `data-state` open/closed y desmontaje al terminar `animationend`; keyframes `v-sidepanel-in/out` en `packages/shared/src/design/build-css.ts` (regenerar `tokens.css`); `prefers-reduced-motion` ya existe. Referencia: `Drawer` (`v-drawer-out`).
+   - Espacio para el panel (RF-112): regla del sistema de diseño ligada al panel abierto, sin lógica en cada módulo.
 5. **UI (RF-12..15):** rehacer `ui/ReviewPanel.tsx` con `Button`, `Card`, `Chip`, `TextField` y un botón dividido (verificar si existe en `@vnote/shared/design`; si no, añadirlo ahí, no en el módulo). Claves nuevas en `i18n/{es-MX,en}.ts`.
 
 ### Pruebas

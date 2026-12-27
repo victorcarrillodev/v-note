@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, Icon, IconButton, Input, PlainButton } from "@vnote/shared/design";
+import { AreaInput, Button, Icon, IconButton, Input, PlainButton, cx, stickySurface } from "@vnote/shared/design";
 import { appendChecklistLine, appendPageLink } from "../domain/markdown";
-import type { StickyColor } from "../domain/types";
-import { StickyColorPicker } from "./StickyColorPicker";
+import { DEFAULT_NEW_NOTE_COLOR, type StickyColor, type StickyColorStyle } from "../domain/types";
+import { StickyColorPopover } from "./StickyColorPicker";
 import { StickyMentionSuggest, StickyPageLinkPicker, type LinkablePage } from "./StickyPageLinkPicker";
 
 /**
- * Barra rápida fija estilo Google Keep para crear una sticky note al vuelo:
- * colapsada en una línea limpia, se despliega al hacer clic con título, checklist, color y enlace a página.
+ * Barra rápida fija para crear una sticky note al vuelo:
+ * colapsada en una línea limpia, se despliega al hacer clic con título, checklist, color/estilo y enlace a página.
  */
 export function StickyComposer({
-  defaultColor = "yellow",
+  defaultColor = DEFAULT_NEW_NOTE_COLOR,
   pages = [],
   onCreate,
   onCreateLinkedPage,
 }: {
   defaultColor?: StickyColor;
   pages?: readonly LinkablePage[];
-  onCreate: (input: { title: string; body: string; color: StickyColor }) => void;
+  onCreate: (input: { title: string; body: string; color: StickyColor; colorStyle: StickyColorStyle }) => void;
   onCreateLinkedPage?: (title: string) => Promise<string | null> | void;
 }) {
   const { t } = useTranslation();
@@ -26,6 +26,7 @@ export function StickyComposer({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [color, setColor] = useState<StickyColor>(defaultColor);
+  const [colorStyle, setColorStyle] = useState<StickyColorStyle>("fill");
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function StickyComposer({
 
   const submitAndClose = () => {
     if (title.trim() || body.trim()) {
-      onCreate({ title: title.trim(), body, color });
+      onCreate({ title: title.trim(), body, color, colorStyle });
     }
     setTitle("");
     setBody("");
@@ -76,17 +77,13 @@ export function StickyComposer({
     );
   }
 
-  return (
+  const surface = stickySurface(color, colorStyle);
+  const isPanel = colorStyle === "panel";
+
+  const formContent = (
     <div
-      ref={wrapRef}
-      style={{ backgroundColor: `var(--block-${color}-bg)` }}
-      className="mx-auto flex w-full max-w-xl flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--c-accent)] p-4 shadow-[var(--elevation-2)]"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          submitAndClose();
-        }
-      }}
+      style={isPanel ? { background: surface.panelBg, color: surface.textColor } : undefined}
+      className={cx("flex flex-col gap-2", isPanel && "rounded-[var(--radius-md)] p-3 shadow-[var(--elevation-1)]")}
     >
       <Input
         bare
@@ -94,7 +91,7 @@ export function StickyComposer({
         placeholder={t("stickies.titlePlaceholder")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="w-full bg-transparent text-[length:var(--text-ui-size)] font-semibold text-[var(--c-text)] outline-none"
+        className="w-full bg-transparent text-[length:var(--text-ui-size)] font-semibold"
       />
       <AreaInput
         bare
@@ -104,12 +101,20 @@ export function StickyComposer({
         placeholder={t("stickies.bodyPlaceholder")}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        className="w-full resize-none bg-transparent text-[length:var(--text-ui-size)] text-[var(--c-text)] outline-none"
+        className="w-full resize-none bg-transparent text-[length:var(--text-ui-size)]"
       />
       <StickyMentionSuggest body={body} pages={pages} onInsert={setBody} />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--c-border)] pt-2">
+      <div
+        style={{ borderColor: surface.borderColor }}
+        className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+      >
         <div className="flex flex-wrap items-center gap-1.5">
-          <StickyColorPicker value={color} onChange={setColor} />
+          <StickyColorPopover
+            value={color}
+            onChange={setColor}
+            colorStyle={colorStyle}
+            onColorStyleChange={setColorStyle}
+          />
           <IconButton
             icon="taskDone"
             label={t("stickies.composer.addChecklist")}
@@ -132,6 +137,25 @@ export function StickyComposer({
           </Button>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <div
+      ref={wrapRef}
+      style={{ background: surface.background, color: surface.textColor }}
+      className={cx(
+        "mx-auto flex w-full max-w-xl flex-col rounded-[var(--radius-lg)] border border-[var(--c-accent)] shadow-[var(--elevation-2)]",
+        isPanel ? "p-2" : "p-4",
+      )}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          submitAndClose();
+        }
+      }}
+    >
+      {formContent}
     </div>
   );
 }

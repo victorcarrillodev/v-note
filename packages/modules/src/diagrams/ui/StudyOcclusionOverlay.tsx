@@ -32,7 +32,7 @@ export function StudyCovers({ labels, study }: Pick<OverlayProps, "labels" | "st
       {labels.filter((l) => !study.revealed.has(l.id)).map((l) => (
         <PlainButton key={l.id} data-occlusion={l.id} aria-label={t("diagrams.study.hiddenHint")} onClick={() => study.reveal(l.id)}
           style={{ left: l.rect.x, top: l.rect.y, width: l.rect.w, height: l.rect.h }}
-          className="pointer-events-auto absolute rounded-[var(--radius-md)] bg-[var(--c-raised)] shadow-[var(--elevation-1)] hover:bg-[var(--c-border)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]" />
+          className="pointer-events-auto absolute rounded-[var(--radius-md)] bg-[var(--c-raised)] shadow-[var(--elevation-1)] hover:bg-[var(--c-border)]" />
       ))}
     </div>
   );

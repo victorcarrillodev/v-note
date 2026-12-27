@@ -10,7 +10,7 @@ import { canEmbed, convertBlock, convertRange, fillCard, fillMention, type LinkI
 // Solo componentes y tokens del sistema de diseño (spec 011): sin CSS propio.
 type Ed = LooseEditor;
 
-const WRAP = "w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] transition-colors hover:border-[var(--c-accent)] focus-within:border-[var(--c-accent)]";
+const WRAP = "w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] transition-colors hover:border-[var(--c-accent)]";
 
 /** Selector segmentado para cambiar la forma de la liga (RF-2). */
 export function FormSwitch({ current, url, onPick }: { current: LinkForm; url: string; onPick: (f: LinkForm) => void }) {

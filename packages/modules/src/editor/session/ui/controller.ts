@@ -5,6 +5,7 @@ import { collectExportPages, databaseViewProvider, exportHtml, type ExportOutcom
 import { QuickCapture } from "@vnote/modules/capture";
 import { trashWithUndo, duplicateWithUndo, moveWithUndo } from "@vnote/modules/undo";
 import { TagService } from "@vnote/modules/tags";
+import { PersonalDictionary, createListDictionary, createWorkspaceDictionaryStore, type PageSpellInfo, type PageText, type ScopedDictionary } from "@vnote/modules/spellcheck";
 import { flashcardsFromBlocks, type Flashcard, type CardState, type StudyCard } from "@vnote/modules/flashcards";
 
 import { DatabaseController } from "../../databases/ui/databaseController";
@@ -22,6 +23,16 @@ export type WorkspaceSnapshot = {
   notice: "MOVE_TO_DESCENDANT" | null;
 };
 
+/** Lo que el corrector necesita saber de una página: idiomas, palabras propias y excepciones por bloque. */
+export const spellInfoOf = (pageId: string, style: PageStyle | undefined): PageSpellInfo => ({
+  pageId,
+  override: style?.spellLangs,
+  spanishOnly: style?.spellSpanishOnly,
+  noCloud: style?.spellNoCloud,
+  ignoredWords: style?.spellIgnoredWords,
+  blockOverrides: style?.spellBlocks,
+});
+
 /** Lógica de interfaz de un espacio de trabajo: mantiene el estado visible y delega TODO el dominio en el núcleo. */
 export class WorkspaceController {
   private pages: PagesRepo;
@@ -34,6 +45,8 @@ export class WorkspaceController {
   private history: HistoryService;
   /** Etiquetas del espacio (RF-5.9). */
   readonly tags: TagService;
+  /** Diccionario del espacio (spec 018, RF-16); quien abre el espacio lo carga. */
+  readonly dictionary: PersonalDictionary;
   private listeners = new Set<() => void>();
   private remotePageListeners = new Map<string, Set<() => void>>();
   private snapshot: WorkspaceSnapshot = { tree: [], favorites: [], trash: [], expanded: new Set(), selectedId: null, breadcrumbs: [], notice: null };
@@ -47,6 +60,7 @@ export class WorkspaceController {
     this.links = new LinkService(store);
     this.graph = new GraphService(store);
     this.tags = new TagService(store, clock);
+    this.dictionary = new PersonalDictionary(createWorkspaceDictionaryStore(store));
     this.history = new HistoryService(new SqliteSnapshotRepo(store, clock), clock);
   }
 
@@ -72,7 +86,7 @@ export class WorkspaceController {
 
   /** Refresca el árbol del espacio y notifica a los editores abiertos cuyas páginas cambiaron remotamente. */
   async notifyRemoteChanges(updatedPageIds: readonly string[] = []): Promise<void> {
-    await this.refresh();
+    await Promise.all([this.refresh(), this.dictionary.load()]);
     for (const id of updatedPageIds) {
       this.remotePageListeners.get(id)?.forEach((cb) => cb());
     }
@@ -135,8 +149,11 @@ export class WorkspaceController {
   }
 
   /** Una página por id, o `null` si no existe. */
-  /** Texto de todas las páginas activas, para revisar la ortografía de todo el espacio. */
-  pagesText(): Promise<{ pageId: string; title: string; text: string }[]> { return this.searchIndex.allText(); }
+  /** Texto de todas las páginas activas, para revisar la ortografía de todo el espacio. Guarda antes lo pendiente de los editores abiertos. */
+  async pagesText(): Promise<PageText[]> {
+    await Promise.all([...this.openSessions.keys()].map((s) => s.flush()));
+    return (await this.searchIndex.allText()).map((p) => ({ ...spellInfoOf(p.pageId, this.pageInTree(p.pageId)?.style), ...p }));
+  }
 
   async getPage(id: string): Promise<Page | null> {
     const r = await this.pages.get(id);
@@ -147,9 +164,12 @@ export class WorkspaceController {
     return this.searchIndex.recent(limit);
   }
 
-  /** Abre una sesión de edición del documento de una página; guarda automáticamente y avisa si algo falla (RF-4). */
+  /** Abre una sesión de edición del documento de una página; guarda automáticamente y avisa si algo falla (RF-4). Cada guardado avisa también a `subscribe`. */
   async openDocument(pageId: string, onError?: (message: string) => void, onStatus?: DocSessionOptions["onStatus"]): Promise<DocSession> {
-    const s = await DocSession.open(this.svc, this.docs, pageId, { ...(onError ? { onError } : {}), ...(onStatus ? { onStatus } : {}) });
+    const s = await DocSession.open(this.svc, this.docs, pageId, {
+      ...(onError ? { onError } : {}),
+      onStatus: (e) => { onStatus?.(e); if (e.type === "saved") this.listeners.forEach((l) => l()); },
+    });
     this.openSessions.set(s, pageId);
     const dispose = s.dispose.bind(s);
     s.dispose = () => { this.openSessions.delete(s); return dispose(); };
@@ -320,14 +340,31 @@ export class WorkspaceController {
    * Cambia una parte del estilo sobre el estilo ACTUAL de la página (no sobre el que tenía la pantalla al dibujarse): dos cambios
    * seguidos se suman en vez de pisarse, aunque el primero aún no haya llegado a la pantalla.
    */
-  async patchPageStyle(id: string, patch: StylePatch): Promise<Result<Page>> {
+  async patchPageStyle(id: string, patch: StylePatch | ((style: PageStyle) => StylePatch)): Promise<Result<Page>> {
     return this.serialProps(async () => {
       const cur = await this.pages.get(id);
       if (!cur.ok) return cur;
-      const r = await this.propsHistory.set(id, { style: applyStylePatch(cur.value.style, patch) });
+      const r = await this.propsHistory.set(id, { style: applyStylePatch(cur.value.style, typeof patch === "function" ? patch(cur.value.style) : patch) });
       await this.refresh();
       return r;
     });
+  }
+  /** Diccionario de una página: sus palabras viven en `style.spellIgnoredWords` y se respaldan con ella. */
+  pageDictionary(id: string): ScopedDictionary {
+    return createListDictionary({
+      read: () => this.pageInTree(id)?.style.spellIgnoredWords ?? [],
+      update: async (change) => {
+        const r = await this.patchPageStyle(id, (style) => ({ spellIgnoredWords: change(style.spellIgnoredWords ?? []) }));
+        if (!r.ok) throw new Error(r.error.message);
+      },
+      subscribe: this.subscribe,
+    });
+  }
+  /** Página del árbol ya cargado, sin ir a la base. */
+  pageInTree(id: string): Page | null {
+    const stack = [...this.snapshot.tree];
+    while (stack.length) { const n = stack.pop()!; if (n.page.id === id) return n.page; stack.push(...n.children); }
+    return null;
   }
   private propsQueue: Promise<unknown> = Promise.resolve();
   /** Las escrituras de propiedades de página van una tras otra: cada una parte del resultado de la anterior. */
@@ -374,8 +411,9 @@ export class WorkspaceController {
     return this.serialProps(async () => {
       const cur = await this.pages.get(id);
       if (!cur.ok) return cur;
-      await savePageDefaultStyle(this.store, cur.value.style);
-      return ok(cur.value.style);
+      const { spellIgnoredWords: _own, ...style } = cur.value.style; // las palabras propias son de esta página, no apariencia
+      await savePageDefaultStyle(this.store, style);
+      return ok(style);
     });
   }
   defaultStyle(): Promise<PageStyle> { return loadPageDefaultStyle(this.store); }

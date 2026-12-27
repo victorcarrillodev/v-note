@@ -1,7 +1,7 @@
 import { parseUnderline, UNDERLINE_STYLE_KEY } from "@vnote/modules/content";
 import { galleryCarouselRem, galleryFitOf, galleryLayoutOf, galleryMosaicStyleOf, galleryRowRem, parseGallery } from "@vnote/modules/content";
 import { formatShortcutKbd, inlineToText, type Block, type Inline } from "@vnote/modules/content";
-import { parseAssetUrl } from "@vnote/modules/content";
+import { columnWidths, parseAssetUrl } from "@vnote/modules/content";
 import { parseDiagram } from "@vnote/modules/content";
 import { parseMatrix } from "@vnote/modules/content";
 import { parseTimeline } from "@vnote/modules/content";
@@ -173,7 +173,8 @@ const LIST_TAG: Record<string, "ul" | "ol" | "todo"> = { bulletListItem: "ul", n
 
 function renderOne(b: Block, ctx: RenderContext): string {
   const inner = body(b, ctx);
-  const kids = b.children.length ? blocksToHtml(b.children, ctx) : "";
+  const widths = b.type === "columnList" ? columnWidths(b.children.map((c) => c.props.width)) : [];
+  const kids = b.children.length ? blocksToHtml(b.children.map((c, i) => (widths.length ? { ...c, props: { width: widths[i] } } : c)), ctx) : "";
   switch (b.type) {
     case "paragraph": return `<p${alignAttr(b)}>${inner}</p>${kids}`;
     case "heading": {
@@ -182,7 +183,11 @@ function renderOne(b: Block, ctx: RenderContext): string {
       return `<h${l}${anchor ? ` id="${esc(anchor)}"` : ""}${alignAttr(b)}>${inner}</h${l}>${kids}`;
     }
     case "columnList": return `<div style="display:flex;flex-wrap:wrap;gap:1rem">${kids}</div>`;
-    case "column": return `<div style="flex:1 1 12rem;min-width:0">${kids}</div>`;
+    case "column": {
+      // En una fila de menos de 30rem la base se dispara y cada columna baja a su propia línea, sin hoja de estilos.
+      const w = +(Number(b.props.width) || 100).toFixed(2);
+      return `<div style="flex:${w} 1 max(${w}% - 1rem,(30rem - 100%)*999);min-width:0">${kids}</div>`;
+    }
     case "toc": return tocHtml(ctx.toc?.entries ?? []);
     case "quote": return `<blockquote>${inner}</blockquote>${kids}`;
     case "divider": return "<hr>";

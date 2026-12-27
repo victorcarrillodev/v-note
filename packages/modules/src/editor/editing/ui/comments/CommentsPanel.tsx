@@ -90,15 +90,17 @@ export function CommentsPanel({ doc }: { doc: Y.Doc }) {
     <>
       <style>{highlight}</style>
       {!open && (
-        <Tooltip label={t("comments.title")}>
-          <Button onClick={() => setOpen(true)} aria-label={t("comments.title")}
-            className="!fixed bottom-4 right-4 z-[var(--z-sticky)] !rounded-full border border-[var(--c-border)] !bg-[var(--c-card)] shadow-[var(--elevation-2)] hover:!bg-[var(--c-raised)]">
-            <Icon name="comment" size={14} />{openCount > 0 ? openCount : t("comments.title")}
-          </Button>
-        </Tooltip>
+        <div data-right-edge className="fixed bottom-4 right-4 z-[var(--z-sticky)]">
+          <Tooltip label={t("comments.title")}>
+            <Button onClick={() => setOpen(true)} aria-label={t("comments.title")}
+              className="!rounded-full border border-[var(--c-border)] !bg-[var(--c-card)] shadow-[var(--elevation-2)] hover:!bg-[var(--c-raised)]">
+              <Icon name="comment" size={14} />{openCount > 0 ? openCount : t("comments.title")}
+            </Button>
+          </Tooltip>
+        </div>
       )}
       {open && (
-        <aside aria-label={t("comments.title")} className="fixed bottom-4 right-4 top-14 z-[var(--z-menu)] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[var(--c-text)] shadow-[var(--elevation-3)]">
+        <aside data-right-edge aria-label={t("comments.title")} className="fixed bottom-4 right-4 top-14 z-[var(--z-menu)] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[var(--c-text)] shadow-[var(--elevation-3)]">
           <header className="flex items-center justify-between">
             <h2 className="text-[length:var(--text-ui-size)] font-semibold">{t("comments.title")}</h2>
             <IconButton icon="close" label={t("comments.close")} onClick={() => { setOpen(false); clearDraft(); }} />

@@ -29,9 +29,36 @@ describe("migración 016 (post-its)", () => {
     expect(res.ok).toBe(true);
     const cols = async (t: string) => (await db.query<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name);
     expect(await cols("sticky_boards")).toEqual(["id", "name", "view_mode", "sort_order", "created_at", "updated_at"]);
-    expect(await cols("sticky_groups")).toEqual(["id", "board_id", "title", "color", "x", "y", "width", "height"]);
+    expect(await cols("sticky_groups")).toEqual(["id", "board_id", "title", "color", "x", "y", "width", "height", "collapsed"]);
     expect(await cols("sticky_notes")).toContain("reminder_at");
     await expect(db.exec("INSERT INTO sticky_boards(id, name, view_mode, created_at, updated_at) VALUES ('b1','Tablero','invalido',0,0)")).rejects.toThrow();
     await expect(db.exec("INSERT INTO sticky_notes(id, board_id, created_at, updated_at) VALUES ('n1','no-existe',0,0)")).rejects.toThrow();
+  });
+});
+
+describe("migración 018 (sticky groups colapsados y colores vivos con estilo)", () => {
+  it("migra datos v17 con colores legados y agrega collapsed y color_style", async () => {
+    const db = await createNodeSqliteStore(":memory:");
+    expect((await migrate(db, migrations.slice(0, 17))).ok).toBe(true);
+
+    await db.exec("INSERT INTO sticky_boards(id, name, view_mode, created_at, updated_at) VALUES ('b1','Tablero','canvas',1,1)");
+    await db.exec("INSERT INTO sticky_groups(id, board_id, title, color) VALUES ('g1','b1','Grupo','blue')");
+    await db.exec("INSERT INTO sticky_notes(id, board_id, group_id, title, body, color, created_at, updated_at) VALUES ('n1','b1','g1','A','B','yellow',1,1)");
+    await db.exec("INSERT INTO sticky_notes(id, board_id, group_id, title, body, color, created_at, updated_at) VALUES ('n2','b1',NULL,'C','D','pink',1,1)");
+
+    expect((await migrate(db, migrations)).ok).toBe(true);
+
+    const groups = await db.query<{ id: string; color: string; collapsed: number }>("SELECT id, color, collapsed FROM sticky_groups");
+    expect(groups).toEqual([{ id: "g1", color: "#5f8efc", collapsed: 0 }]);
+
+    const notes = await db.query<{ id: string; color: string; color_style: string }>("SELECT id, color, color_style FROM sticky_notes ORDER BY id");
+    expect(notes).toEqual([
+      { id: "n1", color: "#fcf75f", color_style: "fill" },
+      { id: "n2", color: "#fc5fd2", color_style: "fill" },
+    ]);
+
+    await expect(
+      db.exec("INSERT INTO sticky_notes(id, board_id, color_style, created_at, updated_at) VALUES ('n3','b1','invalido',1,1)"),
+    ).rejects.toThrow();
   });
 });

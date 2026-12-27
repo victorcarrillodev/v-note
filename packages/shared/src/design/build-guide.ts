@@ -26,7 +26,7 @@ const md = `# Guía de estilo de ${brandConfig.name}
 2. **Calidez sobria**: papel cálido en claro, carbón neutro en oscuro, un solo acento azul, sin degradados en la interfaz.
 3. **Orientación constante**: barra lateral y cabecera siempre en el mismo lugar.
 4. **Nunca temer perder algo**: deshacer antes que preguntar; confirmar solo lo irreversible.
-5. **Accesible por defecto**: AA en ambos temas, foco visible, teclado completo, movimiento reducible.
+5. **Accesible por defecto**: AA en ambos temas, teclado completo, movimiento reducible.
 6. **Honestidad**: la interfaz solo muestra lo que el producto realmente hace.
 7. **Local y privado**: ningún recurso visual viene de internet.
 
@@ -109,7 +109,7 @@ Puntos de corte: ≥ 1 280 px amplio; 1 040–1 279 px normal; 900–1 039 px es
 
 ## Foco y objetivos de clic
 
-Anillo doble: 2 px de acento + 2 px de separación con la superficie. Objetivos de clic mínimos de 24 × 24 px; controles principales 32 px.
+Sin indicador de foco: ningún control dibuja anillo, contorno ni borde de acento al enfocarse, en ningún lugar (decisión del usuario, 2026-12-10, confirmada el 2026-12-25). Quedan el borde neutro del campo donde se escribe, la opción activa de menús y listas, y el contraste forzado del sistema. Objetivos de clic mínimos de 24 × 24 px; controles principales 32 px.
 
 ## Íconos
 
