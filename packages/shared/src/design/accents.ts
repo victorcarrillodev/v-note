@@ -80,6 +80,8 @@ export interface StickySurface {
   textColor: string;
   mutedColor: string;
   borderColor: string;
+  raisedColor: string;
+  cardColor: string;
   panelBg: string;
   effectiveStops: string[];
   groupHeaderBackground: string;
@@ -102,6 +104,8 @@ function mixHex(hex: string, target: "#ffffff" | "#000000", alpha: number): stri
   );
 }
 
+const MUTED_ALPHA_STEPS = [0.72, 0.78, 0.84, 0.9, 0.95, 1] as const;
+
 /** Calcula la superficie, contraste AA y colores de grupo para un acento en estilo "fill" o "panel". */
 export function stickySurface(accent: CustomAccent, style: StickyColorStyle = "fill"): StickySurface {
   const [a] = accentStops(accent);
@@ -115,6 +119,8 @@ export function stickySurface(accent: CustomAccent, style: StickyColorStyle = "f
       textColor: "#1f1e1b",
       mutedColor: "#4b4945",
       borderColor: "rgba(0,0,0,0.14)",
+      raisedColor: "rgba(0,0,0,0.08)",
+      cardColor: "#ffffff",
       panelBg: "#faf9f7",
       effectiveStops: ["#faf9f7"],
       groupHeaderBackground: bg,
@@ -137,7 +143,35 @@ export function stickySurface(accent: CustomAccent, style: StickyColorStyle = "f
     }
   }
 
-  const veilRgb = textColor === "#000000" ? "255,255,255" : "0,0,0";
+  const isDarkText = textColor === "#000000";
+  const defaultRaisedAlpha = isDarkText ? 0.08 : 0.16;
+  const defaultRaisedStops = effectiveStops.map((s) => mixHex(s, textColor, defaultRaisedAlpha));
+  const useDefaultRaised = Math.min(...defaultRaisedStops.map((s) => contrastRatio(textColor, s))) >= 4.5;
+  const raisedColor = useDefaultRaised
+    ? isDarkText
+      ? "rgba(0,0,0,0.08)"
+      : "rgba(255,255,255,0.16)"
+    : isDarkText
+      ? "rgba(255,255,255,0.28)"
+      : "rgba(0,0,0,0.24)";
+  const raisedStops = useDefaultRaised
+    ? defaultRaisedStops
+    : effectiveStops.map((s) => mixHex(s, veilTarget, isDarkText ? 0.28 : 0.24));
+
+  const checkStops = [...effectiveStops, ...raisedStops];
+  let mutedColor: string = textColor;
+  for (const ma of MUTED_ALPHA_STEPS) {
+    if (ma === 1) {
+      mutedColor = textColor;
+      break;
+    }
+    if (Math.min(...checkStops.map((s) => contrastRatio(mixHex(s, textColor, ma), s))) >= 4.5) {
+      mutedColor = isDarkText ? `rgba(0,0,0,${ma})` : `rgba(255,255,255,${ma})`;
+      break;
+    }
+  }
+
+  const veilRgb = isDarkText ? "255,255,255" : "0,0,0";
   const swatch = accentSwatch(accent);
   const background =
     alpha > 0 ? `linear-gradient(rgba(${veilRgb},${alpha}), rgba(${veilRgb},${alpha})), ${swatch}` : swatch;
@@ -145,13 +179,28 @@ export function stickySurface(accent: CustomAccent, style: StickyColorStyle = "f
   return {
     background,
     textColor,
-    mutedColor: textColor === "#000000" ? "rgba(0,0,0,0.68)" : "rgba(255,255,255,0.78)",
-    borderColor: textColor === "#000000" ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.22)",
+    mutedColor,
+    borderColor: isDarkText ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.22)",
+    raisedColor,
+    cardColor: isDarkText ? "#ffffff" : "#1f1e1b",
     panelBg: "#faf9f7",
     effectiveStops,
     groupHeaderBackground: background,
     groupBodyBackground,
     groupBorderColor,
+  };
+}
+
+/** Variables CSS locales para que botones, íconos, insignias y controles hereden contraste AA sobre la superficie de la nota. */
+export function stickySurfaceVars(surface: StickySurface): Record<string, string> {
+  return {
+    "--c-text": surface.textColor,
+    "--c-text-muted": surface.mutedColor,
+    "--c-text-placeholder": surface.mutedColor,
+    "--c-border": surface.borderColor,
+    "--c-border-control": surface.borderColor,
+    "--c-raised": surface.raisedColor,
+    "--c-card": surface.cardColor,
   };
 }
 

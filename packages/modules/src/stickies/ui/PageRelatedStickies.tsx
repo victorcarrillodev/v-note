@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Icon, PlainButton, cx, stickySurface } from "@vnote/shared/design";
+import { Button, Icon, PlainButton, cx, stickySurface, stickySurfaceVars } from "@vnote/shared/design";
 import type { StickyColor, StickyColorStyle } from "../domain/types";
 
 export interface RelatedStickyItem {
@@ -52,7 +53,7 @@ export function PageRelatedStickies({
               <PlainButton
                 key={item.id}
                 onClick={() => onOpenSticky(item.boardId, item.id)}
-                style={{ background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
+                style={{ ...(stickySurfaceVars(surface) as CSSProperties), background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
                 className={cx(
                   "flex flex-col rounded-[var(--radius-md)] border text-left transition-shadow hover:border-[var(--c-accent)] hover:shadow-[var(--elevation-1)]",
                   isPanel ? "p-1.5" : "p-3",

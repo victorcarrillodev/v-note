@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from "react";
 import {
   AppBackupService,
+  DEFAULT_WINDOW_CLOSE_TIMEOUT_MS,
   UnifiedBackupController,
   applyRemoteSync,
   createDestination,
+  runLegacyConflictCleanupOnce,
   type ActiveEditorGuard,
   type ApplyRemoteSyncResult,
   type ConflictRecord,
   type PortablePreferenceKey,
   type UnifiedBackupStatus,
 } from "@vnote/modules/backup";
+import { PagesRepo } from "@vnote/modules/content";
 import { loadUnifiedConfig } from "@vnote/modules/backup/ui";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
 import type { useSpellcheckServices } from "@vnote/modules/spellcheck/ui";
@@ -31,12 +34,13 @@ export type UnifiedBackupDeps = {
   handleRemoteAppliedRef: { readonly current: (result: ApplyRemoteSyncResult) => Promise<void> };
   onPortablePrefSetRef: MutableRefObject<((key: string) => void) | null>;
   suppressPrefNotifyRef: { readonly current: boolean };
+  windowClose?: AppServices["windowClose"];
 };
 
 /** Respaldo unificado: un controlador por aplicación, su ciclo de vida (foco, red, escrituras) y los conflictos pendientes. */
 export function useUnifiedBackup({
   workspaces, clock, backup, unifiedBackup, preferences, spell, personalDictionaryHooks, editorGuard,
-  openedRef, applyRemotePreferencesRef, handleRemoteAppliedRef, onPortablePrefSetRef, suppressPrefNotifyRef,
+  openedRef, applyRemotePreferencesRef, handleRemoteAppliedRef, onPortablePrefSetRef, suppressPrefNotifyRef, windowClose,
 }: UnifiedBackupDeps) {
   // Respaldo unificado: un controlador por aplicación; cada escritura en cualquier espacio avisa para el modo continuo.
   /** Destino según la configuración vigente (se lee de las preferencias en cada uso, para respetar cambios al instante). */
@@ -104,28 +108,55 @@ export function useUnifiedBackup({
     return () => { onPortablePrefSetRef.current = null; };
   }, [unified, onPortablePrefSetRef]);
 
+  // RF-104: al cerrar la ventana se sincroniza lo pendiente con un límite de tiempo; si no alcanza, sube en el siguiente inicio.
+  useEffect(() => {
+    if (!unified || !windowClose) return;
+    return windowClose.onBeforeClose(() => void unified.flushOnClose(), { timeoutMs: DEFAULT_WINDOW_CLOSE_TIMEOUT_MS });
+  }, [unified, windowClose]);
+
   const [syncStatus, setSyncStatus] = useState<UnifiedBackupStatus>({ state: "idle", lastSyncAt: null });
-  const [persistedConflicts, setPersistedConflicts] = useState<ConflictRecord[]>([]);
-  const [dismissedConflictIds, setDismissedConflictIds] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     if (!unified) {
       setSyncStatus({ state: "idle", lastSyncAt: null });
-      setPersistedConflicts([]);
       return;
     }
     setSyncStatus(unified.status());
-    const offStatus = unified.onStatus((s) => {
-      setSyncStatus(s);
-      if (s.pendingConflicts) {
-        setPersistedConflicts(s.pendingConflicts);
-        setDismissedConflictIds(new Set());
-      }
-    });
+    const offStatus = unified.onStatus(setSyncStatus);
     let alive = true;
-    void unifiedBackup?.syncState?.load().then((st) => {
-      if (alive && st?.pendingConflicts) setPersistedConflicts(st.pendingConflicts);
-    });
+    const isConflictAlive = async (rec: ConflictRecord): Promise<boolean> => {
+      if (rec.originalPageId === rec.conflictPageId) {
+        const list = await workspaces.list();
+        return list.ok && list.value.some((w) => w.id === rec.workspaceId);
+      }
+      const opened = await workspaces.open(rec.workspaceId);
+      if (!opened.ok) return false;
+      const page = await new PagesRepo(opened.value.store, clock).get(rec.conflictPageId);
+      return page.ok && page.value.deletedAt === null && /\(conflicto - .+\)$/.test(page.value.title);
+    };
+
+    const initConflicts = async () => {
+      if (unifiedBackup?.syncState) {
+        const cleanup = await runLegacyConflictCleanupOnce({
+          workspaces,
+          clock,
+          syncState: unifiedBackup.syncState,
+          deviceName: () => "Equipo",
+          ...(unifiedBackup.rollback ? { rollbackStore: unifiedBackup.rollback } : {}),
+          ...(appBackupService ? { buildLocalSnapshot: () => appBackupService.buildLocalState() } : {}),
+        }).catch(() => null);
+        if (!alive) return;
+        if (cleanup && cleanup.ok && cleanup.value.trashed > 0) {
+          const cur = openedRef.current as { workspace: { id: string }; controller?: { refresh(): Promise<void> } } | null;
+          if (cur?.controller && cleanup.value.touchedWorkspaceIds.includes(cur.workspace.id)) {
+            await cur.controller.refresh();
+          }
+        }
+      }
+      if (!alive) return;
+      await unified.hydratePendingConflicts(isConflictAlive).catch(() => {});
+    };
+    void initConflicts();
 
     const saved = loadUnifiedConfig(preferences);
     unified.setContinuous(saved.continuous);
@@ -156,31 +187,20 @@ export function useUnifiedBackup({
       offStatus();
       unified.dispose();
     };
-  }, [unified, unifiedBackup, workspaces, preferences]);
-  const pendingConflicts = useMemo(() => {
-    const raw = syncStatus.pendingConflicts ?? persistedConflicts;
-    return raw.filter((c) => !dismissedConflictIds.has(c.id));
-  }, [syncStatus.pendingConflicts, persistedConflicts, dismissedConflictIds]);
+  }, [unified, unifiedBackup, workspaces, preferences, clock, appBackupService, openedRef]);
+
+  // Única fuente de verdad: el controlador (RF-106).
+  const pendingConflicts = syncStatus.pendingConflicts ?? [];
 
   const dismissConflict = useCallback(async (conflictId: string) => {
-    setDismissedConflictIds((prev) => new Set([...prev, conflictId]));
-    setPersistedConflicts((prev) => prev.filter((c) => c.id !== conflictId));
-    const store = unifiedBackup?.syncState;
-    if (!store) return;
-    const st = await store.load();
-    if (!st) return;
-    await store.save({ ...st, pendingConflicts: st.pendingConflicts.filter((c) => c.id !== conflictId) });
-  }, [unifiedBackup]);
+    if (!unified) return;
+    await unified.removeConflict(conflictId);
+  }, [unified]);
 
   const dismissAllConflicts = useCallback(async () => {
-    setDismissedConflictIds(new Set(pendingConflicts.map((c) => c.id)));
-    setPersistedConflicts([]);
-    const store = unifiedBackup?.syncState;
-    if (!store) return;
-    const st = await store.load();
-    if (!st) return;
-    await store.save({ ...st, pendingConflicts: [] });
-  }, [unifiedBackup, pendingConflicts]);
+    if (!unified) return;
+    await unified.clearConflicts();
+  }, [unified]);
 
   return { configuredDestination, appBackupService, unified, syncStatus, pendingConflicts, dismissConflict, dismissAllConflicts };
 }

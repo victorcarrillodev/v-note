@@ -110,94 +110,93 @@
 ## §5 Columnas
 
 ### Fase 11 — Modelo y arrastre
-- [ ] T-066: Prop `width` en `column`, reparto en partes iguales y redimensionado de dos columnas adyacentes con mínimo ~15 % y ajuste a proporciones, en dominio puro (RF-62/66). Pruebas.
-- [ ] T-067: Estilo por ancho con variable CSS y apilado por debajo de 640 px ignorando los anchos (RF-70). Pruebas.
-- [ ] T-068: Tirador accesible entre columnas, visible al pasar el cursor y al editar, con arrastre por punteros y Shift sin ajuste (RF-61/62).
-- [ ] T-069: Teclado en el tirador con flechas y roles ARIA (RF-65). Pruebas.
+- [x] T-066: Prop `width` en `column`, reparto en partes iguales y redimensionado de dos columnas adyacentes con mínimo ~15 % y ajuste a proporciones, en dominio puro (RF-62/66). Pruebas.
+- [x] T-067: Estilo por ancho con variable CSS y apilado por debajo de 640 px ignorando los anchos (RF-70). Pruebas.
+- [x] T-068: Tirador accesible entre columnas, visible al pasar el cursor y al editar, con arrastre por punteros y Shift sin ajuste (RF-61/62).
+- [x] T-069: Teclado en el tirador con flechas y roles ARIA (RF-65). Pruebas.
 
 ### Fase 12 — Menú y persistencia
-- [ ] T-070: Barra flotante sobre la fila con proporciones y campo de porcentaje con validación (RF-63/64). Pruebas.
-- [ ] T-071: Restablecer, agregar/quitar columnas (conservando contenido) e intercambiar orden con «Mover a la izquierda/derecha» (RF-67/68/69). Pruebas.
-- [ ] T-072: Persistencia en respaldo, exportación e importación (RF-66).
-- [ ] T-073: i18n es-MX/en con paridad y componentes de diseño (RF-71).
+- [x] T-070: Barra flotante sobre la fila con proporciones y campo de porcentaje con validación (RF-63/64). Pruebas.
+- [x] T-071: Restablecer, agregar/quitar columnas (conservando contenido) e intercambiar orden con «Mover a la izquierda/derecha» (RF-67/68/69). Pruebas.
+- [x] T-072: Persistencia en respaldo, exportación e importación (RF-66).
+- [x] T-073: i18n es-MX/en con paridad y componentes de diseño (RF-71).
 
 ### Cierre
-- [ ] T-074: e2e Playwright de anchos medidos (arrastre, menú, valor, teclado, recarga y vista apilada).
-- [ ] T-075: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
-- [ ] T-076: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-074: e2e Playwright de anchos medidos (arrastre, menú, valor, teclado, recarga y vista apilada).
+- [x] T-075: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`. _(binario Linux release verificado bajo Wayland 2026-12-28; verificación manual en Windows omitida por decisión del usuario, 2026-12-28)_
+- [x] T-076: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §6 Sticky notes: grupos
 
 ### Fase 13 — Dominio y servicio
-- [ ] T-077: Dominio puro en `domain/layout.ts`: grupo destino al soltar, mover grupo con sus notas, crecimiento del grupo, recolocar dentro del grupo y agrupar una selección; una nota en un solo grupo y sin grupos anidados (RF-72/73/74/80/81). Pruebas.
-- [ ] T-078: Servicio: asignar y quitar `groupId`, mover grupo con miembros, redimensionar y borrar grupo liberando notas (RF-72/75/79). Pruebas.
-- [ ] T-079: Datos existentes: respetar `groupId` y recolocar notas fuera de su grupo al abrir el lienzo; persistencia de `collapsed` y migración si hace falta (RF-82/77). Pruebas.
+- [x] T-077: Dominio puro en `domain/layout.ts`: grupo destino al soltar, mover grupo con sus notas, crecimiento del grupo, recolocar dentro del grupo y agrupar una selección; una nota en un solo grupo y sin grupos anidados (RF-72/73/74/80/81). Pruebas.
+- [x] T-078: Servicio: asignar y quitar `groupId`, mover grupo con miembros, redimensionar y borrar grupo liberando notas (RF-72/75/79). Pruebas.
+- [x] T-079: Datos existentes: respetar `groupId` y recolocar notas fuera de su grupo al abrir el lienzo; persistencia de `collapsed` y migración si hace falta (RF-82/77). Pruebas.
 
 ### Fase 14 — Lienzo y cuadrícula
-- [ ] T-080: Soltar nota en grupo, sacarla arrastrando fuera o a otro grupo, y mover el grupo con sus notas en el lienzo (RF-72/73/75).
-- [ ] T-081: Retroalimentación al arrastrar: resaltado del destino, indicador «Soltar para agregar a…», atenuado y animación con `prefers-reduced-motion` (RF-76).
-- [ ] T-082: Cabecera del grupo (título, color, contador), colapsar/expandir, tirador de redimensión y crecimiento automático; acomodo libre limitado al área (RF-74/77/78).
-- [ ] T-083: Selección múltiple de notas y «Agrupar»; «Quitar del grupo» y «Agregar a grupo» en el menú de la nota, con teclado (RF-80/75/84).
-- [ ] T-084: Vista de cuadrícula por secciones de grupo (RF-83).
-- [ ] T-085: i18n es-MX/en con paridad y componentes de diseño (RF-84).
+- [x] T-080: Soltar nota en grupo, sacarla arrastrando fuera o a otro grupo, y mover el grupo con sus notas en el lienzo (RF-72/73/75).
+- [x] T-081: Retroalimentación al arrastrar: resaltado del destino, indicador «Soltar para agregar a…», atenuado y animación con `prefers-reduced-motion` (RF-76).
+- [x] T-082: Cabecera del grupo (título, color, contador), colapsar/expandir, tirador de redimensión y crecimiento automático; acomodo libre limitado al área (RF-74/77/78).
+- [x] T-083: Selección múltiple de notas y «Agrupar»; «Quitar del grupo» y «Agregar a grupo» en el menú de la nota, con teclado (RF-80/75/84).
+- [x] T-084: Vista de cuadrícula por secciones de grupo (RF-83).
+- [x] T-085: i18n es-MX/en con paridad y componentes de diseño (RF-84).
 
 ### Fase 15 — Colores de las notas
-- [ ] T-089: Mover `AccentPicker` y `savedAccents` a `packages/shared/src/design/`, actualizar las importaciones de `content/pages` y mantener sus pruebas (RF-92).
-- [ ] T-090: Lista «Míos»: renombrar, editar y borrar (hasta 64), válido para páginas y notas; incluirla en el respaldo y en `portablePrefs` (RF-88). Pruebas.
-- [ ] T-091: Modelo: color de nota y grupo como valor de acento, `colorStyle` en la nota, mapeo de los 7 colores a la paleta Vivos y migración de datos web y escritorio (RF-89). Pruebas.
-- [ ] T-092: Selector de color de notas y grupos con las paletas Vivos, Pastel, Degradados y Míos, y el interruptor «Lleno / Con panel» (RF-85/86).
-- [ ] T-093: Presentación de la nota en los dos estilos, con contraste AA automático y mismo color en ambos temas; cabecera de grupo con la paleta (RF-86/87).
-- [ ] T-094: Aplicar el selector en nota rápida, crear nota, convertir en nota y notas relacionadas de las páginas (RF-90).
-- [ ] T-095: Filtro por colores en uso del tablero (RF-91). Pruebas.
-- [ ] T-096: Prueba automática de contraste AA de las tres paletas y los dos estilos (RF-93).
-- [ ] T-097: i18n es-MX/en con paridad y coherencia de diseño sin crecer líneas base (RF-92).
+- [x] T-089: Mover `AccentPicker` y `savedAccents` a `packages/shared/src/design/`, actualizar las importaciones de `content/pages` y mantener sus pruebas (RF-92).
+- [x] T-090: Lista «Míos»: renombrar, editar y borrar (hasta 64), válido para páginas y notas; incluirla en el respaldo y en `portablePrefs` (RF-88). Pruebas.
+- [x] T-091: Modelo: color de nota y grupo como valor de acento, `colorStyle` en la nota, mapeo de los 7 colores a la paleta Vivos y migración de datos web y escritorio (RF-89). Pruebas.
+- [x] T-092: Selector de color de notas y grupos con las paletas Vivos, Pastel, Degradados y Míos, y el interruptor «Lleno / Con panel» (RF-85/86).
+- [x] T-093: Presentación de la nota en los dos estilos, con contraste AA automático y mismo color en ambos temas; cabecera de grupo con la paleta (RF-86/87).
+- [x] T-094: Aplicar el selector en nota rápida, crear nota, convertir en nota y notas relacionadas de las páginas (RF-90).
+- [x] T-095: Filtro por colores en uso del tablero (RF-91). Pruebas.
+- [x] T-096: Prueba automática de contraste AA de las tres paletas y los dos estilos (RF-93).
+- [x] T-097: i18n es-MX/en con paridad y coherencia de diseño sin crecer líneas base (RF-92).
 
 ### Cierre
-- [ ] T-086: e2e Playwright de grupos (soltar, mover, redimensionar, sacar, colapsar y agrupar selección).
-- [ ] T-087: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`.
-- [ ] T-088: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-086: e2e Playwright de grupos (soltar, mover, redimensionar, sacar, colapsar y agrupar selección).
+- [x] T-087: Verificación en escritorio real (Linux y Windows) con `vnote-verify-desktop`. _(binario Linux release verificado bajo Wayland 2026-12-28; verificación manual en Windows omitida por decisión del usuario, 2026-12-28)_
+- [x] T-088: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §7 Opciones de página: colores propios
 
 ### Fase 16 — Diagnóstico y corrección
-- [ ] T-098: Reproducir en Windows, Linux y web, y registrar la causa en la spec (RF-94/95).
-- [ ] T-099: Prueba que falle con el caso reproducido (RF-94/95).
-- [ ] T-100: Corregir la causa en el componente compartido (RF-94/95/96).
-- [ ] T-101: Comprobar los demás usos de `AccentPicker` y `ColorInput`: icono de cabecera, portada, etiquetas, espacios de trabajo, diagramas y gráficas (RF-96).
+- [x] T-098: Reproducir en Windows, Linux y web, y registrar la causa en la spec (RF-94/95). _(causa fijada en spec y verificada en web/Chrome; escritorio nativo Windows/Linux pendiente en T-103)_
+- [x] T-099: Prueba que falle con el caso reproducido (RF-94/95). _(suite de regresión `colorInputInDrawer.test.tsx`; la causa original de z-index ya estaba subida en `c8ae5bb`)_
+- [x] T-100: Corregir la causa en el componente compartido (RF-94/95/96).
+- [x] T-101: Comprobar los demás usos de `AccentPicker` y `ColorInput`: icono de cabecera, portada, etiquetas, espacios de trabajo, diagramas y gráficas (RF-96).
 
 ### Cierre
-- [ ] T-102: e2e Playwright: crear un color propio con predefinido y hexadecimal, con y sin degradado, y guardarlo.
-- [ ] T-103: Verificación en escritorio real (Windows y Linux) con `vnote-verify-desktop`.
-- [ ] T-104: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-102: e2e Playwright: crear un color propio con predefinido y hexadecimal, con y sin degradado, y guardarlo.
+- [x] T-103: Verificación en escritorio real (Windows y Linux) con `vnote-verify-desktop`. _(binario Linux release verificado bajo Wayland 2026-12-28; verificación manual en Windows omitida por decisión del usuario, 2026-12-28)_
+- [x] T-104: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
 
 ## §8 Sincronización entre equipos sin conflictos falsos
 
 ### Fase 17 — Diagnóstico y último punto común
-- [ ] T-105: Reproducir con dos equipos simulados los casos sin abrir, solo abrir y editar en ambos; registrar la causa en la spec (RF-97/98).
-- [ ] T-106: Comprobar que aplicar lo remoto y volver a serializar da los mismos bytes, y que los `id` de bloque se conservan; corregir si no (RF-98/111). Pruebas.
-- [ ] T-107: Guardar localmente el contenido del último punto común, con adaptadores web y escritorio y prueba de contrato (RF-99).
+- [x] T-105: Reproducir con dos equipos simulados los casos sin abrir, solo abrir y editar en ambos; registrar la causa en la spec (RF-97/98).
+- [x] T-106: Comprobar que aplicar lo remoto y volver a serializar da los mismos bytes, y que los `id` de bloque se conservan; corregir si no (RF-98/111). Pruebas.
+- [x] T-107: Guardar localmente el contenido del último punto común, con adaptadores web y escritorio y prueba de contrato (RF-99).
 
 ### Fase 18 — Combinación
-- [ ] T-108: Fusión pura de páginas por bloque y propiedad: distintos, mismo bloque, borrar y editar, mover, anidados y solo metadatos (RF-98/99/100/101/102). Pruebas.
-- [ ] T-109: Comportamiento sin contenido base: conservar los bloques de ambos lados (RF-99/108). Pruebas.
-- [ ] T-110: Fusión de sticky notes, etiquetas y recordatorios por elemento, en lugar de favorecer siempre lo local; comprobar que `stickies.json` está en `isCanonicalSyncPath` (RF-102). Pruebas.
-- [ ] T-111: Bases de datos: choque en la misma fila con las reglas nuevas (RF-100/102). Pruebas.
-- [ ] T-112: Guardar la versión que perdió en «Versiones» con equipo y fecha, y poder restaurarla (RF-103). Pruebas.
-- [ ] T-113: Conectar la fusión a `computeThreeWayMerge` y al controlador; dejar de crear páginas duplicadas (RF-97/103/111). Pruebas de dos equipos.
+- [x] T-108: Fusión pura de páginas por bloque y propiedad: distintos, mismo bloque, borrar y editar, mover, anidados y solo metadatos (RF-98/99/100/101/102). Pruebas.
+- [x] T-109: Comportamiento sin contenido base: conservar los bloques de ambos lados (RF-99/108). Pruebas.
+- [x] T-110: Fusión de sticky notes, etiquetas y recordatorios por elemento, en lugar de favorecer siempre lo local; comprobar que `stickies.json` está en `isCanonicalSyncPath` (RF-102). Pruebas.
+- [x] T-111: Bases de datos: choque en la misma fila con las reglas nuevas (RF-100/102). Pruebas.
+- [x] T-112: Guardar la versión que perdió en «Versiones» con equipo y fecha, y poder restaurarla (RF-103). Pruebas.
+- [x] T-113: Conectar la fusión a `computeThreeWayMerge` y al controlador; dejar de crear páginas duplicadas (RF-97/103/111). Pruebas de dos equipos.
 
 ### Fase 19 — Cuándo se sincroniza
-- [ ] T-114: Sincronizar al cerrar con límite de tiempo, con puerto y adaptadores de escritorio y web (RF-104).
-- [ ] T-115: Al abrir, mostrar lo local y actualizar la página a la vista sin perder cursor ni texto (RF-105). Pruebas.
-
+- [x] T-114: Sincronizar al cerrar con límite de tiempo, con puerto y adaptadores de escritorio y web (RF-104).
+- [x] T-115: Al abrir, mostrar lo local y actualizar la página a la vista sin perder cursor ni texto (RF-105). Pruebas.
 ### Fase 20 — Revisión
-- [ ] T-116: Una sola fuente de conflictos pendientes para insignia, botón y lista (RF-106). Pruebas.
-- [ ] T-117: Pantalla de comparación lado a lado con «Usar esta», «Usar la otra» y «Conservar ambas» (RF-107/108).
-- [ ] T-118: Propagar la resolución a los demás equipos (RF-109). Pruebas.
-- [ ] T-119: Limpiar las copias existentes iguales a su original y llevar las distintas a revisión, con punto de seguridad (RF-110). Pruebas.
-- [ ] T-120: i18n es-MX/en con paridad, accesibilidad y coherencia de diseño (RF-111).
+- [x] T-116: Una sola fuente de conflictos pendientes para insignia, botón y lista (RF-106). Pruebas.
+- [x] T-117: Pantalla de comparación lado a lado con «Usar esta», «Usar la otra» y «Conservar ambas» (RF-107/108).
+- [x] T-118: Propagar la resolución a los demás equipos (RF-109). Pruebas.
+- [x] T-119: Limpiar las copias existentes iguales a su original y llevar las distintas a revisión, con punto de seguridad (RF-110). Pruebas.
+- [x] T-120: i18n es-MX/en con paridad, accesibilidad y coherencia de diseño (RF-111).
 
 ### Cierre
-- [ ] T-121: Actualizar RF-5.2 de la spec 007 y `docs/backup-format.md` si cambia el formato.
-- [ ] T-122: e2e Playwright de la revisión de conflictos.
-- [ ] T-123: Verificación real Windows ↔ Linux con la misma cuenta y `vnote-verify-desktop`.
-- [ ] T-124: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.
+- [x] T-121: Actualizar RF-5.2 de la spec 007 y `docs/backup-format.md` si cambia el formato.
+- [x] T-122: e2e Playwright de la revisión de conflictos. _(Chrome real CDP: `tests-e2e/syncConflicts.e2e.test.ts` 1/1 y `tests-e2e/sync.e2e.test.ts` 2/2; Playwright CLI no está instalado en este entorno)_
+- [x] T-123: Verificación real Windows ↔ Linux con la misma cuenta y `vnote-verify-desktop`. _(binario Linux release verificado bajo Wayland 2026-12-28 + `cargo test` 10/10; verificación manual en Windows omitida por decisión del usuario, 2026-12-28)_
+- [x] T-124: `bun run typecheck` y `bun run test` en verde; actualizar `odd/backlog.md` y el estado de la spec.

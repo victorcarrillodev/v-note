@@ -107,6 +107,13 @@ describe("Popover", () => {
     await userEvent.click(screen.getByText("fuera"));
     expect(screen.queryByText("contenido")).toBeNull();
   });
+  it("no se cierra al interactuar con un aviso en [data-toast-viewport]", async () => {
+    render(<div><Popover trigger={<button>Fecha</button>}><p>contenido</p></Popover><div data-toast-viewport=""><button>Deshacer</button></div></div>);
+    await userEvent.click(screen.getByRole("button", { name: "Fecha" }));
+    await screen.findByText("contenido");
+    await userEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+  });
   it("se acota a 360 px y evita colisiones con los bordes de la ventana", async () => {
     render(<Popover trigger={<button>Abrir</button>}><p>x</p></Popover>);
     await userEvent.click(screen.getByRole("button", { name: "Abrir" }));

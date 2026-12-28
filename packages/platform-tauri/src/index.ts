@@ -5,6 +5,7 @@ export * from "./backup/tauriKeychain";
 export * from "./backup/tauriBackupPorts";
 export * from "./backup/tauriSyncStateStore";
 export * from "./backup/tauriRollbackStore";
+export * from "./backup/tauriWindowClose";
 export * from "./spellcheck/tauriPersonalDictionaryStore";
 export * from "./links/tauriLinkFetcher";
 export * from "./settings/tauriSystemInfo";

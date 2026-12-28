@@ -276,7 +276,18 @@ export async function mergeWorkspacesPath(params: {
     .sort(([a], [b]) => compareStrings(a, b))
     .map(([, meta]) => meta);
 
-  const mergedBytes = enc.encode(stableJson({ version: 4, workspaces: mergedList }));
+  // Solo un espacio puede ser predeterminado de captura en WorkspaceManager; deduplicar por orden de id.
+  let seenCaptureDefault = false;
+  const normalizedList = mergedList.map((meta) => {
+    if (meta.isCaptureDefault !== true) return meta;
+    if (!seenCaptureDefault) {
+      seenCaptureDefault = true;
+      return meta;
+    }
+    return { ...meta, isCaptureDefault: false };
+  });
+
+  const mergedBytes = enc.encode(stableJson({ version: 4, workspaces: normalizedList }));
   const mergedSha = await sha256Hex(mergedBytes);
 
   if (mergedSha !== localSha) toApplyLocally.set(path, mergedBytes);

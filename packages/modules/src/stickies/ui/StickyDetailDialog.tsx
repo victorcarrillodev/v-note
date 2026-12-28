@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, Dialog, IconButton, Input, MUTED, TextField, cx, stickySurface } from "@vnote/shared/design";
+import { AreaInput, Button, Dialog, IconButton, Input, MUTED, TextField, cx, stickySurface, stickySurfaceVars } from "@vnote/shared/design";
 import { appendChecklistLine, appendPageLink } from "../domain/markdown";
 import { DEFAULT_NEW_NOTE_COLOR, normalizeTags, type StickyColor, type StickyColorStyle, type StickyNote } from "../domain/types";
 import { StickyColorPopover } from "./StickyColorPicker";
@@ -84,7 +84,7 @@ export function StickyDetailDialog({
     >
       <div className="flex flex-col gap-4">
         <div
-          style={{ background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
+          style={{ ...(stickySurfaceVars(surface) as CSSProperties), background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
           className={cx("flex flex-col rounded-[var(--radius-lg)] border", isPanel ? "p-2" : "p-4")}
         >
           <div
@@ -104,7 +104,7 @@ export function StickyDetailDialog({
                 <IconButton
                   icon="favorite"
                   label={pinned ? t("stickies.actions.unpin") : t("stickies.actions.pin")}
-                  className={pinned ? "text-[var(--c-accent)]" : undefined}
+                  aria-pressed={pinned}
                   onClick={() => {
                     const next = !pinned;
                     setPinned(next);

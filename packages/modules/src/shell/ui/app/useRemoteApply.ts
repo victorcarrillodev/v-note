@@ -21,39 +21,57 @@ export type RemoteApplyDeps = {
   setSyncNotice: (v: string | null) => void;
   tRef: { readonly current: TFunction };
   openWorkspace: (id: string) => Promise<WorkspaceController | null>;
+  onDeferredNeedsResync?: () => void;
 };
 
 /**
  * Aplica en la interfaz lo que trajo la sincronización: recarga espacios y páginas, y deja para después
- * las páginas que la persona edita en ese momento (guardia de edición activa, RF-3.4).
+ * las páginas que la persona edita en ese momento (guardia de edición activa, RF-3.4, RF-105).
  */
 export function useRemoteApply({
   backup, workspaces, isPageActivelyEdited, openedRef, view, opened, handleRemoteAppliedRef,
-  setWorkspacesVersion, setOpened, setNoWorkspaces, setView, setSyncNotice, tRef, openWorkspace,
+  setWorkspacesVersion, setOpened, setNoWorkspaces, setView, setSyncNotice, tRef, openWorkspace, onDeferredNeedsResync,
 }: RemoteApplyDeps): void {
   const deferredPagesRef = useRef<DeferredRemotePage[]>([]);
+  const dirtyDeferredKeysRef = useRef<Set<string>>(new Set());
   const flushingDeferredRef = useRef(false);
+  const onDeferredNeedsResyncRef = useRef(onDeferredNeedsResync);
+  onDeferredNeedsResyncRef.current = onDeferredNeedsResync;
 
   const flushDeferredPages = useCallback(async () => {
     if (!backup || flushingDeferredRef.current || deferredPagesRef.current.length === 0) return;
     flushingDeferredRef.current = true;
     try {
       const remaining: DeferredRemotePage[] = [];
-      let shouldRefreshOpen = false;
+      const flushedByWs = new Map<string, string[]>();
+      let needsResync = false;
       for (const d of deferredPagesRef.current) {
+        const key = `${d.workspaceId}:${d.pageId}`;
         if (isPageActivelyEdited(d.workspaceId, d.pageId)) {
           remaining.push(d);
+          continue;
+        }
+        // Si hubo edición local guardada mientras estaba diferida, no pisar lo escrito: resincronizar para fusionar por bloque.
+        if (d.hasUnsavedEdits || dirtyDeferredKeysRef.current.has(key)) {
+          dirtyDeferredKeysRef.current.delete(key);
+          needsResync = true;
           continue;
         }
         const applied = await applyDeferredPage({ workspaces, assetsFor: backup.assetsFor }, d);
         if (!applied.ok) {
           remaining.push(d);
-        } else if (openedRef.current?.workspace.id === d.workspaceId) {
-          shouldRefreshOpen = true;
+        } else {
+          const list = flushedByWs.get(d.workspaceId) ?? [];
+          list.push(d.pageId);
+          flushedByWs.set(d.workspaceId, list);
         }
       }
       deferredPagesRef.current = remaining;
-      if (shouldRefreshOpen) await openedRef.current?.controller.refresh();
+      const cur = openedRef.current;
+      if (cur && flushedByWs.has(cur.workspace.id)) {
+        await cur.controller.notifyRemoteChanges(flushedByWs.get(cur.workspace.id)!);
+      }
+      if (needsResync) onDeferredNeedsResyncRef.current?.();
     } finally {
       flushingDeferredRef.current = false;
     }
@@ -69,7 +87,16 @@ export function useRemoteApply({
   }, [opened, flushDeferredPages]);
 
   useEffect(() => {
-    const onSaveStatus = () => { void flushDeferredPages(); };
+    const onSaveStatus = () => {
+      if (saveStatusStore.getSnapshot().kind === "saving") {
+        for (const d of deferredPagesRef.current) {
+          if (isPageActivelyEdited(d.workspaceId, d.pageId)) {
+            dirtyDeferredKeysRef.current.add(`${d.workspaceId}:${d.pageId}`);
+          }
+        }
+      }
+      void flushDeferredPages();
+    };
     const offSave = saveStatusStore.subscribe(onSaveStatus);
     const onFocusOut = () => { setTimeout(() => { void flushDeferredPages(); }, 0); };
     const mainEl = document.getElementById("contenido");
@@ -126,9 +153,15 @@ export function useRemoteApply({
         }
       }
       if (result.appliedPages > 0 || result.deletedPages > 0) {
-        await cur.controller.refresh();
+        const updatedIds = result.updatedPagesByWorkspace[cur.workspace.id] ?? [];
+        if (updatedIds.length > 0) {
+          await cur.controller.notifyRemoteChanges(updatedIds);
+        } else {
+          await cur.controller.refresh();
+        }
+      } else {
+        await cur.controller.dictionary.load(); // el respaldo escribe las palabras del espacio en su base
       }
-      await cur.controller.dictionary.load(); // el respaldo escribe las palabras del espacio en su base
     }
   };
 }

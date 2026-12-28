@@ -153,7 +153,7 @@ const measure = () => p.eval<Measure>("__c.measure()");
 const handles = () => p.eval<Handle[]>("__c.handleInfo()");
 const saved = () => p.eval<(number | null)[]>("__c.saved()");
 /** Dónde está el cursor: «texto@posición». */
-const caret = () => p.eval<string>("(() => { const a = document.querySelector('.bn-editor').editor.prosemirrorState.selection.$anchor; return a.parent.textContent + '@' + a.parentOffset; })()");
+const caret = () => p.eval<string>("(() => { const a = document.querySelector('.bn-editor').editor.state.selection.$anchor; return a.parent.textContent + '@' + a.parentOffset; })()");
 const content = (ids = false) => p.eval<string[][]>(`__c.content(${ids})`);
 
 /** Las columnas miden eso (en %), llenan la fila sin salirse y, si hay anchos guardados, dicen lo mismo y suman 100. */

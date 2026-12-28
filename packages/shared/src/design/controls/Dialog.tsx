@@ -40,7 +40,13 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             }}
             onCloseAutoFocus={(e) => { e.preventDefault(); opener.current?.focus(); }}
             onEscapeKeyDown={guard}
-            onInteractOutside={guard}
+            onInteractOutside={(e) => {
+              if ((e.target as Element | null)?.closest?.("[data-pop], [data-radix-popper-content-wrapper], [data-toast-viewport]")) {
+                e.preventDefault();
+                return;
+              }
+              guard(e);
+            }}
             aria-describedby={description ? undefined : undefined}
             className={cx("fixed left-1/2 z-[var(--z-dialog)] flex max-h-[calc(100vh-var(--space-12))] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 flex-col rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-4)]", tall ? "top-6" : "top-1/3", WIDTH[size])}
           >

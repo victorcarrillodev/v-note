@@ -59,5 +59,29 @@ describe("Sticky notes y bienvenida (navegador real)", () => {
     await p.waitFor("!!document.querySelector('[data-testid=\"sticky-canvas\"]')", 10000);
     const hasToolbar = await p.eval<boolean>(`!!document.querySelector('[data-canvas-toolbar]')`);
     expect(hasToolbar).toBe(true);
+
+    // 7. Grupos (spec 018 §6): crear, colapsar, conservar al recargar y borrar.
+    const clickToolbar = (label: string) =>
+      p.eval(`[...document.querySelectorAll('[data-canvas-toolbar] button')].find(b => b.innerText.includes(${JSON.stringify(label)})).click()`);
+    const groups = () => p.eval<number>(`document.querySelectorAll('[data-testid^="sticky-group-"]:not([data-testid^="sticky-group-count"]):not([data-testid^="sticky-group-resize"])').length`);
+    const before = await groups();
+    await clickToolbar("Nuevo grupo");
+    await p.waitFor(`document.querySelectorAll('[data-testid^="sticky-group-count-"]').length === ${before + 1}`, 10000);
+
+    // Colapsar: el cuerpo y el tirador desaparecen y el estado sobrevive a la recarga.
+    await p.eval(`document.querySelector('button[aria-label="Colapsar grupo"]').click()`);
+    await p.waitFor("!!document.querySelector('button[aria-label=\"Expandir grupo\"]')", 10000);
+    expect(await p.eval<boolean>(`!document.querySelector('[data-testid^="sticky-group-resize-"]')`)).toBe(true);
+    await sleep(500);
+    await p.reload(); await ensureSpace(p);
+    await p.waitFor("!!document.querySelector('aside nav')", 20000);
+    await p.eval(`[...document.querySelectorAll('aside button')].find(b => b.innerText.trim() === 'Sticky notes').click()`);
+    await p.waitFor("!!document.querySelector('[data-testid=\"stickies-view\"]')", 15000);
+    await p.eval(`[...document.querySelectorAll('[role="radio"]')].find(b => b.innerText.includes('Lienzo libre')).click()`);
+    await p.waitFor("!!document.querySelector('button[aria-label=\"Expandir grupo\"]')", 10000);
+
+    // Borrar el grupo.
+    await p.eval(`document.querySelector('button[aria-label="Quitar grupo"]').click()`);
+    await p.waitFor(`document.querySelectorAll('[data-testid^="sticky-group-count-"]').length === ${before}`, 10000);
   }, 120000);
 });

@@ -359,4 +359,13 @@ export const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 19,
+    name: "origen de instantáneas de página",
+    up: async (tx) => {
+      // Spec 018 (RF-103): equipo y tipo de origen en versiones guardadas al combinar o resolver conflictos; NULL en instantáneas previas.
+      await tx.exec("ALTER TABLE page_snapshots ADD COLUMN source_device_name TEXT");
+      await tx.exec("ALTER TABLE page_snapshots ADD COLUMN source_kind TEXT");
+    },
+  },
 ];

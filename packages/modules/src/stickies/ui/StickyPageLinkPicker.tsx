@@ -125,7 +125,7 @@ export function StickyMentionSuggest({
           onClick={() => replaceWith(p.title)}
           className="flex w-full items-center gap-2 rounded-[var(--radius-base)] px-2 py-1 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text)] hover:bg-[var(--c-raised)]"
         >
-          <Icon name={p.parentTitle ? "subpage" : "note"} size={14} className="text-[var(--c-accent)]" />
+          <Icon name={p.parentTitle ? "subpage" : "note"} size={14} className="text-[var(--c-text-muted)]" />
           <span className="truncate">{p.title}</span>
           {p.parentTitle && <span className="ml-auto truncate text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{p.parentTitle}</span>}
         </PlainButton>

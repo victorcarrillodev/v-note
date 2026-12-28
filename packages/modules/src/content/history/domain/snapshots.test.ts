@@ -46,4 +46,13 @@ describe("prune (T-041)", () => {
     expect(list.map((s) => s.id)).toEqual(["a", "b"]);
     expect(prune(list, -1)).toEqual([]);
   });
+  it("protege instantáneas de conflicto frente a instantáneas automáticas más nuevas sin exceder el tope", () => {
+    const conflict = { id: "c1", pageId: "p", createdAt: 1, sourceDeviceName: "Windows", sourceKind: "sync_merge" as const };
+    const autos = Array.from({ length: 50 }, (_, i) => snap(`a${i}`, i + 10));
+    const kept = prune([conflict, ...autos], 50);
+    expect(kept).toHaveLength(50);
+    expect(kept.some((s) => s.id === "c1")).toBe(true);
+    // Se descartó la automática más antigua (a0), no la de conflicto
+    expect(kept.some((s) => s.id === "a0")).toBe(false);
+  });
 });

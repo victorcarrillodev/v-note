@@ -152,4 +152,40 @@ describe("StickyService", () => {
     const notes = await service.listNotes(board.id);
     expect(notes.every((n) => n.groupId === group!.id)).toBe(true);
   });
+
+  it("createGroup evita colocar el primer grupo encima de una nota existente en (40, 40)", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const n1 = await service.createNote(board.id, { title: "Primera nota" });
+    expect({ x: n1.x, y: n1.y }).toEqual({ x: 40, y: 40 });
+
+    const g1 = await service.createGroup(board.id, "Primer grupo");
+    expect(g1.x !== n1.x || g1.y !== n1.y).toBe(true);
+  });
+
+  it("expande el grupo al redimensionar una nota miembro y al reconciliar notas desbordadas", async () => {
+    const { service } = await setup();
+    const board = await service.ensureDefaultBoard();
+    const g = await service.createGroup(board.id, "Contenedor");
+    const n = await service.createNote(board.id, {
+      title: "Grande",
+      groupId: g.id,
+      x: g.x + 16,
+      y: g.y + 44,
+    });
+
+    // Redimensionar una nota miembro agranda el grupo para contenerla
+    await service.updateNote(n.id, { width: 520, height: 420 });
+    const [afterResize] = await service.listGroups(board.id);
+    expect(afterResize!.x + afterResize!.width).toBeGreaterThanOrEqual(n.x + 520 + 16);
+    expect(afterResize!.y + afterResize!.height).toBeGreaterThanOrEqual(n.y + 420 + 16);
+
+    // Si el grupo se encoge manualmente por debajo de la nota, reconcileBoardGroups vuelve a expandirlo
+    await service.resizeGroup(board.id, g.id, 260, 180);
+    await service.reconcileBoardGroups(board.id);
+    const [afterReconcile] = await service.listGroups(board.id);
+    const [noteAfter] = await service.listNotes(board.id);
+    expect(afterReconcile!.x + afterReconcile!.width).toBeGreaterThanOrEqual(noteAfter!.x + noteAfter!.width + 16);
+    expect(afterReconcile!.y + afterReconcile!.height).toBeGreaterThanOrEqual(noteAfter!.y + noteAfter!.height + 16);
+  });
 });

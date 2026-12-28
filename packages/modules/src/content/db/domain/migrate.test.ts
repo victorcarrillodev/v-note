@@ -96,7 +96,7 @@ describe("migración 017 (instantáneas de página, spec 015 T-042)", () => {
   it("una base en la 16 sube a la 17 y crea page_snapshots con su índice", async () => {
     const db = await createNodeSqliteStore(":memory:");
     await migrate(db, migrations.slice(0, 16));
-    const r = await migrate(db, migrations);
+    const r = await migrate(db, migrations.slice(0, 17));
     expect(r).toEqual({ ok: true, value: { from: 16, to: 17, applied: [17] } });
     const cols = (await db.query<{ name: string }>("PRAGMA table_info(page_snapshots)")).map((c) => c.name);
     expect(cols).toEqual(["id", "page_id", "created_at", "content"]);

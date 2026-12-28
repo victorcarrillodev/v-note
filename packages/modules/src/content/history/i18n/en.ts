@@ -16,5 +16,10 @@ export const historyEn = {
     restored: "Version restored",
     failed: "Could not restore the version",
     locked: "The page is locked; unlock it to restore.",
+    fromDevice: "Version from {{device}}",
+    fromDeviceAt: "Version from {{device}} · {{date}}",
+    originMerge: "Sync",
+    originConflict: "Conflict",
+    loading: "Loading versions…",
   },
 };

@@ -1,4 +1,6 @@
 import * as Y from "yjs";
+import { stableJson } from "@vnote/shared";
+import { fromYjs } from "../../blocks/domain/fromYjs";
 import type { PageService } from "../../pages/domain/pageService";
 import type { DocStore } from "../domain/docStore";
 import type { SqlExecutor } from "../../db/ports/sqlStore";
@@ -62,6 +64,25 @@ export class DocSession {
   /** Indica si hay pulsaciones locales aún sin persistir en SQLite. */
   hasPendingChanges(): boolean {
     return this.pending.length + this.also.length > 0 || this.saving !== null;
+  }
+
+  /**
+   * RF-105: recarga el contenido desde SQLite tras una sincronización remota sin desmontar el editor.
+   * No toca el documento si hay cambios locales pendientes o si los bloques ya coinciden.
+   */
+  async reloadFromRemote(): Promise<boolean> {
+    if (this.disposed || this.hasPendingChanges()) return false;
+    const loaded = await this.docs.load(this.pageId);
+    if (!loaded.ok || this.disposed || this.hasPendingChanges()) return false;
+    const currentFrag = this.doc.getXmlFragment("doc");
+    const nextFrag = loaded.value.getXmlFragment("doc");
+    if (stableJson(fromYjs(currentFrag)) === stableJson(fromYjs(nextFrag))) return false;
+    this.doc.transact(() => {
+      currentFrag.delete(0, currentFrag.length);
+      const nodes = nextFrag.toArray().filter((n): n is Y.XmlElement | Y.XmlText => !(n instanceof Y.XmlHook));
+      currentFrag.insert(0, nodes.map((n) => n.clone()));
+    }, "remote");
+    return true;
   }
 
   /** Ejecuta `run` en la misma transacción que guarda lo pendiente: o quedan las dos cosas o ninguna. `false` (y no se ejecuta) si no hay nada pendiente. */

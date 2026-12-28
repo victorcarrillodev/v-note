@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, ChoiceMenu, Dialog, IconButton, Input, cx, stickySurface } from "@vnote/shared/design";
+import { AreaInput, Button, ChoiceMenu, Dialog, IconButton, Input, cx, stickySurface, stickySurfaceVars } from "@vnote/shared/design";
 import { appendChecklistLine } from "../domain/markdown";
 import { DEFAULT_NEW_NOTE_COLOR, type StickyBoard, type StickyColor, type StickyColorStyle } from "../domain/types";
 import type { StickyService } from "../application/stickyService";
@@ -81,7 +81,7 @@ export function QuickStickyDialog({
           />
         )}
         <div
-          style={{ background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
+          style={{ ...(stickySurfaceVars(surface) as CSSProperties), background: surface.background, color: surface.textColor, borderColor: surface.borderColor }}
           className={cx("flex flex-col rounded-[var(--radius-lg)] border", isPanel ? "p-2" : "p-4")}
         >
           <div

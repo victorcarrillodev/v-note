@@ -68,6 +68,32 @@ describe("canónico -> Yjs (T-073)", () => {
     expect(fromYjs(doc.getXmlFragment("doc"))).toEqual(blocks);
     expect(out).toBeDefined();
   });
+
+  it("conserva nodos inline math, shortcut, linkMention y mention sin texto alrededor y dentro de tablas (T-106)", () => {
+    const original: Block[] = [
+      { id: "b-math", type: "paragraph", props: defaultProps("paragraph"), content: [{ type: "math", formula: "E = mc^2" }], children: [] },
+      { id: "b-shortcut", type: "paragraph", props: defaultProps("paragraph"), content: [{ type: "shortcut", keys: "Ctrl+K" }], children: [] },
+      { id: "b-link", type: "paragraph", props: defaultProps("paragraph"), content: [{ type: "linkMention", url: "https://example.com", title: "Ejemplo" }], children: [] },
+      { id: "b-mention", type: "paragraph", props: defaultProps("paragraph"), content: [{ type: "mention", pageId: "p-1", title: "Apuntes" }], children: [] },
+      {
+        id: "b-table",
+        type: "table",
+        props: defaultProps("table"),
+        content: {
+          type: "table",
+          headerRows: 1,
+          rows: [
+            [[{ type: "text", text: "Atajo", styles: {} }], [{ type: "text", text: "Fórmula", styles: {} }]],
+            [[{ type: "shortcut", keys: "Ctrl+S" }], [{ type: "math", formula: "a^2 + b^2" }]],
+          ],
+        },
+        children: [],
+      },
+    ];
+    const doc = new Y.Doc();
+    toYjs(original, doc.getXmlFragment("doc"));
+    expect(fromYjs(doc.getXmlFragment("doc"))).toEqual(original);
+  });
 });
 
 describe("propiedad: canónico -> Yjs -> canónico es la identidad (T-074)", () => {

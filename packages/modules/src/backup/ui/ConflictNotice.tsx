@@ -7,17 +7,19 @@ export type ConflictNoticeProps = {
   onOpenPage: (workspaceId: string, pageId: string) => void;
   onDismiss: (conflictId: string) => void;
   onDismissAll?: (() => void) | undefined;
+  onReview?: ((conflictId?: string) => void) | undefined;
   className?: string;
 };
 
 /**
- * Aviso no intrusivo que enumera copias de conflicto pendientes para abrir o descartar (RF-5.2, CL-3).
+ * Aviso no intrusivo que enumera copias de conflicto pendientes para revisar, abrir o descartar (RF-106, RF-107).
  */
 export function ConflictNotice({
   conflicts,
   onOpenPage,
   onDismiss,
   onDismissAll,
+  onReview,
   className,
 }: ConflictNoticeProps) {
   const { t } = useTranslation();
@@ -47,11 +49,18 @@ export function ConflictNotice({
             <span className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{countLabel}</span>
           </div>
         </div>
-        {onDismissAll && (
-          <Button size="sm" variant="ghost" onClick={onDismissAll}>
-            {t("sync.conflicts.dismissAll", { defaultValue: "Descartar todos" })}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onReview && (
+            <Button size="sm" variant="primary" onClick={() => onReview()}>
+              {t("sync.conflicts.reviewTitle")}
+            </Button>
+          )}
+          {onDismissAll && (
+            <Button size="sm" variant="ghost" onClick={onDismissAll}>
+              {t("sync.conflicts.dismissAll", { defaultValue: "Descartar todos" })}
+            </Button>
+          )}
+        </div>
       </div>
 
       <ul className="flex flex-col gap-2">
@@ -69,6 +78,11 @@ export function ConflictNotice({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
+                {onReview && (
+                  <Button size="sm" variant="primary" onClick={() => onReview(c.id)}>
+                    {t("sync.conflicts.reviewTitle")}
+                  </Button>
+                )}
                 <Button size="sm" variant="secondary" onClick={() => onOpenPage(c.workspaceId, c.originalPageId)}>
                   {t("sync.conflicts.openOriginal", { defaultValue: "Abrir original" })}
                 </Button>

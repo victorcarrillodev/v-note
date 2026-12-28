@@ -62,3 +62,31 @@ describe("migración 018 (sticky groups colapsados y colores vivos con estilo)",
     ).rejects.toThrow();
   });
 });
+
+describe("migración 019 (origen de instantáneas de página)", () => {
+  it("añade source_device_name y source_kind manteniendo NULL en instantáneas previas", async () => {
+    const db = await createNodeSqliteStore(":memory:");
+    expect((await migrate(db, migrations.slice(0, 18))).ok).toBe(true);
+
+    await db.exec("INSERT INTO pages(id, position, created_at, updated_at) VALUES ('p1','a0',1,1)");
+    await db.exec("INSERT INTO page_snapshots(id, page_id, created_at, content) VALUES ('s1','p1',100,x'0102')");
+
+    expect((await migrate(db, migrations)).ok).toBe(true);
+
+    const cols = (await db.query<{ name: string }>("PRAGMA table_info(page_snapshots)")).map((c) => c.name);
+    expect(cols).toEqual(["id", "page_id", "created_at", "content", "source_device_name", "source_kind"]);
+
+    const prev = await db.query<{ id: string; source_device_name: string | null; source_kind: string | null }>(
+      "SELECT id, source_device_name, source_kind FROM page_snapshots WHERE id = 's1'",
+    );
+    expect(prev).toEqual([{ id: "s1", source_device_name: null, source_kind: null }]);
+
+    await db.exec(
+      "INSERT INTO page_snapshots(id, page_id, created_at, content, source_device_name, source_kind) VALUES ('s2','p1',200,x'03','Laptop Linux','sync_merge')",
+    );
+    const created = await db.query<{ id: string; source_device_name: string | null; source_kind: string | null }>(
+      "SELECT id, source_device_name, source_kind FROM page_snapshots WHERE id = 's2'",
+    );
+    expect(created).toEqual([{ id: "s2", source_device_name: "Laptop Linux", source_kind: "sync_merge" }]);
+  });
+});

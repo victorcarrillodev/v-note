@@ -122,13 +122,10 @@ Permitir que una persona use v-note en **dos o más equipos** conectados a la mi
 ### RF-5 Resolución de conflictos sin pérdida de datos
 
 - **RF-5.1** El sistema deberá detectar conflictos comparando la versión base de la última sincronización conocida (*ancestro común*) contra el estado local actual y el estado remoto actual (*fusión a tres vías* a nivel de entidad/archivo).
-- **RF-5.2** Cuando una misma **página** haya sido modificada tanto localmente como en remoto desde el último ancestro común con contenido diferente, el sistema deberá (D-3):
-  - Conservar la versión con marca de tiempo de modificación más reciente en la página original.
-  - Guardar la otra versión como una **página nueva de conflicto** ubicada junto a la original (mismo padre/espacio), con título distinguible que incluya el nombre del dispositivo origen y la fecha/hora (p. ej. `Apuntes de Redes (conflicto - Laptop, 2026-12-09 18:10)`).
-  - Mostrar un aviso visible a la persona usuaria listando las copias de conflicto creadas, con acceso directo para abrirlas y compararlas.
+- **RF-5.2** _(Modificado por Spec 018 §8, RF-97 a RF-103):_ cuando una misma **página** haya sido modificada tanto localmente como en remoto desde el último ancestro común con contenido diferente, la respuesta normal deja de crear páginas duplicadas «(conflicto - …)»: se combina por `id` de bloque y por propiedad (ganando la edición sobre el borrado y lo más reciente en el mismo bloque) y la versión desplazada se guarda en «Versiones» de la página con equipo de origen y fecha. Solo se crea copia de conflicto cuando un archivo no puede combinarse con seguridad (p. ej. formato dañado o sin `blocks`), conservando nombre de dispositivo origen y fecha/hora para la pantalla de revisión lado a lado.
 - **RF-5.3** Cuando una **base de datos** presente conflictos concurrentes en dos equipos:
   - Cambios en filas distintas o propiedades distintas deberán fusionarse sin conflicto cuando sea posible.
-  - Cambios concurrentes sobre la misma fila-página deberán preservar ambas versiones mediante copia de conflicto conforme a RF-5.2.
+  - _(Modificado por Spec 018 §8, RF-100/RF-102):_ cambios concurrentes sobre la misma fila se resuelven por propiedad/reglas de fusión de página y versión en «Versiones», sin duplicar páginas como respuesta normal.
 - **RF-5.4** Cuando una **preferencia portable** o un metadato escalar (p. ej. nombre de espacio o marca de favorito) cambie en dos equipos entre sincronizaciones, el sistema deberá aplicar **Last-Write-Wins (LWW)** por marca de tiempo de modificación (D-3).
 - **RF-5.5** Si una página o entidad se modificó en ambos lados produciendo exactamente los mismos bytes/contenido canónico, el sistema no deberá generar copia de conflicto.
 
@@ -182,7 +179,7 @@ Permitir que una persona use v-note en **dos o más equipos** conectados a la mi
 |---|---|---|
 | CL-1 | Equipo B se instala limpio y conecta una cuenta de Drive/GitHub que ya tiene respaldo de Equipo A | Se muestra diálogo con resumen remoto y «Traer datos de mi cuenta» como acción principal; nunca se sube el estado vacío sobre la nube (RF-2.2, RF-2.3). |
 | CL-2 | Equipo B ya tenía notas creadas localmente antes de conectar la cuenta donde también había notas de Equipo A | Se muestran las 3 opciones (Traer reemplazando con rollback previo, Fusionar ambos, o Subir sobrescribiendo con confirmación doble) (RF-2.4). |
-| CL-3 | Equipo A y Equipo B editan la misma página estando offline y luego reconectan | La versión más reciente queda en la página original; la otra se guarda como copia de conflicto visible con nombre de dispositivo y fecha, con aviso al usuario (RF-5.2). |
+| CL-3 | Equipo A y Equipo B editan la misma página estando offline y luego reconectan | _(Modificado por Spec 018 §8):_ los cambios en bloques o propiedades distintas se combinan sin conflicto ni duplicado; en el mismo bloque gana la versión más reciente y la otra se guarda en «Versiones» con equipo y fecha. Solo los casos no combinables con seguridad generan copia visible para la pantalla de revisión. |
 | CL-4 | Equipo A y Equipo B tienen relojes desfasados entre sí (p. ej. 10 minutos de diferencia) | El manifiesto detecta cambios por hash/revisión (no solo por reloj). En conflictos de página nunca se pierde contenido (ambas versiones se conservan); en LWW de metadatos se usa la marca más reciente con desempate determinista por id de dispositivo. |
 | CL-5 | Llega una actualización remota justo mientras la persona escribe en esa misma página | El editor no pierde foco ni cursor ni sobrescribe lo escrito; al terminar/guardar se resuelve (refresco limpio si no hubo edición local, o copia de conflicto si ambos cambiaron) (RF-3.4). |
 | CL-6 | Equipo A borra definitivamente una página y Equipo B estuvo apagado 15 días sin editar esa página | Al encender Equipo B, la lápida indica que fue borrada y Equipo B la elimina localmente sin resucitarla en la nube (RF-6.3). |

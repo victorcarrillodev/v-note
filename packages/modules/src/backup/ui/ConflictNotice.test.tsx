@@ -49,9 +49,9 @@ describe("ConflictNotice (T-065)", () => {
       />,
     );
 
-    const region = screen.getByRole("region", { name: "Copias de conflicto detectadas" });
+    const region = screen.getByRole("region", { name: "Conflictos pendientes" });
     expect(region).toBeInTheDocument();
-    expect(screen.getByText(/2 copia\(s\) de conflicto/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 páginas con cambios por revisar/i)).toBeInTheDocument();
     expect(screen.getByText(SAMPLE_CONFLICTS[0]!.title)).toBeInTheDocument();
     expect(screen.getByText(/^Laptop ·/)).toBeInTheDocument();
     expect(screen.getByText(SAMPLE_CONFLICTS[1]!.title)).toBeInTheDocument();

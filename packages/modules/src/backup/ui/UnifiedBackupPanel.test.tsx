@@ -388,6 +388,8 @@ describe("UnifiedBackupPanel", () => {
       load: vi.fn(async () => saved),
       save: vi.fn(async (s) => { saved = s; }),
       clearDestinationState: vi.fn(async () => {}),
+      loadBaseFiles: vi.fn(async () => new Map()),
+      saveBaseFiles: vi.fn(async () => {}),
     };
 
     const { user } = await setup({ syncState });

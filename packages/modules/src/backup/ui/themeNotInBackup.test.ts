@@ -50,6 +50,7 @@ describe("el tema no viaja en el respaldo", () => {
         editorPrefs: { spellcheck: true },
         unsplashEnabled: true,
         spellAutoCorrectSkip: ["tambien"],
+        savedAccents: [{ value: "#2255aa", name: "Estudio" }],
         backup_unified: { kind: "github", repo: "user/vault" },
         token: "ghp_secreto_123",
         accessToken: "ya29.secreto",

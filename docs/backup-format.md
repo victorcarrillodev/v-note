@@ -172,3 +172,9 @@ Actualiza la regla previa de ajustes globales (D-5 de la Spec 007):
 - **Vacío no es lo mismo que ausente** (aplica a `dictionary.txt` y a `app/personal-dictionary.txt`): un archivo de 0 bytes dice que se quitaron todas las palabras; que no haya archivo dice que nunca se usó o que lo quitó una versión que no lo conoce.
 - **Fusión entre equipos:** si solo cambió un lado, gana ese; si cambiaron los dos, se unen las palabras (una quitada en un equipo puede volver si el otro también editó). Quitar la última palabra se propaga como archivo vacío. Si el archivo desaparece del destino (por ejemplo, lo quitó una versión anterior), las palabras de este equipo se conservan y se vuelve a subir.
 - **Restaurar:** las palabras del respaldo se unen a las que ya tenga el espacio; un archivo vacío no borra ninguna. Un archivo ilegible se ignora sin abortar.
+
+## Sincronización sin conflictos falsos (spec 018 §8)
+`formatVersion` **sigue en 2** y el manifiesto unificado sigue en **`version: 4`**. No se añade ningún archivo nuevo al destino remoto.
+- **Snapshot del último punto común (estrictamente local):** cada equipo guarda localmente el contenido de los archivos de texto/JSON fusionables (`isBaseSnapshotPath`, excluyendo `assets/*`, `.md` y `trash.json`) para poder fusionar a tres vías por `id` de bloque, propiedad o elemento. Este snapshot **nunca se sube al destino** y se descarta al olvidar el destino.
+- **Archivos canónicos:** `stickies.json` forma parte de `isCanonicalSyncPath` y se combina por `id` de tablero, grupo y nota junto con `tags.json`, `reminders.json`, `asset-notes.json` y bases de datos.
+- **Versiones desplazadas:** cuando dos equipos cambian el mismo bloque, el perdedor se guarda en `page_snapshots` local (pestaña «Versiones» de la página) con `source_device_name` y `source_kind` (`sync_merge` o `conflict_resolution`). No altera el formato del respaldo remoto.

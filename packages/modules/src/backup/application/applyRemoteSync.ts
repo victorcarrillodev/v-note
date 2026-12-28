@@ -1,5 +1,9 @@
+import * as Y from "yjs";
 import { ok, type Result } from "@vnote/shared";
 import {
+  HistoryService,
+  SqliteSnapshotRepo,
+  toYjs,
   type AssetStore,
 } from "@vnote/modules/content";
 import type { WorkspaceManager } from "@vnote/modules/workspaces";
@@ -41,6 +45,7 @@ export type ApplyRemoteSyncResult = {
   activeWorkspaceDeleted: boolean;
   deferredPages: DeferredRemotePage[];
   preferencesApplied: boolean;
+  updatedPagesByWorkspace: Record<string, string[]>;
 };
 
 /** Palabras que había aquí al calcular el plan; `undefined` si el plan no viene de una fusión. */
@@ -57,6 +62,7 @@ export async function applyRemoteSync(
   const appliedWorkspaces: string[] = [];
   const deletedWorkspaces: string[] = [];
   const deferredPages: DeferredRemotePage[] = [];
+  const updatedPagesByWorkspace: Record<string, string[]> = {};
   let appliedPages = 0;
   let deletedPages = 0;
   let activeWorkspaceDeleted = false;
@@ -167,6 +173,11 @@ export async function applyRemoteSync(
 
     const existingCount = (await opened.value.store.query<{ n: number }>("SELECT count(*) AS n FROM pages"))[0]?.n ?? 0;
     const hasDeferredInWs = deferredPages.some((d) => d.workspaceId === wsId);
+    const wsPageIds: string[] = [];
+    for (const relPath of relFiles.keys()) {
+      const pm = DATA_FILE_RE.exec(relPath);
+      if (pm) wsPageIds.push(pm[1]!);
+    }
     if (existingCount === 0 && relFiles.has("workspace.json") && !hasDeferredInWs) {
       const restored = await restoreFromFiles(relFiles, { store: opened.value.store, assets });
       if (!restored.ok) return restored;
@@ -176,6 +187,24 @@ export async function applyRemoteSync(
       if (!inc.ok) return inc;
       appliedPages += inc.value.appliedPages;
     }
+    if (wsPageIds.length > 0) {
+      updatedPagesByWorkspace[wsId] = wsPageIds;
+    }
+  }
+
+  // 3b. RF-103: la versión que perdió al combinar queda en «Versiones» (equipo de origen y fecha)
+  for (const loser of plan.pageLosers ?? []) {
+    const opened = await deps.workspaces.open(loser.workspaceId);
+    if (!opened.ok) continue;
+    const doc = new Y.Doc();
+    toYjs(loser.page.blocks, doc.getXmlFragment("doc"));
+    const clock = { now: () => loser.updatedAt };
+    const history = new HistoryService(new SqliteSnapshotRepo(opened.value.store, clock), clock);
+    await history.recordConflictVersion(loser.pageId, Y.encodeStateAsUpdate(doc), {
+      sourceDeviceName: loser.sourceDeviceName,
+      sourceKind: "sync_merge",
+      createdAt: loser.updatedAt,
+    });
   }
 
   // 4. Eliminar páginas marcadas por lápida (T-044)
@@ -232,6 +261,7 @@ export async function applyRemoteSync(
     activeWorkspaceDeleted,
     deferredPages,
     preferencesApplied,
+    updatedPagesByWorkspace,
   });
 }
 

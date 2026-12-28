@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaInput, Button, Icon, IconButton, Input, PlainButton, cx, stickySurface } from "@vnote/shared/design";
+import { AreaInput, Button, Icon, IconButton, Input, PlainButton, cx, stickySurface, stickySurfaceVars } from "@vnote/shared/design";
 import { appendChecklistLine, appendPageLink } from "../domain/markdown";
 import { DEFAULT_NEW_NOTE_COLOR, type StickyColor, type StickyColorStyle } from "../domain/types";
 import { StickyColorPopover } from "./StickyColorPicker";
@@ -143,7 +143,7 @@ export function StickyComposer({
   return (
     <div
       ref={wrapRef}
-      style={{ background: surface.background, color: surface.textColor }}
+      style={{ ...(stickySurfaceVars(surface) as CSSProperties), background: surface.background, color: surface.textColor }}
       className={cx(
         "mx-auto flex w-full max-w-xl flex-col rounded-[var(--radius-lg)] border border-[var(--c-accent)] shadow-[var(--elevation-2)]",
         isPanel ? "p-2" : "p-4",

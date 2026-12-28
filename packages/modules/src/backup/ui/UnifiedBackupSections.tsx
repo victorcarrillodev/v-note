@@ -56,7 +56,7 @@ export function DestinationPicker({ options, kind, onChoose }: { options: Destin
 }
 
 export function BackupStatusSection({
-  status, statusBadge, activeOption, destinationSummary, when, busy, msg, onRunNow, onRestoreAll, onOpenHistory, onReconnect,
+  status, statusBadge, activeOption, destinationSummary, when, busy, msg, onRunNow, onRestoreAll, onOpenHistory, onReconnect, onOpenConflicts,
 }: {
   status: UnifiedBackupStatus;
   statusBadge: { tone: ChipTone; label: string };
@@ -69,6 +69,7 @@ export function BackupStatusSection({
   onRestoreAll: () => void;
   onOpenHistory?: () => void;
   onReconnect?: () => void;
+  onOpenConflicts?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -109,6 +110,11 @@ export function BackupStatusSection({
           </div>
 
           {msg && <InlineAlert tone={msg.tone}>{msg.text}</InlineAlert>}
+          {status.state === "conflict" && onOpenConflicts && (status.pendingConflicts?.length ?? 0) > 0 && (
+            <InlineAlert tone="warning" action={{ label: t("sync.conflicts.reviewTitle"), onClick: onOpenConflicts }}>
+              {t("sync.conflicts.bannerCount", { count: status.pendingConflicts?.length ?? 0 })}
+            </InlineAlert>
+          )}
           {status.state === "paused_auth" && (
             <InlineAlert
               tone="warning"

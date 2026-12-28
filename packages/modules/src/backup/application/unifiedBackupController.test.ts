@@ -49,6 +49,17 @@ describe("UnifiedBackupController", () => {
     c.dispose();
   });
 
+  it("flushOnClose sube lo pendiente solo si hay cambios sin subir y el modo continuo está activo (RF-104)", async () => {
+    const syncTo = vi.fn(async (): Promise<SyncOutcome> => ({ status: "unchanged", manifest: null }));
+    const c = new UnifiedBackupController({ service: { syncTo, invalidateWorkspace: vi.fn(), resetManifestCache: vi.fn() } as never, destination: okDest, clock, debounceMs: 60_000, maxWaitMs: 60_000 });
+    c.setContinuous(true);
+    expect(await c.flushOnClose()).toBeNull();
+    c.notifyChange("w1");
+    expect(await c.flushOnClose()).not.toBeNull();
+    expect(syncTo).toHaveBeenCalledTimes(1);
+    c.dispose();
+  });
+
   it("sin destino configurado informa el error sin lanzar", async () => {
     const c = new UnifiedBackupController({
       service: { syncTo: vi.fn(), invalidateWorkspace: vi.fn(), resetManifestCache: vi.fn() } as never,
@@ -571,6 +582,44 @@ describe("UnifiedBackupController bidireccional (T-051 a T-054)", () => {
     mode = "ok";
     expect(await h.controller.notifyOnline()).toBeNull();
     expect(h.controller.status().state).toBe("paused_auth");
+
+    h.controller.dispose();
+  });
+
+  it("hydratePendingConflicts, removeConflict y clearConflicts mantienen una sola fuente de verdad (RF-106)", async () => {
+    const h = await makeSyncHarness({
+      deviceId: "dev-a",
+      deviceName: "Linux",
+    });
+    await h.syncState.save({
+      deviceId: "dev-a",
+      deviceName: "Linux",
+      destinationFingerprint: null,
+      baseManifest: null,
+      tombstones: [],
+      pendingConflicts: [
+        { id: "c1", workspaceId: "ws-1", originalPageId: "p1", conflictPageId: "p1-conflict-1", title: "A (conflicto - Win, 2026-12-28)", sourceDeviceName: "Win", conflictAt: 10 },
+        { id: "c2", workspaceId: "ws-1", originalPageId: "p2", conflictPageId: "p2-conflict-2", title: "B (conflicto - Win, 2026-12-28)", sourceDeviceName: "Win", conflictAt: 20 },
+      ],
+      lastSyncAt: 100,
+    });
+
+    const live = await h.controller.hydratePendingConflicts(async (r) => r.id === "c1");
+    expect(live.map((r) => r.id)).toEqual(["c1"]);
+    expect(h.controller.status().state).toBe("conflict");
+    expect(h.controller.status().pendingConflicts?.map((r) => r.id)).toEqual(["c1"]);
+
+    await h.controller.removeConflict("c1");
+    expect(h.controller.status().pendingConflicts ?? []).toHaveLength(0);
+    expect(h.controller.status().state).toBe("idle");
+
+    await h.controller.addPendingConflicts([
+      { id: "c3", workspaceId: "ws-1", originalPageId: "p3", conflictPageId: "p3-conflict-3", title: "C (conflicto - Win, 2026-12-28)", sourceDeviceName: "Win", conflictAt: 30 },
+    ]);
+    expect(h.controller.status().state).toBe("conflict");
+    await h.controller.clearConflicts();
+    expect(h.controller.status().pendingConflicts ?? []).toHaveLength(0);
+    expect(h.controller.status().state).toBe("idle");
 
     h.controller.dispose();
   });

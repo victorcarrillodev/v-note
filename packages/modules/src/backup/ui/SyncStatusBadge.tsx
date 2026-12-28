@@ -111,7 +111,11 @@ export function SyncStatusBadge({
       label: t("sync.status.reconnect", { defaultValue: "Reconectar" }),
       onClick: onReconnect ?? onOpenSettings!,
     };
-  } else if (status.state === "conflict" && onOpenConflicts) {
+  } else if (
+    status.state === "conflict" &&
+    onOpenConflicts &&
+    (status.pendingConflicts === undefined || status.pendingConflicts.length > 0)
+  ) {
     action = {
       label: t("sync.status.viewConflicts", { defaultValue: "Ver conflictos" }),
       onClick: onOpenConflicts,

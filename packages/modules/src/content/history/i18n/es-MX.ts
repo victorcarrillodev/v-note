@@ -16,5 +16,10 @@ export const historyEsMX = {
     restored: "Versión restaurada",
     failed: "No se pudo restaurar la versión",
     locked: "La página está bloqueada; desbloquéala para restaurar.",
+    fromDevice: "Versión de {{device}}",
+    fromDeviceAt: "Versión de {{device}} · {{date}}",
+    originMerge: "Sincronización",
+    originConflict: "Conflicto",
+    loading: "Cargando versiones…",
   },
 };

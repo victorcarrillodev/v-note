@@ -139,7 +139,7 @@ export const esMX = {
   ...remindersEsMX,
   ...workspacesEsMX,
   dialog: { discardTitle: "¿Descartar los cambios?", discardBody: "Hay cambios sin guardar que se perderán.", discard: "Descartar cambios", keepEditing: "Seguir editando" },
-  color: { open: "Abrir selector de color: {{label}}", hex: "Color en hexadecimal" },
+  color: { open: "Abrir selector de color: {{label}}", hex: "Color en hexadecimal", invalid: "Usa formato #RRGGBB" },
   ...backupEsMX,
   ...tagsEsMX,
   ...spellcheckEsMX,

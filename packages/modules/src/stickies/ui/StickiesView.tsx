@@ -100,9 +100,14 @@ export function StickiesView({
     const target = list.find((b) => b.id === activeBoardId) ?? list[0]!;
     if (target.id !== activeBoardId) onSelectBoard(target.id);
     const [n, g] = await Promise.all([service.listNotes(target.id), service.listGroups(target.id)]);
-    const finalNotes = g.length > 0 ? await service.reconcileBoardGroups(target.id) : n;
-    setNotes(finalNotes);
-    setGroups(g);
+    if (g.length > 0) {
+      const finalNotes = await service.reconcileBoardGroups(target.id);
+      setNotes(finalNotes);
+      setGroups(await service.listGroups(target.id));
+    } else {
+      setNotes(n);
+      setGroups(g);
+    }
   }, [service, activeBoardId, onSelectBoard, onBoardsChanged, t]);
 
   useEffect(() => {

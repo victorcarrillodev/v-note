@@ -79,6 +79,8 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
   const [session, setSession] = useState<DocSession | null>(null);
   const [remoteRev, setRemoteRev] = useState(0);
   const sessionRef = useRef<DocSession | null>(null);
+  const codeEditorRef = useRef<MountedEditor | null>(null);
+  const pendingCursorRef = useRef<{ blockId: string | null; offset: number; hadFocus: boolean; scrollTop: number } | null>(null);
   const pendingRemoteReload = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [blocks, setBlocks] = useState(0);
@@ -145,16 +147,38 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
   }, [session, maxLevel]);
   const activeId = useActiveHeading(headings);
 
+  const applyRemoteInPlace = useCallback(() => {
+    const curSession = sessionRef.current;
+    if (curSession && curSession.hasPendingChanges()) {
+      pendingRemoteReload.current = true;
+      return;
+    }
+    const view = codeEditorRef.current?.editor.prosemirrorView;
+    const hadFocus = Boolean(view?.hasFocus?.());
+    const scrollTop = typeof window !== "undefined" ? window.scrollY : 0;
+    let blockId: string | null = null;
+    let offset = 0;
+    if (view && !view.isDestroyed) {
+      const { $from } = view.state.selection;
+      for (let d = $from.depth; d >= 0; d--) {
+        const node = $from.node(d);
+        if (typeof node.attrs?.id === "string" && node.attrs.id) {
+          blockId = node.attrs.id;
+          offset = Math.max(0, $from.pos - $from.start(d));
+          break;
+        }
+      }
+      pendingCursorRef.current = { blockId, offset, hadFocus, scrollTop };
+    }
+    pendingRemoteReload.current = false;
+    setRemoteRev((r) => r + 1);
+  }, []);
+
   useEffect(() => {
     return controller.onRemotePageUpdated(pageId, () => {
-      if (!sessionRef.current || !sessionRef.current.hasPendingChanges()) {
-        pendingRemoteReload.current = false;
-        setRemoteRev((r) => r + 1);
-      } else {
-        pendingRemoteReload.current = true;
-      }
+      applyRemoteInPlace();
     });
-  }, [controller, pageId]);
+  }, [controller, pageId, applyRemoteInPlace]);
 
   useEffect(() => {
     let cancelled = false;
@@ -171,7 +195,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           saveStatusStore.dispatch(ev);
           if (ev.type === "saved" && pendingRemoteReload.current) {
             pendingRemoteReload.current = false;
-            setRemoteRev((r) => r + 1);
+            applyRemoteInPlace();
           }
         },
       )
@@ -207,6 +231,36 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
   // Vista de archivo completo (spec 018 §4). Vive aquí y no en `Editor`: una sincronización lo vuelve a montar y la vista debe seguir abierta.
   const [codeView, setCodeView] = useState<{ pageId: string; blockId: string; settings: boolean } | null>(null);
   const [codeEditor, setCodeEditor] = useState<MountedEditor | null>(null);
+  codeEditorRef.current = codeEditor;
+  // RF-105: restaura cursor, foco y scroll tras una recarga remota limpia.
+  useEffect(() => {
+    if (!codeEditor) return;
+    const saved = pendingCursorRef.current;
+    if (!saved) return;
+    pendingCursorRef.current = null;
+    const view = codeEditor.editor.prosemirrorView;
+    if (!view || view.isDestroyed) return;
+    let targetPos = Math.min(view.state.doc.content.size, 1);
+    if (saved.blockId) {
+      view.state.doc.descendants((node: { attrs?: Record<string, unknown>; nodeSize: number }, pos: number) => {
+        if (node.attrs?.id === saved.blockId) {
+          const innerStart = pos + 1;
+          const innerEnd = Math.max(innerStart, pos + node.nodeSize - 1);
+          targetPos = Math.min(innerStart + saved.offset, innerEnd);
+          return false;
+        }
+        return true;
+      });
+    }
+    try {
+      const nextSel = TextSelection.near(view.state.doc.resolve(targetPos));
+      view.dispatch(view.state.tr.setSelection(nextSel));
+      if (saved.hadFocus) view.focus();
+    } catch {
+      // Si la estructura del bloque cambió, ProseMirror conserva una selección válida.
+    }
+    if (typeof window !== "undefined") window.scrollTo({ top: saved.scrollTop });
+  }, [codeEditor]);
   const openCodeView = useCallback<OpenCodeView>((blockId, options) => setCodeView({ pageId, blockId, settings: options?.settings === true }), [pageId]);
   /** El borrador guardado es de la vista que está abierta: ella lo aplicará. */
   const draftInView = useRef(false);

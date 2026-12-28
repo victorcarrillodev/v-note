@@ -44,6 +44,7 @@ function createMemorySyncStateStore(initial?: Partial<LocalSyncState>): SyncStat
         lastSyncAt: initial.lastSyncAt ?? null,
       }
     : null;
+  const baseFiles = new Map<string, Map<string, Uint8Array>>();
   return {
     async load() {
       return state ? structuredClone(state) : null;
@@ -52,8 +53,20 @@ function createMemorySyncStateStore(initial?: Partial<LocalSyncState>): SyncStat
       state = structuredClone(next);
     },
     async clearDestinationState() {
+      baseFiles.clear();
       if (!state) return;
       state = { ...state, destinationFingerprint: null, baseManifest: null, tombstones: [], pendingConflicts: [], lastSyncAt: null };
+    },
+    async loadBaseFiles(destinationId) {
+      const stored = baseFiles.get(destinationId);
+      const out = new Map<string, Uint8Array>();
+      if (stored) for (const [k, v] of stored) out.set(k, new Uint8Array(v));
+      return out;
+    },
+    async saveBaseFiles(destinationId, files) {
+      const copy = new Map<string, Uint8Array>();
+      for (const [k, v] of files) copy.set(k, new Uint8Array(v));
+      baseFiles.set(destinationId, copy);
     },
   };
 }
@@ -646,7 +659,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     expect(await screen.findByText(/espacio activo fue eliminado/i)).toBeInTheDocument();
   }, 30_000);
 
-  it("T-075: muestra SyncStatusBadge y ConflictNotice, permite abrir página del conflicto y descartarlo", async () => {
+  it("T-075: un cambio de título en ambos equipos se combina sin copia de conflicto ni aviso", async () => {
     const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
     expect(await screen.findByRole("button", { name: "Guardar" })).toBeInTheDocument();
 
@@ -682,19 +695,11 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     await user.type(titleBox, "Versión local ganadora{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión local ganadora" }).length).toBeGreaterThan(0));
 
-    // Sincronizar genera copia de conflicto y muestra ConflictNotice
+    // Spec 018 RF-98/102: solo cambió el título (propiedad) en ambos equipos: se combina sin copia ni aviso
     await user.click(screen.getByRole("button", { name: "Guardar" }));
-    const region = await screen.findByRole("region", { name: "Copias de conflicto detectadas" }, { timeout: 15_000 });
-    expect(within(region).getByText(/Versión remota \(conflicto/i)).toBeInTheDocument();
-
-    // Abrir la copia de conflicto
-    await user.click(within(region).getByRole("button", { name: "Abrir copia de conflicto" }));
-    await waitFor(() => expect((screen.getByLabelText("Título de la página") as HTMLTextAreaElement).value).toContain("conflicto"));
-
-    // Marcar resuelto descarta el conflicto de la UI y del SyncStateStore
-    await user.click(within(region).getByRole("button", { name: "Marcar resuelto" }));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Copias de conflicto detectadas" })).toBeNull());
-    const afterDismiss = await syncState!.load();
-    expect(afterDismiss?.pendingConflicts).toEqual([]);
+    await waitFor(async () => expect((await syncState!.load())?.lastSyncAt).not.toBe(st!.lastSyncAt), { timeout: 15_000 });
+    expect(screen.queryByRole("region", { name: "Conflictos pendientes" })).toBeNull();
+    expect(screen.queryByText(/\(conflicto/i)).toBeNull();
+    expect((await syncState!.load())?.pendingConflicts).toEqual([]);
   }, 30_000);
 });

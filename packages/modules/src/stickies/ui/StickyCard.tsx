@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Checkbox,
@@ -8,6 +9,7 @@ import {
   PlainButton,
   cx,
   stickySurface,
+  stickySurfaceVars,
   type MenuItem,
 } from "@vnote/shared/design";
 import { isTagOnlyLine, parseInlineTokens, parseStickyLines } from "../domain/markdown";
@@ -112,7 +114,7 @@ export function StickyCard({
         return (
           <PlainButton
             key={i}
-            className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--c-card)] px-1.5 py-0.5 text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-accent)] underline hover:bg-[var(--c-raised)]"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--c-card)] px-1.5 py-0.5 text-[length:var(--text-ui-small-size)] font-medium text-[var(--c-text)] underline hover:bg-[var(--c-raised)]"
             onClick={(e) => {
               e.stopPropagation();
               actions.onOpenPageLink?.(tok.target);
@@ -248,7 +250,7 @@ export function StickyCard({
             <IconButton
               icon="favorite"
               label={note.pinned ? t("stickies.actions.unpin") : t("stickies.actions.pin")}
-              className={note.pinned ? "text-[var(--c-accent)]" : undefined}
+              aria-pressed={note.pinned}
               onClick={(e) => {
                 e.stopPropagation();
                 actions.onPin(note.id, !note.pinned);
@@ -310,6 +312,7 @@ export function StickyCard({
       data-sticky-color={note.color}
       data-sticky-style={note.colorStyle}
       style={{
+        ...(stickySurfaceVars(surface) as CSSProperties),
         background: surface.background,
         color: surface.textColor,
         borderColor: surface.borderColor,

@@ -16,4 +16,10 @@ describe("i18n del historial de versiones", () => {
     expect(resources["es-MX"].translation).toMatchObject(historyEsMX);
     expect(resources.en.translation).toMatchObject(historyEn);
   });
+  it("incluye las claves de origen de equipo y carga (RF-103)", () => {
+    for (const key of ["fromDevice", "fromDeviceAt", "originMerge", "originConflict", "loading"] as const) {
+      expect(historyEsMX.versions[key]).toBeTruthy();
+      expect(historyEn.versions[key]).toBeTruthy();
+    }
+  });
 });

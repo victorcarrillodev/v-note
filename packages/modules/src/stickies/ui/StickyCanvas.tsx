@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, CountBadge, Icon, IconButton, Input, MUTED, cx, stickySurface } from "@vnote/shared/design";
+import { Button, CountBadge, Icon, IconButton, Input, MUTED, cx, stickySurface, stickySurfaceVars } from "@vnote/shared/design";
 import {
   clampGroupSize,
   clampStickyPosition,
@@ -185,7 +185,7 @@ export function StickyCanvas({
       data-testid="sticky-canvas"
       className="relative h-[calc(100vh-16rem)] min-h-96 w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-sidebar)]"
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.canvasStage !== undefined) {
           setSelectedIds(new Set());
           dragRef.current = { kind: "pan", startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y };
           e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -206,6 +206,7 @@ export function StickyCanvas({
       )}
 
       <div
+        data-canvas-stage=""
         style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: "0 0" }}
         className="relative h-full w-full"
       >
@@ -240,7 +241,7 @@ export function StickyCanvas({
               )}
             >
               <header
-                style={{ background: surface.groupHeaderBackground, color: surface.textColor }}
+                style={{ ...(stickySurfaceVars(surface) as CSSProperties), background: surface.groupHeaderBackground, color: surface.textColor }}
                 className={cx("flex items-center gap-1 px-2.5 py-1.5", !g.collapsed && "border-b border-[var(--c-border)]")}
               >
                 <span

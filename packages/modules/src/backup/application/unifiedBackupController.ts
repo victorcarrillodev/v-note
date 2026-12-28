@@ -19,6 +19,8 @@ import {
 } from "../domain/syncMerge";
 import type { BackupError } from "../ports/http";
 import type { ConflictRecord, LocalSyncState, SyncStateStore } from "../ports/syncStatePort";
+import { filterBaseSnapshotFiles } from "../ports/syncStatePort";
+import { filterLiveConflicts } from "./conflictReview";
 import { parsePortablePreferences } from "../domain/portablePrefs";
 import type { AppBackupService } from "./appBackupService";
 import type { ApplyRemoteSyncResult } from "./applyRemoteSync";
@@ -195,6 +197,93 @@ export class UnifiedBackupController {
     if (this.current.state !== "offline_pending" && this.current.state !== "retrying") return null;
     this.retryAttempt = 0;
     this.clearRetryTimer();
+    return this.syncNow();
+  }
+
+  /**
+   * Hidrata `pendingConflicts` desde `syncState` como única fuente de verdad (RF-106).
+   * Si se aporta `isAlive`, descarta los avisos cuya copia ya no exista o esté en papelera.
+   */
+  async hydratePendingConflicts(isAlive?: (rec: ConflictRecord) => Promise<boolean>): Promise<ConflictRecord[]> {
+    const bi = this.d.bidirectional;
+    if (!bi) return this.current.pendingConflicts ?? [];
+    const st = await bi.syncState.load();
+    if (!st) return [];
+    let live = st.pendingConflicts ?? [];
+    if (isAlive && live.length > 0) {
+      const kept: ConflictRecord[] = [];
+      for (const rec of live) {
+        if (await isAlive(rec)) kept.push(rec);
+      }
+      if (kept.length !== live.length) {
+        live = kept;
+        await bi.syncState.save({ ...st, pendingConflicts: live });
+      }
+    }
+    this.applyPendingConflicts(live);
+    return live;
+  }
+
+  /** Añade conflictos pendientes sin duplicar, los persiste y actualiza el estado. */
+  async addPendingConflicts(records: readonly ConflictRecord[]): Promise<void> {
+    if (records.length === 0) return;
+    const bi = this.d.bidirectional;
+    const existing = this.current.pendingConflicts ?? [];
+    const byId = new Map<string, ConflictRecord>();
+    for (const r of existing) byId.set(r.conflictPageId, r);
+    for (const r of records) byId.set(r.conflictPageId, r);
+    const merged = [...byId.values()];
+    if (bi) {
+      const st = await bi.syncState.load();
+      if (st) await bi.syncState.save({ ...st, pendingConflicts: merged });
+    }
+    this.applyPendingConflicts(merged);
+  }
+
+  /** Elimina un conflicto pendiente por id o conflictPageId y actualiza estado e insignia. */
+  async removeConflict(conflictId: string): Promise<void> {
+    const bi = this.d.bidirectional;
+    const st = bi ? await bi.syncState.load() : null;
+    const base = st?.pendingConflicts ?? this.current.pendingConflicts ?? [];
+    const next = base.filter((c) => c.id !== conflictId && c.conflictPageId !== conflictId);
+    if (bi && st) {
+      await bi.syncState.save({ ...st, pendingConflicts: next });
+    }
+    this.applyPendingConflicts(next);
+  }
+
+  /** Descarta todos los conflictos pendientes y actualiza estado e insignia. */
+  async clearConflicts(): Promise<void> {
+    const bi = this.d.bidirectional;
+    const st = bi ? await bi.syncState.load() : null;
+    if (bi && st) {
+      await bi.syncState.save({ ...st, pendingConflicts: [] });
+    }
+    this.applyPendingConflicts([]);
+  }
+
+  private applyPendingConflicts(next: ConflictRecord[]): void {
+    const prevState = this.current.state;
+    let nextState = prevState;
+    if (next.length === 0 && prevState === "conflict") {
+      nextState = this.current.lastSyncAt !== null ? "ok" : "idle";
+    } else if (next.length > 0 && (prevState === "idle" || prevState === "ok")) {
+      nextState = "conflict";
+    }
+    const prevIds = (this.current.pendingConflicts ?? []).map((c) => c.id).join("\0");
+    const nextIds = next.map((c) => c.id).join("\0");
+    if (nextState === prevState && prevIds === nextIds) return;
+    const { pendingConflicts: _prev, ...rest } = this.current;
+    this.set({
+      ...rest,
+      state: nextState,
+      ...(next.length > 0 ? { pendingConflicts: next } : {}),
+    });
+  }
+
+  /** RF-104: al cerrar la app sube lo pendiente; sin cambios sin subir (o en pausa) no hace nada. */
+  async flushOnClose(): Promise<SyncOutcome | null> {
+    if (!this.continuous || this.isPaused() || !this.hasPendingLocalChanges) return null;
     return this.syncNow();
   }
 
@@ -383,19 +472,22 @@ export class UnifiedBackupController {
 
   private applyBidirectionalError(error: BackupError): void {
     this.clearRetryTimer();
+    const keepConflicts = this.current.pendingConflicts?.length
+      ? { pendingConflicts: this.current.pendingConflicts }
+      : {};
     if (error.kind === "UNSUPPORTED_VERSION") {
       this.clearPollTimer();
-      this.set({ state: "paused_version", lastSyncAt: this.current.lastSyncAt, message: error.message });
+      this.set({ state: "paused_version", lastSyncAt: this.current.lastSyncAt, message: error.message, ...keepConflicts });
       return;
     }
     if (error.kind === "AUTH" || error.kind === "NO_PERMISSION") {
       this.clearPollTimer();
-      this.set({ state: "paused_auth", lastSyncAt: this.current.lastSyncAt, message: error.message });
+      this.set({ state: "paused_auth", lastSyncAt: this.current.lastSyncAt, message: error.message, ...keepConflicts });
       return;
     }
     if (error.kind === "QUOTA_EXCEEDED" || error.kind === "REPO_FULL") {
       this.clearPollTimer();
-      this.set({ state: "paused_quota", lastSyncAt: this.current.lastSyncAt, message: error.message });
+      this.set({ state: "paused_quota", lastSyncAt: this.current.lastSyncAt, message: error.message, ...keepConflicts });
       return;
     }
     if (error.kind === "OFFLINE" || error.kind === "RATE_LIMIT" || error.kind === "SERVER" || error.retryable) {
@@ -418,10 +510,11 @@ export class UnifiedBackupController {
         lastSyncAt: this.current.lastSyncAt,
         message: error.message,
         ...(retryAt !== undefined ? { retryAt } : {}),
+        ...keepConflicts,
       });
       return;
     }
-    this.set({ state: "error", lastSyncAt: this.current.lastSyncAt, message: error.message });
+    this.set({ state: "error", lastSyncAt: this.current.lastSyncAt, message: error.message, ...keepConflicts });
   }
 
   private async executeBidirectional(
@@ -514,7 +607,9 @@ export class UnifiedBackupController {
         files: {},
       };
 
+      const baseFiles = await bi.syncState.loadBaseFiles(dest.kind);
       const mergeRes = await computeThreeWayMerge({
+        baseFiles,
         base: localState.baseManifest,
         localFiles: localSnap.files,
         localTombstones: localState.tombstones,
@@ -531,9 +626,11 @@ export class UnifiedBackupController {
       }
 
       const plan = mergeRes.value;
-      if (plan.toApplyLocally.size > 0 || plan.toDeleteLocally.length > 0) {
+      const deferredPaths = new Set<string>();
+      if (plan.toApplyLocally.size > 0 || plan.toDeleteLocally.length > 0 || (plan.pageLosers?.length ?? 0) > 0) {
         try {
-          await bi.applyRemote(plan);
+          const appliedRes = await bi.applyRemote(plan);
+          for (const d of appliedRes?.deferredPages ?? []) deferredPaths.add(d.path);
           const appliedPrefs = plan.toApplyLocally.get("app/preferences.json");
           if (appliedPrefs) {
             try {
@@ -599,10 +696,33 @@ export class UnifiedBackupController {
         savedManifest = applyRes.value.manifest;
       }
 
-      const pendingConflicts = mergeConflictRecords(localState.pendingConflicts, plan.conflicts);
+      // Preservar el punto común previo para páginas diferidas por edición activa:
+      // así una resincronización posterior no oculta el cambio remoto ni pisa lo escrito.
+      let baseManifestToSave = savedManifest;
+      const baseFilesToSave = filterBaseSnapshotFiles(finalFiles);
+      if (deferredPaths.size > 0) {
+        if (baseManifestToSave) {
+          const nextFiles = { ...baseManifestToSave.files };
+          for (const p of deferredPaths) {
+            const prevEntry = localState.baseManifest?.files[p];
+            if (prevEntry) nextFiles[p] = prevEntry;
+            else delete nextFiles[p];
+          }
+          baseManifestToSave = { ...baseManifestToSave, files: nextFiles };
+        }
+        for (const p of deferredPaths) {
+          const prevBytes = baseFiles.get(p);
+          if (prevBytes) baseFilesToSave.set(p, new Uint8Array(prevBytes));
+          else baseFilesToSave.delete(p);
+        }
+      }
+
+      await bi.syncState.saveBaseFiles(dest.kind, baseFilesToSave);
+      const mergedConflicts = mergeConflictRecords(localState.pendingConflicts, plan.conflicts);
+      const pendingConflicts = filterLiveConflicts(mergedConflicts, finalFiles);
       await bi.syncState.save({
         ...localState,
-        baseManifest: savedManifest,
+        baseManifest: baseManifestToSave,
         tombstones: plan.mergedTombstones,
         pendingConflicts,
         lastSyncAt: nowMs,

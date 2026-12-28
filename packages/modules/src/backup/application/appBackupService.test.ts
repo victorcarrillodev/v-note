@@ -6,7 +6,8 @@ import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { MemoryConfigStore, MemoryWorkspaceStorage } from "@vnote/modules/workspaces/testing";
 import { PageService } from "@vnote/modules/content";
 import { AppBackupService } from "./appBackupService";
-import type { BackupDestination, RemoteManifest } from "../domain/destination";
+import { sha256Hex, type BackupDestination, type RemoteManifest } from "../domain/destination";
+import { insertStickies } from "../domain/stickies";
 
 function makeDest(): BackupDestination & { written: Map<string, Uint8Array>; manifest: RemoteManifest | null } {
   const written = new Map<string, Uint8Array>();
@@ -132,5 +133,90 @@ describe("AppBackupService (respaldo unificado)", () => {
     expect(manifest.tombstones).toEqual([
       { kind: "page", id: "p-old", workspaceId: "ws-1", deletedAt: 8_000, deviceId: "dev-a" },
     ]);
+  });
+
+  it("T-106: app/workspaces.json usa version 4 ordenado por id y baseFiles conserva SHA de app/preferences.json al reiniciar", async () => {
+    const clock = new FakeClock(10_000);
+    const mgr = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+    await mgr.create({ id: "ws-z", name: "Zeta" });
+    await mgr.create({ id: "ws-a", name: "Alfa" });
+
+    let currentPrefs: Record<string, unknown> = { theme: "dark", lang: "es-MX" };
+    const assets = new MemoryAssetStore();
+
+    const svc1 = new AppBackupService({
+      workspaces: mgr,
+      assetsFor: () => assets,
+      clock,
+      device: { deviceId: "dev-a", deviceName: "Laptop" },
+      portablePreferences: () => currentPrefs,
+    });
+
+    const state1 = await svc1.buildLocalState();
+    const wsJson = JSON.parse(new TextDecoder().decode(state1.files.get("app/workspaces.json")!)) as {
+      version: number;
+      workspaces: Array<{ id: string }>;
+    };
+    expect(wsJson.version).toBe(4);
+    expect(wsJson.workspaces.map((w) => w.id)).toEqual(["ws-a", "ws-z"]);
+
+    const prefsSha1 = await sha256Hex(state1.files.get("app/preferences.json")!);
+
+    // Simula reinicio de la app (nueva instancia sin prefCache) con reloj avanzado y sin cambios de preferencias
+    clock.advance(60_000);
+    const svc2 = new AppBackupService({
+      workspaces: mgr,
+      assetsFor: () => assets,
+      clock,
+      device: { deviceId: "dev-a", deviceName: "Laptop" },
+      portablePreferences: () => currentPrefs,
+    });
+    const state2 = await svc2.buildLocalState({ baseFiles: state1.files });
+    expect(await sha256Hex(state2.files.get("app/preferences.json")!)).toBe(prefsSha1);
+
+    // Si cambia una preferencia, solo esa clave actualiza su updatedAt
+    clock.advance(5_000);
+    currentPrefs = { theme: "light", lang: "es-MX" };
+    const state3 = await svc2.buildLocalState({ baseFiles: state1.files });
+    const parsed3 = JSON.parse(new TextDecoder().decode(state3.files.get("app/preferences.json")!)) as {
+      entries: Record<string, { value: unknown; updatedAt: number }>;
+    };
+    expect(parsed3.entries.lang?.updatedAt).toBe(10_000);
+    expect(parsed3.entries.theme?.updatedAt).toBe(75_000);
+    expect(parsed3.entries.theme?.value).toBe("light");
+  });
+
+  it("T-110: syncTo incluye stickies.json al descargar un espacio en otro equipo", async () => {
+    const clock = new FakeClock(10_000);
+    const dest = makeDest();
+
+    const mgrA = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+    await mgrA.create({ id: "ws-1", name: "Post-its" });
+    const openA = await mgrA.open("ws-1");
+    if (!openA.ok) throw new Error("openA");
+    await openA.value.store.transaction(async (tx) => {
+      await insertStickies(tx, {
+        boards: [{ id: "b1", name: "General", view_mode: "canvas", sort_order: 0, created_at: 10_000, updated_at: 10_000 }],
+        groups: [],
+        notes: [{
+          id: "n1", board_id: "b1", group_id: null, title: "Recordar", body: "Sync stickies",
+          color: "#fcf75f", color_style: "fill", tags_json: "[]", pinned: 0, archived: 0, trashed_at: null,
+          sort_order: 0, x: 10, y: 10, width: 200, height: 180, reminder_at: null, created_at: 10_000, updated_at: 10_000,
+        }],
+      });
+    });
+
+    const svcA = new AppBackupService({ workspaces: mgrA, assetsFor: () => new MemoryAssetStore(), clock });
+    expect((await svcA.syncTo(dest)).status).toBe("success");
+
+    const mgrB = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+    const svcB = new AppBackupService({ workspaces: mgrB, assetsFor: () => new MemoryAssetStore(), clock });
+    const pull = await svcB.syncTo(dest);
+    expect(["success", "unchanged"]).toContain(pull.status);
+
+    const openB = await mgrB.open("ws-1");
+    if (!openB.ok) throw new Error("openB");
+    const notes = await openB.value.store.query<{ id: string; title: string }>("SELECT id, title FROM sticky_notes");
+    expect(notes).toEqual([{ id: "n1", title: "Recordar" }]);
   });
 });

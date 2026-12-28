@@ -71,7 +71,7 @@ export class FakeGithub {
     }
     if ((r = rest.match(/^\/git\/blobs\/([0-9a-f]+)$/)) && method === "GET") {
       const b = this.blobs.get(r[1]!);
-      return b ? this.res(200, { sha: r[1], encoding: "base64", content: btoa(String.fromCharCode(...b)) }) : this.res(404, { message: "Not Found" });
+      return b ? this.res(200, { sha: r[1], encoding: "base64", content: Buffer.from(b).toString("base64") }) : this.res(404, { message: "Not Found" });
     }
     if (rest === "/git/blobs" && method === "POST") {
       const bytes = Uint8Array.from(atob(body.content), (c) => c.charCodeAt(0));

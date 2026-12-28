@@ -307,6 +307,8 @@ export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
   ["workspace.json no indica la versión del formato", "workspace.json does not state the format version"],
   ["La versión no existe", "The version does not exist"],
   ["No se pudo restaurar la versión", "Could not restore the version"],
+  ["No se pudo guardar la versión de conflicto", "Could not save the conflict version"],
+  ["No se pudo mandar a la papelera una copia de conflicto", "Could not move a conflict copy to trash"],
   ["No hay texto para el asistente", "There is no text for the assistant"],
   ["El diagrama no tiene un SVG válido", "The diagram does not have a valid SVG"],
   ["No se pudo leer el SVG del diagrama", "Could not read the diagram SVG"],

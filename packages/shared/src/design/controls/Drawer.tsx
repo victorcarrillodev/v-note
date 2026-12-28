@@ -25,8 +25,8 @@ export function Drawer({ open, onOpenChange, title, children, size = "l", modal 
   const wasOpen = useRef(false);
   if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
   wasOpen.current = open;
-  // Los avisos («Deshacer») nunca cierran el panel.
-  const keep = ["[data-toast-viewport]", keepOpenOn].filter(Boolean).join(", ");
+  // Los avisos («Deshacer») y los popovers portaleados nunca cierran el panel.
+  const keep = ["[data-toast-viewport]", "[data-pop]", "[data-radix-popper-content-wrapper]", keepOpenOn].filter(Boolean).join(", ");
   return (
     <D.Root open={open} onOpenChange={onOpenChange} modal={modal}>
       <D.Portal>

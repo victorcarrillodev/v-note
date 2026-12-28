@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { runSyncStateStoreContract } from "@vnote/modules/backup/contract/syncStateStore";
+import { runSyncStateStoreContract } from "@vnote/modules/backup/contract/syncStatePort";
 import { TauriSyncStateStore, type TauriFsPort } from "./tauriSyncStateStore";
 
 function createFakeFs(): { fs: TauriFsPort; files: Map<string, Uint8Array>; ops: string[] } {
@@ -58,10 +58,37 @@ describe("TauriSyncStateStore (escritura atómica y tolerancia)", () => {
     expect(files.has("sync/state.json.tmp")).toBe(false);
   });
 
-  it("devuelve null si el JSON persistido está corrupto", async () => {
+  it("persiste baseFiles de forma atómica en archivo hermano (también con rutas Windows) y lo elimina en clearDestinationState", async () => {
+    const { fs, files, ops } = createFakeFs();
+    const statePath = "C:\\Users\\vic\\AppData\\Local\\app\\sync-state.json";
+    const expectedBasePath = "C:\\Users\\vic\\AppData\\Local\\app\\sync-state.base.json";
+    const store = new TauriSyncStateStore(fs, statePath);
+
+    await store.saveBaseFiles(
+      "gdrive:root-1",
+      new Map([["workspaces/ws-1/data/p-1.json", new TextEncoder().encode('{"id":"p-1"}')]]),
+    );
+
+    expect(ops).toContain(`write:${expectedBasePath}.tmp`);
+    expect(ops).toContain(`rename:${expectedBasePath}.tmp->${expectedBasePath}`);
+    expect(files.has(expectedBasePath)).toBe(true);
+    expect(files.has(`${expectedBasePath}.tmp`)).toBe(false);
+
+    // Nueva instancia leyendo el mismo fs recupera el punto común
+    const reopened = new TauriSyncStateStore(fs, statePath);
+    const loaded = await reopened.loadBaseFiles("gdrive:root-1");
+    expect(new TextDecoder().decode(loaded.get("workspaces/ws-1/data/p-1.json")!)).toBe('{"id":"p-1"}');
+
+    await reopened.clearDestinationState();
+    expect(files.has(expectedBasePath)).toBe(false);
+  });
+
+  it("devuelve null o mapa vacío si los archivos JSON persistidos están corruptos", async () => {
     const { fs, files } = createFakeFs();
     files.set("sync-state.json", new TextEncoder().encode("{corrupto"));
+    files.set("sync-state.base.json", new TextEncoder().encode("{corrupto"));
     const store = new TauriSyncStateStore(fs, "sync-state.json");
     expect(await store.load()).toBeNull();
+    expect((await store.loadBaseFiles("dest-1")).size).toBe(0);
   });
 });

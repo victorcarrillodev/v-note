@@ -1,4 +1,5 @@
 export * from "./ConflictNotice";
+export * from "./ConflictReviewDialog";
 export * from "./RestoreAllPanel";
 export * from "./RestoreWizard";
 export * from "./RevisionHistoryDialog";

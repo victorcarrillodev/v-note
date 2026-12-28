@@ -11,12 +11,43 @@ export type Workspace = { id: string; name: string; location: string; isCaptureD
 type Registry = { version: 1; workspaces: Workspace[] };
 const REGISTRY_VERSION = 1;
 
-/** Envuelve un almacén para avisar en cada escritura (exec o transacción); las lecturas no avisan. */
+/**
+ * Tablas efímeras estrictamente locales que nunca viajan en `serializeWorkspace`:
+ * escribir en ellas (p. ej. `page_visits` al abrir una página) no marca el espacio como modificado (RF-98).
+ */
+const LOCAL_ONLY_WRITE_RE =
+  /^\s*(?:(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(page_visits|backup_runs|asset_text|quick_capture_draft|page_snapshots)["`\]]?(?:\s|\(|$)/i;
+
+function isLocalOnlyWrite(sql: string): boolean {
+  if (sql.includes(";")) {
+    const parts = sql.split(";").map((s) => s.trim()).filter(Boolean);
+    return parts.length > 0 && parts.every((part) => LOCAL_ONLY_WRITE_RE.test(part));
+  }
+  return LOCAL_ONLY_WRITE_RE.test(sql);
+}
+
+/** Envuelve un almacén para avisar en cada escritura sincronizable (exec o transacción); las lecturas y tablas locales no avisan. */
 function notifyingStore(store: SqlStore, notify: () => void): SqlStore {
   return {
-    exec: async (sql, params) => { await store.exec(sql, params); notify(); },
+    exec: async (sql, params) => {
+      await store.exec(sql, params);
+      if (!isLocalOnlyWrite(sql)) notify();
+    },
     query: (sql, params) => store.query(sql, params),
-    transaction: async <T,>(fn: (tx: SqlExecutor) => Promise<T>) => { const r = await store.transaction(fn); notify(); return r; },
+    transaction: async <T,>(fn: (tx: SqlExecutor) => Promise<T>) => {
+      let wroteSynced = false;
+      const r = await store.transaction(async (tx) =>
+        fn({
+          exec: async (sql, params) => {
+            await tx.exec(sql, params);
+            if (!isLocalOnlyWrite(sql)) wroteSynced = true;
+          },
+          query: (sql, params) => tx.query(sql, params),
+        }),
+      );
+      if (wroteSynced) notify();
+      return r;
+    },
     close: () => store.close(),
   };
 }

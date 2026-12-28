@@ -84,6 +84,7 @@ function isCanonicalSyncPath(path: string): boolean {
     rel === "reminders.json" ||
     rel === "tags.json" ||
     rel === "asset-notes.json" ||
+    rel === "stickies.json" ||
     rel === "diagram-defaults.json" ||
     (rel.startsWith("databases/") && rel.endsWith(".json")) ||
     (rel.startsWith("data/") && rel.endsWith(".json")) ||
@@ -213,6 +214,31 @@ export class AppBackupService {
     }
   }
 
+  /**
+   * Precarga la caché de preferencias portables desde los bytes base de `app/preferences.json`
+   * (p. ej. tras reiniciar la app) para no regenerar `updatedAt` si los valores no cambiaron.
+   */
+  seedPortablePreferencesFromBytes(bytes: Uint8Array | undefined): void {
+    if (!bytes) return;
+    try {
+      const raw = JSON.parse(dec.decode(bytes)) as unknown;
+      if (!isRecord(raw) || raw.version !== 2 || !isRecord(raw.entries)) return;
+      const parsed = parsePortablePreferences(raw, 0, "");
+      for (const key of PORTABLE_PREFERENCE_KEYS) {
+        if (this.prefCache.has(key)) continue;
+        const entry = parsed.entries[key];
+        if (!entry) continue;
+        this.prefCache.set(key, {
+          valueJson: stableJson(entry.value),
+          updatedAt: entry.updatedAt,
+          deviceId: entry.deviceId,
+        });
+      }
+    } catch {
+      // Base corrupta o incompatible: se ignora sin abortar
+    }
+  }
+
   private buildPortablePreferencesBytes(nowMs: number): Uint8Array | null {
     const deviceId = this.d.device?.deviceId ?? "local";
     if (this.d.portablePreferences) {
@@ -256,7 +282,11 @@ export class AppBackupService {
   }
 
   async buildLocalState(
-    opts: { maxAssetBytes?: number; dirtyWorkspaceIds?: ReadonlySet<string> } = {},
+    opts: {
+      maxAssetBytes?: number;
+      dirtyWorkspaceIds?: ReadonlySet<string>;
+      baseFiles?: ReadonlyMap<string, Uint8Array>;
+    } = {},
   ): Promise<LocalBackupState> {
     const listRes = await this.d.workspaces.list();
     if (!listRes.ok) throw new Error(listRes.error.message);
@@ -267,16 +297,19 @@ export class AppBackupService {
     const nowMs = this.d.clock.now();
 
     const appMeta: UnifiedAppMetadata = {
-      version: 3,
-      workspaces: workspaces.map((w) => ({
-        id: w.id,
-        name: w.name,
-        isCaptureDefault: w.isCaptureDefault,
-        ...(w.color ? { color: w.color } : {}),
-      })),
+      version: 4,
+      workspaces: [...workspaces]
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .map((w) => ({
+          id: w.id,
+          name: w.name,
+          isCaptureDefault: w.isCaptureDefault,
+          ...(w.color ? { color: w.color } : {}),
+        })),
     };
     files.set("app/workspaces.json", enc.encode(stableJson(appMeta)));
 
+    this.seedPortablePreferencesFromBytes(opts.baseFiles?.get("app/preferences.json"));
     const prefsBytes = this.buildPortablePreferencesBytes(nowMs);
     if (prefsBytes) {
       files.set("app/preferences.json", prefsBytes);
@@ -327,7 +360,11 @@ export class AppBackupService {
   }
 
   async buildSnapshot(
-    opts: { maxAssetBytes?: number; dirtyWorkspaceIds?: ReadonlySet<string> } = {},
+    opts: {
+      maxAssetBytes?: number;
+      dirtyWorkspaceIds?: ReadonlySet<string>;
+      baseFiles?: ReadonlyMap<string, Uint8Array>;
+    } = {},
   ): Promise<UnifiedSnapshot> {
     const state = await this.buildLocalState(opts);
     return { files: state.files, skipped: state.skipped, appMeta: state.appMeta };
@@ -463,7 +500,7 @@ export class AppBackupService {
         return { status: "failed", error: { kind: "INVALID", message: "app/workspaces.json remoto está dañado", retryable: false } };
       }
     } else if (base?.workspaces) {
-      remoteAppMeta = { version: 3, workspaces: base.workspaces };
+      remoteAppMeta = { version: 4, workspaces: base.workspaces };
     } else {
       const metaDl = await downloadSelectedFiles(destination, ["app/workspaces.json"], {
         manifest: remoteManifest,

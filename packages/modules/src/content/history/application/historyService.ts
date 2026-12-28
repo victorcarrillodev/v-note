@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { appError, err, ok, type Clock, type Result } from "@vnote/shared";
+import { appError, err, ok, type AppError, type Clock, type Result } from "@vnote/shared";
 import type { SnapshotRepo } from "../ports/snapshotRepo";
 import { MAX_SNAPSHOTS_PER_PAGE, shouldSnapshot, type SnapshotInfo } from "../domain/snapshots";
 import { fromYjs } from "../../blocks/domain/fromYjs";
@@ -31,6 +31,35 @@ export class HistoryService {
       await this.repo.deleteOld(pageId, MAX_SNAPSHOTS_PER_PAGE);
     } catch (e) {
       this.onError(e);
+    }
+  }
+
+  /**
+   * RF-103: guarda una versión desplazada al combinar o resolver un conflicto sin aplicar el límite de 10 minutos.
+   * Solo omite el guardado si la instantánea inmediatamente anterior tiene los mismos bytes y el mismo origen.
+   */
+  async recordConflictVersion(
+    pageId: string,
+    content: Uint8Array,
+    meta: { sourceDeviceName: string; sourceKind: "sync_merge" | "conflict_resolution"; createdAt?: number },
+  ): Promise<Result<SnapshotInfo | null, AppError>> {
+    try {
+      const last = (await this.repo.list(pageId))[0];
+      if (last && last.sourceDeviceName === meta.sourceDeviceName && last.sourceKind === meta.sourceKind) {
+        const prev = await this.repo.get(last.id);
+        if (prev && sameBytes(prev.content, content)) return ok(null);
+      }
+      const saved = await this.repo.add(pageId, content, {
+        createdAt: meta.createdAt ?? this.clock.now(),
+        sourceDeviceName: meta.sourceDeviceName,
+        sourceKind: meta.sourceKind,
+      });
+      await this.repo.deleteOld(pageId, MAX_SNAPSHOTS_PER_PAGE);
+      const { content: _content, ...info } = saved;
+      return ok(info);
+    } catch (e) {
+      this.onError(e);
+      return err(appError("STORAGE", "No se pudo guardar la versión de conflicto", { pageId, cause: String(e) }));
     }
   }
 

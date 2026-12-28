@@ -440,17 +440,17 @@ describe("twoDeviceSync integration (T-057, T-058, T-059)", () => {
 
     const bConflictSync = await devB.controller.runBidirectionalSync();
     expect(bConflictSync.status).toBe("success");
-    expect(devB.controller.status().state).toBe("conflict");
-    expect(devB.controller.status().pendingConflicts).toHaveLength(1);
+    // Spec 018 RF-100/103: gana la más reciente sin copia duplicada; la perdedora queda en «Versiones»
+    expect(devB.controller.status().state).toBe("ok");
+    expect(devB.controller.status().pendingConflicts ?? []).toHaveLength(0);
 
     const pagesInB = await openB.value.store.query<{ id: string; title: string }>("SELECT id, title FROM pages ORDER BY id");
-    expect(pagesInB).toHaveLength(2);
-    expect(pagesInB.some((p) => p.title.includes("(conflicto -"))).toBe(true);
+    expect(pagesInB).toHaveLength(1);
 
-    // Equipo A recibe también la copia de conflicto y la versión ganadora sin perder contenido
+    // Equipo A recibe la versión ganadora sin copia de conflicto
     await devA.controller.runBidirectionalSync();
     const pagesInA = await openA.value.store.query<{ id: string; title: string }>("SELECT id, title FROM pages ORDER BY id");
-    expect(pagesInA).toHaveLength(2);
+    expect(pagesInA).toHaveLength(1);
 
     // 2. Guardia de edición activa (CL-5)
     devA.clock.set(40_000);

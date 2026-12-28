@@ -2,14 +2,24 @@ import {
   type RemoteManifest,
   type Tombstone,
 } from "./destination";
+import type { SerializedPage } from "./mergePage";
 
-// Tipos y utilidades comunes de la fusión a tres vías (spec 013, T-008: movido sin cambios desde syncMerge.ts).
+// Tipos y utilidades comunes de la fusión a tres vías (spec 013, T-008; ampliado en spec 018 §8).
 export const SUPPORTED_SYNC_FORMAT_VERSION = 2;
 
 export type SyncDeviceInfo = {
   deviceId: string;
   deviceName: string;
 };
+
+export interface PageLoserRecord {
+  workspaceId: string;
+  pageId: string;
+  /** Página serializada de la versión que perdió al sobrescribirse un mismo bloque, para guardar en «Versiones» (RF-103). */
+  page: SerializedPage;
+  sourceDeviceName: string;
+  updatedAt: number;
+}
 
 export type ConflictCopy = {
   workspaceId: string;
@@ -30,11 +40,15 @@ export type SyncWarning = {
 
 export type MergeInput = {
   base: RemoteManifest | null;
+  /** Contenido del último punto común por ruta (spec 018 §8, T-107). Si se omite, fusiona en modo sin base (T-109). */
+  baseFiles?: ReadonlyMap<string, Uint8Array>;
   localFiles: Map<string, Uint8Array>;
   localTombstones: readonly Tombstone[];
   remoteManifest: RemoteManifest;
   remoteFiles: Map<string, Uint8Array>;
   device: SyncDeviceInfo;
+  /** Nombre opcional del equipo local para etiquetar `pageLosers`; por defecto usa `device.deviceName || device.deviceId || "Este equipo"`. */
+  localDeviceName?: string;
   nowMs: number;
   supportedFormatVersion?: number;
 };
@@ -48,6 +62,8 @@ export type MergePlan = {
   toRemoveRemotely: string[];
   mergedTombstones: Tombstone[];
   conflicts: ConflictCopy[];
+  /** Versiones perdedoras de páginas donde ambos lados editaron el mismo bloque (spec 018 §8, RF-103). */
+  pageLosers?: PageLoserRecord[];
   warnings: SyncWarning[];
 };
 
@@ -56,6 +72,7 @@ export const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: tr
 
 export const PAGE_PATH_RE = /^workspaces\/([^/]+)\/data\/([^/]+)\.json$/;
 export const DB_PATH_RE = /^workspaces\/([^/]+)\/databases\/([^/]+)\.json$/;
+export const COLLECTION_PATH_RE = /^workspaces\/([^/]+)\/(stickies\.json|tags\.json|reminders\.json|asset-notes\.json)$/;
 export const WS_PREFIX_RE = /^workspaces\/([^/]+)\/(.+)$/;
 
 export type JsonObject = Record<string, unknown>;

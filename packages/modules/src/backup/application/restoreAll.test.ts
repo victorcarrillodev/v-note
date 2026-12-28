@@ -77,9 +77,9 @@ describe("restoreAllFromBackup", () => {
     expect(r.value.restored.map((w) => w.name).sort()).toEqual(["Estudio", "Personal"]);
     const list = await dst.mgr.list();
     if (!list.ok) throw new Error("list");
-    expect(list.value.map((w) => ({ id: w.id, name: w.name, color: w.color, isCaptureDefault: w.isCaptureDefault }))).toEqual([
-      { id: a.value.id, name: "Personal", color: undefined, isCaptureDefault: false },
+    expect(list.value.map((w) => ({ id: w.id, name: w.name, color: w.color, isCaptureDefault: w.isCaptureDefault })).sort((x, y) => x.name.localeCompare(y.name))).toEqual([
       { id: b.value.id, name: "Estudio", color: "#ff5500", isCaptureDefault: true },
+      { id: a.value.id, name: "Personal", color: undefined, isCaptureDefault: false },
     ]);
     const dstOpenB = await dst.mgr.open(b.value.id);
     if (!dstOpenB.ok) throw new Error("open dst");

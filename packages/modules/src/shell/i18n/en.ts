@@ -143,7 +143,7 @@ export const en: Widen<typeof esMX> = {
   ...remindersEn,
   ...workspacesEn,
   dialog: { discardTitle: "Discard changes?", discardBody: "There are unsaved changes that will be lost.", discard: "Discard changes", keepEditing: "Keep editing" },
-  color: { open: "Open color picker: {{label}}", hex: "Hex color" },
+  color: { open: "Open color picker: {{label}}", hex: "Hex color", invalid: "Use #RRGGBB format" },
   ...backupEn,
   ...tagsEn,
   ...spellcheckEn,

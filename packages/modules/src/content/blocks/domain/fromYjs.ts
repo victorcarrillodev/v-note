@@ -5,6 +5,8 @@ import { LAYOUT_TYPES, type Block, type Inline, type InlineText, type Styles, ty
 const MENTION = "mention";
 const MATH = "math";
 const SHORTCUT = "shortcut";
+const LINK_MENTION = "linkmention";
+const INLINE_ELEMENTS = new Set([MENTION, MATH, SHORTCUT, LINK_MENTION]);
 
 const cleanProps = (attrs: Record<string, unknown>) => {
   const out: Record<string, unknown> = {};
@@ -48,7 +50,7 @@ function inlineOf(node: Y.XmlElement): Inline[] {
       const name = k.nodeName.toLowerCase();
       if (name === MATH) items.push({ type: "math", formula: String(k.getAttribute("formula") ?? "") });
       else if (name === SHORTCUT) items.push({ type: "shortcut", keys: String(k.getAttribute("keys") ?? "") });
-      else if (name === "linkmention") items.push({ type: "linkMention", url: String(k.getAttribute("url") ?? ""), title: String(k.getAttribute("title") ?? "") });
+      else if (name === LINK_MENTION) items.push({ type: "linkMention", url: String(k.getAttribute("url") ?? ""), title: String(k.getAttribute("title") ?? "") });
       else if (name === MENTION) items.push({ type: "mention", pageId: String(k.getAttribute("pageId") ?? ""), title: String(k.getAttribute("title") ?? "") });
     }
   }
@@ -69,21 +71,22 @@ function tableContent(table: Y.XmlElement): TableContent {
         .filter((c): c is Y.XmlElement => isElement(c, "tableCell") || isElement(c, "tableHeader"))
         .map((cell) => {
           const para = cell.toArray().find((p) => isElement(p, "tableParagraph")) as Y.XmlElement | undefined;
-          const text = para?.toArray().find((t) => t instanceof Y.XmlText) as Y.XmlText | undefined;
-          return text ? inlineFromText(text) : [];
+          return para ? inlineOf(para) : [];
         }),
     ),
   };
 }
 
 const isBlock = (k: unknown): k is Y.XmlElement => k instanceof Y.XmlElement && (k.nodeName === "blockContainer" || LAYOUT_TYPES.has(k.nodeName));
+const isInlineNode = (k: unknown): boolean =>
+  k instanceof Y.XmlText || (k instanceof Y.XmlElement && INLINE_ELEMENTS.has(k.nodeName.toLowerCase()));
 
 function container(c: Y.XmlElement): Block {
   if (LAYOUT_TYPES.has(c.nodeName)) return { id: String(c.getAttribute("id")), type: c.nodeName, props: cleanProps({ width: c.getAttribute("width") }), content: undefined, children: c.toArray().filter(isBlock).map(container) };
   const kids = c.toArray();
   const contentNode = kids.find((k) => k instanceof Y.XmlElement && !isElement(k, "blockGroup")) as Y.XmlElement | undefined;
   const group = kids.find((k) => isElement(k, "blockGroup")) as Y.XmlElement | undefined;
-  const hasInline = contentNode?.toArray().some((k) => k instanceof Y.XmlText || isElement(k, MENTION)) ?? false;
+  const hasInline = contentNode?.toArray().some(isInlineNode) ?? false;
   return {
     id: String(c.getAttribute("id")),
     type: contentNode?.nodeName ?? "paragraph",

@@ -98,6 +98,8 @@ type Props = {
   onRevertRollback?: (() => Promise<void>) | undefined;
   /** Espacios con el respaldo antiguo por espacio a GitHub (sin cifrar), para avisar al activar el cifrado. */
   legacyWorkspaces?: (() => Promise<string[]>) | undefined;
+  /** Abre la pantalla de revisión de conflictos (RF-106). */
+  onOpenConflicts?: (() => void) | undefined;
 };
 
 const destinationKey = destinationIdentityKey;
@@ -125,6 +127,7 @@ export function UnifiedBackupPanel({
   latestRollback,
   onRevertRollback,
   legacyWorkspaces,
+  onOpenConflicts,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
@@ -754,6 +757,7 @@ export function UnifiedBackupPanel({
         status={status} statusBadge={statusBadge} activeOption={activeOption} destinationSummary={destinationSummary}
         when={when} busy={busy} msg={msg} onRunNow={() => void runNow()} onRestoreAll={onRestoreAll}
         {...(onListRevisions && onRestoreRevision ? { onOpenHistory: () => void openHistory() } : {})}
+        {...(onOpenConflicts ? { onOpenConflicts } : {})}
         {...(provider && oauth ? { onReconnect: () => void connect() } : kind === "github" && effectiveGhClientId ? { onReconnect: () => void startGitHubDeviceFlow() } : {})}
       />
 

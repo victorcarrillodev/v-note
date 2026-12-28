@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, act } from "@testing-library/react";
+import { screen, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithDictionaries } from "@vnote/shared/testing";
 import { AccentPicker } from "./AccentPicker";
@@ -35,7 +36,7 @@ const dict = {
     stickies: {
       style: { label: "Estilo de color", fill: "Lleno", panel: "Con panel" },
     },
-    color: { open: "Elegir {{label}}", hex: "Hex" },
+    color: { open: "Elegir {{label}}", hex: "Hex", invalid: "Usa formato #RRGGBB" },
   },
 };
 
@@ -62,7 +63,8 @@ describe("AccentPicker (T-089, T-090, RF-88, RF-92)", () => {
 
     expect(screen.queryByRole("radio", { name: "Predeterminado" })).toBeNull();
     expect(screen.getAllByRole("tab")).toHaveLength(4);
-    expect(screen.getAllByRole("radio")).toHaveLength(66);
+    expect(within(screen.getByRole("radiogroup", { name: "Vivos" })).getAllByRole("radio")).toHaveLength(66);
+    expect(within(screen.getByRole("radiogroup", { name: "Estilo de color" })).getAllByRole("radio")).toHaveLength(2);
 
     const first = screen.getByRole("radio", { name: "Vivo 1" });
     first.focus();
@@ -75,7 +77,11 @@ describe("AccentPicker (T-089, T-090, RF-88, RF-92)", () => {
 
   it("guarda un color propio con nombre, lo edita y lo elimina sin llamar onChange (RF-88)", async () => {
     const onChange = vi.fn();
-    const { rerender } = await renderPicker(<AccentPicker value={undefined} onChange={onChange} />);
+    function Harness() {
+      const [value, setValue] = useState<string | undefined>(undefined);
+      return <AccentPicker value={value} onChange={(v) => { onChange(v); setValue(v); }} />;
+    }
+    await renderPicker(<Harness />);
 
     await userEvent.click(screen.getByRole("tab", { name: "Míos" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Estudio");
@@ -85,15 +91,7 @@ describe("AccentPicker (T-089, T-090, RF-88, RF-92)", () => {
     expect(saved).toHaveLength(1);
     expect(saved[0]!.name).toBe("Estudio");
     expect(onChange).toHaveBeenCalledWith(saved[0]!.value);
-
-    const chosen = saved[0]!.value;
     onChange.mockClear();
-
-    await rerender(
-      <TooltipProvider>
-        <AccentPicker value={chosen} onChange={onChange} />
-      </TooltipProvider>,
-    );
 
     // Renombrar sin llamar onChange
     await userEvent.click(screen.getByRole("button", { name: "Editar" }));

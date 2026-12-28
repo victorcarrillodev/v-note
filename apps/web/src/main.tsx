@@ -7,7 +7,7 @@ import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
-import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, createRemoteSpellClient, type DirLike } from "@vnote/platform-web";
+import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebPersonalDictionaryStore, WebRollbackStore, WebSyncStateStore, WebWindowClose, WebWorkspaceStorage, createRemoteSpellClient, type DirLike } from "@vnote/platform-web";
 import { PersonalDictionary, createAutoCorrectSkipStore, createCompositeGrammarEngine, createLanguageToolEngine, loadSpellSettings, type PrefsLike, type SpellServices } from "@vnote/modules/spellcheck";
 import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
 import { createRemoteCharts } from "@vnote/modules/charts";
@@ -80,12 +80,13 @@ async function start() {
     const root = await navigator.storage.getDirectory();
     return root.getDirectoryHandle("vnote-rollbacks", { create: true }) as unknown as DirLike;
   });
+  const windowClose = new WebWindowClose();
   const charts = chartServices();
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
       <SpellcheckProvider value={spell}>
       <ChartsProvider value={charts}>
-      <App services={{ systemInfo: new WebSystemInfo(brand.name, version), workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, assistant: { platform: "web", keychain, fetch: (url, init) => fetch(url, init) }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
+      <App services={{ systemInfo: new WebSystemInfo(brand.name, version), workspaces, clock: systemClock, backup, unifiedBackup: { keychain, fetch: fetchLike, syncState, rollback }, windowClose, unsplash: { platform: "web", keychain, fetch: unsplashFetch }, assistant: { platform: "web", keychain, fetch: (url, init) => fetch(url, init) }, exporter: { assetsFor, runtime: webExportRuntime }, instanceLock: new WebInstanceLock(), reminders: { notifier: new WebNotifier(), onTick: (cb) => { const t = setInterval(cb, tickMs); return () => clearInterval(t); } } }} preferences={preferences} renderPageBody={(id, controller, ws) => <PageEditor controller={controller} pageId={id} assets={assetsFor(ws.location)} />} />
       </ChartsProvider>
       </SpellcheckProvider>
     </I18nextProvider>,

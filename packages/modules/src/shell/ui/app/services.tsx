@@ -11,7 +11,7 @@ import type { InstanceLock, SqlStore } from "@vnote/modules/content";
 import type { AssetStore } from "@vnote/modules/content";
 import type { Workspace, WorkspaceManager } from "@vnote/modules/workspaces";
 import type { UpdateInfo, GlobalShortcutService, SystemInfoPort } from "@vnote/modules/settings";
-import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource, RollbackStore, SyncStateStore } from "@vnote/modules/backup";
+import type { FetchLike, FolderSyncPort, OAuthPort, BackupService, RestoreSource, RollbackStore, SyncStateStore, WindowClosePort } from "@vnote/modules/backup";
 
 /** Servicios del núcleo y de la plataforma que la interfaz necesita; se inyectan desde cada cascarón (web o escritorio). */
 /** Lo que cada cascarón aporta para el respaldo y la restauración (llavero, red, adjuntos y el tic periódico). */
@@ -62,6 +62,8 @@ export type AppServices = {
   /** Asistente opcional (spec 015, RF-25): el `fetch` y el llavero de cada cascarón. Sin él, o sin proveedor elegido, no hay acciones. */
   assistant?: AssistantRuntime;
   reminders?: RemindersRuntime;
+  /** Puerto de ciclo de vida de cierre de ventana/pestaña para sincronizar cambios pendientes (RF-104). */
+  windowClose?: WindowClosePort;
   /** Solo en escritorio: abre una carpeta en el explorador de archivos del sistema. */
   /** Solo en la web: garantiza un único editor por espacio entre pestañas (CL-22). */
   instanceLock?: InstanceLock;

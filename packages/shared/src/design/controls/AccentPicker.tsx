@@ -249,7 +249,7 @@ export function AccentPicker({
               aria-hidden="true"
               data-accent-preview
               style={{ background: accentSwatch(draft) }}
-              className="h-7 w-12 rounded-full"
+              className="h-7 w-12 rounded-full border border-[var(--c-border-control)]"
             />
           </div>
           {atLimit && !editingValue && !saved.some((s) => s.value === draft) && (

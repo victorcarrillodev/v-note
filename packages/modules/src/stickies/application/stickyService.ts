@@ -110,8 +110,12 @@ export class StickyService {
   }
 
   async createGroup(boardId: string, title: string, color: StickyColor | string = DEFAULT_STICKY_COLOR): Promise<StickyGroup> {
-    const existing = await this.repo.listGroups(boardId);
-    const pos = nextFreeCanvasPosition(existing);
+    const [existingGroups, existingNotes] = await Promise.all([
+      this.repo.listGroups(boardId),
+      this.repo.listNotes(boardId),
+    ]);
+    const activeNotes = existingNotes.filter((n) => n.trashedAt === null && !n.archived);
+    const pos = nextFreeCanvasPosition([...existingGroups, ...activeNotes]);
     const group: StickyGroup = {
       id: this.makeId(),
       boardId,
@@ -216,6 +220,16 @@ export class StickyService {
       updatedAt: this.clock.now(),
     };
     await this.repo.saveNote(next);
+    if (next.groupId && (patch.width !== undefined || patch.height !== undefined)) {
+      const groups = await this.repo.listGroups(next.boardId);
+      const group = groups.find((g) => g.id === next.groupId);
+      if (group) {
+        const expanded = expandGroupToFit(group, [next]);
+        if (expanded.width !== group.width || expanded.height !== group.height) {
+          await this.repo.saveGroup(expanded);
+        }
+      }
+    }
     return next;
   }
 
@@ -456,6 +470,13 @@ export class StickyService {
       const after = reconciled[i]!;
       if (before.groupId !== after.groupId || before.x !== after.x || before.y !== after.y) {
         await this.repo.saveNote({ ...after, updatedAt: now });
+      }
+    }
+    const activeReconciled = reconciled.filter((n) => n.trashedAt === null && !n.archived);
+    for (const group of groups) {
+      const expanded = expandGroupToFit(group, activeReconciled);
+      if (expanded.width !== group.width || expanded.height !== group.height) {
+        await this.repo.saveGroup(expanded);
       }
     }
     return reconciled;

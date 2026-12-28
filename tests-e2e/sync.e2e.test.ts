@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { stableJson } from "../packages/shared/src/kernel/stableJson";
 import { FakeGithub } from "../packages/modules/src/backup/application/testSupport/fakeGithub";
+import { GitHubDestination } from "../packages/modules/src/backup/application/destinations/githubDestination";
+import { PackedDestination } from "../packages/modules/src/backup/application/destinations/packedDestination";
 import type { RemoteManifest } from "../packages/modules/src/backup/domain/destination";
 import { Page } from "./cdp";
 import { clickButton, ensureSpace, newPage, startWeb, type Web } from "./webHarness";
@@ -134,7 +136,7 @@ describe("sincronización y respaldo unificado en el navegador real (T-080, T-08
     const p = await web.open();
     activePage = p;
     await fakeGithub(p, gh);
-    await p.waitFor("document.querySelector('aside nav') || document.querySelector('input')", 20000);
+    await p.waitFor("document.querySelector('aside nav') || document.querySelector('input') || [...document.querySelectorAll('button')].some(b => b.textContent?.toLowerCase().includes('solo en este equipo'))", 20000);
     // Pre-siembra un espacio local vacío (0 páginas) para que hasLocalData === false sin disparar la guía asíncrona.
     await p.eval(`localStorage.clear(); localStorage.setItem('vnote:config', ${q(JSON.stringify({
       version: 1,
@@ -167,7 +169,7 @@ describe("sincronización y respaldo unificado en el navegador real (T-080, T-08
     await p.eval("localStorage.clear()");
   }, 180000);
 
-  it("T-081: sincronización bidireccional aplica preferencia portable en vivo (data-palette) y muestra ConflictNotice ante edición concurrente", async () => {
+  it("T-081: sincronización bidireccional aplica preferencia portable en vivo (data-palette) y combina cambios de título sin crear copia de conflicto (Spec 018 §8)", async () => {
     const p = await web.open();
     activePage = p;
     const gh = await fakeGithub(p);
@@ -181,13 +183,18 @@ describe("sincronización y respaldo unificado en el navegador real (T-080, T-08
     for (let i = 0; i < 40 && !gh.headSha(); i++) await sleep(150);
     expect(gh.headSha()).not.toBeNull();
 
-    // Lee el árbol actual del repositorio falso para preparar un cambio remoto desde otro dispositivo.
-    const headCommit = gh.commits.get(gh.headSha()!)!;
-    const headTree = gh.trees.get(headCommit.tree)!;
-    const readHeadFile = (path: string) => dec.decode(gh.blobs.get(headTree.get(path)!)!);
-    const manifest = JSON.parse(readHeadFile("backup-manifest.json")) as RemoteManifest;
-    const pagePath = Object.keys(manifest.files).find((k) => /^workspaces\/[^/]+\/data\/[^/]+\.json$/.test(k) && readHeadFile(k).includes("Nota base"))!;
-    const pageJson = JSON.parse(readHeadFile(pagePath)) as Record<string, unknown>;
+    // Lee el respaldo actual a través de PackedDestination + GitHubDestination (igual que la app).
+    const ghDest = new PackedDestination(new GitHubDestination({
+      token: gh.token, owner: "yo", repo: "respaldo", fetch: gh.fetch as never,
+    }));
+    const dl = await ghDest.downloadAll();
+    if (!dl.ok) throw new Error(dl.error.message);
+    const readHeadRes = await ghDest.readManifest();
+    if (!readHeadRes.ok || !readHeadRes.value) throw new Error("sin manifest remoto");
+    const manifest = readHeadRes.value;
+    const pagePath = [...dl.value.keys()].find((k) => /^workspaces\/[^/]+\/data\/[^/]+\.json$/.test(k) && dec.decode(dl.value.get(k)!).includes("Nota base"));
+    if (!pagePath) throw new Error("No se encontró 'Nota base' en el respaldo remoto");
+    const pageJson = JSON.parse(dec.decode(dl.value.get(pagePath)!)) as Record<string, unknown>;
 
     const futureTs = Date.now() + 120_000;
     pageJson.title = "Nota remota";
@@ -212,11 +219,16 @@ describe("sincronización y respaldo unificado en el navegador real (T-080, T-08
         "app/preferences.json": { sha256: sha256Hex(enc.encode(updatedPrefsText)), size: enc.encode(updatedPrefsText).byteLength },
       },
     };
-    await gh.externalCommit({
-      [pagePath]: updatedPageText,
-      "app/preferences.json": updatedPrefsText,
-      "backup-manifest.json": stableJson(nextManifest),
+    const pushRes = await ghDest.applyChanges({
+      put: [
+        { path: pagePath, bytes: enc.encode(updatedPageText), sha256: sha256Hex(enc.encode(updatedPageText)), size: enc.encode(updatedPageText).byteLength },
+        { path: "app/preferences.json", bytes: enc.encode(updatedPrefsText), sha256: sha256Hex(enc.encode(updatedPrefsText)), size: enc.encode(updatedPrefsText).byteLength },
+      ],
+      remove: [],
+      nextManifest,
+      expectedRevision: manifest.revision ?? null,
     });
+    if (!pushRes.ok) throw new Error(pushRes.error.message);
 
     // Edición local concurrente sobre la misma página.
     await p.eval("[...document.querySelectorAll('[role=treeitem]')].find(e => e.getAttribute('aria-label') === 'Nota base').click()");
@@ -228,17 +240,25 @@ describe("sincronización y respaldo unificado en el navegador real (T-080, T-08
     await p.waitFor("[...document.querySelectorAll('[role=treeitem]')].some(e => e.getAttribute('aria-label') === 'Nota local')", 10000);
     await sleep(300);
 
+    // Salir de la página activa (Respaldo) antes de sincronizar para que ActiveEditorGuard no difiera el título.
+    await clickButton(p, "Respaldo");
+    await p.waitFor(`!!${labelled("Sincronizar ahora")}`, 10000);
     await clickControl(p, "Sincronizar ahora");
 
     await p.waitFor("document.documentElement.getAttribute('data-palette') === 'esmeralda'", 30000);
     expect(await p.eval<string>("document.documentElement.getAttribute('data-theme')")).toBe("dark");
 
-    await p.waitFor("!!document.querySelector('[role=region][aria-label=\"Copias de conflicto detectadas\"]')", 30000);
-    const conflictText = await p.eval<string>("document.querySelector('[role=region][aria-label=\"Copias de conflicto detectadas\"]').innerText");
-    expect(conflictText).toMatch(/conflicto/i);
-
-    await p.eval(`(() => { const r = document.querySelector('[role=region][aria-label="Copias de conflicto detectadas"]'); const b = [...r.querySelectorAll('button')].find(x => x.innerText.trim() === 'Marcar resuelto'); if (!b) throw new Error('sin Marcar resuelto'); b.click(); })()`);
-    await p.waitFor("!document.querySelector('[role=region][aria-label=\"Copias de conflicto detectadas\"]')", 10000);
+    // Spec 018 §8 (RF-98/RF-102): editar solo el título en ambos equipos se combina sin copia ni aviso de conflicto.
+    try {
+      await p.waitFor("[...document.querySelectorAll('[role=treeitem]')].some(e => e.getAttribute('aria-label') === 'Nota remota')", 15000);
+    } catch (e) {
+      const items = await p.eval<string>("JSON.stringify([...document.querySelectorAll('[role=treeitem]')].map(e => e.getAttribute('aria-label')))");
+      const afterDl = await ghDest.downloadAll();
+      const afterTitle = afterDl.ok && afterDl.value.get(pagePath) ? (JSON.parse(dec.decode(afterDl.value.get(pagePath)!)) as { title?: string }).title : "<missing>";
+      throw new Error(`${String(e)} | items=${items} | remoteTitleAfter=${afterTitle} | errors=${JSON.stringify(p.errors)}`);
+    }
+    expect(await p.eval<boolean>("!!document.querySelector('[role=region][aria-label=\"Conflictos pendientes\"]')")).toBe(false);
+    expect(await p.eval<boolean>("[...document.querySelectorAll('[role=treeitem]')].some(e => (e.getAttribute('aria-label') ?? '').includes('(conflicto -'))")).toBe(false);
     await p.eval("localStorage.clear()");
     expect(p.errors).toEqual([]);
   }, 180000);

@@ -93,7 +93,7 @@ describe("accesibilidad", () => {
       </main>,
     );
 
-    const region = screen.getByRole("region", { name: "Copias de conflicto detectadas" });
+    const region = screen.getByRole("region", { name: "Conflictos pendientes" });
     expect(region).toBeInTheDocument();
     expect(region.querySelector("svg")).not.toBeNull();
     expect(await serious(container)).toEqual([]);

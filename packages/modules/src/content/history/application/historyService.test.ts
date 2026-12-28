@@ -165,3 +165,78 @@ describe("conexión con el guardado de páginas (T-047)", () => {
     expect((await svc.saveUpdate(page.value.id, editUpdate("hola"))).ok).toBe(true);
   });
 });
+
+describe("recordConflictVersion (T-112, RF-103)", () => {
+  it("guarda inmediatamente sin esperar 10 minutos y persiste origen y fecha", async () => {
+    const { clock, repo, history } = await setup();
+    await history.onPageSaved("p", bytes(docWith("local")));
+    clock.advance(5_000); // solo 5 s (< 10 min)
+
+    const displaced = Y.encodeStateAsUpdate(docWith("versión de otro equipo"));
+    const res = await history.recordConflictVersion("p", displaced, {
+      sourceDeviceName: "Laptop Windows",
+      sourceKind: "sync_merge",
+      createdAt: 4_500,
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) throw new Error(res.error.message);
+    expect(res.value).toMatchObject({
+      pageId: "p",
+      createdAt: 4_500,
+      sourceDeviceName: "Laptop Windows",
+      sourceKind: "sync_merge",
+    });
+
+    const list = await repo.list("p");
+    expect(list).toHaveLength(2);
+    expect(await history.previewText(res.value!.id)).toBe("versión de otro equipo");
+  });
+
+  it("usa el reloj si no se pasa createdAt y evita duplicar solo si coinciden bytes y origen con la más reciente", async () => {
+    const { clock, repo, history } = await setup();
+    clock.set(10_000);
+    const sameDoc = Y.encodeStateAsUpdate(docWith("texto"));
+
+    const r1 = await history.recordConflictVersion("p", sameDoc, {
+      sourceDeviceName: "PC Linux",
+      sourceKind: "conflict_resolution",
+    });
+    expect(r1.ok && r1.value?.createdAt).toBe(10_000);
+
+    // Mismos bytes y mismo origen -> omite duplicado
+    clock.set(11_000);
+    const dup = await history.recordConflictVersion("p", sameDoc, {
+      sourceDeviceName: "PC Linux",
+      sourceKind: "conflict_resolution",
+    });
+    expect(dup).toEqual({ ok: true, value: null });
+    expect(await repo.list("p")).toHaveLength(1);
+
+    // Mismos bytes pero distinto equipo -> sí guarda
+    clock.set(12_000);
+    const otherDevice = await history.recordConflictVersion("p", sameDoc, {
+      sourceDeviceName: "Windows",
+      sourceKind: "conflict_resolution",
+    });
+    expect(otherDevice.ok && otherDevice.value?.sourceDeviceName).toBe("Windows");
+    expect(await repo.list("p")).toHaveLength(2);
+  });
+
+  it("una versión de conflicto puede restaurarse con restore()", async () => {
+    const { clock, history } = await setup();
+    clock.set(1_000);
+    const lost = Y.encodeStateAsUpdate(docWith("contenido desplazado"));
+    const saved = await history.recordConflictVersion("p", lost, {
+      sourceDeviceName: "Windows Oficina",
+      sourceKind: "sync_merge",
+      createdAt: 900,
+    });
+    expect(saved.ok && saved.value).toBeTruthy();
+    if (!saved.ok || !saved.value) throw new Error("sin snapshot");
+
+    const current = docWith("contenido ganador");
+    const restored = await history.restore("p", saved.value.id, current);
+    expect(restored.ok).toBe(true);
+    expect(textOf(current)).toBe("contenido desplazado");
+  });
+});

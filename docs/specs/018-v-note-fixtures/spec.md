@@ -1,6 +1,6 @@
 # Especificación 018 — Fixtures (correcciones y pulido)
 
-> **Estado:** en curso: §1 (2026-12-23), §2 (2026-12-25), §3 y §4 (2026-12-26) implementadas y aprobadas por QA. · Rama `fixtures`.
+> **Estado:** **Cerrada (2026-12-28).** §1–§8 implementadas y verificadas en pruebas unitarias (632/632 archivos, 6084/6084 pruebas), `cargo test` (10/10), e2e en Chrome real (§1–§8 en verde) y binario release Linux bajo Wayland. Verificación manual en Windows omitida por decisión del usuario (2026-12-28).
 > **Alcance:** requisitos EARS (QUÉ y POR QUÉ). El diseño está en `plan.md` y el seguimiento en `tasks.md`.
 > **Estructura:** una sección por área. Hoy: §1 Corrector ortográfico, §2 Copiar y pegar, §3 Encabezados, §4 Bloque de código, §5 Columnas, §6 Sticky notes, §7 Colores propios y §8 Sincronización. Las demás áreas se añaden aquí conforme se definan.
 
@@ -261,7 +261,10 @@ Las notas y los grupos usan hoy 7 colores apagados (`STICKY_COLORS`: tokens `--b
 ### Diagnóstico
 - **Síntoma:** en las opciones de la página, al crear un color propio (pestaña «Míos»), no se puede cambiar el color a seleccionar. Reportado en Windows; sin confirmar en Linux.
 - **Lo visto en el código** (lectura sin ejecutar): `AccentPicker` (`packages/modules/src/content/pages/ui/options/`) crea el color con uno o dos `ColorInput` de `@vnote/shared/design`. Cada `ColorInput` abre un `Popover` en un portal, fuera del `Drawer` no modal de `PageOptionsMenu.tsx`. El estado del color (`c1`, `c2`) y la vista previa parecen correctos.
-- **Sospecha, sin confirmar:** la interacción entre el panel de color y el `Drawer` (foco, clic fuera o capas). Hay que reproducirlo antes de corregir.
+- **Causa confirmada (2026-12-27, T-098):**
+  1. En `0.2.1-beta.0` (`11d099c`), `packages/shared/src/design/controls/Popover.tsx` usaba `z-[var(--z-menu)]` (`40`), quedando detrás de `Drawer.tsx` (`z-[var(--z-dialog)]` = `60`), por lo que el panel de color de `ColorInput` se abría oculto detrás de «Opciones de la página» (subido a `z-[calc(var(--z-dialog)+5)]` = `65` en `c8ae5bb`).
+  2. Además, `Drawer.tsx`, `Dialog.tsx` y `Popover.tsx` no excluían `[data-pop]` ni `[data-radix-popper-content-wrapper]` en `onInteractOutside` (riesgo de cierre prematuro en WebView2 y en contenedores anidados/con `dirty`), y `ColorInput` (`controls.tsx`) rechazaba en silencio hex sin `#` o con espacios, conservaba texto inválido al cerrar y carecía de borde en blancos, tamaño táctil mínimo de 24 px y `Tooltip` del sistema.
+  3. Verificado en web/Chrome real (`pageCustomColors.e2e.test.ts` y `colorInputInDrawer.test.tsx`); pendiente verificación en binario nativo Windows/Linux (T-103).
 
 ### Requisitos funcionales (EARS)
 - **RF-94 (Cambiar el color):** Cuando la persona cree un color propio, el sistema deberá permitirle cambiar cada color (el primero y, con degradado, el segundo) desde los colores predefinidos o el campo hexadecimal, y reflejar el cambio al instante en la muestra y en la vista previa. «Guardar y usar» deberá guardar y aplicar el color elegido.
@@ -293,7 +296,12 @@ Modifica RF-5.2 de la spec 007: la copia de conflicto deja de ser la respuesta n
   - `isCanonicalSyncPath` (`application/appBackupService.ts`) no incluye `stickies.json`, así que en los flujos que lo usan las sticky notes del otro equipo podrían no llegar. Falta comprobarlo (T-110).
   - «Revisar conflictos» solo desplaza la vista hasta el aviso. Descartar el aviso no actualiza el estado del controlador, así que la insignia puede seguir en «Conflicto» sin nada a donde ir.
   - Se sincroniza 12 s después de dejar de escribir (máximo 60 s), al iniciar, al recuperar el foco o la conexión y por sondeo. No se encontró una sincronización al cerrar la app.
-- **Sin confirmar:** qué cambió en Linux en las páginas afectadas. Hay que reproducir tres casos: no abrirlas, solo abrirlas y editarlas.
+- **Causa confirmada (2026-12-28, T-105 / T-106):**
+  1. `notifyingStore` en `workspaceManager.ts` marcaba el espacio como modificado incluso al escribir en tablas locales efímeras (`page_visits`, `page_snapshots`, `backup_runs`, `asset_text`, `quick_capture_draft`), generando re-subidas al solo abrir páginas.
+  2. `computeThreeWayMerge` comparaba páginas enteras por hash y no persistía el contenido del último punto común (solo `baseManifest`), por lo que cualquier diferencia de metadatos (`updatedAt`, `position`, `favorite`) o de bloques distintos creaba una copia «(conflicto - …)».
+  3. Las colecciones (`stickies.json`, `tags.json`, `reminders.json`, `asset-notes.json`) favorecían lo local al comparar `nowMs` contra `remoteManifest.updatedAt` y perdían datos remotos.
+  4. `ConflictReviewDialog` no estaba conectado a `App.tsx`, y `useUnifiedBackup` mantenía estados locales separados del controlador, dejando la insignia en «Con conflictos» sin pantalla de revisión.
+  5. `fromYjs` y la aplicación incremental ya preservan los `id` de bloque e idempotencia de bytes verificados por `syncFalseConflicts.repro.test.ts`.
 
 ### Requisitos funcionales (EARS)
 **Traer y combinar**

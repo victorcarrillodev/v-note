@@ -15,10 +15,14 @@ import { useTranslation } from "react-i18next";
 import { type AssetStore, type Block, type InstanceLockHandle, type PageNode } from "@vnote/modules/content";
 import { type Workspace } from "@vnote/modules/workspaces";
 import {
+  loadConflictComparison,
+  resolveConflict,
   restoreAllFromBackup,
   type ActiveEditorGuard,
   type ApplyRemoteSyncResult,
   type BackupService,
+  type ConflictResolutionChoice,
+  type ConflictReviewItem,
   type PortablePreferenceKey,
   type RemotePullSummary,
   type RestoreSource,
@@ -58,7 +62,7 @@ import { SpellcheckProvider, WorkspaceReviewHost, useSpellcheckServices, type Op
 import { createSpellSession } from "@vnote/modules/spellcheck";
 import { WorkspaceManagerView } from "@vnote/modules/workspaces/ui";
 import { WorkspaceController } from "@vnote/modules/editor/ui";
-import { ConflictNotice, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, loadUnifiedConfig } from "@vnote/modules/backup/ui";
+import { ConflictNotice, ConflictReviewDialog, RestoreAllPanel, RestoreWizard, SyncStatusBadge, UnifiedBackupPanel, loadUnifiedConfig } from "@vnote/modules/backup/ui";
 import { GENERATE_CARDS_EVENT } from "@vnote/modules/editor/ui";
 import { RunnerProvider } from "@vnote/modules/runner/ui";
 import { createBrowserRunner } from "@vnote/modules/runner/ui";
@@ -137,7 +141,7 @@ function Main({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { workspaces, clock, backup, unifiedBackup, updates, systemInfo, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured } = useServices();
+  const { workspaces, clock, backup, unifiedBackup, updates, systemInfo, exporter, pickFolder, onOpenTask, revealLocation, instanceLock, reminders, globalShortcut, onCaptured, windowClose } = useServices();
   const spell = useSpellcheckServices();
   const personalDictionaryHooks = useMemo(() => (spell ? { onPersonalDictionaryApplied: (words: string[], base?: string[]) => spell.personal.replaceAll(words, base) } : {}), [spell]);
   const [view, setView] = useState<View>("loading");
@@ -160,6 +164,12 @@ function Main({
   const [activeStickyNoteId, setActiveStickyNoteId] = useState<string | null>(null);
   const [stickiesVersion, setStickiesVersion] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [conflictReviewOpen, setConflictReviewOpen] = useState(false);
+  const [conflictReviewInitialId, setConflictReviewInitialId] = useState<string | undefined>(undefined);
+  const openConflictReview = useCallback((initialId?: string) => {
+    setConflictReviewInitialId(initialId);
+    setConflictReviewOpen(true);
+  }, []);
   const shortcutState = useGlobalShortcut(globalShortcut?.service, preferences, globalShortcut?.command ?? "");
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -232,6 +242,7 @@ function Main({
   const { configuredDestination, appBackupService, unified, syncStatus, pendingConflicts, dismissConflict, dismissAllConflicts } = useUnifiedBackup({
     workspaces, clock, backup, unifiedBackup, preferences, spell, personalDictionaryHooks, editorGuard,
     openedRef, applyRemotePreferencesRef, handleRemoteAppliedRef, onPortablePrefSetRef, suppressPrefNotifyRef,
+    ...(windowClose ? { windowClose } : {}),
   });
 
   const restoreAll = useCallback(async () => {
@@ -469,6 +480,7 @@ function Main({
   useRemoteApply({
     backup, workspaces, isPageActivelyEdited, openedRef, view, opened, handleRemoteAppliedRef,
     setWorkspacesVersion, setOpened, setNoWorkspaces, setView, setSyncNotice, tRef, openWorkspace,
+    onDeferredNeedsResync: () => { if (unified) void unified.syncNow(); },
   });
 
   const handleRemotePull = useCallback(async (pulled: RemotePullSummary) => {
@@ -569,12 +581,10 @@ function Main({
         {...(view === "page" ? {} : { onSyncNow: () => void unified.syncNow() })}
         onReconnect={() => setView("backup")}
         onOpenSettings={() => setView("backup")}
-        onOpenConflicts={() => {
-          conflictNoticeRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-        }}
+        onOpenConflicts={() => openConflictReview()}
       />
     </div>
-  ) : null, [unified, syncStatus, view]);
+  ) : null, [unified, syncStatus, view, openConflictReview]);
 
   const sidebar = useMemo(
     () =>
@@ -803,6 +813,7 @@ function Main({
             onOpenPage={(wsId, pageId) => void openPageInWorkspace(wsId, pageId)}
             onDismiss={(id) => void dismissConflict(id)}
             onDismissAll={() => void dismissAllConflicts()}
+            onReview={(id) => openConflictReview(id)}
           />
         </div>
       )}
@@ -916,6 +927,7 @@ function Main({
           platform={backup.platform}
           onRestoreAll={() => setView("restoreAll")}
           legacyWorkspaces={legacyBackupWorkspaces}
+          onOpenConflicts={() => openConflictReview()}
           syncState={unifiedBackup.syncState}
           hasLocalData={hasLocalData}
           onInspectDestination={handleInspectDestination}
@@ -989,6 +1001,40 @@ function Main({
             setStickiesVersion((v) => v + 1);
             if (!quickStickyLinkedPage) openSticky(boardId, noteId);
           }}
+        />
+      )}
+      {unified && (
+        <ConflictReviewDialog
+          open={conflictReviewOpen}
+          conflicts={pendingConflicts}
+          initialConflictId={conflictReviewInitialId}
+          loadComparison={async (item: ConflictReviewItem) => {
+            const st = await unifiedBackup?.syncState?.load();
+            const res = await loadConflictComparison(
+              { workspaces, clock, deviceName: () => st?.deviceName ?? "Equipo" },
+              item,
+            );
+            if (!res.ok) throw new Error(coreText(res.error.message));
+            return res.value;
+          }}
+          onResolve={async (item: ConflictReviewItem, choice: ConflictResolutionChoice) => {
+            const st = await unifiedBackup?.syncState?.load();
+            const res = await resolveConflict(
+              { workspaces, clock, deviceName: () => st?.deviceName ?? "Equipo" },
+              item,
+              choice,
+            );
+            if (!res.ok) throw new Error(coreText(res.error.message));
+            await unified.removeConflict(item.id);
+            const cur = openedRef.current;
+            if (cur && cur.workspace.id === item.workspaceId) {
+              await cur.controller.notifyRemoteChanges([item.originalPageId]);
+            }
+            if (loadUnifiedConfig(preferences).continuous) {
+              void unified.syncNow();
+            }
+          }}
+          onClose={() => setConflictReviewOpen(false)}
         />
       )}
       {view === "page" && opened && (
