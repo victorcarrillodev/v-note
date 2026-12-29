@@ -1,12 +1,13 @@
 // U-060 a U-064 (RF-17.1 a RF-17.3, RF-14, RNF-3): catálogo de componentes consultable y guía de estilo.
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import axe from "axe-core";
 import { renderWithI18n } from "../testSupport/renderWithI18n";
 import { Catalog } from "./Catalog";
-import { colors, typography, radii, motion, layers, sizes } from "@vnote/shared/design";
+import { THEMES, colors, typography, radii, motion, layers, sizes } from "@vnote/shared/design";
 import { iconMap } from "@vnote/shared/design";
 
 const root = resolve(__dirname, "../../../../../..");
@@ -54,6 +55,79 @@ describe("catálogo (RF-17.2)", () => {
     const { container } = await renderWithI18n(<Catalog />);
     const r = await axe.run(container, { rules: { "color-contrast": { enabled: false } }, runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => ({ id: v.id, n: v.nodes.map((x) => x.html.slice(0, 90)) }))).toEqual([]);
+  });
+  it("muestra las secciones extendidas de identidad, bordes, formularios y arquitectura", async () => {
+    await renderWithI18n(<Catalog />);
+    expect(screen.getByRole("region", { name: "Identidad y principios" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Anatomía de bordes y superficies" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Laboratorio de formularios" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Arquitectura de la aplicación" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Secciones del catálogo" })).toBeInTheDocument();
+  });
+  it("muestra las 10 paletas de color y permite activar paleta y densidad en vivo", async () => {
+    const user = userEvent.setup();
+    await renderWithI18n(<Catalog />);
+    const colorsSec = screen.getByRole("region", { name: "Colores" });
+    for (const theme of THEMES) {
+      expect(within(colorsSec).getByText(`data-palette="${theme.id}"`)).toBeInTheDocument();
+    }
+    const oceanoBtn = within(colorsSec).getByRole("button", { name: /Océano/ });
+    await user.click(oceanoBtn);
+    expect(document.documentElement.dataset.palette).toBe("oceano");
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    const header = screen.getByRole("banner");
+    const densityGroup = within(header).getByRole("radiogroup", { name: "Densidad" });
+    await user.click(within(densityGroup).getByRole("radio", { name: "Compacta" }));
+    expect(document.documentElement.dataset.density).toBe("compact");
+  });
+  it("separa el catálogo en los pilares A. Design Tokens, B. Style Guide y C. UI Kit y permite filtrar", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderWithI18n(<Catalog />);
+    expect(container.querySelector('[data-pillar="A. Design Tokens"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="B. Style Guide"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="C. UI Kit"]')).toBeInTheDocument();
+
+    const header = screen.getByRole("banner");
+    const pillarGroup = within(header).getByRole("radiogroup", { name: "Pilar" });
+
+    await user.click(within(pillarGroup).getByRole("radio", { name: "A. Tokens" }));
+    expect(container.querySelector('[data-pillar="A. Design Tokens"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="B. Style Guide"]')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="C. UI Kit"]')).not.toBeInTheDocument();
+
+    await user.click(within(pillarGroup).getByRole("radio", { name: "B. Style Guide" }));
+    expect(container.querySelector('[data-pillar="B. Style Guide"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="A. Design Tokens"]')).not.toBeInTheDocument();
+
+    await user.click(within(pillarGroup).getByRole("radio", { name: "C. UI Kit" }));
+    expect(container.querySelector('[data-pillar="C. UI Kit"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="B. Style Guide"]')).not.toBeInTheDocument();
+
+    await user.click(within(pillarGroup).getByRole("radio", { name: "Todas" }));
+    expect(container.querySelector('[data-pillar="A. Design Tokens"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="B. Style Guide"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-pillar="C. UI Kit"]')).toBeInTheDocument();
+  });
+});
+
+describe("documentos de referencia A, B y C", () => {
+  it("existen design-tokens.md, style-guide.md y ui-kit.md con su contenido clave", () => {
+    const tokensDoc = readFileSync(resolve(root, "docs/design/design-tokens.md"), "utf8");
+    const guideDoc = readFileSync(resolve(root, "docs/design/style-guide.md"), "utf8");
+    const uiKitDoc = readFileSync(resolve(root, "docs/design/ui-kit.md"), "utf8");
+
+    for (const key of Object.keys(colors)) expect(tokensDoc, key).toContain(`\`${key}\``);
+    for (const t of THEMES) expect(tokensDoc, t.id).toContain(`\`${t.id}\``);
+    expect(tokensDoc).toContain("VIVID_ACCENTS");
+
+    expect(guideDoc).toContain("Las 6 familias de borde");
+    expect(guideDoc).toContain("overscroll-containborder-r");
+    expect(guideDoc).toContain("Scream Architecture");
+
+    for (const comp of ["Button", "TextField", "ChoiceMenu", "Dialog", "ConfirmDialog", "ToastViewport", "DateInput", "SpellField"]) {
+      expect(uiKitDoc, comp).toContain(`\`${comp}\``);
+    }
   });
 });
 
