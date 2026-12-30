@@ -313,20 +313,24 @@ export function Catalog() {
   );
 
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const targets = visibleToc
-      .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => el !== null);
-    if (!targets.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((e) => e.isIntersecting);
-        if (hit?.target.id) setActiveAnchor(hit.target.id);
-      },
-      { rootMargin: "-20% 0px -65% 0px", threshold: 0 },
-    );
-    for (const el of targets) observer.observe(el);
-    return () => observer.disconnect();
+    const updateActive = () => {
+      const targets = visibleToc
+        .map((item) => ({ id: item.id, el: document.getElementById(item.id) }))
+        .filter((x): x is { id: string; el: HTMLElement } => x.el !== null);
+      if (!targets.length) return;
+      let current = targets[0]!.id;
+      for (const t of targets) {
+        if (t.el.getBoundingClientRect().top <= 160) current = t.id;
+      }
+      setActiveAnchor(current);
+    };
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
   }, [visibleToc]);
 
   const handlePaletteSelect = (next: PaletteId | null) => {
@@ -350,7 +354,7 @@ export function Catalog() {
   return (
     <div className="min-h-screen bg-[var(--c-canvas)] text-[var(--c-text)]">
       <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--c-border)] shadow-[var(--elevation-1)]">
-        <div className="border-b border-[var(--c-border)] bg-[var(--c-card)] px-5 py-2.5">
+        <div className="border-b border-[var(--c-border)] bg-[var(--c-card)] px-5 py-2">
           <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Logo size={32} label={`Logotipo oficial de ${brand.name}`} />
@@ -382,7 +386,7 @@ export function Catalog() {
           </div>
         </div>
 
-        <div className="bg-[var(--c-sidebar)] px-5 py-2">
+        <div className="bg-[var(--c-sidebar)] px-5 py-1.5">
           <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
@@ -463,13 +467,12 @@ export function Catalog() {
       </header>
 
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-5 py-8 lg:flex-row">
-        <aside className="lg:w-64 lg:shrink-0">
+        <aside className="lg:w-56 lg:shrink-0">
           <nav
             aria-label="Secciones del catálogo"
-            className="flex flex-col gap-5 lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-2"
+            className="flex flex-col gap-5 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-2"
           >
-            <div className="flex items-center gap-2 border-b border-[var(--c-border)] pb-3">
-              <Logo size={20} />
+            <div className="border-b border-[var(--c-border)] pb-2.5">
               <span className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
                 Navegación
               </span>
@@ -518,6 +521,34 @@ export function Catalog() {
                 </div>
               );
             })}
+
+            <div className="flex flex-col gap-3 border-t border-[var(--c-border)] pt-4 2xl:hidden">
+              <div className="flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-3 shadow-[var(--elevation-1)]">
+                <p className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
+                  Estado activo
+                </p>
+                <dl className="grid grid-cols-2 gap-y-1 text-[length:var(--text-label-size)]">
+                  <dt className="text-[var(--c-text-muted)]">Tema</dt>
+                  <dd className="text-right font-semibold text-[var(--c-text)]">{globalTheme === "light" ? "Claro" : "Oscuro"}</dd>
+                  <dt className="text-[var(--c-text-muted)]">Paleta</dt>
+                  <dd className="text-right font-semibold text-[var(--c-text)]">{palette ?? "Base"}</dd>
+                  <dt className="text-[var(--c-text-muted)]">Densidad</dt>
+                  <dd className="text-right font-semibold text-[var(--c-text)]">{density === "compact" ? "Compacta" : "Cómoda"}</dd>
+                  <dt className="text-[var(--c-text-muted)]">Fuente</dt>
+                  <dd className="text-right font-semibold uppercase text-[var(--c-text)]">{contentFont}</dd>
+                </dl>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <p className="flex items-center gap-1 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
+                  <Icon name="note" size={14} />
+                  <span>Documentos</span>
+                </p>
+                <CopyPill text="docs/design/design-tokens.md" display="design-tokens.md" />
+                <CopyPill text="docs/design/style-guide.md" display="style-guide.md" />
+                <CopyPill text="docs/design/ui-kit.md" display="ui-kit.md" />
+              </div>
+            </div>
           </nav>
         </aside>
 
@@ -873,8 +904,8 @@ export function Catalog() {
           )}
         </main>
 
-        <aside aria-label="En esta página" className="hidden xl:block xl:w-56 xl:shrink-0">
-          <div className="sticky top-32 flex flex-col gap-5 border-l border-[var(--c-border)] pl-4">
+        <aside aria-label="En esta página" className="hidden 2xl:block 2xl:w-52 2xl:shrink-0">
+          <div className="sticky top-28 flex flex-col gap-5 border-l border-[var(--c-border)] pl-4">
             <div>
               <p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
                 En esta página

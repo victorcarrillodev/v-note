@@ -241,7 +241,7 @@ export function ButtonPlayground({ palette }: { palette: PaletteId | null }) {
 
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-1)]">
         <div className="grid divide-y divide-[var(--c-border)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-          <div className="flex flex-col lg:col-span-7">
+          <div className="flex flex-col lg:col-span-6">
             <div className="border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-4 py-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
               Vista en vivo (Claro / Oscuro)
             </div>
@@ -258,7 +258,7 @@ export function ButtonPlayground({ palette }: { palette: PaletteId | null }) {
             </div>
           </div>
 
-          <div className="flex flex-col bg-[var(--c-sidebar)] lg:col-span-5">
+          <div className="flex flex-col bg-[var(--c-sidebar)] lg:col-span-6">
             <div className="border-b border-[var(--c-border)] px-4 py-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
               Propiedades
             </div>
@@ -611,10 +611,10 @@ export function UiKitApiReferenceSection() {
               <SpecTd>
                 <CopyPill text={`import { ${r.comp} } from "@vnote/shared/design";`} display={r.comp} />
               </SpecTd>
-              <SpecTd className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text)]">
+              <SpecTd className="min-w-0 break-words font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text)]">
                 {r.props}
               </SpecTd>
-              <SpecTd className="whitespace-nowrap font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">
+              <SpecTd className="min-w-0 break-words font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">
                 {r.defaults}
               </SpecTd>
               <SpecTd className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">

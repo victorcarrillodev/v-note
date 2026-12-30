@@ -37,7 +37,7 @@ export function CopyPill({
       onClick={handleCopy}
       aria-label={`Copiar ${text}`}
       className={cx(
-        "inline-flex items-center gap-1 rounded-[var(--radius-base)] border px-2 py-0.5 font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] font-medium transition-colors duration-[var(--motion-fast)]",
+        "inline-flex max-w-full items-center gap-1 rounded-[var(--radius-base)] border px-2 py-0.5 font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] font-medium transition-colors duration-[var(--motion-fast)]",
         copied
           ? "border-[var(--c-success)] bg-[var(--chip-success-bg)] text-[var(--chip-success-fg)]"
           : "border-[var(--c-border)] bg-[var(--c-raised)] text-[var(--c-text)] hover:border-[var(--c-border-control)] hover:bg-[var(--c-card)]",
@@ -72,7 +72,7 @@ export function SpecTh({ children, className }: { children: ReactNode; className
     <th
       scope="col"
       className={cx(
-        "whitespace-nowrap border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-4 py-3 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]",
+        "whitespace-nowrap border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-3 py-2.5 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]",
         className,
       )}
     >
@@ -86,7 +86,7 @@ export function SpecTd({ children, className }: { children: ReactNode; className
   return (
     <td
       className={cx(
-        "px-4 py-3 align-middle text-[length:var(--text-ui-small-size)] text-[var(--c-text)] transition-colors duration-[var(--motion-fast)]",
+        "px-3 py-2.5 align-middle text-[length:var(--text-ui-small-size)] text-[var(--c-text)] transition-colors duration-[var(--motion-fast)]",
         className,
       )}
     >
@@ -217,7 +217,7 @@ export function PillarBanner({
     <div
       id={id}
       data-pillar={code}
-      className="mb-12 scroll-mt-32 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] border-l-4 border-l-[var(--c-accent)] bg-[var(--c-card)] p-7 shadow-[var(--elevation-1)]"
+      className="mb-12 scroll-mt-28 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] border-l-4 border-l-[var(--c-accent)] bg-[var(--c-card)] p-7 shadow-[var(--elevation-1)]"
     >
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -462,7 +462,7 @@ export function SectionHeader({
 }) {
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--c-border)] pb-4">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {eyebrow && (
           <p className="mb-2 inline-flex items-center rounded-[var(--radius-base)] bg-[var(--chip-info-bg)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--chip-info-fg)]">
             {eyebrow}
@@ -470,7 +470,7 @@ export function SectionHeader({
         )}
         <h3
           id={id}
-          className="scroll-mt-32 text-[length:var(--text-h2-size)] font-bold leading-[var(--text-h2-line)] tracking-tight text-[var(--c-text)]"
+          className="scroll-mt-28 text-[length:var(--text-h2-size)] font-bold leading-[var(--text-h2-line)] tracking-tight text-[var(--c-text)]"
         >
           {title}
         </h3>
@@ -501,7 +501,7 @@ export function SubSectionHeader({
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {eyebrow && (
           <p className="mb-1 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-accent)]">
             {eyebrow}
@@ -511,7 +511,7 @@ export function SubSectionHeader({
           id={id}
           className={cx(
             "text-[length:var(--text-h3-size)] font-semibold leading-[var(--text-h3-line)] tracking-tight text-[var(--c-text)]",
-            id && "scroll-mt-32",
+            id && "scroll-mt-28",
           )}
         >
           {title}

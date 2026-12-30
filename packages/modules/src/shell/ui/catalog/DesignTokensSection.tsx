@@ -25,6 +25,7 @@ import {
   customAccentVars,
   cx,
   elevation,
+  graphNodes,
   layers,
   motion,
   pageFonts,
@@ -113,12 +114,16 @@ const COLOR_ROLE: Record<string, string> = {
   scrim: "Velo detrás de modales y cajones",
 };
 
-const LEGACY_ALIASES = [
-  { alias: "--bg", target: "--c-canvas", note: "Alias heredado en migración" },
-  { alias: "--fg", target: "--c-text", note: "Alias heredado en migración" },
-  { alias: "--border", target: "--c-border", note: "Alias heredado en migración" },
-  { alias: "--hover", target: "--c-raised", note: "Alias heredado en migración" },
-  { alias: "--selected", target: "--c-raised", note: "Alias heredado en migración" },
+const AUXILIARY_TOKENS = [
+  { variable: "--c-on-media", copy: "var(--c-on-media)", value: colors.onAccent.light, note: "Blanco fijo sobre portadas o velos oscuros" },
+  { variable: "--text-shadow-on-media", copy: "var(--text-shadow-on-media)", value: "0 1px 3px", note: "Sombra sutil para texto legible sobre portadas" },
+  { variable: "--selection-halo", copy: "var(--selection-halo)", value: "2px + 5px", note: "Halo neutro (.vn-selected), sin acento" },
+  { variable: "--graph-page", copy: "var(--graph-page)", value: graphNodes.page, note: "Color de nodo página en grafo" },
+  { variable: "--graph-subpage", copy: "var(--graph-subpage)", value: graphNodes.subpage, note: "Color de nodo subpágina en grafo" },
+  { variable: "--graph-board", copy: "var(--graph-board)", value: graphNodes.board, note: "Color de nodo tablero en grafo" },
+  { variable: "--graph-database", copy: "var(--graph-database)", value: graphNodes.database, note: "Color de nodo base de datos en grafo" },
+  { variable: "brandColors", copy: "brandColors", value: "tokens.ts", note: "Colores oficiales de marca usados en BrandLogo" },
+  { variable: "codeThemes", copy: "codeThemes", value: "codeThemes.ts", note: "10 paletas de sintaxis emitidas en tokens.css" },
 ] as const;
 
 const Z_ROLE: Record<string, string> = {
@@ -164,6 +169,7 @@ const KEYFRAMES_REF = [
   { name: "v-alert-in", motion: "--motion-base", ease: "--ease-out", target: "[data-inline-alert]", effect: "opacity 0, translateY(-6px) → none" },
   { name: "v-fade-in", motion: "--motion-base / --motion-fast", ease: "linear / --ease-out", target: "[data-dialog-overlay], [data-floating-toolbar], [data-fade-in]", effect: "opacity 0 → 1" },
   { name: "v-fade-out", motion: "--motion-slow", ease: "linear", target: '[data-drawer-overlay][data-state="closed"]', effect: "opacity 1 → 0" },
+  { name: "vn-chart-in", motion: "calc(var(--motion-slow) * 2)", ease: "--ease-out", target: ".vn-chart-anim [data-datum], .vn-chart-anim path", effect: "opacity 0, scaleY(0.6) → none" },
 ] as const;
 
 const TAILWIND_EXAMPLES = [
@@ -218,7 +224,7 @@ export function DesignTokensPillar({
         aria-pressed={selected}
         onClick={() => onSelectPalette(selected ? null : t.id)}
         className={cx(
-          "flex flex-col gap-2.5 rounded-[var(--radius-lg)] border bg-[var(--c-card)] p-3.5 text-left shadow-[var(--elevation-1)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--c-raised)]",
+          "flex min-w-0 flex-col gap-2.5 rounded-[var(--radius-lg)] border bg-[var(--c-card)] p-3.5 text-left shadow-[var(--elevation-1)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--c-raised)]",
           selected ? "border-2 border-[var(--c-accent)]" : "border-[var(--c-border)]",
         )}
       >
@@ -238,7 +244,7 @@ export function DesignTokensPillar({
             />
           ))}
         </div>
-        <code className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">
+        <code className="block w-full truncate font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">
           data-palette=&quot;{t.id}&quot;
         </code>
       </PlainButton>
@@ -288,19 +294,17 @@ export function DesignTokensPillar({
           id="colores"
           eyebrow="A.1 · Tokens cromáticos"
           title="Colores"
-          description="16 tokens semánticos base (--c-*) con su contraste WCAG calculado sobre canvas, tokens auxiliares, alias heredados, chips semánticos, 10 paletas, colores de bloque, subrayados, portadas, acentos 3×66 y esquemas de diagramas."
+          description="16 tokens semánticos base (--c-*) con su contraste WCAG calculado sobre canvas, tokens auxiliares y de dominio, chips semánticos, 10 paletas, colores de bloque, subrayados, portadas, acentos 3×66 y esquemas de diagramas."
         />
 
         <SpecTable>
           <thead>
             <tr>
-              <SpecTh>Muestra</SpecTh>
-              <SpecTh>Token JS</SpecTh>
+              <SpecTh>Token</SpecTh>
               <SpecTh>Variable CSS</SpecTh>
               <SpecTh>Claro</SpecTh>
               <SpecTh>Oscuro</SpecTh>
               <SpecTh>Contraste vs canvas</SpecTh>
-              <SpecTh>Uso principal</SpecTh>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--c-border)]">
@@ -311,11 +315,16 @@ export function DesignTokensPillar({
               const ratioDark = canMeasure ? contrastRatio(v.dark, colors.canvas.dark) : null;
               return (
                 <tr key={name} className="hover:bg-[var(--c-raised)]">
-                  <SpecTd>
-                    <SwatchPair light={v.light} dark={v.dark} />
-                  </SpecTd>
-                  <SpecTd>
-                    <span className="font-semibold text-[var(--c-text)]">{name}</span>
+                  <SpecTd className="min-w-48">
+                    <div className="flex items-center gap-2.5">
+                      <SwatchPair light={v.light} dark={v.dark} />
+                      <div className="min-w-0">
+                        <span className="block font-semibold text-[var(--c-text)]">{name}</span>
+                        <span className="block text-[length:var(--text-note-size)] leading-snug text-[var(--c-text-muted)]">
+                          {COLOR_ROLE[name]}
+                        </span>
+                      </div>
+                    </div>
                   </SpecTd>
                   <SpecTd>
                     <CopyPill text={`var(${cssVar})`} display={cssVar} />
@@ -328,18 +337,19 @@ export function DesignTokensPillar({
                   </SpecTd>
                   <SpecTd>
                     {ratioLight !== null && ratioDark !== null ? (
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">C:</span>
-                        <ContrastBadge ratio={ratioLight} />
-                        <span className="ml-1 text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">O:</span>
-                        <ContrastBadge ratio={ratioDark} />
+                      <div className="flex flex-col items-start gap-1">
+                        <div className="flex items-center gap-1">
+                          <span className="w-4 text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">C:</span>
+                          <ContrastBadge ratio={ratioLight} />
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="w-4 text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">O:</span>
+                          <ContrastBadge ratio={ratioDark} />
+                        </div>
                       </div>
                     ) : (
                       <span className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">—</span>
                     )}
-                  </SpecTd>
-                  <SpecTd className="min-w-44 text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
-                    {COLOR_ROLE[name]}
                   </SpecTd>
                 </tr>
               );
@@ -347,40 +357,41 @@ export function DesignTokensPillar({
           </tbody>
         </SpecTable>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-8 flex flex-col gap-8">
           <div>
             <SubSectionHeader
-              title="Tokens auxiliares y alias heredados"
-              description="Variables de compatibilidad y utilidades declaradas en tokens.css."
+              title="Tokens auxiliares y de dominio"
+              description="Variables de portada, selección, grafo, marcas y temas de sintaxis centralizadas en @vnote/shared/design."
             />
             <SpecTable>
               <thead>
                 <tr>
-                  <SpecTh>Variable</SpecTh>
-                  <SpecTh>Valor / Destino</SpecTh>
+                  <SpecTh>Variable / Catálogo</SpecTh>
+                  <SpecTh>Valor / Fuente</SpecTh>
                   <SpecTh>Nota</SpecTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--c-border)]">
-                <tr className="hover:bg-[var(--c-raised)]">
-                  <SpecTd><CopyPill text="var(--c-on-media)" display="--c-on-media" /></SpecTd>
-                  <SpecTd><CopyPill text={colors.onAccent.light} /></SpecTd>
-                  <SpecTd className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
-                    Blanco fijo sobre portadas o velos oscuros
-                  </SpecTd>
-                </tr>
-                <tr className="hover:bg-[var(--c-raised)]">
-                  <SpecTd><CopyPill text="var(--selection-halo)" display="--selection-halo" /></SpecTd>
-                  <SpecTd><code className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)]">2px + 5px</code></SpecTd>
-                  <SpecTd className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
-                    Halo neutro (.vn-selected), sin acento
-                  </SpecTd>
-                </tr>
-                {LEGACY_ALIASES.map((a) => (
-                  <tr key={a.alias} className="hover:bg-[var(--c-raised)]">
-                    <SpecTd><CopyPill text={`var(${a.alias})`} display={a.alias} /></SpecTd>
-                    <SpecTd><CopyPill text={`var(${a.target})`} /></SpecTd>
-                    <SpecTd className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{a.note}</SpecTd>
+                {AUXILIARY_TOKENS.map((t) => (
+                  <tr key={t.variable} className="hover:bg-[var(--c-raised)]">
+                    <SpecTd><CopyPill text={t.copy} display={t.variable} /></SpecTd>
+                    <SpecTd>
+                      {t.value.startsWith("#") ? (
+                        <div className="inline-flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            style={{ background: t.value }}
+                            className="inline-block h-4 w-4 shrink-0 rounded-[var(--radius-xs)] border border-[var(--c-border-control)]"
+                          />
+                          <CopyPill text={t.value} />
+                        </div>
+                      ) : (
+                        <code className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text)]">
+                          {t.value}
+                        </code>
+                      )}
+                    </SpecTd>
+                    <SpecTd className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t.note}</SpecTd>
                   </tr>
                 ))}
               </tbody>
@@ -422,7 +433,7 @@ export function DesignTokensPillar({
         </div>
 
         <div className="mt-12 flex flex-col gap-10">
-          <div id="paletas" className="scroll-mt-32">
+          <div id="paletas" className="scroll-mt-28">
             <SubSectionHeader
               eyebrow="Temas de color"
               title="10 paletas del sistema (clic para previsualizar en vivo)"
@@ -438,13 +449,13 @@ export function DesignTokensPillar({
             <p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wide text-[var(--c-text-muted)]">
               5 paletas claras (data-theme=&quot;light&quot;)
             </p>
-            <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mb-5 grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
               {lightPalettes.map(renderPaletteCard)}
             </div>
             <p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wide text-[var(--c-text-muted)]">
               5 paletas oscuras (data-theme=&quot;dark&quot;)
             </p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
               {darkPalettes.map(renderPaletteCard)}
             </div>
 
@@ -564,7 +575,7 @@ export function DesignTokensPillar({
             </div>
           </div>
 
-          <div id="acentos-diagramas" className="scroll-mt-32">
+          <div id="acentos-diagramas" className="scroll-mt-28">
             <SubSectionHeader
               eyebrow="Paletas compartidas"
               title="Acentos 3×66 y predefinidos (accents.ts)"
@@ -733,10 +744,10 @@ export function DesignTokensPillar({
                   <SpecTd>
                     <CopyPill text={`text-[length:var(--text-${k}-size)]`} display={`--text-${k}-size`} />
                   </SpecTd>
-                  <SpecTd className="max-w-md">
+                  <SpecTd className="max-w-xs">
                     <span
                       style={{ fontSize: l.size, lineHeight: `${l.line}px`, fontWeight: l.weight }}
-                      className="block truncate"
+                      className="block max-w-xs truncate"
                     >
                       {`${n} ${l.size}/${l.line}`}
                     </span>
@@ -753,7 +764,7 @@ export function DesignTokensPillar({
           </tbody>
         </SpecTable>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-8 grid gap-6 xl:grid-cols-2">
           <div>
             <SubSectionHeader
               title="Pilas base de interfaz y contenido"
@@ -821,15 +832,15 @@ export function DesignTokensPillar({
           </div>
         </div>
 
-        <div id="fuentes-pagina" className="mt-12 scroll-mt-32">
+        <div id="fuentes-pagina" className="mt-12 scroll-mt-28">
           <SubSectionHeader
             eyebrow="Fuentes offline"
             title="14 fuentes locales empaquetadas (pageFonts)"
             description="Licencia SIL OFL, subconjunto latino, sin descarga de red. Elegibles por página mediante la variable CSS --font-<id>."
           />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {Object.entries(pageFonts).map(([id, meta]) => (
-              <Card key={id} className="flex flex-col gap-2 p-4 shadow-[var(--elevation-1)]">
+              <Card key={id} className="flex min-w-0 flex-col gap-2 p-4 shadow-[var(--elevation-1)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[length:var(--text-ui-small-size)] font-semibold text-[var(--c-text)]">
                     {meta.label}
@@ -912,7 +923,7 @@ export function DesignTokensPillar({
           id="escala"
           eyebrow="A.3 · Ritmo, forma y profundidad"
           title="Espaciado, radios y capas"
-          description="Escala base de 4 px (--space-*), radios (--radius-*), capas z-index (--z-*), dimensiones estructurales (--size-*), elevaciones claro/oscuro, movimiento (--motion-*, --ease-*) y las 9 animaciones @keyframes."
+          description="Escala base de 4 px (--space-*), radios (--radius-*), capas z-index (--z-*), dimensiones estructurales (--size-*), elevaciones claro/oscuro, movimiento (--motion-*, --ease-*) y las 10 animaciones @keyframes."
         />
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -936,7 +947,7 @@ export function DesignTokensPillar({
           </ViewSection>
 
           <ViewSection title="Radios (--radius-*)" hint="Esquinas estándar del sistema">
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-3">
               {Object.entries(radii).map(([n, r]) => (
                 <li
                   key={n}
@@ -962,7 +973,7 @@ export function DesignTokensPillar({
           </ViewSection>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div className="mt-10 flex flex-col gap-8">
           <div>
             <SubSectionHeader
               title="Capas z-index (--z-*) y offsets"
@@ -1026,7 +1037,7 @@ export function DesignTokensPillar({
           </div>
         </div>
 
-        <div id="elevacion-movimiento" className="mt-12 flex scroll-mt-32 flex-col gap-7">
+        <div id="elevacion-movimiento" className="mt-12 flex scroll-mt-28 flex-col gap-7">
           <div>
             <SubSectionHeader
               eyebrow="Profundidad y transiciones"
@@ -1135,8 +1146,7 @@ export function DesignTokensPillar({
               <thead>
                 <tr>
                   <SpecTh>Keyframe</SpecTh>
-                  <SpecTh>Duración</SpecTh>
-                  <SpecTh>Curva</SpecTh>
+                  <SpecTh>Duración / Curva</SpecTh>
                   <SpecTh>Efecto</SpecTh>
                   <SpecTh>Selector</SpecTh>
                 </tr>
@@ -1145,10 +1155,12 @@ export function DesignTokensPillar({
                 {KEYFRAMES_REF.map((kf) => (
                   <tr key={kf.name} className="hover:bg-[var(--c-raised)]">
                     <SpecTd><CopyPill text={kf.name} /></SpecTd>
-                    <SpecTd className="whitespace-nowrap font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">{kf.motion}</SpecTd>
-                    <SpecTd className="whitespace-nowrap font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">{kf.ease}</SpecTd>
+                    <SpecTd className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">
+                      <span className="block">{kf.motion}</span>
+                      <span className="block">{kf.ease}</span>
+                    </SpecTd>
                     <SpecTd className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)]">{kf.effect}</SpecTd>
-                    <SpecTd className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">{kf.target}</SpecTd>
+                    <SpecTd className="break-words font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">{kf.target}</SpecTd>
                   </tr>
                 ))}
               </tbody>

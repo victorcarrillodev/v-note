@@ -142,15 +142,16 @@ const MODULES_MAP = [
 ] as const;
 
 const GOVERNANCE_RULES = [
-  { rule: "coherence.test.ts", target: "packages/shared/src/design/", desc: "Bloquea variables CSS indefinidas, escalas por defecto de Tailwind, controles crudos, z-index numérico, estilos literales y modales propios." },
+  { rule: "coherence.test.ts", target: "packages/shared/src/design/", desc: "Bloquea variables CSS indefinidas, escalas por defecto de Tailwind, controles crudos, z-index numérico, estilos literales, modales propios y colores hex/rgb literales en TSX de diseño y CSS de módulos." },
   { rule: "looseValues.test.ts", target: "packages/shared/src/design/", desc: "Prohíbe hexadecimales literales, valores arbitrarios en píxeles y etiquetas SVG sueltas fuera de shared/design." },
-  { rule: "cssAllowlist.json", target: "packages/shared/src/design/", desc: "Impide crear archivos .css nuevos; la lista existente solo puede encogerse." },
+  { rule: "cssAllowlist.json", target: "packages/shared/src/design/", desc: "Congela las 4 hojas .css del motor de edición (sin colores literales): editor.css, code.css, underline.css y pageStyle.css. Solo puede encogerse." },
   { rule: "architecture.test.ts", target: "tests/", desc: "Verifica que dominio y aplicación no importan React, DOM ni Tauri; los módulos se importan solo por index.ts." },
 ] as const;
 
 const EXCEPTIONS_REF = [
   { file: "coherence.baseline.json", rule: "{}", reason: "0 excepciones de controles, tokens u overlays propios (ReminderPopup usa AlertWindow y CanvasFrame usa ExpandableFrame)." },
   { file: "looseValues.baseline.json", rule: "{}", reason: "0 valores sueltos fuera del sistema de diseño." },
+  { file: "cssAllowlist.json", rule: "4 archivos", reason: "Solo hojas irreductibles del motor BlockNote/ProseMirror (editor.css, code.css, underline.css, pageStyle.css) con 0 colores literales." },
   { file: "Input / AreaInput bare", rule: "aspecto propio", reason: "Editores de código, LaTeX, SpellField, combobox y selectores de archivo ocultos." },
 ] as const;
 
@@ -352,7 +353,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           />
         </div>
 
-        <div className="mb-10 grid gap-6 lg:grid-cols-2">
+        <div className="mb-10 flex flex-col gap-6">
           <div>
             <SubSectionHeader
               title="Ficha técnica y activos empaquetados"
@@ -382,7 +383,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
             </SpecTable>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             <Card className="flex flex-col gap-3 p-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
@@ -411,7 +412,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
                 </p>
                 <CopyPill text="Illustration.tsx" />
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2">
                 {(Object.keys(ILLUSTRATIONS) as IllustrationName[]).map((n) => (
                   <div
                     key={n}
@@ -443,7 +444,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           ))}
         </div>
 
-        <div id="doctrina" className="mb-10 flex scroll-mt-32 flex-col gap-7">
+        <div id="doctrina" className="mb-10 flex scroll-mt-28 flex-col gap-7">
           <div>
             <SubSectionHeader
               eyebrow="Profundidad y capas tonales"
@@ -561,7 +562,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-8">
             <div>
               <SubSectionHeader
                 title="Ajustes de contraste respecto al mockup (RF-1.8)"
@@ -614,8 +615,8 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           </div>
         </div>
 
-        <div id="interaccion" className="flex scroll-mt-32 flex-col gap-7">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <div id="interaccion" className="flex scroll-mt-28 flex-col gap-7">
+          <div className="flex flex-col gap-8">
             <div>
               <SubSectionHeader
                 title="Políticas de foco, objetivos y movimiento"
@@ -1012,7 +1013,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-8">
           <div>
             <SubSectionHeader
               title="Puertas de gobernanza automática"
