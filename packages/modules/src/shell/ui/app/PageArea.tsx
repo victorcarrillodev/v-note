@@ -6,9 +6,12 @@ import { DatabasePage, ExportDialog, PageBody, PageHeader, PageStyleScope, Works
 import { GuideInteractivePanel, type GuideFeatureId } from "@vnote/modules/guide/ui";
 import type { StickyService } from "@vnote/modules/stickies";
 import { PageRelatedStickies, type RelatedStickyItem } from "@vnote/modules/stickies/ui";
-import { EmptyState } from "@vnote/shared/feedback";
+import { defaultBindings, type Bindings } from "@vnote/modules/settings";
+import { detectPlatform, type Platform } from "@vnote/shared/design";
+import { selectRecentPages } from "../../domain/launcher";
 import { useServices } from "./services";
 import type { AppProps } from "./App";
+import { WorkspaceLauncher } from "./WorkspaceLauncher";
 
 function findPage(nodes: readonly PageNode[], id: string): PageNode["page"] | null {
   for (const n of nodes) {
@@ -30,6 +33,11 @@ export function PageArea({
   stickiesVersion = 0,
   onOpenSticky,
   onCreateStickyForPage,
+  onOpenSearch,
+  onOpenCapture,
+  onCreateSticky,
+  bindings,
+  platform,
 }: {
   controller: WorkspaceController;
   workspace: Workspace;
@@ -41,6 +49,11 @@ export function PageArea({
   stickiesVersion?: number;
   onOpenSticky?: (boardId: string, noteId: string) => void;
   onCreateStickyForPage?: (pageTitle: string) => void;
+  onOpenSearch?: () => void;
+  onOpenCapture?: () => void;
+  onCreateSticky?: () => void;
+  bindings?: Bindings;
+  platform?: Platform;
 }) {
   const { t } = useTranslation();
   const snap = useWorkspace(controller);
@@ -62,6 +75,7 @@ export function PageArea({
   }), [workspace.id, assetsRuntime, assets, workspaces, clock, controller]);
   const [exporting, setExporting] = useState<string | null>(null);
   const [relatedStickies, setRelatedStickies] = useState<RelatedStickyItem[]>([]);
+  const recentPages = useMemo(() => selectRecentPages(snap.tree), [snap.tree]);
   const currentPage = snap.selectedId ? findPage(snap.tree, snap.selectedId) : null;
   const currentTitle = currentPage?.title ?? "";
 
@@ -87,11 +101,22 @@ export function PageArea({
     return () => { alive = false; };
   }, [stickyService, currentTitle, stickiesVersion]);
 
-  // Sin página abierta (espacio nuevo, o tras eliminar la que se veía) se dice qué hacer en vez de dejar el área en blanco.
+  // Sin página abierta (espacio nuevo, o tras eliminar la que se veía) se muestra el lanzador minimalista.
   if (!snap.selectedId) return (
-    <div className="flex min-h-96 items-center justify-center p-8">
-      <EmptyState illustration="pages" title={t("page.noneOpen")} hint={t("page.noneOpenHint")} action={{ label: t("page.createFirst"), onClick: () => void controller.createPage(null) }} />
-    </div>
+    <WorkspaceLauncher
+      workspaceName={workspace.name}
+      recentPages={recentPages}
+      now={clock.now()}
+      platform={platform ?? detectPlatform()}
+      bindings={bindings ?? defaultBindings()}
+      onOpenPage={(id: string) => void controller.select(id)}
+      onOpenSearch={onOpenSearch ?? (() => {})}
+      onCreatePage={() => void controller.createPage(null)}
+      onCreateDatabase={() => void controller.createDatabase(null)}
+      onCreateBoard={() => void controller.createDatabase(null, "board")}
+      {...(onCreateSticky ? { onCreateSticky } : {})}
+      {...(onOpenCapture ? { onOpenCapture } : {})}
+    />
   );
   const kind = currentPage?.kind ?? null;
   const pageStyle = currentPage?.style ?? {};

@@ -1,6 +1,6 @@
 // Spec 006 (T-043, T-044, T-047): «Cambiar tema» desde cualquiera de los 13 valores y arranque con una preferencia guardada.
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock } from "@vnote/shared";
@@ -19,7 +19,8 @@ async function mount(theme: string | null) {
   const prefs = new MemoryPreferences();
   if (theme) prefs.set("theme", theme);
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={prefs} /></I18nextProvider>);
-  await screen.findByRole("button", { name: "Nueva página" });
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
   return { user: userEvent.setup(), prefs };
 }
 const root = document.documentElement;

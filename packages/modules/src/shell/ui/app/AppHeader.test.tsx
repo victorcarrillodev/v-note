@@ -18,7 +18,8 @@ async function mount() {
   const i18n = await createI18n();
   const user = userEvent.setup();
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={new MemoryPreferences()} /></I18nextProvider>);
-  await user.click(await screen.findByRole("button", { name: "Nueva página" }));
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await user.click(await within(side).findByRole("button", { name: "Nueva página" }));
   await screen.findByRole("textbox", { name: "Título de la página" });
   return { user };
 }

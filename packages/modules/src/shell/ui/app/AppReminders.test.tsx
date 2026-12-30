@@ -50,7 +50,8 @@ describe("resumen al abrir (T-312)", () => {
   });
   it("si no hay nada pendiente se abre directamente el espacio", async () => {
     await mount([task("a", "Futura", { due: "2027-01-01" })]);
-    expect(await screen.findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Recordatorios" })).toBeNull();
   });
   it("«Abrir» desde el resumen lleva a la página de la tarea", async () => {
@@ -89,7 +90,8 @@ describe("abrir la tarea desde la ventana de recordatorio (T-307)", () => {
     let fire: (e: { workspaceId: string; pageId: string }) => void = () => {};
     const i18n = await createI18n();
     render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock, onOpenTask: (cb) => { fire = cb; return () => {}; } }} preferences={new MemoryPreferences()} renderPageBody={(id) => <div data-testid="editor">{id}</div>} /></I18nextProvider>);
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
     fire({ workspaceId: w.value.id, pageId: p.value.id });
     expect(await screen.findByTestId("editor")).toHaveTextContent(p.value.id);
   });

@@ -294,7 +294,7 @@ describe("respaldo unificado en la aplicación", () => {
     await user.click(screen.getByRole("button", { name: "Respaldar ahora" }));
 
     // Trae automáticamente el espacio "Sistemas" con su página "Kernel", sin "(restaurado)" y lo abre
-    expect(await screen.findByText("Kernel", {}, { timeout: 15_000 })).toBeInTheDocument();
+    expect(await screen.findByRole("treeitem", { name: "Kernel" }, { timeout: 15_000 })).toBeInTheDocument();
     const listB = await wsB.list();
     expect(listB.ok && listB.value.map((w) => ({ id: w.id, name: w.name }))).toEqual([
       { id: createdA.value.id, name: "Sistemas" },
@@ -374,7 +374,7 @@ describe("respaldo unificado en la aplicación", () => {
     );
 
     // Al arrancar con modo continuo activo, PC B descarga automáticamente "Sistemas" y muestra "Redes"
-    await user.click(await screen.findByText("Redes", {}, { timeout: 15_000 }));
+    await user.click(await screen.findByRole("treeitem", { name: "Redes" }, { timeout: 15_000 }));
     await waitFor(() => expect(screen.getByTestId("live-page-body")).toHaveTextContent("TCP/IP base"));
 
     // Ahora PC A escribe en "Redes" y crea una nueva página "DNS", y sincroniza al destino compartido
@@ -399,7 +399,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
   it("T-072: cambiar tema, idioma y apariencia notifica al controlador y se incluye en app/preferences.json", async () => {
     const notifySpy = vi.spyOn(UnifiedBackupController.prototype, "notifyPreferencesChange");
     const { user, disk } = await mount({ withSyncState: true, initialTheme: "light" });
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
 
     // Cambiar tema desde Ajustes
     await user.click(screen.getByRole("button", { name: "Ajustes" }));
@@ -434,7 +435,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
 
   it("T-072: las preferencias remotas se aplican en caliente sin recargar y notifican ventanas secundarias", async () => {
     const { user, disk, clock, preferences, syncState } = await mount({ withSyncState: true, initialTheme: "light" });
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
 
     // Montar una ventana secundaria simulada con SyncedAppearance compartiendo las preferencias del dispositivo
     render(<SyncedAppearance preferences={preferences}><div data-testid="secondary" /></SyncedAppearance>);
@@ -475,7 +477,7 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     expect(preferences.get("theme")).toBe("ambar");
     expect(preferences.get("density")).toBe("compact");
     expect(preferences.get("language")).toBe("en");
-    expect(await screen.findByRole("button", { name: "New page" })).toBeInTheDocument();
+    expect(await within(side).findByRole("button", { name: "New page" })).toBeInTheDocument();
     expect(storageEvents).toEqual(expect.arrayContaining(["vnote:theme", "vnote:density", "vnote:font"]));
     expect(notifySpy).not.toHaveBeenCalled();
 
@@ -488,7 +490,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     const syncSpy = vi.spyOn(UnifiedBackupController.prototype, "syncNow");
 
     const { clock, unmount } = await mount({ withSyncState: true, continuous: true });
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
     await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
 
     const syncCallsAfterStart = syncSpy.mock.calls.length;
@@ -516,7 +519,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
 
   it("T-073: ActiveEditorGuard difiere la página en edición activa y la aplica al terminar de editar", async () => {
     const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, continuous: true, workspaces: ["Personal"] });
-    await user.click(await screen.findByRole("button", { name: "Nueva página" }));
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await user.click(await within(side).findByRole("button", { name: "Nueva página" }));
     const titleBox = await screen.findByLabelText("Título de la página");
     await user.type(titleBox, "Borrador local{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Borrador local" }).length).toBeGreaterThan(0));
@@ -565,7 +569,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
 
   it("T-074: recarga espacios y páginas en vivo tras sync remoto", async () => {
     const { user, workspaces, disk, clock, syncState } = await mount({ withSyncState: true, workspaces: ["Personal"] });
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
 
     // Sync inicial
     await user.click(screen.getByRole("button", { name: "Guardar" }));
@@ -664,7 +669,8 @@ describe("sincronización bidireccional en la aplicación (T-072 a T-075)", () =
     expect(await screen.findByRole("button", { name: "Guardar" })).toBeInTheDocument();
 
     // Crear una página y hacer sync inicial
-    await user.click(screen.getByRole("button", { name: "Nueva página" }));
+    const side = screen.getByRole("complementary", { name: "Barra lateral" });
+    await user.click(within(side).getByRole("button", { name: "Nueva página" }));
     const titleBox = await screen.findByLabelText("Título de la página");
     await user.type(titleBox, "Versión base{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Versión base" }).length).toBeGreaterThan(0));

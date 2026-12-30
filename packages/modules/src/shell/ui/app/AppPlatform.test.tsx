@@ -1,6 +1,6 @@
 // U-111 (RF-16.2): lo que solo existe en escritorio no aparece como control muerto en la web.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock } from "@vnote/shared";
@@ -16,7 +16,8 @@ async function mount(extra: Record<string, unknown>) {
   await workspaces.create({ name: "Personal" });
   const i18n = await createI18n();
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock, ...extra } as never} preferences={new MemoryPreferences()} /></I18nextProvider>);
-  await screen.findByRole("button", { name: "Nueva página" });
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
 }
 
 describe("web (sin servicios de escritorio)", () => {
