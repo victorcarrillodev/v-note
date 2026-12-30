@@ -100,7 +100,7 @@ describe("espaciado (E-121)", () => {
 });
 
 describe("color de acento (E-123)", () => {
-  const swatches = () => within(screen.getByRole("radiogroup", { name: /^(Vivos|Pastel|Degradados|Míos)$/ })).queryAllByRole("radio");
+  const swatches = () => within(screen.getByRole("radiogroup", { name: /^(Vivos|Pastel|Degradados|Grises|Míos)$/ })).queryAllByRole("radio");
   it("«Predeterminado» quita el acento y no hay pestaña de colores del tema", async () => {
     const { user, page } = await setup();
     await open(user);
@@ -110,12 +110,12 @@ describe("color de acento (E-123)", () => {
     await user.click(screen.getByRole("radio", { name: "Predeterminado" }));
     expect(page().style.accent).toBeUndefined();
   });
-  it("vivos, pastel y degradados traen 66 colores cada uno", async () => {
+  it("vivos, pastel, grises y degradados traen 84 colores cada uno", async () => {
     const { user, page } = await setup();
     await open(user);
-    for (const tab of ["Vivos", "Pastel", "Degradados"]) {
+    for (const tab of ["Vivos", "Pastel", "Grises", "Degradados"]) {
       await user.click(screen.getByRole("tab", { name: tab }));
-      expect(swatches()).toHaveLength(66);
+      expect(swatches()).toHaveLength(84);
     }
     await user.click(swatches()[3]!);
     expect(page().style.accent).toMatch(/^#[0-9a-f]{6}~#[0-9a-f]{6}$/);

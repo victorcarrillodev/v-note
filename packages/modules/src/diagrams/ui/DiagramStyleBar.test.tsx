@@ -21,13 +21,15 @@ describe("DiagramStyleBar (spec 017, T-017)", () => {
     expect(onChange).toHaveBeenCalledWith({ scheme: "monochrome" });
   });
 
-  it("elige un color de las paletas de 66 y cambia de pestaña", async () => {
+  it("elige un color de las paletas de 84 y cambia de pestaña", async () => {
     const onChange = await open();
-    expect(screen.getAllByRole("radio", { name: /^Vivos \d+$/ })).toHaveLength(66);
+    expect(screen.getAllByRole("radio", { name: /^Vivos \d+$/ })).toHaveLength(84);
     await userEvent.click(screen.getByRole("radio", { name: "Vivos 3" }));
     expect(onChange).toHaveBeenCalledWith({ scheme: `accent:${VIVID_ACCENTS[2]}` });
+    await userEvent.click(screen.getByRole("tab", { name: "Grises" }));
+    expect(screen.getAllByRole("radio", { name: /^Grises \d+$/ })).toHaveLength(84);
     await userEvent.click(screen.getByRole("tab", { name: "Degradados" }));
-    expect(screen.getAllByRole("radio", { name: /^Degradados \d+$/ })).toHaveLength(66);
+    expect(screen.getAllByRole("radio", { name: /^Degradados \d+$/ })).toHaveLength(84);
   });
 
   it("marca el color de acento elegido", async () => {

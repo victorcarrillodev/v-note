@@ -98,8 +98,8 @@ const API_DATA: Record<ApiGroup, readonly ApiRow[]> = {
     { comp: "Segmented", props: "label, value, onChange, options, compact", defaults: "compact=false", contract: "radiogroup; flechas mueven selección; check en activo" },
     { comp: "Slider", props: "value, onChange, min, max, step, ariaLabel", defaults: "step=1", contract: "Teclado con flechas nativas; accent --c-accent" },
     { comp: "ColorInput", props: "label, value, onChange", defaults: "size-8", contract: "Popover con 16 presets + hex validado de 6 dígitos" },
-    { comp: "SwatchGrid", props: "label, value, onChange, items, columns", defaults: "columns=11", contract: "radiogroup en cuadrícula con navegación 4 flechas" },
-    { comp: "AccentPicker", props: "value, onChange, allowDefault, colorStyle", defaults: "máx. 64 guardados", contract: "3 paletas de 66 (vivos/pastel/degradados) + propios" },
+    { comp: "SwatchGrid", props: "label, value, onChange, items, columns", defaults: "columns=12", contract: "radiogroup en cuadrícula con navegación 4 flechas" },
+    { comp: "AccentPicker", props: "value, onChange, allowDefault, colorStyle", defaults: "máx. 64 guardados", contract: "4 paletas de 84 (vivos/pastel/degradados/grises) + propios" },
   ],
   nav: [
     { comp: "Tabs", props: "label, value, onChange, tabs, onEdit", defaults: "horizontal", contract: "Radix Tabs; flechas; F2/doble clic para renombrar" },

@@ -102,8 +102,8 @@ import { ToastViewport, createToastStore } from "@vnote/shared/feedback";
 | `Segmented` | `controls/controls.tsx` | `label`, `value`, `onChange`, `options`, `compact=false` | Contenedor `rounded-[var(--radius-base)] border-control p-0.5`; ítems `h-7` (`rounded-[var(--radius-xs)]`) | `role="radiogroup"`; flechas mueven selección; activo con `check` + peso. |
 | `Slider` | `controls/controls.tsx` | `value`, `onChange`, `min`, `max`, `step=1`, `ariaLabel` | `<input type="range">` con `accent-[var(--c-accent)]` | Teclado con flechas nativas. |
 | `ColorInput` | `controls/controls.tsx` | `label`, `value`, `onChange` | Muestra `size-8` (`44 px` táctil) `rounded-full border-control` + `Popover` | 16 `colorPresets` + campo hex validado de 6 dígitos (`border-[var(--c-danger)]` + `role="alert"`). |
-| `SwatchGrid` | `controls/SwatchGrid.tsx` | `label`, `value`, `onChange`, `items`, `columns=11` | Muestras `rounded-full` con `aria-checked:outline` | `role="radiogroup"` con navegación por las 4 flechas y `Tooltip`. |
-| `AccentPicker` | `controls/AccentPicker.tsx` | `value`, `onChange`, `allowDefault`, `colorStyle`, `onColorStyleChange` | Pestañas (`vivid`/`pastel`/`gradient`/`mine`) de 66 tonos | Máx. 64 guardados; soporta sólido y degradado (`#rrggbb~#rrggbb`). |
+| `SwatchGrid` | `controls/SwatchGrid.tsx` | `label`, `value`, `onChange`, `items`, `columns=12` | Muestras `rounded-full` con `aria-checked:outline` | `role="radiogroup"` con navegación por las 4 flechas y `Tooltip`. |
+| `AccentPicker` | `controls/AccentPicker.tsx` | `value`, `onChange`, `allowDefault`, `colorStyle`, `onColorStyleChange` | Pestañas (`vivid`/`pastel`/`gradient`/`neutral`/`mine`) de 84 tonos | Máx. 64 guardados; soporta sólido y degradado (`#rrggbb~#rrggbb`). |
 
 ```tsx
 <TextField

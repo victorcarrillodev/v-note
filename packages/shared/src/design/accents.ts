@@ -1,10 +1,10 @@
-// Colores de acento compartidos: tres paletas de 66 (vivos, pastel y degradados) y colores propios.
+// Colores de acento compartidos: cuatro paletas de 84 (vivos, pastel, degradados y grises/blancos/negros) y colores propios.
 // Un acento se guarda como texto: «#rrggbb» (sólido) o «#rrggbb~#rrggbb» (degradado de dos paradas).
 // Promovido a `@vnote/shared/design` (Spec 017, T-002) porque lo usan `content`, `tags`, `workspaces` y `diagrams`.
 
 import { contrastRatio } from "./contrast";
 
-export const ACCENT_PALETTE_SIZE = 66;
+export const ACCENT_PALETTE_SIZE = 84;
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 /** Acento sólido o degradado propio/de paleta (siempre empieza con «#»). */
@@ -34,25 +34,62 @@ function hslToHex(h: number, s: number, l: number): string {
   return "#" + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
 }
 
-// Cada paleta es una cuadrícula de 11 columnas (familias de color, de rojo a magenta) por 6 filas (tonos), en orden de fila: así se ve ordenada por gamas.
-export const ACCENT_COLUMNS = 11;
+// Cada paleta es una cuadrícula de 12 columnas (familias de color, de rojo a magenta) por 7 filas (tonos), en orden de fila: así se ve ordenada por gamas.
+export const ACCENT_COLUMNS = 12;
 const ACCENT_ROWS = ACCENT_PALETTE_SIZE / ACCENT_COLUMNS;
-/** Matiz de cada familia: rojo, naranja, ámbar, amarillo, lima, verde, turquesa, cian, azul, violeta y magenta. */
-const FAMILY_HUES = [0, 22, 42, 58, 88, 140, 174, 198, 222, 266, 316] as const;
+/** Matiz de cada familia: rojo, coral/naranja, ámbar, amarillo, lima, verde, turquesa, cian, azul, índigo, violeta y magenta. */
+const FAMILY_HUES = [0, 20, 38, 54, 84, 134, 168, 194, 218, 246, 278, 326] as const;
 const grid = (make: (hue: number, row: number) => string): readonly CustomAccent[] =>
   Array.from({ length: ACCENT_PALETTE_SIZE }, (_, i) => make(FAMILY_HUES[i % ACCENT_COLUMNS]!, Math.floor(i / ACCENT_COLUMNS)) as CustomAccent);
 
-const VIVID_TONES = [[96, 68], [94, 58], [92, 50], [86, 42], [80, 34], [72, 26]] as const;
-const PASTEL_TONES = [[88, 82], [86, 78], [84, 74], [82, 70], [80, 66], [78, 62]] as const;
-/** Saltos de matiz del degradado por fila: de colores vecinos a casi opuestos. */
-const GRADIENT_JUMPS = [28, 55, 90, 140, 200, 270] as const;
+const VIVID_TONES = [[96, 76], [96, 66], [94, 56], [92, 48], [86, 40], [80, 30], [72, 20]] as const;
+const PASTEL_TONES = [[86, 92], [88, 86], [86, 80], [84, 75], [82, 70], [78, 64], [72, 58]] as const;
+/** Saltos de matiz y rangos de luminosidad del degradado por fila: de tonos vecinos claros a contrastes profundos. */
+const GRADIENT_SPECS = [
+  { jump: 24, s1: 92, l1: 62, s2: 92, l2: 68 },
+  { jump: 45, s1: 92, l1: 56, s2: 90, l2: 62 },
+  { jump: 75, s1: 90, l1: 52, s2: 90, l2: 58 },
+  { jump: 115, s1: 88, l1: 48, s2: 90, l2: 56 },
+  { jump: 160, s1: 88, l1: 46, s2: 88, l2: 54 },
+  { jump: 215, s1: 86, l1: 42, s2: 88, l2: 50 },
+  { jump: 275, s1: 82, l1: 36, s2: 86, l2: 46 },
+] as const;
 
-/** 66 colores vivos: 11 familias, cada columna de más claro a más oscuro. */
+const PURE_NEUTRAL_L = [100, 89, 74, 56, 38, 20, 0] as const;
+const TINTED_NEUTRAL_L = [95, 86, 73, 57, 41, 25, 12] as const;
+/** Columna 0: acromáticos puros (#ffffff a #000000). Columnas 1–11: subtonos arquitectónicos sutiles [matiz, saturación]. */
+const NEUTRAL_COLUMNS: readonly [number, number][] = [
+  [0, 0],
+  [42, 24],
+  [30, 18],
+  [14, 14],
+  [345, 14],
+  [290, 14],
+  [250, 12],
+  [224, 16],
+  [202, 20],
+  [180, 16],
+  [148, 14],
+  [82, 14],
+];
+
+/** 84 colores vivos: 12 familias, cada columna de luminoso a profundo. */
 export const VIVID_ACCENTS: readonly CustomAccent[] = grid((h, r) => hslToHex(h, VIVID_TONES[r % ACCENT_ROWS]![0], VIVID_TONES[r % ACCENT_ROWS]![1]));
-/** 66 colores pastel: las mismas familias, claros pero con color. */
+/** 84 colores pastel: las mismas familias, de porcelana suave a pastel empolvado. */
 export const PASTEL_ACCENTS: readonly CustomAccent[] = grid((h, r) => hslToHex(h, PASTEL_TONES[r % ACCENT_ROWS]![0], PASTEL_TONES[r % ACCENT_ROWS]![1]));
-/** 66 degradados: cada columna parte de una familia y cada fila avanza más lejos por la rueda, así que ninguno se repite. */
-export const GRADIENT_ACCENTS: readonly CustomAccent[] = grid((h, r) => `${hslToHex(h, 90, 52)}~${hslToHex(h + GRADIENT_JUMPS[r % ACCENT_ROWS]!, 90, 58)}`);
+/** 84 degradados: cada columna parte de una familia y cada fila avanza más lejos por la rueda, sin repeticiones. */
+export const GRADIENT_ACCENTS: readonly CustomAccent[] = grid((h, r) => {
+  const spec = GRADIENT_SPECS[r % ACCENT_ROWS]!;
+  return `${hslToHex(h, spec.s1, spec.l1)}~${hslToHex(h + spec.jump, spec.s2, spec.l2)}`;
+});
+/** 84 grises, blancos y negros: columna 0 acromática pura (#ffffff → #000000) y 11 subtonos neutros. */
+export const NEUTRAL_ACCENTS: readonly CustomAccent[] = Array.from({ length: ACCENT_PALETTE_SIZE }, (_, i) => {
+  const col = i % ACCENT_COLUMNS;
+  const row = Math.floor(i / ACCENT_COLUMNS);
+  if (col === 0) return hslToHex(0, 0, PURE_NEUTRAL_L[row]!) as CustomAccent;
+  const [h, s] = NEUTRAL_COLUMNS[col]!;
+  return hslToHex(h, s, TINTED_NEUTRAL_L[row]!) as CustomAccent;
+});
 
 function luminance(hex: string): number {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));

@@ -5,6 +5,7 @@ export {
   VIVID_ACCENTS,
   PASTEL_ACCENTS,
   GRADIENT_ACCENTS,
+  NEUTRAL_ACCENTS,
   MAX_SAVED_ACCENTS,
   isHexColor,
   parseCustomAccent,

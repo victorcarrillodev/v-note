@@ -11,8 +11,8 @@ export const pagesEn = {
     changed: "Page option changed", undo: "Undo",
     default: "Default",
     accent: {
-      tabs: { vivid: "Vivid", pastel: "Pastel", gradient: "Gradients", mine: "Mine" },
-      vivid: "Vivid", pastel: "Pastel", gradient: "Gradient", mine: "Custom color",
+      tabs: { vivid: "Vivid", pastel: "Pastel", gradient: "Gradients", neutral: "Grays", mine: "Mine" },
+      vivid: "Vivid", pastel: "Pastel", gradient: "Gradient", neutral: "Gray", mine: "Custom color",
       noneSaved: "You have no custom colors yet. Create one and save it.", color1: "Color", color2: "Second color", gradientOn: "Gradient", save: "Save and use", remove: "Delete this color",
       name: "Name", namePlaceholder: "Name (optional)…", edit: "Edit", saveChanges: "Save changes", cancelEdit: "Cancel", maxReached: "You reached the limit of {{max}} custom colors.",
     },

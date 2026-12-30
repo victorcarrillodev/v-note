@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  ACCENT_COLUMNS,
+  ACCENT_PALETTE_SIZE,
   Button,
   Card,
   Chip,
@@ -8,6 +10,7 @@ import {
   DIAGRAM_SEMANTIC_ROLES,
   GRADIENT_ACCENTS,
   MAX_SAVED_ACCENTS,
+  NEUTRAL_ACCENTS,
   PASTEL_ACCENTS,
   PlainButton,
   Segmented,
@@ -194,7 +197,7 @@ export function DesignTokensPillar({
   onSelectPalette: (palette: PaletteId | null) => void;
 }) {
   const [scheme, setScheme] = useState<DiagramSchemePreset>("semantic");
-  const [accentTab, setAccentTab] = useState<"vivid" | "pastel" | "gradient">("vivid");
+  const [accentTab, setAccentTab] = useState<"vivid" | "pastel" | "gradient" | "neutral">("vivid");
   const [selectedAccent, setSelectedAccent] = useState<CustomAccent>(VIVID_ACCENTS[8]!);
   const [moved, setMoved] = useState(false);
 
@@ -202,7 +205,13 @@ export function DesignTokensPillar({
   const darkPalettes = THEMES.filter((t) => t.variant === "dark");
   const activePaletteDef = activePalette ? THEMES.find((t) => t.id === activePalette) : null;
   const activeAccentList =
-    accentTab === "vivid" ? VIVID_ACCENTS : accentTab === "pastel" ? PASTEL_ACCENTS : GRADIENT_ACCENTS;
+    accentTab === "vivid"
+      ? VIVID_ACCENTS
+      : accentTab === "pastel"
+        ? PASTEL_ACCENTS
+        : accentTab === "gradient"
+          ? GRADIENT_ACCENTS
+          : NEUTRAL_ACCENTS;
   const selectedRuntimeVars = customAccentVars(selectedAccent);
   const selectedStickyVars = stickySurfaceVars(stickySurface(selectedAccent, "fill"));
 
@@ -260,7 +269,7 @@ export function DesignTokensPillar({
         docPath="docs/design/design-tokens.md"
         subtitle="packages/shared/src/design/tokens.ts · tokens.css · themes.ts · accents.ts"
         title="Variables visuales del sistema"
-        summary="Catálogo exacto, medible y copiable de todos los valores primitivos y semánticos que alimentan la interfaz: colores base con contraste WCAG, 10 paletas activables, acentos 3×66, escala tipográfica, 14 fuentes locales, espaciado, radios, elevaciones, duraciones, @keyframes, capas z-index y dimensiones estructurales."
+        summary="Catálogo exacto, medible y copiable de todos los valores primitivos y semánticos que alimentan la interfaz: colores base con contraste WCAG, 10 paletas activables, acentos 4×84 (incluidos grises/blancos/negros), escala tipográfica, 14 fuentes locales, espaciado, radios, elevaciones, duraciones, @keyframes, capas z-index y dimensiones estructurales."
         links={[
           { id: "colores", label: "Colores base" },
           { id: "paletas", label: "10 paletas" },
@@ -294,7 +303,7 @@ export function DesignTokensPillar({
           id="colores"
           eyebrow="A.1 · Tokens cromáticos"
           title="Colores"
-          description="16 tokens semánticos base (--c-*) con su contraste WCAG calculado sobre canvas, tokens auxiliares y de dominio, chips semánticos, 10 paletas, colores de bloque, subrayados, portadas, acentos 3×66 y esquemas de diagramas."
+          description="16 tokens semánticos base (--c-*) con su contraste WCAG calculado sobre canvas, tokens auxiliares y de dominio, chips semánticos, 10 paletas, colores de bloque, subrayados, portadas, acentos 4×84 y esquemas de diagramas."
         />
 
         <SpecTable>
@@ -578,24 +587,25 @@ export function DesignTokensPillar({
           <div id="acentos-diagramas" className="scroll-mt-28">
             <SubSectionHeader
               eyebrow="Paletas compartidas"
-              title="Acentos 3×66 y predefinidos (accents.ts)"
-              description={`11 familias cromáticas × 6 tonos por paleta; máximo ${MAX_SAVED_ACCENTS} colores propios guardados. Haz clic en cualquier muestra para inspeccionar sus variables en runtime.`}
+              title={`Acentos 4×${ACCENT_PALETTE_SIZE} y predefinidos (accents.ts)`}
+              description={`${ACCENT_COLUMNS} columnas × 7 tonos por paleta (vivos, pastel, degradados y grises/blancos/negros); máximo ${MAX_SAVED_ACCENTS} colores propios guardados. Haz clic en cualquier muestra para inspeccionar sus variables en runtime.`}
               aside={
                 <Segmented
                   compact
-                  label="Paleta de acentos 3x66"
+                  label="Paleta de acentos 4×84"
                   value={accentTab}
-                  onChange={(v) => setAccentTab(v as "vivid" | "pastel" | "gradient")}
+                  onChange={(v) => setAccentTab(v as "vivid" | "pastel" | "gradient" | "neutral")}
                   options={[
-                    { value: "vivid", label: "Vivos (66)" },
-                    { value: "pastel", label: "Pastel (66)" },
-                    { value: "gradient", label: "Degradados (66)" },
+                    { value: "vivid", label: `Vivos (${ACCENT_PALETTE_SIZE})` },
+                    { value: "pastel", label: `Pastel (${ACCENT_PALETTE_SIZE})` },
+                    { value: "gradient", label: `Degradados (${ACCENT_PALETTE_SIZE})` },
+                    { value: "neutral", label: `Grises (${ACCENT_PALETTE_SIZE})` },
                   ]}
                 />
               }
             />
 
-            <div className="grid grid-cols-11 gap-1.5 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-1)]">
+            <div className="grid grid-cols-12 gap-1.5 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-1)]">
               {activeAccentList.map((acc) => {
                 const isSel = selectedAccent === acc;
                 return (

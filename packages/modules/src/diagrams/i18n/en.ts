@@ -46,6 +46,7 @@ export const diagramsEn: Widen<typeof diagramsEsMX> = {
         vivid: "Vivid",
         pastel: "Pastel",
         gradient: "Gradients",
+        neutral: "Grays",
       },
       swatch: "{{group}} {{index}}",
     },

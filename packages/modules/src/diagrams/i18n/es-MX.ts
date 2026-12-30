@@ -42,6 +42,7 @@ export const diagramsEsMX = {
         vivid: "Vivos",
         pastel: "Pastel",
         gradient: "Degradados",
+        neutral: "Grises",
       },
       swatch: "{{group}} {{index}}",
     },

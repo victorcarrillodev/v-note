@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithDictionaries } from "@vnote/shared/testing";
 import { AccentPicker } from "./AccentPicker";
 import { TooltipProvider } from "./Tooltip";
-import { MAX_SAVED_ACCENTS, VIVID_ACCENTS, type CustomAccent } from "../accents";
+import { MAX_SAVED_ACCENTS, NEUTRAL_ACCENTS, VIVID_ACCENTS, type CustomAccent } from "../accents";
 import { SAVED_ACCENTS_KEY, addSavedAccent, loadSavedAccents, saveSavedAccents } from "../savedAccents";
 
 const dict = {
@@ -14,10 +14,11 @@ const dict = {
       default: "Predeterminado",
       page: { accent: "Color de acento" },
       accent: {
-        tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", mine: "Míos" },
+        tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", neutral: "Grises", mine: "Míos" },
         vivid: "Vivo",
         pastel: "Pastel",
         gradient: "Degradado",
+        neutral: "Gris",
         mine: "Color propio",
         noneSaved: "Aún no tienes colores propios.",
         color1: "Color",
@@ -48,7 +49,7 @@ describe("AccentPicker (T-089, T-090, RF-88, RF-92)", () => {
     localStorage.clear();
   });
 
-  it("muestra las 4 pestañas, navegación por flechas y soporte de colorStyle", async () => {
+  it("muestra las 5 pestañas, navegación por flechas y soporte de colorStyle", async () => {
     const onChange = vi.fn();
     const onColorStyleChange = vi.fn();
     await renderPicker(
@@ -62,14 +63,19 @@ describe("AccentPicker (T-089, T-090, RF-88, RF-92)", () => {
     );
 
     expect(screen.queryByRole("radio", { name: "Predeterminado" })).toBeNull();
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
-    expect(within(screen.getByRole("radiogroup", { name: "Vivos" })).getAllByRole("radio")).toHaveLength(66);
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    expect(within(screen.getByRole("radiogroup", { name: "Vivos" })).getAllByRole("radio")).toHaveLength(84);
     expect(within(screen.getByRole("radiogroup", { name: "Estilo de color" })).getAllByRole("radio")).toHaveLength(2);
 
     const first = screen.getByRole("radio", { name: "Vivo 1" });
     first.focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith(VIVID_ACCENTS[1]);
+
+    await userEvent.click(screen.getByRole("tab", { name: "Grises" }));
+    expect(within(screen.getByRole("radiogroup", { name: "Grises" })).getAllByRole("radio")).toHaveLength(84);
+    await userEvent.click(screen.getByRole("radio", { name: "Gris 1" }));
+    expect(onChange).toHaveBeenCalledWith(NEUTRAL_ACCENTS[0]);
 
     await userEvent.click(screen.getByRole("radio", { name: "Con panel" }));
     expect(onColorStyleChange).toHaveBeenCalledWith("panel");

@@ -4,6 +4,7 @@ import {
   ACCENT_COLUMNS,
   GRADIENT_ACCENTS,
   MAX_SAVED_ACCENTS,
+  NEUTRAL_ACCENTS,
   PASTEL_ACCENTS,
   VIVID_ACCENTS,
   accentStops,
@@ -29,8 +30,8 @@ import { Checkbox, ColorInput, Segmented } from "./controls";
 import { Input } from "./fields";
 
 type Accent = CustomAccent | string | undefined;
-type Tab = "vivid" | "pastel" | "gradient" | "mine";
-const TABS: Tab[] = ["vivid", "pastel", "gradient", "mine"];
+type Tab = "vivid" | "pastel" | "gradient" | "neutral" | "mine";
+const TABS: Tab[] = ["vivid", "pastel", "gradient", "neutral", "mine"];
 
 const GRID_SWATCH =
   "aspect-square w-full rounded-full border border-[var(--c-border-control)] aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)] [@media(pointer:coarse)]:min-h-9";
@@ -47,7 +48,7 @@ export interface AccentPickerProps {
 }
 
 /**
- * Selector de color de acento compartido: «Predeterminado» opcional, tres paletas de 66 (vivos, pastel y degradados),
+ * Selector de color de acento compartido: «Predeterminado» opcional, cuatro paletas de 84 (vivos, pastel, degradados y grises/blancos/negros),
  * colores propios guardados con nombre y edición no destructiva, y selector opcional de estilo «Lleno» / «Con panel».
  */
 export function AccentPicker({
@@ -60,7 +61,15 @@ export function AccentPicker({
 }: AccentPickerProps) {
   const { t } = useTranslation();
   const title = label ?? t("pageOptions.page.accent");
-  const [tab, setTab] = useState<Tab>(() => (value?.includes("~") ? "gradient" : "vivid"));
+  const [tab, setTab] = useState<Tab>(() =>
+    value?.includes("~")
+      ? "gradient"
+      : value && NEUTRAL_ACCENTS.includes(value as CustomAccent)
+        ? "neutral"
+        : value && PASTEL_ACCENTS.includes(value as CustomAccent)
+          ? "pastel"
+          : "vivid",
+  );
   const [saved, setSaved] = useState<SavedAccent[]>(() => loadSavedAccents());
   const [name, setName] = useState("");
   const [gradient, setGradient] = useState(false);
@@ -86,7 +95,9 @@ export function AccentPicker({
         ? PASTEL_ACCENTS.map((v, i) => ({ value: v, label: `${t("pageOptions.accent.pastel")} ${i + 1}` }))
         : tab === "gradient"
           ? GRADIENT_ACCENTS.map((v, i) => ({ value: v, label: `${t("pageOptions.accent.gradient")} ${i + 1}` }))
-          : saved.map((entry, i) => ({
+          : tab === "neutral"
+            ? NEUTRAL_ACCENTS.map((v, i) => ({ value: v, label: `${t("pageOptions.accent.neutral")} ${i + 1}` }))
+            : saved.map((entry, i) => ({
               value: entry.value,
               label: entry.name || `${t("pageOptions.accent.mine")} ${i + 1}`,
             }));

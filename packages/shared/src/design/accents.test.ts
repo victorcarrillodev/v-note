@@ -3,6 +3,7 @@ import {
   ACCENT_COLUMNS,
   ACCENT_PALETTE_SIZE,
   GRADIENT_ACCENTS,
+  NEUTRAL_ACCENTS,
   PASTEL_ACCENTS,
   VIVID_ACCENTS,
   accentOnColor,
@@ -50,15 +51,17 @@ function compositeOver(color: string, bgHex: string): string {
   );
 }
 
-describe("catálogo compartido de acentos (3×66)", () => {
-  it("cada paleta tiene 66 entradas válidas y sin duplicados", () => {
-    expect(ACCENT_PALETTE_SIZE).toBe(66);
-    expect(ACCENT_COLUMNS).toBe(11);
-    for (const list of [VIVID_ACCENTS, PASTEL_ACCENTS, GRADIENT_ACCENTS]) {
-      expect(list).toHaveLength(66);
-      expect(new Set(list).size).toBe(66);
+describe("catálogo compartido de acentos (4×84)", () => {
+  it("cada paleta tiene 84 entradas válidas y sin duplicados", () => {
+    expect(ACCENT_PALETTE_SIZE).toBe(84);
+    expect(ACCENT_COLUMNS).toBe(12);
+    for (const list of [VIVID_ACCENTS, PASTEL_ACCENTS, GRADIENT_ACCENTS, NEUTRAL_ACCENTS]) {
+      expect(list).toHaveLength(84);
+      expect(new Set(list).size).toBe(84);
       for (const c of list) expect(parseCustomAccent(c)).toBe(c);
     }
+    expect(NEUTRAL_ACCENTS).toContain("#ffffff");
+    expect(NEUTRAL_ACCENTS).toContain("#000000");
   });
 
   it("parsea y normaliza colores sólidos y degradados", () => {
@@ -91,11 +94,12 @@ describe("catálogo compartido de acentos (3×66)", () => {
     }
   });
 
-  it("stickySurface garantiza contraste AA (>= 4.5) en todas las 66×3 paletas y degradado extremo en fill y panel (RF-87, RF-93)", () => {
+  it("stickySurface garantiza contraste AA (>= 4.5) en todas las 84×4 paletas y degradado extremo en fill y panel (RF-87, RF-93)", () => {
     const allAccents: CustomAccent[] = [
       ...VIVID_ACCENTS,
       ...PASTEL_ACCENTS,
       ...GRADIENT_ACCENTS,
+      ...NEUTRAL_ACCENTS,
       "#000000~#ffffff",
     ];
 

@@ -1,14 +1,15 @@
 import { useRef, type KeyboardEvent } from "react";
+import { ACCENT_COLUMNS } from "../accents";
 import { PlainButton } from "./Button";
 import { Tooltip } from "./Tooltip";
 
 const SWATCH = "aspect-square w-full rounded-full aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)]";
 
 /**
- * Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible
+ * Cuadrícula de muestras de color de un solo valor (paletas 4×84): grupo de radios con flechas, nombre accesible
  * en cada muestra y la elegida marcada con contorno (no solo con color).
  */
-export function SwatchGrid({ label, items, value, onChange, columns = 11 }: { label: string; items: { value: string; label: string; color: string }[]; value: string | undefined; onChange: (v: string) => void; columns?: number }) {
+export function SwatchGrid({ label, items, value, onChange, columns = ACCENT_COLUMNS }: { label: string; items: { value: string; label: string; color: string }[]; value: string | undefined; onChange: (v: string) => void; columns?: number }) {
   const root = useRef<HTMLDivElement>(null);
   const onKeyDown = (e: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key];

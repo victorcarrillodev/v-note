@@ -138,7 +138,7 @@ const PILLAR_CARDS = [
     borderTop: "border-t-[var(--c-accent)]",
     title: "Variables visuales",
     scope: "Colores · Escala · Movimiento",
-    desc: "Colores base, 10 paletas, acentos 3×66, tipografía, 14 fuentes locales, escala 4 px, radios, elevación, @keyframes, z-index y tamaños.",
+    desc: "Colores base, 10 paletas, acentos 4×84, tipografía, 14 fuentes locales, escala 4 px, radios, elevación, @keyframes, z-index y tamaños.",
     doc: "docs/design/design-tokens.md",
   },
   {
@@ -779,10 +779,10 @@ export function Catalog() {
                       <Both name="Selector de color" description="Muestra circular con Popover de 16 predefinidos y campo hex validado." fileRef="controls/controls.tsx" specs={["32×32 px (44 táctil)", "border danger si hex inválido"]} code={`<ColorInput label="Acento" value={color} onChange={setColor} />`} palette={palette}><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
                     )}
                     {matchComp("Cuadrícula de muestras") && (
-                      <Both name="Cuadrícula de muestras" description="Grupo de radios en 11 columnas con navegación por flechas." fileRef="controls/SwatchGrid.tsx" specs={["11 columnas", "outline activo", "Tooltip por muestra"]} code={`<SwatchGrid label="Color" value={val} onChange={setVal} items={items} />`} palette={palette}><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 22).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
+                      <Both name="Cuadrícula de muestras" description="Grupo de radios en 12 columnas con navegación por flechas." fileRef="controls/SwatchGrid.tsx" specs={["12 columnas", "outline activo", "Tooltip por muestra"]} code={`<SwatchGrid label="Color" value={val} onChange={setVal} items={items} />`} palette={palette}><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 24).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
                     )}
                     {matchComp("Selector de acento") && (
-                      <Both name="Selector de acento" description="3 paletas de 66 (vivos, pastel, degradados) más pestaña de guardados." fileRef="controls/AccentPicker.tsx" specs={["máx. 64 guardados", "soporta sólido y degradado"]} code={`<AccentPicker value={accent} onChange={setAccent} />`} palette={palette}><div className="w-80 max-w-full"><AccentPicker value={VIVID_ACCENTS[0]} onChange={() => {}} /></div></Both>
+                      <Both name="Selector de acento" description="4 paletas de 84 (vivos, pastel, degradados, grises) más pestaña de guardados." fileRef="controls/AccentPicker.tsx" specs={["máx. 64 guardados", "soporta sólido y degradado"]} code={`<AccentPicker value={accent} onChange={setAccent} />`} palette={palette}><div className="w-80 max-w-full"><AccentPicker value={VIVID_ACCENTS[0]} onChange={() => {}} /></div></Both>
                     )}
                   </div>
                 )}

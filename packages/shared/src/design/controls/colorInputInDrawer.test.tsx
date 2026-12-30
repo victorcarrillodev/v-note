@@ -25,10 +25,11 @@ const dict = {
       default: "Predeterminado",
       page: { accent: "Color de acento" },
       accent: {
-        tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", mine: "Míos" },
+        tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", neutral: "Grises", mine: "Míos" },
         vivid: "Vivo",
         pastel: "Pastel",
         gradient: "Degradado",
+        neutral: "Gris",
         mine: "Color propio",
         noneSaved: "Aún no tienes colores propios.",
         color1: "Color",

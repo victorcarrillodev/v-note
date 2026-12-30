@@ -1,15 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { GRADIENT_ACCENTS, PASTEL_ACCENTS, VIVID_ACCENTS, customAccentVars, onColor, parseCustomAccent } from "./accent";
+import { GRADIENT_ACCENTS, NEUTRAL_ACCENTS, PASTEL_ACCENTS, VIVID_ACCENTS, customAccentVars, onColor, parseCustomAccent } from "./accent";
 import { applyStylePatch, cssVarsFor, parseStyle } from "./style";
 
 describe("paletas de acento", () => {
-  it("cada paleta tiene exactamente 66 colores válidos y distintos", () => {
-    for (const list of [VIVID_ACCENTS, PASTEL_ACCENTS, GRADIENT_ACCENTS]) {
-      expect(list.length).toBe(66);
+  it("cada paleta tiene exactamente 84 colores válidos y distintos", () => {
+    for (const list of [VIVID_ACCENTS, PASTEL_ACCENTS, GRADIENT_ACCENTS, NEUTRAL_ACCENTS]) {
+      expect(list.length).toBe(84);
       expect(new Set(list).size).toBe(list.length);
       for (const c of list) expect(parseCustomAccent(c)).toBe(c);
     }
     expect(GRADIENT_ACCENTS.every((g) => g.includes("~"))).toBe(true);
+    expect(NEUTRAL_ACCENTS).toContain("#ffffff");
+    expect(NEUTRAL_ACCENTS).toContain("#000000");
   });
   it("parseCustomAccent normaliza y rechaza lo inválido", () => {
     expect(parseCustomAccent("#ABCDEF")).toBe("#abcdef");

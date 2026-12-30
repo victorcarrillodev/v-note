@@ -11,8 +11,8 @@ export const pagesEsMX = {
     changed: "Opción de la página cambiada", undo: "Deshacer",
     default: "Predeterminado",
     accent: {
-      tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", mine: "Míos" },
-      vivid: "Vivo", pastel: "Pastel", gradient: "Degradado", mine: "Color propio",
+      tabs: { vivid: "Vivos", pastel: "Pastel", gradient: "Degradados", neutral: "Grises", mine: "Míos" },
+      vivid: "Vivo", pastel: "Pastel", gradient: "Degradado", neutral: "Gris", mine: "Color propio",
       noneSaved: "Aún no tienes colores propios. Crea uno y guárdalo.", color1: "Color", color2: "Segundo color", gradientOn: "Degradado", save: "Guardar y usar", remove: "Eliminar este color",
       name: "Nombre", namePlaceholder: "Nombre (opcional)…", edit: "Editar", saveChanges: "Guardar cambios", cancelEdit: "Cancelar", maxReached: "Alcanzaste el límite de {{max}} colores propios.",
     },

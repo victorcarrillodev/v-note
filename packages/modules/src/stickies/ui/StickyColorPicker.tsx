@@ -4,6 +4,7 @@ import {
   GRADIENT_ACCENTS,
   Icon,
   IconButton,
+  NEUTRAL_ACCENTS,
   PASTEL_ACCENTS,
   PlainButton,
   Popover,
@@ -24,6 +25,8 @@ function colorLabel(c: StickyColor, t: (key: string) => string): string {
   if (pIdx >= 0) return `${t("pageOptions.accent.pastel")} ${pIdx + 1}`;
   const gIdx = GRADIENT_ACCENTS.indexOf(c);
   if (gIdx >= 0) return `${t("pageOptions.accent.gradient")} ${gIdx + 1}`;
+  const nIdx = NEUTRAL_ACCENTS.indexOf(c);
+  if (nIdx >= 0) return `${t("pageOptions.accent.neutral")} ${nIdx + 1}`;
   return c;
 }
 

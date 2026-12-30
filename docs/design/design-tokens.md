@@ -16,7 +16,7 @@
 4. [Chips y avisos semánticos (`--chip-*-*`)](#4-chips-y-avisos-semánticos---chip--)
 5. [Las 10 paletas de color (`data-palette`)](#5-las-10-paletas-de-color-data-palette)
 6. [Colores de bloque (`--block-*-*`)](#6-colores-de-bloque---block--)
-7. [Subrayados, portadas, acentos 3×66 y diagramas](#7-subrayados-portadas-acentos-366-y-diagramas)
+7. [Subrayados, portadas, acentos 4×84 y diagramas](#7-subrayados-portadas-acentos-484-y-diagramas)
 8. [Tipografía, densidad y 14 fuentes locales](#8-tipografía-densidad-y-14-fuentes-locales)
 9. [Espaciado y radios](#9-espaciado-y-radios)
 10. [Elevación, movimiento y `@keyframes`](#10-elevación-movimiento-y-keyframes)
@@ -156,7 +156,7 @@ Se almacenan por **nombre semántico**; el tema resuelve el par texto/fondo legi
 
 ---
 
-## 7. Subrayados, portadas, acentos 3×66 y diagramas
+## 7. Subrayados, portadas, acentos 4×84 y diagramas
 
 ### Colores de subrayado (`--underline-*`)
 
@@ -187,11 +187,11 @@ Intensidad global `--underline-strength`: `1` (claro) / `0.55` (oscuro).
 
 Defaults del editor de portadas (`coverEditor`): `neutral: #808080`, `gradientStart: #f3e7d3`, `gradientEnd: #b9d6f2`, `gradientThird: #e9d4b5`.
 
-### Acentos compartidos 3×66 (`accents.ts`)
+### Acentos compartidos 4×84 (`accents.ts`)
 
 - **Formato:** `#rrggbb` (sólido) o `#rrggbb~#rrggbb` (degradado de 2 paradas).
-- **Cuadrícula:** `ACCENT_COLUMNS = 11` familias (`FAMILY_HUES`: `0, 22, 42, 58, 88, 140, 174, 198, 222, 266, 316`) × `6` filas = `66` tonos.
-- **Paletas exportadas:** `VIVID_ACCENTS` (66), `PASTEL_ACCENTS` (66), `GRADIENT_ACCENTS` (66).
+- **Cuadrícula:** `ACCENT_COLUMNS = 12` columnas (`FAMILY_HUES`: `0, 20, 38, 54, 84, 134, 168, 194, 218, 246, 278, 326`) × `7` filas = `84` tonos.
+- **Paletas exportadas:** `VIVID_ACCENTS` (84), `PASTEL_ACCENTS` (84), `GRADIENT_ACCENTS` (84) y `NEUTRAL_ACCENTS` (84: columna 0 acromática pura `#ffffff` → `#000000` + 11 subtonos neutros).
 - **Límite de guardados:** `MAX_SAVED_ACCENTS = 64`.
 - **Variables en runtime:**
   - `customAccentVars(accent)`: `--c-accent`, `--c-accent-text`, `--c-on-accent`, y `--c-accent-fill` (solo degradados).
