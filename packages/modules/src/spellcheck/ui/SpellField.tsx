@@ -92,7 +92,7 @@ function Checked(props: FieldProps) {
       <Tag {...(rest as object)} {...(speller.langs().length > 0 ? { spellCheck: false } : {})} ref={setRefs as never} onScroll={(e: never) => { place(); (onScroll as ((e: never) => void) | undefined)?.(e); }}
         onKeyDown={((e: KeyboardEvent<HTMLElement>) => {
           (onKeyDown as ((e: KeyboardEvent<HTMLElement>) => void) | undefined)?.(e);
-          if (!((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ".")) return;
+          if (!((e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState?.("AltGraph") && e.key === ".")) return;
           const f = field.current;
           if (!f || f.selectionStart !== f.selectionEnd) return;
           const idx = f.selectionStart ?? -1;

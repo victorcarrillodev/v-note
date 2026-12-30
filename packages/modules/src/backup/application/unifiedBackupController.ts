@@ -591,9 +591,14 @@ export class UnifiedBackupController {
         remoteFiles = dlRes.value;
       }
 
+      const baseFiles = await bi.syncState.loadBaseFiles(dest.kind);
       let localSnap: Awaited<ReturnType<AppBackupService["buildLocalState"]>>;
       try {
-        localSnap = await bi.buildLocalState(dirty ? { dirtyWorkspaceIds: dirty } : {});
+        localSnap = await bi.buildLocalState({
+          ...(dirty ? { dirtyWorkspaceIds: dirty } : {}),
+          baseFiles,
+          deviceId: localState.deviceId,
+        });
       } catch (e) {
         const error: BackupError = { kind: "UNKNOWN", message: e instanceof Error ? e.message : String(e), retryable: true };
         this.applyBidirectionalError(error);
@@ -607,7 +612,6 @@ export class UnifiedBackupController {
         files: {},
       };
 
-      const baseFiles = await bi.syncState.loadBaseFiles(dest.kind);
       const mergeRes = await computeThreeWayMerge({
         baseFiles,
         base: localState.baseManifest,

@@ -196,6 +196,11 @@ describe("ReviewPanel: Cambiar por (RF-6 a RF-9)", () => {
     fireEvent.keyDown(field(), { key: "Enter", ctrlKey: true });
     fireEvent.keyDown(field(), { key: "Enter", metaKey: true });
     expect(onReplaceAll).toHaveBeenCalledTimes(3);
+    // Windows AltGr llega como Ctrl+Alt: no debe disparar «Cambiar todas».
+    const altGr = new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, altKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(altGr, "getModifierState", { value: (k: string) => k === "AltGraph" });
+    field().dispatchEvent(altGr);
+    expect(onReplaceAll).toHaveBeenCalledTimes(3);
     expect(onReplace).not.toHaveBeenCalled();
   });
   it("↑ y ↓ recorren las sugerencias en círculo y las copian al campo", async () => {

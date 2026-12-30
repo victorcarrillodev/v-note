@@ -40,6 +40,8 @@ export type UnifiedBackupRuntime = {
   syncState?: SyncStateStore;
   /** Almacén local de puntos de seguridad previos a restauraciones destructivas. */
   rollback?: RollbackStore;
+  /** Nombre legible del equipo/plataforma para etiquetar conflictos y versiones (inyectado desde la capa de plataforma). */
+  deviceName?: string;
 };
 
 /** Recordatorios (RF-11): el notificador de la plataforma y el tic periódico que dispara la revisión. */

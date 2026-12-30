@@ -13,7 +13,7 @@ fn safe_join(root: &Path, rel: &str) -> Result<PathBuf, String> {
     Ok(rel.split('/').fold(root.to_path_buf(), |acc, p| acc.join(p)))
 }
 
-use crate::fsutil::{rename_with_retry, unique_tmp_path};
+use crate::fsutil::{remove_file_with_retry, rename_with_retry, unique_tmp_path};
 
 /// Escribe de forma atómica (temporal en la misma carpeta + renombrar): actualiza in-place y no deja basura.
 pub fn folder_write(root: &Path, rel: &str, bytes: &[u8]) -> Result<(), String> {
@@ -47,7 +47,7 @@ pub fn folder_read(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, String> {
 
 pub fn folder_remove(root: &Path, rel: &str) -> Result<(), String> {
     let path = safe_join(root, rel)?;
-    match fs::remove_file(&path) {
+    match remove_file_with_retry(&path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e.to_string()),

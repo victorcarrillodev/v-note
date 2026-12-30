@@ -113,7 +113,7 @@ export function ColumnRow({ block, editor, slotRef }: { block: { id: string; chi
   // ── Teclado de la barra y los tiradores ──
   const stops =() => [...(bar.current?.querySelectorAll<HTMLElement>(STOPS) ?? []), ...(row.current?.querySelectorAll<HTMLElement>(':scope > [role="separator"]') ?? [])].filter((e) => e.checkVisibility?.() !== false);
   /** Tab recorre barra y tiradores y vuelve al texto; Esc cierra; Deshacer y Rehacer siguen siendo los del texto. */
-  const onKey = (e: Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "metaKey" | "target" | "preventDefault" | "stopPropagation">) => {
+  const onKey = (e: Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "metaKey" | "target" | "preventDefault" | "stopPropagation"> & { altKey?: boolean; getModifierState?: (k: "AltGraph") => boolean }) => {
     e.stopPropagation();
     keyboard.current = true;
     const key = e.key.toLowerCase(), field = e.target instanceof HTMLInputElement;
@@ -122,7 +122,7 @@ export function ColumnRow({ block, editor, slotRef }: { block: { id: string; chi
       e.preventDefault();
       if (next) next.focus(); else editor.focus();
     } else if (e.key === "Escape") { e.preventDefault(); hide(); editor.focus(); }
-    else if ((e.ctrlKey || e.metaKey) && !field && (key === "z" || key === "y")) { e.preventDefault(); if (key === "y" || e.shiftKey) editor.redo(); else editor.undo(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState?.("AltGraph") && !field && (key === "z" || key === "y")) { e.preventDefault(); if (key === "y" || e.shiftKey) editor.redo(); else editor.undo(); }
   };
   const onHandleKey = (i: number) => (e: KeyboardEvent) => {
     const step = e.shiftKey ? 5 : 1, left = { ArrowLeft: saved[i]! - step, ArrowRight: saved[i]! + step, Home: 0, End: 100 }[e.key];

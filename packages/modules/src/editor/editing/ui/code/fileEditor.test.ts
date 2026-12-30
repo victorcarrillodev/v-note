@@ -256,6 +256,16 @@ describe("edición por líneas (RF-51)", () => {
     at(0, 0, 1, 1);
     press("/", { ctrlKey: true, shiftKey: true, code: "Digit7" });
     expect(texts()).toEqual(["  # a\n\n  #   b", "# c"]);
+    // En Windows con teclado español, Ctrl+Shift+7 suele reportar key="7".
+    press("7", { ctrlKey: true, shiftKey: true, code: "Digit7" });
+    expect(texts()).toEqual(["  a\n\n    b", "c"]);
+    press("/", { ctrlKey: true });
+    expect(texts()).toEqual(["  # a\n\n  #   b", "# c"]);
+    // AltGr (Ctrl+Alt) no dispara atajos de edición.
+    const altGr = new KeyboardEvent("keydown", { key: "}", code: "BracketRight", ctrlKey: true, altKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(altGr, "getModifierState", { value: (k: string) => k === "AltGraph" });
+    editor.view.dom.dispatchEvent(altGr);
+    expect(altGr.defaultPrevented).toBe(false);
     press("/", { ctrlKey: true });
     expect(texts()).toEqual(["  a\n\n    b", "c"]);
   });

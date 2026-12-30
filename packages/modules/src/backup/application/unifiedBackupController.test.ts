@@ -623,4 +623,98 @@ describe("UnifiedBackupController bidireccional (T-051 a T-054)", () => {
 
     h.controller.dispose();
   });
+
+  it("al reiniciar la app (nueva instancia de AppBackupService) precarga baseFiles antes de buildLocalState y conserva los timestamps de preferencias", async () => {
+    const dest = createInMemoryRemoteDest();
+    const h1 = await makeSyncHarness({ dest, deviceId: "dev-win", deviceName: "Windows", pollIntervalMs: null });
+    const w = await h1.mgr.create({ name: "Estudio", id: "ws-1" });
+    if (!w.ok) throw new Error("create");
+    h1.setPrefs({ theme: "dark", lang: "es-MX" });
+
+    const r1 = await h1.controller.runBidirectionalSync();
+    expect(r1.status).toBe("success");
+    const firstPrefs = JSON.parse(dec.decode(dest.store.get("app/preferences.json")!));
+    expect(firstPrefs.entries.theme).toEqual({ value: "dark", updatedAt: 10_000, deviceId: "dev-win" });
+    h1.controller.dispose();
+
+    // Reinicio simulado: nuevo AppBackupService SIN `device` fijo y nuevo controlador reutilizando `syncState` y `baseFiles`
+    const savedState = await h1.syncState.load();
+    const savedBase = await h1.syncState.loadBaseFiles("github");
+    const syncState2 = new MemorySyncStateStore(savedState!);
+    await syncState2.saveBaseFiles("github", savedBase);
+    h1.clock.advance(60_000);
+
+    const service2 = new AppBackupService({
+      workspaces: h1.mgr,
+      assetsFor: () => h1.assets,
+      clock: h1.clock,
+      portablePreferences: () => h1.getPrefs(),
+    });
+    const controller2 = new UnifiedBackupController({
+      service: service2,
+      destination: async () => ok(dest),
+      clock: h1.clock,
+      pollIntervalMs: null,
+      bidirectional: {
+        syncState: syncState2,
+        buildLocalState: (o) => service2.buildLocalState(o),
+        buildManifestV4: (f, p, o) => service2.buildManifestV4(f, p, o),
+        applyRemote: async (plan) => {
+          const res = await applyRemoteSync({ workspaces: h1.mgr, assetsFor: () => h1.assets }, plan);
+          if (!res.ok) throw new Error(res.error.message);
+          return res.value;
+        },
+      },
+    });
+
+    const applyCallsBefore = dest.applyCalls.length;
+    const r2 = await controller2.runBidirectionalSync();
+    expect(r2.status).toBe("unchanged");
+    expect(dest.applyCalls).toHaveLength(applyCallsBefore);
+    const secondPrefs = JSON.parse(dec.decode(dest.store.get("app/preferences.json")!));
+    expect(secondPrefs.entries.theme).toEqual({ value: "dark", updatedAt: 10_000, deviceId: "dev-win" });
+    controller2.dispose();
+  });
+
+  it("propaga deviceIdFactory y defaultDeviceName cuando syncState inicia vacío", async () => {
+    const dest = createInMemoryRemoteDest();
+    const clock = new FakeClock(50_000);
+    const mgr = new WorkspaceManager(new MemoryConfigStore(), new MemoryWorkspaceStorage(), clock);
+    const assets = new MemoryAssetStore();
+    await mgr.create({ name: "Estudio", id: "ws-1" });
+    const syncState = new MemorySyncStateStore();
+    const service = new AppBackupService({
+      workspaces: mgr,
+      assetsFor: () => assets,
+      clock,
+      portablePreferences: () => ({ theme: "light" }),
+    });
+    const controller = new UnifiedBackupController({
+      service,
+      destination: async () => ok(dest),
+      clock,
+      pollIntervalMs: null,
+      bidirectional: {
+        syncState,
+        deviceIdFactory: () => "win-uuid-123",
+        defaultDeviceName: "Windows",
+        buildLocalState: (o) => service.buildLocalState(o),
+        buildManifestV4: (f, p, o) => service.buildManifestV4(f, p, o),
+        applyRemote: async (plan) => {
+          const res = await applyRemoteSync({ workspaces: mgr, assetsFor: () => assets }, plan);
+          if (!res.ok) throw new Error(res.error.message);
+          return res.value;
+        },
+      },
+    });
+
+    const r = await controller.runBidirectionalSync();
+    expect(r.status).toBe("success");
+    const st = await syncState.load();
+    expect(st?.deviceId).toBe("win-uuid-123");
+    expect(st?.deviceName).toBe("Windows");
+    const prefs = JSON.parse(dec.decode(dest.store.get("app/preferences.json")!));
+    expect(prefs.entries.theme.deviceId).toBe("win-uuid-123");
+    controller.dispose();
+  });
 });

@@ -114,7 +114,7 @@ function BlockMenu() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const hint = { c: copyHint, x: cutHint }[e.key.toLowerCase()];
-      if (!hint || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (!hint || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.getModifierState?.("AltGraph")) return;
       e.preventDefault();
       hint.current?.click(); // la opción misma: copiar quita el foco del menú, y si quedara abierto Escape no lo cerraría ni volvería el asa
     };

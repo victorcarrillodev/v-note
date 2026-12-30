@@ -64,7 +64,7 @@ impl AssetDir {
 
     pub fn delete(&self, hash: &str) -> Result<(), String> {
         check(hash)?;
-        match fs::remove_file(self.path(hash)) {
+        match crate::fsutil::remove_file_with_retry(&self.path(hash)) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(e.to_string()),

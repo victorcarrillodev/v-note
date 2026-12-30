@@ -163,7 +163,7 @@ export function ReviewPanel({
   const onFieldKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.nativeEvent.isComposing || !active) return;
     if (e.key === "Escape" && onExitField) { e.preventDefault(); onExitField(); }
-    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (canChange) changeAll(); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState?.("AltGraph")) { e.preventDefault(); if (canChange) changeAll(); }
     else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && suggestions && suggestions.length > 0) {
       e.preventDefault();
       const i = suggestions.indexOf(value);

@@ -11,7 +11,7 @@ pub(crate) fn b64() -> base64::engine::GeneralPurpose { base64::engine::general_
 pub(crate) struct BackupFolder(pub(crate) std::sync::Mutex<Option<String>>);
 
 pub(crate) fn backup_folder_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_config_dir().map_err(|e| e.to_string())?.join("backup-folder.txt"))
+    Ok(super::app_fs::dir_from(app, "VNOTE_CONFIG_DIR", app.path().app_config_dir())?.join("backup-folder.txt"))
 }
 
 pub(crate) fn check_root(state: &State<BackupFolder>, root: &str) -> Result<(), String> {
@@ -34,7 +34,9 @@ pub(crate) async fn pick_backup_folder(app: tauri::AppHandle, state: State<'_, B
 /// Al abrir la app: vuelve a autorizar la carpeta que la persona eligió antes (si `path` coincide con la guardada).
 #[tauri::command]
 pub(crate) fn restore_backup_folder(app: tauri::AppHandle, state: State<BackupFolder>, path: String) -> Result<bool, String> {
-    let saved = vnote_db::fsutil::read_text(&backup_folder_file(&app)?)?;
+    let saved = vnote_db::fsutil::read_text(&backup_folder_file(&app)?)?
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
     let matches = saved.as_deref() == Some(path.as_str())
         || vnote_db::backup_fs::is_authorized_root(saved.as_deref(), &path);
     if matches { *state.0.lock().unwrap() = Some(path); Ok(true) } else { Ok(false) }
@@ -44,7 +46,7 @@ pub(crate) fn restore_backup_folder(app: tauri::AppHandle, state: State<BackupFo
 #[tauri::command]
 pub(crate) fn default_backup_folder(app: tauri::AppHandle, state: State<BackupFolder>, name: String) -> Result<String, String> {
     let file = backup_folder_file(&app)?;
-    if let Some(saved) = vnote_db::fsutil::read_text(&file)? {
+    if let Some(saved) = vnote_db::fsutil::read_text(&file)?.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
         *state.0.lock().unwrap() = Some(saved.clone());
         return Ok(saved);
     }

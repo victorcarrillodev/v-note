@@ -35,7 +35,7 @@ fn recipe(lang: &str) -> Option<(&'static str, Vec<Step>)> {
         "rust" => ("main.rs", vec![Step { program: "rustc", args: &["-o", OUT_BIN, "main.rs"], local: false }, Step { program: "./main", args: &[], local: true }]),
         "cpp" => ("main.cpp", vec![Step { program: "g++", args: &["-std=c++17", "-o", OUT_BIN, "main.cpp"], local: false }, Step { program: "./main", args: &[], local: true }]),
         "go" => ("main.go", vec![Step { program: "go", args: &["run", "main.go"], local: false }]),
-        "java" => ("Main.java", vec![Step { program: "java", args: &["-Dfile.encoding=UTF-8", "Main.java"], local: false }]),
+        "java" => ("Main.java", vec![Step { program: "java", args: &["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "Main.java"], local: false }]),
         "php" => ("main.php", vec![Step { program: "php", args: &["main.php"], local: false }]),
         _ => return None,
     })
@@ -82,7 +82,9 @@ fn clean_env(cmd: &mut Command, path: &str, dir: &Path) {
         "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "OS",
         "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "COMMONPROGRAMFILES",
         "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS",
-        "INCLUDE", "LIB", "VSINSTALLDIR",
+        "INCLUDE", "LIB", "LIBPATH", "VSINSTALLDIR", "VCINSTALLDIR", "VSCMD_VER",
+        "WindowsSdkDir", "WindowsSDKVersion", "UniversalCRTSdkDir", "UCRTVersion",
+        "ProgramW6432", "PUBLIC", "ALLUSERSPROFILE", "MSYSTEM", "MINGW_PREFIX",
         "GOCACHE", "GOPATH", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME",
     ] {
         if let Some(v) = std::env::var_os(k) { cmd.env(k, v); }
@@ -120,21 +122,25 @@ fn kill_tree(child: &mut Child) {
 }
 
 /// Lee un flujo hasta el tope y sigue vaciándolo (sin guardarlo) para no bloquear al proceso.
-fn drain<R: Read + Send + 'static>(mut r: R, cap: usize, over: Arc<AtomicBool>) -> std::thread::JoinHandle<Vec<u8>> {
+fn drain<R: Read + Send + 'static>(mut r: R, cap: usize, over: Arc<AtomicBool>) -> (Arc<std::sync::Mutex<Vec<u8>>>, std::sync::mpsc::Receiver<()>) {
+    let out = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let buf_out = out.clone();
+    let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let mut out = Vec::new();
         let mut buf = [0u8; 8192];
         loop {
             match r.read(&mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
-                    let room = cap.saturating_sub(out.len());
-                    if n > room { out.extend_from_slice(&buf[..room]); over.store(true, Ordering::SeqCst); } else { out.extend_from_slice(&buf[..n]); }
+                    let mut v = buf_out.lock().unwrap();
+                    let room = cap.saturating_sub(v.len());
+                    if n > room { v.extend_from_slice(&buf[..room]); over.store(true, Ordering::SeqCst); } else { v.extend_from_slice(&buf[..n]); }
                 }
             }
         }
-        out
-    })
+        let _ = tx.send(());
+    });
+    (out, rx)
 }
 
 /// Ejecuciones en curso por identificador. Cancelar un id que aún no empezó lo deja marcado: al empezar, termina de inmediato
@@ -201,8 +207,8 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
                 std::thread::spawn(move || { let _ = child_in.write_all(&data); });
             }
         }
-        let so = drain(child.stdout.take().unwrap(), req.max_output, over.clone());
-        let se = drain(child.stderr.take().unwrap(), req.max_output, over.clone());
+        let (so, so_done) = drain(child.stdout.take().unwrap(), req.max_output, over.clone());
+        let (se, se_done) = drain(child.stderr.take().unwrap(), req.max_output, over.clone());
         let status = loop {
             if let Ok(Some(st)) = child.try_wait() {
                 #[cfg(unix)]
@@ -214,7 +220,11 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
             if over.load(Ordering::SeqCst) { kill_tree(&mut child); let _ = child.wait(); out.truncated = true; break None; }
             std::thread::sleep(Duration::from_millis(10));
         };
-        let (o, e) = (so.join().unwrap_or_default(), se.join().unwrap_or_default());
+        // Evita colgarse en Windows si un nieto huérfano retiene stdout/stderr abiertos tras salir el padre.
+        let _ = so_done.recv_timeout(Duration::from_millis(250));
+        let _ = se_done.recv_timeout(Duration::from_millis(250));
+        let o = so.lock().unwrap().clone();
+        let e = se.lock().unwrap().clone();
         out.stdout = String::from_utf8_lossy(&o).replace("\r\n", "\n").replace('\r', "\n");
         out.stderr = String::from_utf8_lossy(&e).replace("\r\n", "\n").replace('\r', "\n");
         if over.load(Ordering::SeqCst) { out.truncated = true; }

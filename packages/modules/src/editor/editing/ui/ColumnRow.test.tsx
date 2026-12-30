@@ -1,5 +1,5 @@
 // Spec 018 §5: tiradores, barra y acciones de una fila de columnas, dentro de un editor real con su documento Yjs.
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
@@ -351,5 +351,19 @@ describe("cursor", () => {
     await cursorAt("fin", 1);
     await act(async () => { removeColumn(editor, "fila", 2); });
     expect(where()).toEqual({ id: "fin", offset: 1 });
+  });
+  it("en la barra/tirador, AltGr+Z (Ctrl+Alt en Windows) no dispara deshacer ni rehacer", async () => {
+    await mount(two());
+    await openBar();
+    const undo = vi.spyOn(editor, "undo");
+    const redo = vi.spyOn(editor, "redo");
+    const sep = frame().querySelector('[role="separator"]')!;
+    for (const key of ["z", "y"]) {
+      const ev = new KeyboardEvent("keydown", { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "getModifierState", { value: (k: string) => k === "AltGraph" });
+      await act(async () => { sep.dispatchEvent(ev); });
+    }
+    expect(undo).not.toHaveBeenCalled();
+    expect(redo).not.toHaveBeenCalled();
   });
 });

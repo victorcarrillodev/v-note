@@ -373,7 +373,7 @@ export function spellPlugin(opts: SpellPluginOptions): Plugin {
     props: {
       attributes: (): Record<string, string> => (opts.isActive?.() ? { spellcheck: "false" } : {}),
       handleKeyDown: (view, event) => {
-        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === ".") {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.getModifierState?.("AltGraph") && event.key === ".") {
           if (!view.state.selection.empty) return false;
           const pos = view.state.selection.from;
           const hit = collectErrors(view.state).find((x) => pos >= x.from && pos <= x.to);

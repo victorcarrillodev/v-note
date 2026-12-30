@@ -159,7 +159,7 @@ export function StdinField({ runner, onRun }: { runner: ReturnType<typeof useCod
         value={runner.stdin}
         onChange={(e) => runner.setStdin(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); }
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState?.("AltGraph")) { e.preventDefault(); onRun(); }
         }}
         className="font-[family-name:var(--font-mono)] text-[length:var(--text-ui-small-size)]"
       />

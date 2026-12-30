@@ -239,8 +239,8 @@ export class AppBackupService {
     }
   }
 
-  private buildPortablePreferencesBytes(nowMs: number): Uint8Array | null {
-    const deviceId = this.d.device?.deviceId ?? "local";
+  private buildPortablePreferencesBytes(nowMs: number, deviceIdOverride?: string): Uint8Array | null {
+    const deviceId = deviceIdOverride ?? this.d.device?.deviceId ?? "local";
     if (this.d.portablePreferences) {
       const raw = this.d.portablePreferences();
       if (isRecord(raw) && raw.version === 2 && isRecord(raw.entries)) {
@@ -286,6 +286,7 @@ export class AppBackupService {
       maxAssetBytes?: number;
       dirtyWorkspaceIds?: ReadonlySet<string>;
       baseFiles?: ReadonlyMap<string, Uint8Array>;
+      deviceId?: string;
     } = {},
   ): Promise<LocalBackupState> {
     const listRes = await this.d.workspaces.list();
@@ -310,7 +311,7 @@ export class AppBackupService {
     files.set("app/workspaces.json", enc.encode(stableJson(appMeta)));
 
     this.seedPortablePreferencesFromBytes(opts.baseFiles?.get("app/preferences.json"));
-    const prefsBytes = this.buildPortablePreferencesBytes(nowMs);
+    const prefsBytes = this.buildPortablePreferencesBytes(nowMs, opts.deviceId);
     if (prefsBytes) {
       files.set("app/preferences.json", prefsBytes);
     }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from "react";
+import { newId } from "@vnote/shared";
 import {
   AppBackupService,
   DEFAULT_WINDOW_CLOSE_TIMEOUT_MS,
@@ -77,6 +78,8 @@ export function useUnifiedBackup({
         ? {
             bidirectional: {
               syncState: unifiedBackup.syncState,
+              defaultDeviceName: unifiedBackup.deviceName ?? "Equipo",
+              deviceIdFactory: () => newId(),
               buildLocalState: (o) => appBackupService.buildLocalState(o),
               buildManifestV4: (f, p, o) => appBackupService.buildManifestV4(f, p, o),
               applyRemote: async (plan) => {
@@ -141,7 +144,7 @@ export function useUnifiedBackup({
           workspaces,
           clock,
           syncState: unifiedBackup.syncState,
-          deviceName: () => "Equipo",
+          deviceName: () => unifiedBackup.deviceName ?? "Equipo",
           ...(unifiedBackup.rollback ? { rollbackStore: unifiedBackup.rollback } : {}),
           ...(appBackupService ? { buildLocalSnapshot: () => appBackupService.buildLocalState() } : {}),
         }).catch(() => null);

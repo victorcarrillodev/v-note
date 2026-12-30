@@ -416,4 +416,26 @@ describe("ColorInput / AccentPicker dentro de Drawer y otros overlays (Spec 018 
     expect(screen.queryByLabelText("Hex")).toBeNull();
     expect(screen.getByRole("button", { name: "Elegir Segundo color" })).toBeInTheDocument();
   });
+
+  it("ColorInput dentro de Drawer: escribir # con AltGr+3 (Ctrl+Alt en Windows) no cierra el Drawer ni el popover", async () => {
+    const user = userEvent.setup();
+    const onAccentChange = vi.fn();
+    await renderWithDictionaries(<DrawerWithAccentPicker modal={false} onAccentChange={onAccentChange} />, dict);
+
+    await user.click(screen.getByRole("button", { name: "Opciones de la página" }));
+    const drawer = await screen.findByRole("dialog", { name: "Opciones de la página" });
+    await user.click(within(drawer).getByRole("tab", { name: "Míos" }));
+    await user.click(within(drawer).getByRole("button", { name: "Elegir Color" }));
+    const hexInput = await screen.findByLabelText("Hex");
+    await user.clear(hexInput);
+
+    const altGrHash = new KeyboardEvent("keydown", { key: "#", code: "Digit3", ctrlKey: true, altKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(altGrHash, "getModifierState", { value: (k: string) => k === "AltGraph" });
+    hexInput.dispatchEvent(altGrHash);
+    expect(altGrHash.defaultPrevented).toBe(false);
+    await user.type(hexInput, "#00aa55");
+
+    expect(screen.getByRole("dialog", { name: "Opciones de la página" })).toBeInTheDocument();
+    expect(hexInput).toHaveValue("#00aa55");
+  });
 });

@@ -23,6 +23,32 @@ describe("escritorio en Windows", () => {
     expect(runner).toContain("CREATE_NO_WINDOW");
     expect(runner.match(/hide_console\(&mut /g)).toHaveLength(2);
   });
+
+  it("vnote-db usa reintentos ante bloqueos transitorios de Windows al borrar y renombrar", () => {
+    const backupFs = read("crates/vnote-db/src/backup_fs.rs");
+    const assets = read("crates/vnote-db/src/assets.rs");
+    expect(backupFs).toContain("rename_with_retry");
+    expect(backupFs).toContain("remove_file_with_retry");
+    expect(assets).toContain("rename_with_retry");
+    expect(assets).toContain("remove_file_with_retry");
+  });
+
+  it("backup_folder respeta VNOTE_CONFIG_DIR y tolera CRLF en backup-folder.txt", () => {
+    const bf = read("src/commands/backup_folder.rs");
+    expect(bf).toContain("VNOTE_CONFIG_DIR");
+    expect(bf).toContain(".trim().to_string()");
+  });
+
+  it("vnote-runner fuerza UTF-8 en Java e incluye variables MSVC/SDK sin filtrar secretos", () => {
+    const runner = read("crates/vnote-runner/src/lib.rs");
+    expect(runner).toContain("-Dfile.encoding=UTF-8");
+    expect(runner).toContain("-Dstdout.encoding=UTF-8");
+    expect(runner).toContain("-Dstderr.encoding=UTF-8");
+    for (const v of ["VCINSTALLDIR", "WindowsSdkDir", "UniversalCRTSdkDir", "LIBPATH", "ProgramW6432"]) {
+      expect(runner).toContain(`"${v}"`);
+    }
+    expect(runner).toContain("recv_timeout");
+  });
 });
 
 describe("configuración de marca del instalador", () => {

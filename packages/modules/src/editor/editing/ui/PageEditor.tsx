@@ -97,11 +97,12 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
   const [lockedNotice, setLockedNotice] = useState(false);
   useEffect(() => { if (!lockedNotice) return; const id = setTimeout(() => setLockedNotice(false), 4000); return () => clearTimeout(id); }, [lockedNotice]);
   useEffect(() => { if (!locked) setLockedNotice(false); }, [locked]);
-  const editAttempt = (e: { key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; type: string }) => {
+  const editAttempt = (e: { key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; getModifierState?: (k: "AltGraph") => boolean; type: string }) => {
     if (!locked) return;
     if (e.type === "keydown") {
       const k = e.key ?? "";
-      const edits = (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) || k === "Enter" || k === "Backspace" || k === "Delete" || k === "Tab" || ((e.ctrlKey || e.metaKey) && (k === "v" || k === "x"));
+      const altGr = Boolean(e.getModifierState?.("AltGraph"));
+      const edits = (k.length === 1 && ((!e.ctrlKey && !e.metaKey && !e.altKey) || altGr)) || k === "Enter" || k === "Backspace" || k === "Delete" || k === "Tab" || ((e.ctrlKey || e.metaKey) && !e.altKey && !altGr && (k === "v" || k === "x"));
       if (!edits) return;
     }
     setLockedNotice(true);

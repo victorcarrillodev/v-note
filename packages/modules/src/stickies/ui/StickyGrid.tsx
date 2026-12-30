@@ -85,7 +85,12 @@ export function StickyGrid({
             if ((e.target as Element | null)?.closest?.(INTERACTIVE_SELECTOR)) return;
             pointerDrag.current = { id: note.id, startX: e.clientX, startY: e.clientY, active: false, overId: null };
           }}
-          onDragStart={() => { pointerDrag.current = null; setDraggingId(note.id); }}
+          onDragStart={(e) => {
+            pointerDrag.current = null;
+            setDraggingId(note.id);
+            e.dataTransfer?.setData("text/plain", note.id);
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+          }}
           onDragOver={(e) => {
             if (reorderable && draggingId && draggingId !== note.id) e.preventDefault();
           }}

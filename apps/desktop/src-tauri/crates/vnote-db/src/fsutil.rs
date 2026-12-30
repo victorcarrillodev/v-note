@@ -60,7 +60,7 @@ pub fn read_text(path: &Path) -> Result<Option<String>, String> {
 }
 
 /// Borra un archivo reintentando brevemente en Windows cuando Defender o el indexador lo retienen.
-fn remove_file_with_retry(path: &Path) -> std::io::Result<()> {
+pub fn remove_file_with_retry(path: &Path) -> std::io::Result<()> {
     let mut last_err = None;
     for attempt in 0..5 {
         match fs::remove_file(path) {
