@@ -8,13 +8,16 @@ import { join } from "node:path";
 import { brandOverrides } from "./brand-overrides.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const envLocalPath = join(root, ".env.local");
-const envLocal = existsSync(envLocalPath) ? readFileSync(envLocalPath, "utf8") : "";
-const hasGoogleSecret = Boolean(process.env.VITE_GOOGLE_CLIENT_SECRET?.trim()) || /^VITE_GOOGLE_CLIENT_SECRET\s*=\s*\S+/m.test(envLocal);
+const envFiles = [".env", ".env.local", ".env.production", ".env.production.local"];
+const hasSecretInEnvFile = envFiles.some((f) => {
+  const p = join(root, f);
+  return existsSync(p) && /^\s*VITE_GOOGLE_CLIENT_SECRET\s*=\s*\S+/m.test(readFileSync(p, "utf8"));
+});
+const hasGoogleSecret = Boolean(process.env.VITE_GOOGLE_CLIENT_SECRET?.trim()) || hasSecretInEnvFile;
+const missingSecretMsg = "Falta VITE_GOOGLE_CLIENT_SECRET (en el entorno o en .env.local en la raíz del repo). Sin él, Google Drive pedirá configurar el Client Secret manualmente en «Configuración avanzada».";
 if (!hasGoogleSecret) {
-  const msg = "Falta VITE_GOOGLE_CLIENT_SECRET (en el entorno o en .env.local). Sin él, la conexión con Google Drive fallará en el instalador generado.";
-  if (process.env.CI) { console.error(msg); process.exit(1); }
-  console.warn(`ADVERTENCIA: ${msg}`);
+  if (process.env.CI) { console.error(missingSecretMsg); process.exit(1); }
+  console.warn(`ADVERTENCIA: ${missingSecretMsg}`);
 }
 const desktop = join(root, "apps/desktop");
 const { version } = JSON.parse(readFileSync(join(desktop, "src-tauri/tauri.conf.json"), "utf8"));
@@ -48,3 +51,4 @@ for (const sub of readdirSync(bundleDir)) {
 }
 if (!found.length) { console.error("No se generó ningún instalador."); process.exit(1); }
 console.log(`\nInstaladores en releases/${version}/:\n${found.map((f) => "  " + f).join("\n")}`);
+if (!hasGoogleSecret) console.warn(`\nADVERTENCIA: ${missingSecretMsg}`);

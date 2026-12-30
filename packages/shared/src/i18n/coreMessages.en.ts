@@ -61,7 +61,7 @@ export const CORE_MESSAGES_EN: readonly (readonly [string, string])[] = [
   ["El archivo supera el límite de 100 MB de GitHub", "The file exceeds GitHub's 100 MB limit"],
   ["El código de autorización caducó; inténtalo de nuevo", "The authorization code expired; please try again"],
   ["El código de autorización caducó o ya fue usado; inténtalo de nuevo.", "The authorization code expired or was already used; please try again."],
-  ["Esta compilación no tiene configurado el secreto de Google Drive (o el secreto es inválido). Configura credenciales propias en Opciones avanzadas o usa un instalador oficial.", "This build does not have the Google Drive secret configured (or the secret is invalid). Set up your own credentials in Advanced settings or use an official installer."],
+  ["Esta compilación no tiene configurado el secreto de Google Drive (o el secreto es inválido). Configura credenciales propias en Configuración avanzada o usa un instalador oficial.", "This build does not have the Google Drive secret configured (or the secret is invalid). Set up your own credentials in Advanced settings or use an official installer."],
   ["La dirección de retorno no coincide con la configurada en el cliente OAuth.", "The redirect address does not match the one configured in the OAuth client."],
   ["El bloque no existe en la página", "The block does not exist on the page"],
   ["El borrado definitivo requiere confirmación explícita", "Permanent deletion requires explicit confirmation"],
