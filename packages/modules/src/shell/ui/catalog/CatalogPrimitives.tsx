@@ -72,7 +72,7 @@ export function SpecTh({ children, className }: { children: ReactNode; className
     <th
       scope="col"
       className={cx(
-        "whitespace-nowrap border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-3 py-2.5 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]",
+        "whitespace-nowrap border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-4 py-3 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]",
         className,
       )}
     >
@@ -86,7 +86,7 @@ export function SpecTd({ children, className }: { children: ReactNode; className
   return (
     <td
       className={cx(
-        "px-3 py-2.5 align-middle text-[length:var(--text-ui-small-size)] text-[var(--c-text)] transition-colors duration-[var(--motion-fast)]",
+        "px-4 py-3 align-middle text-[length:var(--text-ui-small-size)] text-[var(--c-text)] transition-colors duration-[var(--motion-fast)]",
         className,
       )}
     >
@@ -232,7 +232,7 @@ export function PillarBanner({
       <h2 className="text-[length:var(--text-h1-size)] font-bold leading-[var(--text-h1-line)] tracking-tight text-[var(--c-text)]">
         {title}
       </h2>
-      <p className="mt-2.5 max-w-3xl text-[length:var(--text-ui-size)] leading-relaxed text-[var(--c-text-muted)]">
+      <p className="mt-2.5 max-w-4xl text-[length:var(--text-ui-size)] leading-relaxed text-[var(--c-text-muted)]">
         {summary}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -276,7 +276,7 @@ export function Surface({
       data-theme={theme}
       {...(palette ? { "data-palette": palette } : {})}
       className={cx(
-        "bg-[var(--c-canvas)] p-5 text-[var(--c-text)]",
+        "bg-[var(--c-canvas)] p-6 text-[var(--c-text)]",
         framed && "rounded-[var(--radius-md)] border border-[var(--c-border)]",
       )}
     >
@@ -326,14 +326,14 @@ export function Both({
   };
 
   return (
-    <article className="mb-9">
+    <article className="mb-10">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           <h4 className="text-[length:var(--text-h3-size)] font-semibold leading-[var(--text-h3-line)] tracking-tight text-[var(--c-text)]">
             {name}
           </h4>
           {description && (
-            <p className="mt-1 max-w-3xl text-[length:var(--text-ui-small-size)] leading-relaxed text-[var(--c-text-muted)]">
+            <p className="mt-1 max-w-4xl text-[length:var(--text-ui-small-size)] leading-relaxed text-[var(--c-text-muted)]">
               {description}
             </p>
           )}
@@ -342,7 +342,7 @@ export function Both({
       </div>
 
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-1)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-3.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--c-border)] bg-[var(--c-sidebar)] px-4 py-2.5">
           <div
             role="group"
             aria-label={`Vista previa de ${name}`}
@@ -461,7 +461,7 @@ export function SectionHeader({
   aside?: ReactNode;
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--c-border)] pb-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--c-border)] pb-5">
       <div className="min-w-0 flex-1">
         {eyebrow && (
           <p className="mb-2 inline-flex items-center rounded-[var(--radius-base)] bg-[var(--chip-info-bg)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--chip-info-fg)]">
@@ -475,7 +475,7 @@ export function SectionHeader({
           {title}
         </h3>
         {description && (
-          <p className="mt-1.5 max-w-3xl text-[length:var(--text-ui-size)] leading-relaxed text-[var(--c-text-muted)]">
+          <p className="mt-1.5 max-w-4xl text-[length:var(--text-ui-size)] leading-relaxed text-[var(--c-text-muted)]">
             {description}
           </p>
         )}
@@ -517,7 +517,7 @@ export function SubSectionHeader({
           {title}
         </h4>
         {description && (
-          <p className="mt-0.5 max-w-3xl text-[length:var(--text-ui-small-size)] leading-relaxed text-[var(--c-text-muted)]">
+          <p className="mt-0.5 max-w-4xl text-[length:var(--text-ui-small-size)] leading-relaxed text-[var(--c-text-muted)]">
             {description}
           </p>
         )}

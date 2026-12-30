@@ -432,9 +432,9 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           title="Los 7 principios del estándar"
           description="Criterios rectores para evaluar cada nueva vista, flujo interactivo o componente del producto."
         />
-        <div className="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PRINCIPLES.map((p) => (
-            <Card key={p.num} className="flex flex-col gap-1.5 p-4 shadow-[var(--elevation-1)]">
+            <Card key={p.num} className="flex flex-col gap-1.5 p-5 shadow-[var(--elevation-1)]">
               <span className="font-[family-name:var(--font-mono)] text-[length:var(--text-label-size)] font-semibold text-[var(--c-accent)]">
                 {p.num}
               </span>
@@ -846,7 +846,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
           title="Hallazgos actuales sobre bordes y formularios"
           hint="Observaciones detectadas en la revisión de tokens y componentes"
         >
-          <div className="grid gap-2.5 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {auditNotes.map((note) => (
               <InlineAlert key={note.title} tone={note.severity} title={note.title}>
                 {note.detail}
@@ -998,7 +998,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
             title="Mapa de módulos verticales"
             description="Scream Architecture: cada módulo expone únicamente su API pública en index.ts y su capa visual en /ui."
           />
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {MODULES_MAP.map((m) => (
               <div
                 key={m.name}
@@ -1083,7 +1083,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
             </div>
           }
         />
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {iconEntries.map((n) => {
             const isCopied = copiedIcon === n;
             return (

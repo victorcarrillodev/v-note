@@ -324,7 +324,7 @@ export function DesignTokensPillar({
               const ratioDark = canMeasure ? contrastRatio(v.dark, colors.canvas.dark) : null;
               return (
                 <tr key={name} className="hover:bg-[var(--c-raised)]">
-                  <SpecTd className="min-w-48">
+                  <SpecTd className="min-w-64">
                     <div className="flex items-center gap-2.5">
                       <SwatchPair light={v.light} dark={v.dark} />
                       <div className="min-w-0">
@@ -346,15 +346,15 @@ export function DesignTokensPillar({
                   </SpecTd>
                   <SpecTd>
                     {ratioLight !== null && ratioDark !== null ? (
-                      <div className="flex flex-col items-start gap-1">
-                        <div className="flex items-center gap-1">
-                          <span className="w-4 text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">C:</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">C:</span>
                           <ContrastBadge ratio={ratioLight} />
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className="w-4 text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">O:</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="text-[length:var(--text-label-size)] text-[var(--c-text-muted)]">O:</span>
                           <ContrastBadge ratio={ratioDark} />
-                        </div>
+                        </span>
                       </div>
                     ) : (
                       <span className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">—</span>
@@ -605,7 +605,7 @@ export function DesignTokensPillar({
               }
             />
 
-            <div className="grid grid-cols-12 gap-1.5 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-1)]">
+            <div className="grid grid-cols-12 gap-2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-4 shadow-[var(--elevation-1)]">
               {activeAccentList.map((acc) => {
                 const isSel = selectedAccent === acc;
                 return (
@@ -616,7 +616,7 @@ export function DesignTokensPillar({
                     onClick={() => setSelectedAccent(acc)}
                     style={{ background: accentSwatch(acc) }}
                     className={cx(
-                      "aspect-square w-full rounded-[var(--radius-base)] border transition-transform duration-[var(--motion-fast)] motion-safe:hover:scale-105",
+                      "h-11 w-full rounded-[var(--radius-base)] border transition-transform duration-[var(--motion-fast)] motion-safe:hover:scale-105 sm:h-12",
                       isSel
                         ? "border-2 border-[var(--c-text)]"
                         : "border-[var(--c-border)]",
@@ -649,18 +649,18 @@ export function DesignTokensPillar({
               <p className="mb-2 text-[length:var(--text-note-size)] font-medium text-[var(--c-text-muted)]">
                 16 valores predefinidos para ColorInput (colorPresets):
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
                 {colorPresets.map((hex) => (
                   <span
                     key={hex}
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 pr-1.5"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-card)] px-2 py-1.5"
                   >
                     <span
                       aria-hidden="true"
                       style={{ background: hex }}
                       className="h-4 w-4 shrink-0 rounded-full border border-[var(--c-border-control)]"
                     />
-                    <CopyPill text={hex} display={hex} className="border-0 bg-transparent p-0" />
+                    <CopyPill text={hex} display={hex} className="min-w-0 flex-1 justify-between border-0 bg-transparent p-0" />
                   </span>
                 ))}
               </div>
@@ -754,10 +754,10 @@ export function DesignTokensPillar({
                   <SpecTd>
                     <CopyPill text={`text-[length:var(--text-${k}-size)]`} display={`--text-${k}-size`} />
                   </SpecTd>
-                  <SpecTd className="max-w-xs">
+                  <SpecTd className="max-w-xl">
                     <span
                       style={{ fontSize: l.size, lineHeight: `${l.line}px`, fontWeight: l.weight }}
-                      className="block max-w-xs truncate"
+                      className="block max-w-xl truncate"
                     >
                       {`${n} ${l.size}/${l.line}`}
                     </span>
@@ -848,7 +848,7 @@ export function DesignTokensPillar({
             title="14 fuentes locales empaquetadas (pageFonts)"
             description="Licencia SIL OFL, subconjunto latino, sin descarga de red. Elegibles por página mediante la variable CSS --font-<id>."
           />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(pageFonts).map(([id, meta]) => (
               <Card key={id} className="flex min-w-0 flex-col gap-2 p-4 shadow-[var(--elevation-1)]">
                 <div className="flex items-center justify-between gap-2">
@@ -941,7 +941,7 @@ export function DesignTokensPillar({
             <div className="flex flex-col gap-2.5">
               {spacing.map((px) => (
                 <div key={px} className="flex items-center gap-3">
-                  <CopyPill text={`var(--space-${px / 4})`} display={`--space-${px / 4}`} className="w-28 shrink-0 justify-between" />
+                  <CopyPill text={`var(--space-${px / 4})`} display={`--space-${px / 4}`} className="w-32 shrink-0 justify-between" />
                   <span className="w-12 shrink-0 tabular-nums text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">
                     {px} px
                   </span>

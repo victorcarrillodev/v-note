@@ -354,8 +354,8 @@ export function Catalog() {
   return (
     <div className="min-h-screen bg-[var(--c-canvas)] text-[var(--c-text)]">
       <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--c-border)] shadow-[var(--elevation-1)]">
-        <div className="border-b border-[var(--c-border)] bg-[var(--c-card)] px-5 py-2">
-          <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3">
+        <div className="border-b border-[var(--c-border)] bg-[var(--c-card)] px-6 py-2 xl:px-8 2xl:px-10">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Logo size={32} label={`Logotipo oficial de ${brand.name}`} />
               <div className="min-w-0">
@@ -386,8 +386,8 @@ export function Catalog() {
           </div>
         </div>
 
-        <div className="bg-[var(--c-sidebar)] px-5 py-1.5">
-          <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3">
+        <div className="bg-[var(--c-sidebar)] px-6 py-1.5 xl:px-8 2xl:px-10">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
@@ -466,8 +466,8 @@ export function Catalog() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-5 py-8 lg:flex-row">
-        <aside className="lg:w-56 lg:shrink-0">
+      <div className="flex w-full flex-col gap-6 px-6 py-8 lg:flex-row xl:gap-8 xl:px-8 2xl:gap-10 2xl:px-10">
+        <aside className="lg:w-64 lg:shrink-0 xl:w-72">
           <nav
             aria-label="Secciones del catálogo"
             className="flex flex-col gap-5 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-2"
@@ -564,7 +564,7 @@ export function Catalog() {
                 <h1 className="text-[length:var(--text-page-title-size)] font-bold leading-[var(--text-page-title-line)] tracking-tight">
                   Catálogo de componentes
                 </h1>
-                <p className="mt-3 max-w-3xl text-[length:var(--text-reading-size)] leading-[var(--text-reading-line)] text-[var(--c-text-muted)]">
+                <p className="mt-3 max-w-4xl text-[length:var(--text-reading-size)] leading-[var(--text-reading-line)] text-[var(--c-text-muted)]">
                   Guía técnica oficial de <strong>{brand.name}</strong> inspirada en la documentación de Material UI. Todo el lenguaje visual está organizado en tres pilares independientes y específicos: <strong>A. Design Tokens</strong> (variables), <strong>B. Style Guide</strong> (identidad y reglas) y <strong>C. UI Kit</strong> (componentes reutilizables).
                 </p>
               </div>
@@ -779,10 +779,10 @@ export function Catalog() {
                       <Both name="Selector de color" description="Muestra circular con Popover de 16 predefinidos y campo hex validado." fileRef="controls/controls.tsx" specs={["32×32 px (44 táctil)", "border danger si hex inválido"]} code={`<ColorInput label="Acento" value={color} onChange={setColor} />`} palette={palette}><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
                     )}
                     {matchComp("Cuadrícula de muestras") && (
-                      <Both name="Cuadrícula de muestras" description="Grupo de radios en 12 columnas con navegación por flechas." fileRef="controls/SwatchGrid.tsx" specs={["12 columnas", "outline activo", "Tooltip por muestra"]} code={`<SwatchGrid label="Color" value={val} onChange={setVal} items={items} />`} palette={palette}><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 24).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
+                      <Both name="Cuadrícula de muestras" description="Grupo de radios en 12 columnas con navegación por flechas." fileRef="controls/SwatchGrid.tsx" specs={["12 columnas", "outline activo", "Tooltip por muestra"]} code={`<SwatchGrid label="Color" value={val} onChange={setVal} items={items} />`} palette={palette}><div className="w-full max-w-md"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 24).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
                     )}
                     {matchComp("Selector de acento") && (
-                      <Both name="Selector de acento" description="4 paletas de 84 (vivos, pastel, degradados, grises) más pestaña de guardados." fileRef="controls/AccentPicker.tsx" specs={["máx. 64 guardados", "soporta sólido y degradado"]} code={`<AccentPicker value={accent} onChange={setAccent} />`} palette={palette}><div className="w-80 max-w-full"><AccentPicker value={VIVID_ACCENTS[0]} onChange={() => {}} /></div></Both>
+                      <Both name="Selector de acento" description="4 paletas de 84 (vivos, pastel, degradados, grises) más pestaña de guardados." fileRef="controls/AccentPicker.tsx" specs={["máx. 64 guardados", "soporta sólido y degradado"]} code={`<AccentPicker value={accent} onChange={setAccent} />`} palette={palette}><div className="w-full max-w-md"><AccentPicker value={VIVID_ACCENTS[0]} onChange={() => {}} /></div></Both>
                     )}
                   </div>
                 )}
@@ -904,8 +904,8 @@ export function Catalog() {
           )}
         </main>
 
-        <aside aria-label="En esta página" className="hidden 2xl:block 2xl:w-52 2xl:shrink-0">
-          <div className="sticky top-28 flex flex-col gap-5 border-l border-[var(--c-border)] pl-4">
+        <aside aria-label="En esta página" className="hidden 2xl:block 2xl:w-64 2xl:shrink-0">
+          <div className="sticky top-28 flex max-h-[calc(100vh-8rem)] flex-col gap-5 overflow-y-auto border-l border-[var(--c-border)] pl-4">
             <div>
               <p className="mb-2 text-[length:var(--text-label-size)] font-semibold uppercase tracking-wider text-[var(--c-text-muted)]">
                 En esta página
