@@ -3,7 +3,7 @@
 
 | Componente | Para qué sirve | Archivo |
 |---|---|---|
-| `AccentPicker` | Selector de color de acento compartido: «Predeterminado» opcional, tres paletas de 66 (vivos, pastel y degradados), colores propios guardados con nombre y edición no destructiva, y selector opcional de estilo «Lleno» / «Con panel». | `controls/AccentPicker.tsx` |
+| `AccentPicker` | Selector de color de acento compartido: «Predeterminado» opcional, cuatro paletas de 84 (vivos, pastel, degradados y grises/blancos/negros), colores propios guardados con nombre y edición no destructiva, y selector opcional de estilo «Lleno» / «Con panel». | `controls/AccentPicker.tsx` |
 | `ActionBar` | Fila de acciones al pie de una tarjeta o bloque: el selector va a la izquierda y `end` (botones) a la derecha. | `controls/ActionBar.tsx` |
 | `AlertWindow` | Ventana de alerta independiente (por ejemplo, una ventana nativa de recordatorio): título, detalle, aviso opcional, acciones y cierre con Escape. | `controls/AlertWindow.tsx` |
 | `Button` | Botón del estándar. | `controls/Button.tsx` |
@@ -36,7 +36,7 @@
 | `SidePanel` | Panel lateral NO modal (detalle de un elemento): no atrapa el foco; Escape lo cierra y devuelve el foco a quien lo abrió, salvo que la persona ya esté en otro sitio. | `controls/SidePanel.tsx` |
 | `Skeleton` | Esqueleto neutro que reserva el espacio (sin saltos de diseño). | `controls/Skeleton.tsx` |
 | `SplitButton` | Botón dividido: la acción habitual con un clic y una flecha con sus variantes. | `controls/SplitButton.tsx` |
-| `SwatchGrid` | Cuadrícula de muestras de color de un solo valor (paletas 3×66): grupo de radios con flechas, nombre accesible en cada muestra y la elegida marcada con contorno (no solo con color). | `controls/SwatchGrid.tsx` |
+| `SwatchGrid` | Cuadrícula de muestras de color de un solo valor (paletas 4×84): grupo de radios con flechas, nombre accesible en cada muestra y la elegida marcada con contorno (no solo con color). | `controls/SwatchGrid.tsx` |
 | `Tabs` | Pestañas (vistas de una base): flechas para moverse; subrayado de acento y peso mayor en la activa; desvanecimiento si no caben. | `controls/Tabs.tsx` |
 | `TooltipProvider` | Compatibilidad: cada `Tooltip` lleva su propio proveedor (500 ms con ratón; con foco por teclado, al instante), así que este envoltorio es opcional. | `controls/Tooltip.tsx` |
 | `Tooltip` | Descripción corta de un control, normalmente solo de ícono. | `controls/Tooltip.tsx` |
