@@ -55,10 +55,8 @@ jobs:
           fi
 
       - name: Generate Tauri brand config
-        id: brand
         shell: bash
-        run: |
-          echo "config=$(node scripts/brand-overrides.mjs)" >> "$GITHUB_OUTPUT"
+        run: node scripts/brand-overrides.mjs --out apps/desktop/src-tauri/tauri.brand.conf.json
 
       - name: Build Tauri Desktop
         uses: tauri-apps/tauri-action@v0
@@ -71,7 +69,17 @@ jobs:
         with:
           projectPath: apps/desktop
           # MSI y RPM no admiten versiones con «-beta.N»: Windows solo NSIS (.exe) y Linux solo .deb y AppImage.
-          args: --config '${{ steps.brand.outputs.config }}' --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || matrix.platform == 'ubuntu-latest' && ' --bundles deb,appimage' || '' }}
+          args: --config src-tauri/tauri.brand.conf.json --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || matrix.platform == 'ubuntu-latest' && ' --bundles deb,appimage' || '' }}
+
+      - name: Clean temporary Tauri brand config
+        if: always()
+        shell: bash
+        run: rm -f apps/desktop/src-tauri/tauri.brand.conf.json
+
+      - name: Verify Windows NSIS installer
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        run: node scripts/verify-nsis.mjs apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4
