@@ -24,7 +24,7 @@ import { createRemoteCharts } from "@vnote/modules/charts";
 import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
 import { createRemoteSpellClient } from "@vnote/platform-web";
 import { App, createBrowserRunner, LocalStoragePreferences, PageEditor, QuickCaptureView, ReminderCenter, ReminderPopup, SyncedAppearance, createI18n, hideSplash } from "@vnote/modules/shell/ui";
-import "./styles.css";
+import "@vnote/shared/design/app.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);
 const unsplashFetch: UnsplashFetch = (url, init) => fetch(url, init as RequestInit);

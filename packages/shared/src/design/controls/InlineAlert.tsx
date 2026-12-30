@@ -21,14 +21,14 @@ export function InlineAlert({ tone, title, children, action, onDismiss, dismissL
   tone: AlertTone; title?: string; children?: ReactNode; action?: { label: string; onClick: () => void }; onDismiss?: () => void; dismissLabel?: string;
 }) {
   return (
-    <div data-inline-alert role={tone === "error" || tone === "warning" ? "alert" : "status"} className={cx("flex items-start gap-2 rounded-md p-3 text-[length:var(--text-ui-size)]", TONE[tone])}>
+    <div data-inline-alert role={tone === "error" || tone === "warning" ? "alert" : "status"} className={cx("flex items-start gap-2 rounded-[var(--radius-md)] p-3 text-[length:var(--text-ui-size)]", TONE[tone])}>
       <span className="mt-0.5 shrink-0"><Icon name={ICON[tone]} size={20} /></span>
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
         {children && <div>{children}</div>}
       </div>
       {action && <Button size="sm" onClick={action.onClick}>{action.label}</Button>}
-      {onDismiss && <button type="button" aria-label={dismissLabel} onClick={onDismiss} className="shrink-0 rounded p-1 hover:bg-[var(--c-raised)]"><Icon name="close" /></button>}
+      {onDismiss && <button type="button" aria-label={dismissLabel} onClick={onDismiss} className="shrink-0 rounded-[var(--radius-base)] p-1 hover:bg-[var(--c-raised)]"><Icon name="close" /></button>}
     </div>
   );
 }

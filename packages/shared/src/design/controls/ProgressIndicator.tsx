@@ -20,7 +20,7 @@ export function ProgressIndicator({ label, done, total, cancelLabel, onCancel, d
   return (
     <div className="flex items-center gap-3 text-[length:var(--text-ui-size)]">
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} {...(pct !== null ? { "aria-valuenow": pct } : {})} className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--c-raised)]">
-        <div className={`h-2 rounded-full bg-[var(--c-accent)] ${pct === null ? "w-1/3 animate-pulse" : ""}`} style={pct !== null ? { width: `${pct}%` } : {}} />
+        <div className={`h-2 rounded-full bg-[var(--c-accent)] ${pct === null ? "w-1/3 animate-pulse motion-reduce:animate-none" : ""}`} style={pct !== null ? { width: `${pct}%` } : {}} />
       </div>
       {pct !== null && <span className="w-12 text-right tabular-nums">{pct} %</span>}
       {onCancel && <Button size="sm" onClick={onCancel}>{cancelLabel}</Button>}

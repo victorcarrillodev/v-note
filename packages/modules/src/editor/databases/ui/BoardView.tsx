@@ -165,7 +165,7 @@ function Column({ group, hint, children }: { group: Group; hint: Hint | null; ch
   const drop = useDroppable({ id: `col:${String(group.key)}` });
   const active = hint?.columnId === String(group.key);
   return (
-    <section ref={drop.setNodeRef} role="group" aria-label={group.label ?? String(group.key)} className={`w-72 shrink-0 rounded border p-2 ${active ? "ring-2 ring-[var(--c-accent)]" : ""}`}>
+    <section ref={drop.setNodeRef} role="group" aria-label={group.label ?? String(group.key)} className={`w-72 shrink-0 rounded-[var(--radius-base)] border p-2 ${active ? "ring-2 ring-[var(--c-accent)]" : ""}`}>
       {children}
     </section>
   );

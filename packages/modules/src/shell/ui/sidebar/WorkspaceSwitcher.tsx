@@ -22,7 +22,7 @@ export function WorkspaceSwitcher({ manager, active, onOpen, onManage, refreshKe
   return (
     <D.Root open={open} onOpenChange={setOpen}>
       <D.Trigger asChild>
-        <PlainButton data-tour="workspace-switcher" className="flex h-9 w-full items-center gap-2 rounded px-2 text-left hover:bg-[var(--c-raised)]">
+        <PlainButton data-tour="workspace-switcher" className="flex h-9 w-full items-center gap-2 rounded-[var(--radius-base)] px-2 text-left hover:bg-[var(--c-raised)]">
           <WorkspaceAvatar name={active.name} color={colors.get(active.id)} size={20} />
           <span className="sr-only">{t("workspace.activeLabel")}</span>{" "}
           <span className="min-w-0 flex-1 truncate text-[length:var(--text-ui-size)] font-semibold">{active.name}</span>
@@ -32,14 +32,14 @@ export function WorkspaceSwitcher({ manager, active, onOpen, onManage, refreshKe
       <D.Portal>
         <D.Content sideOffset={4} align="start" className="z-[var(--z-menu)] min-w-56 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">
           {list.map((w) => (
-            <D.Item key={w.id} onSelect={() => onOpen(w.id)} className="flex h-8 cursor-pointer items-center gap-2 rounded px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]">
+            <D.Item key={w.id} onSelect={() => onOpen(w.id)} className="flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-base)] px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]">
               <span className="w-4">{w.id === active.id && <Icon name="check" />}</span>
               <WorkspaceAvatar name={w.name} color={colors.get(w.id)} size={18} />
               {w.name}
             </D.Item>
           ))}
           <D.Separator className="my-1 h-px bg-[var(--c-border)]" />
-          <D.Item onSelect={onManage} className="flex h-8 cursor-pointer items-center gap-2 rounded px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]">
+          <D.Item onSelect={onManage} className="flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-base)] px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]">
             <span className="w-4"><Icon name="settings" /></span>
             {t("sidebar.manageWorkspaces")}
           </D.Item>

@@ -60,7 +60,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
   return (
     <nav aria-label={t("sidebar.pages")} className="flex h-full flex-col gap-2 p-2">
       {onSearch && (
-        <PlainButton data-tour="search-trigger" onClick={onSearch} className="flex h-8 items-center gap-2 rounded bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
+        <PlainButton data-tour="search-trigger" onClick={onSearch} className="flex h-8 items-center gap-2 rounded-[var(--radius-base)] bg-[var(--c-raised)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]">
           <Icon name="search" />
           <span className="flex-1">{t("app.search")}</span>
           {searchCombo && <kbd className="rounded-[var(--radius-xs)] bg-[var(--c-raised)] px-1 font-mono text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{searchCombo}</kbd>}
@@ -84,7 +84,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
             {snap.favorites.map((p) => (
               <li key={p.id}>
                 <Tooltip label={p.title.trim() === "" ? t("app.untitled") : p.title}>
-                  <PlainButton onClick={() => open(p.id)} className="flex h-8 w-full items-center truncate rounded px-2 text-left text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)]">
+                  <PlainButton onClick={() => open(p.id)} className="flex h-8 w-full items-center truncate rounded-[var(--radius-base)] px-2 text-left text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)]">
                     {p.title.trim() === "" ? t("app.untitled") : p.title}
                   </PlainButton>
                 </Tooltip>
@@ -102,7 +102,7 @@ export function Sidebar({ controller, onOpenTrash, onPageOpened, onSearch, searc
         )}
       </div>
 
-      {onOpenTrash && <PlainButton onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</PlainButton>}
+      {onOpenTrash && <PlainButton onClick={onOpenTrash} className="flex h-8 items-center gap-2 rounded-[var(--radius-base)] px-2 text-left text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)] hover:text-[var(--c-text)]"><Icon name="delete" />{t("app.trash")}</PlainButton>}
     </nav>
   );
 }

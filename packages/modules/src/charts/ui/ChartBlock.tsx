@@ -16,7 +16,7 @@ const PERSIST_MS = 400;
 function UnknownChart(_: { raw: string }) {
   const { t } = useTranslation();
   return (
-    <div role="note" className="w-full rounded border border-dashed p-3" contentEditable={false} data-chart-unknown="">
+    <div role="note" className="w-full rounded-[var(--radius-base)] border border-dashed p-3" contentEditable={false} data-chart-unknown="">
       <strong>{t("charts.unknown.title")}</strong>
       <p className="m-0 text-[var(--c-text-muted)]">{t("charts.unknown.body")}</p>
     </div>
@@ -83,7 +83,7 @@ function KnownChart({ blockId, value, initial, onChange, readOnly }: { blockId: 
   };
 
   return (
-    <div ref={root} className="w-full rounded border border-[var(--c-border)] p-2" contentEditable={false} data-chart-block="" data-chart-type={spec.type}>
+    <div ref={root} className="w-full rounded-[var(--radius-base)] border border-[var(--c-border)] p-2" contentEditable={false} data-chart-block="" data-chart-type={spec.type}>
       <div className="mb-1 flex flex-wrap items-center justify-end gap-1" role="toolbar" aria-label={t("charts.block")}>
         {spec.source && sourceName && <span className="mr-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("charts.source.linked", { name: sourceName })}</span>}
         {readOnly && <span className="mr-auto text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("charts.lock")}</span>}
@@ -96,7 +96,7 @@ function KnownChart({ blockId, value, initial, onChange, readOnly }: { blockId: 
       </div>
       {dataset ? <ChartCanvas spec={spec} dataset={dataset} width={width} fmt={fmt} desc={desc} hidden={hidden} onToggle={toggle} showTable={showTable} readOnly={readOnly} /> : <div aria-busy="true" style={{ height: spec.style.height }} />}
       {issue && <p role="status" className="m-0 text-[length:var(--text-note-size)] text-[var(--c-warning)]">{t(`charts.source.${issue}`)}</p>}
-      <div role="status" aria-live="polite" className="vn-chart-sr">{status}</div>
+      <div role="status" aria-live="polite" className="sr-only">{status}</div>
       {!readOnly && <ChartPanel open={open} onClose={() => { setOpen(false); flush(); }} spec={spec} dataset={dataset} issue={issue} isNew={fresh.current} onChange={apply} />}
     </div>
   );

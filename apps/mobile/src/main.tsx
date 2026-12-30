@@ -7,7 +7,7 @@ import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
 import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, type DirLike } from "@vnote/platform-web";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
-import "./styles.css";
+import "@vnote/shared/design/app.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);
 const unsplashFetch: UnsplashFetch = (url, init) => fetch(url, init as RequestInit);

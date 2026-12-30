@@ -25,7 +25,7 @@ export function Menu({ label, items, icon = "more", triggerClassName }: { label:
           onMouseDown={(e) => e.stopPropagation()}
           // Si la acción ya llevó el foco a otro lugar (un campo para renombrar), no se devuelve al botón.
           onCloseAutoFocus={(e) => { if (document.activeElement && document.activeElement !== document.body) e.preventDefault(); }}
-          className="z-[calc(var(--z-dialog)+10)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[var(--size-popover-max)] overflow-y-auto rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">
+          className="z-[calc(var(--z-dialog)+10)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[var(--size-popover-max)] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">
           {/* La clave lleva la posición: dos filas pueden tener el mismo texto (un archivo llamado como una opción fija). */}
           {items.map((it, i) => (it === "separator" ? <D.Separator key={`sep-${i}`} className={MENU_SEPARATOR} /> : <D.Item key={`${i}-${it.label}`} {...menuRow(it)} />))}
         </D.Content>

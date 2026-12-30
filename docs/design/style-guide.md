@@ -41,7 +41,7 @@
 - **Activos empaquetados:**
   - Web / PWA (`apps/web/public/icons/`): `favicon.ico`, `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `logo-32..1024.png` y `logo-32..256.webp`.
   - Escritorio (`apps/desktop/src-tauri/icons/`): `icon.png`, `icon.icns`, `icon.ico` y variantes Windows/Linux.
-- **Logos de terceros (`BrandLogo.tsx`):** SVG en línea únicamente para `google-drive`, `dropbox` (color de marca) y `github` (`currentColor`). Decorativos salvo que reciban `title`.
+- **Logos de terceros (`BrandLogo.tsx`):** SVG en línea únicamente para `google-drive`, `dropbox` (colores centralizados en `brandColors` de `tokens.ts`) y `github` (`currentColor`). Decorativos salvo que reciban `title`.
 - **Ilustraciones (`Illustration.tsx`):** 6 ilustraciones de trazo propias (`pages`, `trash`, `table`, `calendar`, `reminders`, `search`), `viewBox="0 0 96 96"`, `strokeWidth="1.5"`, heredan `currentColor` para claro y oscuro.
 
 ---
@@ -128,12 +128,12 @@
 | **6. Sin borde** | `border-0` / omitido | — | `Button` (todas sus variantes), `IconButton`, `Chip`, `InlineAlert`, `CountBadge` |
 
 ### Auditoría de inconsistencias actuales
-1. **Contraste brusco entre bordes:** `--c-border` (`#E9E8E4` / `#282828`) es muy sutil mientras `--c-border-control` (`#8A8884` / `#807F7B`) es muy marcado para cumplir AA ≥ 3:1.
-2. **Errores de formulario inconsistentes:** `TextField`, `TextArea` y `ColorInput` usan `ring-1 ring-[var(--c-danger)]` (dejando el borde neutro debajo), mientras `Select` y `FileNameField` reemplazan directamente `border-[var(--c-danger)]`.
-3. **Hover de fondo en campos de texto:** `INPUT`, `TextField`, `TextArea` y `ChoiceMenu` pintan todo el fondo con `hover:bg-[var(--c-raised)]` en vez de reforzar suavemente el borde.
-4. **Mezcla de radios en `shared/design`:** `Card`, `Dialog`, `ConfirmDialog`, `Popover`, `Menu`, `Checkbox`, `Segmented` y `Button` usan utilidades `rounded`/`rounded-md`/`rounded-lg` de Tailwind, mientras `fields.tsx`, `formStyles.ts`, `ChoiceMenu.tsx`, `ViewLayout.tsx` y `FloatingToolbar.tsx` usan `rounded-[var(--radius-*)]`.
-5. **Foco de acento en `Input inline`:** `fields.tsx` aplica `focus:border-[var(--c-accent)]` en modo `inline`, en tensión con la regla global de foco neutro.
-6. **Bug menor en `AppShell.tsx` (línea 76):** falta un espacio antes de `border-r` (`overscroll-contain${overlay ? "" : "border-r border-[var(--c-border)]"}`), concatenando `overscroll-containborder-r` cuando la barra lateral está acoplada.
+1. **Contraste entre bordes:** `--c-border` (`#E9E8E4` / `#282828`) es sutil mientras `--c-border-control` (`#8A8884` / `#807F7B`) es más marcado para cumplir AA ≥ 3:1 en controles.
+2. **Errores de formulario unificados (corregido):** `TextField`, `TextArea`, `Select`, `ColorInput` y `FileNameField` usan `border-[var(--c-danger)]`, y `tokens.css` preserva ese borde en foco mediante `:not([aria-invalid="true"]):focus-visible`.
+3. **Hover discreto en campos de texto (corregido):** `INPUT`, `TextField`, `TextArea` y `ColorInput` refuerzan el borde a `--c-text-muted` con `--motion-fast` en vez de cambiar el fondo con `hover:bg-[var(--c-raised)]`.
+4. **Radios y duraciones tokenizados (corregido):** los controles de `shared/design` y `ToastViewport` usan tokens `var(--radius-*)` y `var(--motion-fast)` en lugar de utilidades por defecto de Tailwind.
+5. **Foco neutro en `Input inline` (corregido):** `fields.tsx` aplica `focus:border-[var(--c-text-muted)]` en modo `inline`, respetando la regla global de foco neutro.
+6. **Bug menor en `AppShell.tsx` (corregido):** se separó `overscroll-containborder-r` en `overscroll-contain` y `border-r` usando `cx()` cuando la barra lateral está acoplada.
 
 ---
 
@@ -211,5 +211,5 @@
 - `packages/shared/src/design/looseValues.test.ts`: prohíbe hexadecimales literales, valores arbitrarios en `px`/color sin `var(...)` y `<svg>` en línea.
 - `packages/shared/src/design/cssAllowlist.json`: congela las hojas `.css` permitidas (no se pueden crear nuevas).
 - `tests/architecture.test.ts`: protege el aislamiento del kernel y la frontera de módulos.
-- **Líneas base:** solo pueden encogerse (`guardBaselines.ts`).
-- **Excepciones vigentes** (documentadas en [`guia-de-estilo.md`](./guia-de-estilo.md)): `ReminderPopup.tsx` (`ownOverlay`), `CanvasFrame.tsx` (`ownOverlay`), `PageHeader.tsx` (`text-white` sobre portada), `Input`/`AreaInput bare` (editores de código, LaTeX, `SpellField`, selectores ocultos), y hojas `.css` en `cssAllowlist.json`.
+- **Líneas base:** `coherence.baseline.json` = `{}` y `looseValues.baseline.json` = `{}` (**0 excepciones**); `cssAllowlist.json` solo puede encogerse (4 archivos del motor de edición sin colores literales: `editor.css`, `code.css`, `underline.css` y `pageStyle.css`; las apps importan `@vnote/shared/design/app.css`).
+- **Componentes y tokens centralizados en el sistema:** `AlertWindow` (antes excepción en `ReminderPopup.tsx`) y `ExpandableFrame` (antes excepción en `CanvasFrame.tsx`); textos sobre portada usan `--c-on-media` y `--text-shadow-on-media`; nodos de grafo usan `--graph-*`; colores de marca viven en `brandColors` (`tokens.ts`) y paletas de sintaxis de código en `codeThemes.ts` (emitidas en `tokens.css`).

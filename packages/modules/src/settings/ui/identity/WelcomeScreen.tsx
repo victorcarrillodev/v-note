@@ -175,8 +175,8 @@ export function WelcomeScreen({
 
                 {cloudDropbox && (
                   <PlainButton disabled={busy} className={CHOICE_CARD} onClick={cloudDropbox}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-raised)] text-[var(--c-accent)]">
-                      <Icon name="backup" size={20} />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-raised)] text-[var(--c-text)]">
+                      <BrandLogo brand="dropbox" size={24} />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold text-[var(--c-text)]">{t("welcome.dropboxTitle")}</span>

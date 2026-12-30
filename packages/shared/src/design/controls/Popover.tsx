@@ -27,7 +27,7 @@ export function Popover({ trigger, children, align = "start", open, onOpenChange
     <P.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange ? { onOpenChange } : {})}>
       <P.Trigger asChild ref={button}>{trigger}</P.Trigger>
       <P.Portal>
-        <P.Content ref={content} data-pop sideOffset={4} align={align} collisionPadding={8} onCloseAutoFocus={giveBack} onInteractOutside={onInteractOutside} className={`z-[calc(var(--z-dialog)+5)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
+        <P.Content ref={content} data-pop sideOffset={4} align={align} collisionPadding={8} onCloseAutoFocus={giveBack} onInteractOutside={onInteractOutside} className={`z-[calc(var(--z-dialog)+5)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto ${wide ? "max-w-[calc(100vw-1rem)]" : "max-w-[var(--size-popover-max)]"} rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-3 text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]`}>
           {children}
         </P.Content>
       </P.Portal>

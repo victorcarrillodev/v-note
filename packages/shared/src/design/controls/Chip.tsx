@@ -15,10 +15,10 @@ const TONE: Record<ChipTone, string> = {
 /** Etiqueta con color semántico; radio mínimo; con «quitar» opcional. */
 export function Chip({ tone = "neutral", children, onRemove, removeLabel }: { tone?: ChipTone; children: ReactNode; onRemove?: () => void; removeLabel?: string }) {
   return (
-    <span className={cx("inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-[length:var(--text-ui-small-size)] font-medium", TONE[tone])}>
+    <span className={cx("inline-flex h-5 items-center gap-1 rounded-[var(--radius-xs)] px-1.5 text-[length:var(--text-ui-small-size)] font-medium", TONE[tone])}>
       <span className="truncate" title={typeof children === "string" ? children : undefined}>{children}</span>
       {onRemove && (
-        <button type="button" aria-label={removeLabel ?? "Quitar"} onClick={onRemove} className="inline-flex h-4 w-4 items-center justify-center rounded-sm hover:bg-[var(--c-raised)]">
+        <button type="button" aria-label={removeLabel ?? "Quitar"} onClick={onRemove} className="inline-flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] hover:bg-[var(--c-raised)]">
           <Icon name="close" size={14} />
         </button>
       )}
@@ -33,7 +33,7 @@ export function ChipList({ chips, max, moreLabel, tone }: { chips: { id: string;
     <span className="inline-flex flex-wrap items-center gap-1">
       {shown.map((c) => <Chip key={c.id} {...(tone ? { tone } : {})}>{c.label}</Chip>)}
       {rest.length > 0 && (
-        <Popover trigger={<button type="button" className="h-5 rounded-sm bg-[var(--c-raised)] px-1.5 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{moreLabel(rest.length)}</button>}>
+        <Popover trigger={<button type="button" className="h-5 rounded-[var(--radius-xs)] bg-[var(--c-raised)] px-1.5 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{moreLabel(rest.length)}</button>}>
           <span className="flex flex-wrap gap-1">{rest.map((c) => <Chip key={c.id} {...(tone ? { tone } : {})}>{c.label}</Chip>)}</span>
         </Popover>
       )}

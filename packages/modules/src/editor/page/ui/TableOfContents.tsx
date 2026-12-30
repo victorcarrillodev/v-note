@@ -96,7 +96,7 @@ export function TableOfContents({ headings, activeId, onJump }: { headings: read
             href={`#${h.id}`}
             {...(h.id === activeId ? { "aria-current": "location" as const } : {})}
             onClick={(e) => { e.preventDefault(); jump(h.id); }}
-            className={`block truncate rounded px-2 py-1 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)] ${h.id === activeId ? "font-semibold text-[var(--c-accent)]" : "text-[var(--c-text-muted)]"}`}
+            className={`block truncate rounded-[var(--radius-base)] px-2 py-1 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)] ${h.id === activeId ? "font-semibold text-[var(--c-accent)]" : "text-[var(--c-text-muted)]"}`}
           >{h.text}</a>
         </li>
       ))}
@@ -113,7 +113,7 @@ export function TableOfContents({ headings, activeId, onJump }: { headings: read
       onPointerLeave={hide}
       onFocus={() => show(side)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}
-      className={`fixed top-1/2 -translate-y-1/2 transition-opacity duration-200 motion-reduce:transition-none ${open === side ? "z-[var(--z-menu)]" : "z-[var(--z-sticky)]"} ${covered[side] && open !== side ? "pointer-events-none opacity-0" : ""}`}
+      className={`fixed top-1/2 -translate-y-1/2 transition-opacity duration-[var(--motion-slow)] motion-reduce:transition-none ${open === side ? "z-[var(--z-menu)]" : "z-[var(--z-sticky)]"} ${covered[side] && open !== side ? "pointer-events-none opacity-0" : ""}`}
     >
       <div aria-hidden="true" className={`flex max-h-[min(60vh,32rem)] flex-col gap-2.5 overflow-hidden px-1 py-2 ${side === "right" ? "items-end" : "items-start"}`}>
         {headings.map((h) => (
@@ -122,7 +122,7 @@ export function TableOfContents({ headings, activeId, onJump }: { headings: read
       </div>
       <div
         style={{ width: TOC_WIDTH }}
-        className={`absolute top-1/2 -translate-y-1/2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-3)] transition-opacity duration-150 motion-reduce:transition-none ${open === side ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"} ${side === "right" ? "right-0" : "left-0"}`}
+        className={`absolute top-1/2 -translate-y-1/2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-3)] transition-opacity duration-[var(--motion-base)] motion-reduce:transition-none ${open === side ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"} ${side === "right" ? "right-0" : "left-0"}`}
       >
         {list(side === "right" ? "toc-list" : "toc-list-left")}
       </div>

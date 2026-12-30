@@ -3,7 +3,19 @@ import { useTranslation } from "react-i18next";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
 import { IconButton } from "@vnote/shared/design";
 import { ZoomContext } from "./zoomContext";
-import "./pageZoom.css";
+
+const ZOOM_RULES = [
+  "[&_.page-scope_.bn-editor]:[font-size:calc(var(--text-reading-size)*var(--page-zoom))]",
+  "[&_.page-scope_.bn-editor]:[line-height:calc(var(--text-reading-line)*var(--page-zoom))]",
+  "[&_[data-page-title]]:[font-size:calc(var(--text-page-title-size)*var(--page-zoom))]",
+  "[&_.bn-editor_.bn-file-block-content-wrapper]:[zoom:var(--page-zoom)]",
+  "[&_.bn-editor_.bn-file-block-content-wrapper]:max-w-full",
+  '[&_.page-scope_.bn-editor_.bn-block-content:is([data-content-type="databaseView"],[data-content-type="linkCard"],[data-content-type="diagram"],[data-content-type="mindmap"],[data-content-type="orgchart"],[data-content-type="timeline"])]:[font-size:var(--text-reading-size)]',
+  '[&_.page-scope_.bn-editor_.bn-block-content:is([data-content-type="databaseView"],[data-content-type="linkCard"],[data-content-type="diagram"],[data-content-type="mindmap"],[data-content-type="orgchart"],[data-content-type="timeline"])]:[line-height:var(--text-reading-line)]',
+  '[&_.bn-editor_[data-content-type="matrix"]_table_:is(input,textarea)]:[font-size:calc(var(--text-ui-size)*var(--page-zoom))]',
+  "[&_.bn-editor_.vn-mermaid]:[zoom:var(--page-zoom)]",
+  "[&_.bn-editor_.vn-flashcard_[data-study-source]]:[font-size:calc(var(--text-ui-size)*var(--page-zoom))]",
+].join(" ");
 
 const MIN = 50, MAX = 200, STEP = 10;
 /** Recorrido de rueda que equivale a un paso: una muesca de ratón lo supera; el panel táctil envía muchos valores pequeños. */
@@ -60,7 +72,7 @@ export function PageZoom({ preferences, children }: { preferences: PreferenceSto
   const factor = zoom / 100;
   return (
     <ZoomContext.Provider value={factor}>
-      <div ref={host} data-testid="page-zoom" {...(factor === 1 ? {} : { "data-page-zoom": "", style: { "--page-zoom": factor } as CSSProperties })}>{children}</div>
+      <div ref={host} data-testid="page-zoom" {...(factor === 1 ? {} : { "data-page-zoom": "", className: ZOOM_RULES, style: { "--page-zoom": factor } as CSSProperties })}>{children}</div>
       {(zoom !== 100 || recent) && (
         <div
           role="group"

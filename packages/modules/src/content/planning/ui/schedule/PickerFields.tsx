@@ -5,7 +5,7 @@ import { Button, IconButton, Input, PlainButton, Popover } from "@vnote/shared/d
 import { parseDate, parseTime } from "./parse";
 
 const CONTROL = "min-w-0 flex-1 rounded-r-none";
-const errRing = (msg?: string) => (msg ? "ring-1 ring-[var(--c-danger)]" : "");
+const errBorder = (msg?: string) => (msg ? "!border-[var(--c-danger)]" : "");
 
 function Shell({ id, label, error, input, picker }: { id: string; label: string; error?: string | undefined; input: ReactNode; picker: ReactNode }) {
   return (
@@ -36,12 +36,12 @@ export function TimeField({ label, pickLabel, value, onChange, error, inputRef }
   const msg = bad ? t("schedule.invalidTime") : error;
   return (
     <Shell id={id} label={label} error={msg}
-      input={<Input ref={inputRef} id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { commit(); } }} {...(msg ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {})} className={`${CONTROL} ${errRing(msg)}`} />}
+      input={<Input ref={inputRef} id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { commit(); } }} {...(msg ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {})} className={`${CONTROL} ${errBorder(msg)}`} />}
       picker={
         <Popover open={open} onOpenChange={setOpen} align="end" trigger={<IconButton icon="time" label={pickLabel} className={pickerButton} />}>
           <ul role="listbox" aria-label={t("schedule.hours")} className="max-h-56 overflow-y-auto">
             {slots.map((s) => (
-              <li key={s} role="option" aria-selected={s === value} tabIndex={0} onClick={() => { onChange(s); setOpen(false); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onChange(s); setOpen(false); } if (e.key === "ArrowDown") (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus(); if (e.key === "ArrowUp") (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus(); }} className="cursor-pointer rounded px-2 py-1 hover:bg-[var(--c-raised)] focus:bg-[var(--c-raised)] aria-selected:font-semibold">{s}</li>
+              <li key={s} role="option" aria-selected={s === value} tabIndex={0} onClick={() => { onChange(s); setOpen(false); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onChange(s); setOpen(false); } if (e.key === "ArrowDown") (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus(); if (e.key === "ArrowUp") (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus(); }} className="cursor-pointer rounded-[var(--radius-base)] px-2 py-1 hover:bg-[var(--c-raised)] focus:bg-[var(--c-raised)] aria-selected:font-semibold">{s}</li>
             ))}
           </ul>
         </Popover>
@@ -68,7 +68,7 @@ export function DateField({ label, pickLabel, value, onChange, error }: { label:
   const fmt = (iso: string) => new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${iso}T00:00:00Z`));
   return (
     <Shell id={id} label={label} error={msg}
-      input={<Input id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} {...(msg ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {})} className={`${CONTROL} ${errRing(msg)}`} />}
+      input={<Input id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} {...(msg ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {})} className={`${CONTROL} ${errBorder(msg)}`} />}
       picker={
         <Popover open={open} onOpenChange={setOpen} align="end" trigger={<IconButton icon="calendar" label={pickLabel} className={pickerButton} />}>
           <div className="flex items-center justify-between pb-2">
@@ -78,7 +78,7 @@ export function DateField({ label, pickLabel, value, onChange, error }: { label:
           </div>
           <div className="grid grid-cols-7 gap-0.5">
             {monthGrid(month).flat().map((d) => (
-              <PlainButton key={d.date} aria-label={fmt(d.date)} aria-pressed={d.date === value} onClick={() => { onChange(d.date); setOpen(false); }} className={`h-8 rounded text-center ${d.inMonth ? "" : "text-[var(--c-text-muted)]"} ${d.date === value ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "hover:bg-[var(--c-raised)]"}`}>{Number(d.date.slice(8))}</PlainButton>
+              <PlainButton key={d.date} aria-label={fmt(d.date)} aria-pressed={d.date === value} onClick={() => { onChange(d.date); setOpen(false); }} className={`h-8 rounded-[var(--radius-base)] text-center ${d.inMonth ? "" : "text-[var(--c-text-muted)]"} ${d.date === value ? "bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "hover:bg-[var(--c-raised)]"}`}>{Number(d.date.slice(8))}</PlainButton>
             ))}
           </div>
         </Popover>

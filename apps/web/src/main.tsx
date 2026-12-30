@@ -13,7 +13,7 @@ import { SpellcheckProvider } from "@vnote/modules/spellcheck/ui";
 import { createRemoteCharts } from "@vnote/modules/charts";
 import { ChartsProvider, type ChartsServices } from "@vnote/modules/charts/ui";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
-import "./styles.css";
+import "@vnote/shared/design/app.css";
 
 const fetchLike: FetchLike = (url, init) => fetch(url, init as RequestInit);
 const unsplashFetch: UnsplashFetch = (url, init) => fetch(url, init as RequestInit);

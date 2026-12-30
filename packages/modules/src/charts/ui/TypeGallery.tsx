@@ -32,7 +32,7 @@ export function TypeGallery({ value, onPick }: { value: ChartType | null; onPick
           <div className="grid grid-cols-2 gap-2">
             {typesOf(f).map((type) => (
               <PlainButton key={type} aria-pressed={value === type} data-chart-type={type}
-                onClick={() => onPick(type)} className={`flex flex-col items-center gap-1 rounded border p-1 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)] ${value === type ? "border-[var(--c-accent)] bg-[var(--c-raised)]" : "border-[var(--c-border)]"}`}>
+                onClick={() => onPick(type)} className={`flex flex-col items-center gap-1 rounded-[var(--radius-base)] border p-1 text-[length:var(--text-note-size)] hover:bg-[var(--c-raised)] ${value === type ? "border-[var(--c-accent)] bg-[var(--c-raised)]" : "border-[var(--c-border)]"}`}>
                 <Thumb type={type} />
                 <span>{t(`charts.types.${type}`)}</span>
               </PlainButton>

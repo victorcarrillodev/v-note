@@ -53,7 +53,7 @@ export function Lightbox({ open, onOpenChange, items, index, onIndexChange }: {
         >
           <D.Title className="sr-only">{item.alt}</D.Title>
           <div className="flex shrink-0 items-center justify-end gap-1 p-3 text-[var(--c-text)]">
-            {many && <span className="mr-auto rounded bg-[var(--c-card)] px-2 py-1 text-[length:var(--text-ui-small-size)]">{index + 1} / {items.length}</span>}
+            {many && <span className="mr-auto rounded-[var(--radius-base)] bg-[var(--c-card)] px-2 py-1 text-[length:var(--text-ui-small-size)] tabular-nums">{index + 1} / {items.length}</span>}
             <span className="inline-flex gap-1 rounded-[var(--radius-md)] bg-[var(--c-card)] p-1 shadow-[var(--elevation-2)]">
               <IconButton icon="zoomOut" label={t("lightbox.zoomOut", { defaultValue: "Alejar" })} disabled={zoom <= MIN} onClick={() => setZ(zoom - STEP)} />
               <IconButton icon="fitView" label={t("lightbox.fit", { defaultValue: "Ajustar" })} onClick={() => setZ(1)} />
@@ -99,7 +99,7 @@ export function Lightbox({ open, onOpenChange, items, index, onIndexChange }: {
               </>
             )}
           </div>
-          {item.caption && <p className="shrink-0 p-3 text-center text-[length:var(--text-ui-size)] text-[var(--c-text)]"><span className="rounded bg-[var(--c-card)] px-2 py-1">{item.caption}</span></p>}
+          {item.caption && <p className="shrink-0 p-3 text-center text-[length:var(--text-ui-size)] text-[var(--c-text)]"><span className="rounded-[var(--radius-base)] bg-[var(--c-card)] px-2 py-1">{item.caption}</span></p>}
         </D.Content>
       </D.Portal>
     </D.Root>

@@ -26,6 +26,14 @@ describe("reglas de coherencia (fixtures)", () => {
     expect(scan('className="text-sm rounded-md shadow-lg bg-red-500 text-white"').twScale).toBe(5);
     expect(scan('className="text-[length:var(--text-ui-size)] rounded-[var(--radius-md)] bg-[var(--c-card)] text-center"').twScale).toBe(0);
   });
+  it("detecta rounded pelado, duration-*, alias legacy y ring-[var(--c-danger)] sin falsos positivos en JS o prosa", () => {
+    expect(scan('className="rounded p-2 duration-150 bg-[var(--selected)] ring-[var(--c-danger)]"').twScale).toBe(4);
+    expect(scan('const rounded = header.rounded; const msg = "90°, rounded or curved.";').twScale).toBe(0);
+  });
+  it("detecta sombras arbitrarias, text-shadow literal y rgb/rgba literales, permitiendo tokens", () => {
+    expect(scan('className="shadow-[0_4px_12px_rgba(0,0,0,0.3)] [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]"').twScale).toBe(4);
+    expect(scan('className="shadow-[var(--elevation-3)] [text-shadow:var(--text-shadow-on-media)]"').twScale).toBe(0);
+  });
   it("detecta controles crudos y no confunde otros nombres", () => {
     expect(scan("<button>a</button><input /><select></select><textarea/>").rawControl).toBe(4);
     expect(scan("<Button>a</Button><TextField /><buttonGroup>").rawControl).toBe(0);
@@ -47,6 +55,9 @@ describe("reglas de coherencia (fixtures)", () => {
 
 describe("la interfaz no suma infracciones de coherencia", () => {
   const baseline: Record<string, Partial<Record<Rule, number>>> = JSON.parse(readFileSync(resolve(__dirname, "coherence.baseline.json"), "utf8"));
+  it("la línea base está vacía (0 excepciones)", () => {
+    expect(baseline).toEqual({});
+  });
   const defined = definedVars();
   const counts: Record<string, Partial<Record<Rule, number>>> = {};
   for (const f of coherenceFiles()) {
@@ -72,6 +83,22 @@ describe("el propio sistema de diseño", () => {
     const bad = designFiles().map((f) => [relative(repoRoot, f), undefinedVars(readFileSync(f, "utf8"), defined)] as const).filter(([, n]) => n > 0);
     expect(bad).toEqual([]);
   });
+  it("no usa escalas por defecto de Tailwind, rounded pelado, duration-*, alias legacy ni ring-[var(--c-danger)]", () => {
+    const defined = definedVars();
+    const bad = designFiles()
+      .filter((f) => /\.tsx$/.test(f) || /[\\/]formStyles\.ts$/.test(f))
+      .map((f) => [relative(repoRoot, f), scanCoherence(readFileSync(f, "utf8"), defined).twScale] as const)
+      .filter(([, n]) => n > 0);
+    expect(bad).toEqual([]);
+  });
+  it("los componentes .tsx de shared/design no contienen colores hexadecimales literales", () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    const bad = designFiles()
+      .filter((f) => /\.tsx$/.test(f))
+      .map((f) => [relative(repoRoot, f), (strip(readFileSync(f, "utf8")).match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length] as const)
+      .filter(([, n]) => n > 0);
+    expect(bad).toEqual([]);
+  });
 });
 
 describe("hojas de estilo propias", () => {
@@ -82,5 +109,17 @@ describe("hojas de estilo propias", () => {
   });
   it("la lista permitida solo puede encogerse (quita los .css ya eliminados)", () => {
     expect(allowed.filter((f) => !css.includes(f))).toEqual([]);
+  });
+  it("ningún .css fuera de shared/design contiene colores hexadecimales ni rgb/rgba literales", () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
+    const bad = coherenceFiles()
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => {
+        const clean = strip(readFileSync(f, "utf8"));
+        const hits = (clean.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length + (clean.match(/(?<![a-zA-Z0-9-])rgba?\s*\(/g) ?? []).length;
+        return [relative(repoRoot, f), hits] as const;
+      })
+      .filter(([, n]) => n > 0);
+    expect(bad).toEqual([]);
   });
 });

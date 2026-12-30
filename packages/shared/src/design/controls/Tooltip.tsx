@@ -32,7 +32,7 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
         <T.Content
           sideOffset={4}
           // Sobre los diálogos y sus popovers (+5), bajo los avisos: con `--z-tooltip` quedaría detrás de un modal.
-          className="z-[calc(var(--z-dialog)+8)] rounded bg-[var(--c-text)] px-2 py-1 text-[length:var(--text-note-size)] text-[var(--c-canvas)]"
+          className="z-[calc(var(--z-dialog)+8)] rounded-[var(--radius-base)] bg-[var(--c-text)] px-2 py-1 text-[length:var(--text-note-size)] text-[var(--c-canvas)]"
         >
           {label}
         </T.Content>

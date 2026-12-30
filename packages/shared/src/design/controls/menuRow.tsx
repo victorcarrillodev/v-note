@@ -7,7 +7,7 @@ export const menuRow = (it: MenuItem) => ({
   onSelect: it.onSelect,
   ...(it.disabled ? { disabled: true } : {}),
   ...(it.checked === undefined ? {} : { role: "menuitemradio", "aria-checked": it.checked }),
-  className: cx("flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]", it.danger ? "text-[var(--c-danger)]" : "text-[var(--c-text)]", it.disabled && "!cursor-not-allowed opacity-50"),
+  className: cx("flex min-h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-base)] px-2 outline-none data-[highlighted]:bg-[var(--c-raised)]", it.danger ? "text-[var(--c-danger)]" : "text-[var(--c-text)]", it.disabled && "!cursor-not-allowed opacity-50"),
   children: (
     <>
       {it.checked !== undefined && <span aria-hidden="true" className="inline-flex w-4 shrink-0 justify-center">{it.checked && <Icon name="check" size={14} />}</span>}

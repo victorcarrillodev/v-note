@@ -19,7 +19,7 @@ export function Button({ variant = "secondary", size = "md", loading = false, di
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "relative inline-flex items-center justify-center gap-1 rounded px-3 font-medium transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50",
+        "relative inline-flex items-center justify-center gap-1 rounded-[var(--radius-base)] px-3 font-medium transition-colors duration-[var(--motion-fast)] disabled:cursor-not-allowed disabled:opacity-50",
         size === "md" ? "h-8 text-[length:var(--text-ui-size)]" : "h-7 text-[length:var(--text-ui-small-size)]",
         VARIANT[variant],
         className,

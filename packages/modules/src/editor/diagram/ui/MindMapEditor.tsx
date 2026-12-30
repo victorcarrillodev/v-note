@@ -42,7 +42,7 @@ const MindNode = memo(function MindNode({ data }: NodeProps<Node<MindData>>) {
       onPointerDown={(e) => d.onDown(e, d.id)} onMouseDown={(e) => e.stopPropagation()} onFocus={() => d.onFocusNode(d.id)}
       style={{ width: NODE_W, height: NODE_H, background: fill, border, color: strokeFor(d.style?.text ?? "palette:ink"), touchAction: "none", boxSizing: "border-box", pointerEvents: "all" }}
       className={cx(
-        "nopan relative flex items-center justify-center px-3 text-center text-[length:var(--text-ui-small-size)] leading-4 shadow-[var(--elevation-1)] transition-shadow duration-100 hover:shadow-[var(--elevation-2)]",
+        "nopan relative flex items-center justify-center px-3 text-center text-[length:var(--text-ui-small-size)] leading-4 shadow-[var(--elevation-1)] transition-shadow duration-[var(--motion-fast)] hover:shadow-[var(--elevation-2)]",
         "[@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-0.5 [@media(pointer:coarse)]:before:content-['']",
         d.isRoot ? "rounded-[var(--radius-full)] font-semibold" : "rounded-[var(--radius-lg)]", d.selected && "vn-selected", d.editing ? "cursor-text" : "vn-grab",
       )}

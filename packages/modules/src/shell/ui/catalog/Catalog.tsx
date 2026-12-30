@@ -4,6 +4,7 @@ import { Logo } from "@vnote/modules/settings/ui";
 import {
   AccentPicker,
   ActionBar,
+  AlertWindow,
   AreaInput,
   Button,
   Card,
@@ -19,6 +20,7 @@ import {
   Disclosure,
   Drawer,
   EmptyState,
+  ExpandableFrame,
   FilePicker,
   FloatingToolbar,
   FullScreenDialog,
@@ -157,14 +159,14 @@ const PILLAR_CARDS = [
     tone: "success" as const,
     borderTop: "border-t-[var(--c-success)]",
     title: "Biblioteca de componentes",
-    scope: "47 controles · Playground · API",
-    desc: "Playground interactivo, 47 controles en claro y oscuro con código JSX copiable, formularios reales y referencia tabular de API.",
+    scope: "49 controles · Playground · API",
+    desc: "Playground interactivo, 49 controles en claro y oscuro con código JSX copiable, formularios reales y referencia tabular de API.",
     doc: "docs/design/ui-kit.md",
   },
 ] as const;
 
 const HERO_METRICS = [
-  "47 controles",
+  "49 controles",
   "12 temas",
   "14 fuentes locales",
   "72 íconos",
@@ -200,6 +202,28 @@ function ModalDemo() {
       <Drawer open={drawer} onOpenChange={setDrawer} title="Propiedades"><p>Contenido del cajón.</p></Drawer>
       <SidePanel open={panel} onClose={() => setPanel(false)} title="Detalle"><p>Contenido del panel.</p></SidePanel>
     </div>
+  );
+}
+
+function ExpandableDemo() {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <ExpandableFrame
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      label="Marco de ejemplo"
+      expandedLabel="Vista ampliada de ejemplo"
+      height={expanded ? undefined : 96}
+    >
+      <div className="flex h-full items-center justify-between gap-2 px-3">
+        <span className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
+          {expanded ? "Ampliado sin desmontar el estado" : "Marco en línea"}
+        </span>
+        <Button size="sm" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "Salir" : "Ampliar"}
+        </Button>
+      </div>
+    </ExpandableFrame>
   );
 }
 
@@ -586,7 +610,7 @@ export function Catalog() {
                 docPath="docs/design/ui-kit.md"
                 subtitle="packages/shared/src/design/controls/* · packages/shared/src/feedback/ToastViewport.tsx"
                 title="Biblioteca de componentes"
-                summary="Las 47 piezas públicas de @vnote/shared/design más ToastViewport e ilustraciones, con playground interactivo, laboratorio de formularios, vista dual claro/oscuro, código JSX copiable y referencia tabular de API."
+                summary="Las 49 piezas públicas de @vnote/shared/design más ToastViewport e ilustraciones, con playground interactivo, laboratorio de formularios, vista dual claro/oscuro, código JSX copiable y referencia tabular de API."
                 links={[
                   { id: "playground", label: "Playground Button" },
                   { id: "formularios", label: "Formularios" },
@@ -617,7 +641,7 @@ export function Catalog() {
                   id="componentes"
                   eyebrow="C.3 · Inventario completo"
                   title="Componentes"
-                  description="Los 47 controles públicos de @vnote/shared/design más ilustraciones, renderizados en tema claro y oscuro con código JSX copiable y contratos."
+                  description="Los 49 controles públicos de @vnote/shared/design más ilustraciones, renderizados en tema claro y oscuro con código JSX copiable y contratos."
                   aside={
                     <div className="w-60">
                       <Input
@@ -688,10 +712,10 @@ export function Catalog() {
                       description="Campos con etiqueta visible, selectores homogéneos, controles booleanos, deslizadores y selectores de color/acento."
                     />
                     {matchComp("Campo de texto") && (
-                      <Both name="Campo de texto" description="Etiqueta visible, error con aria-invalid, role='alert' y ring-1 danger." fileRef="controls/fields.tsx" specs={["h-8 (32 px)", "border-control 1 px", "radius-md (6 px)"]} code={`<TextField label="Nombre" value={text} onChange={setText} />\n<TextField label="Con error" value="x" onChange={() => {}} error="Este campo no es válido" />`} palette={palette}><div className="flex flex-col gap-2"><TextField label="Nombre" value={text} onChange={setText} /><TextField label="Con error" value="x" onChange={() => {}} error="Este campo no es válido" /></div></Both>
+                      <Both name="Campo de texto" description="Etiqueta visible, error con aria-invalid, role='alert' y borde danger." fileRef="controls/fields.tsx" specs={["h-8 (32 px)", "border-control 1 px", "radius-md (6 px)", "hover:border-text-muted"]} code={`<TextField label="Nombre" value={text} onChange={setText} />\n<TextField label="Con error" value="x" onChange={() => {}} error="Este campo no es válido" />`} palette={palette}><div className="flex flex-col gap-2"><TextField label="Nombre" value={text} onChange={setText} /><TextField label="Con error" value="x" onChange={() => {}} error="Este campo no es válido" /></div></Both>
                     )}
                     {matchComp("Área de texto") && (
-                      <Both name="Área de texto" description="Alto automático entre 3 y 12 filas según el contenido." fileRef="controls/fields.tsx" specs={["border-control 1 px", "radius-md (6 px)", "ring-1 en error"]} code={`<TextArea label="Notas" value={notes} onChange={setNotes} />`} palette={palette}><TextArea label="Notas" value="" onChange={() => {}} /></Both>
+                      <Both name="Área de texto" description="Alto automático entre 3 y 12 filas según el contenido." fileRef="controls/fields.tsx" specs={["border-control 1 px", "radius-md (6 px)", "border danger en error"]} code={`<TextArea label="Notas" value={notes} onChange={setNotes} />`} palette={palette}><TextArea label="Notas" value="" onChange={() => {}} /></Both>
                     )}
                     {matchComp("Campo sin etiqueta") && (
                       <Both name="Campo sin etiqueta" description="Input estándar, modo inline para celdas y AreaInput sin etiqueta." fileRef="controls/fields.tsx" specs={["inline: h-7 radius-xs", "bare: solo envolturas"]} code={`<Input aria-label="Buscar" placeholder="Buscar…" value={q} onChange={onChange} />\n<Input inline aria-label="Celda" value={cell} onChange={onCellChange} />\n<AreaInput aria-label="Nota rápida" rows={2} value={note} onChange={onNoteChange} />`} palette={palette}><div className="flex flex-col gap-2"><Input aria-label="Buscar" placeholder="Buscar…" value="" onChange={() => {}} /><Input inline aria-label="Celda" value="En celda" onChange={() => {}} /><AreaInput aria-label="Nota rápida" rows={2} value="" onChange={() => {}} /></div></Both>
@@ -721,7 +745,7 @@ export function Catalog() {
                       <Both name="Control segmentado" description="Grupo de radios con flechas de teclado y marca check en activo." fileRef="controls/controls.tsx" specs={["border-control", "h-7 ítems", "role=radiogroup"]} code={`<Segmented label="Densidad" value={seg} onChange={setSeg} options={[{ value: "a", label: "Cómoda" }, { value: "b", label: "Compacta" }]} />`} palette={palette}><Segmented label="Densidad" value={seg} onChange={setSeg} options={[{ value: "a", label: "Cómoda" }, { value: "b", label: "Compacta" }]} /></Both>
                     )}
                     {matchComp("Selector de color") && (
-                      <Both name="Selector de color" description="Muestra circular con Popover de 16 predefinidos y campo hex validado." fileRef="controls/controls.tsx" specs={["32×32 px (44 táctil)", "ring-1 si hex inválido"]} code={`<ColorInput label="Acento" value={color} onChange={setColor} />`} palette={palette}><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
+                      <Both name="Selector de color" description="Muestra circular con Popover de 16 predefinidos y campo hex validado." fileRef="controls/controls.tsx" specs={["32×32 px (44 táctil)", "border danger si hex inválido"]} code={`<ColorInput label="Acento" value={color} onChange={setColor} />`} palette={palette}><ColorInput label="Acento" value={colors.accent.light} onChange={() => {}} /></Both>
                     )}
                     {matchComp("Cuadrícula de muestras") && (
                       <Both name="Cuadrícula de muestras" description="Grupo de radios en 11 columnas con navegación por flechas." fileRef="controls/SwatchGrid.tsx" specs={["11 columnas", "outline activo", "Tooltip por muestra"]} code={`<SwatchGrid label="Color" value={val} onChange={setVal} items={items} />`} palette={palette}><div className="w-72"><SwatchGrid label="Color" value={VIVID_ACCENTS[0]} onChange={() => {}} items={VIVID_ACCENTS.slice(0, 22).map((v, i) => ({ value: v, label: `Vivo ${i + 1}`, color: accentSwatch(v) }))} /></div></Both>
@@ -800,9 +824,9 @@ export function Catalog() {
                 {showCat("overlays") && (
                   <div>
                     <SubSectionHeader
-                      eyebrow="10 piezas"
+                      eyebrow="12 piezas"
                       title="Superficies emergentes y modales"
-                      description="Menús, popovers, tooltips, diálogos modales, confirmaciones destructivas, paneles laterales, cajones y visor de imágenes."
+                      description="Menús, popovers, tooltips, diálogos modales, confirmaciones destructivas, paneles laterales, cajones, ventana de alerta, marco ampliable y visor de imágenes."
                     />
                     {matchComp("Menú") && (
                       <Both name="Menú" description="Menú no modal sobre paneles y modales con teclado completo." fileRef="controls/Menu.tsx" specs={["z dialog+10", "border --c-border", "elevation-3"]} code={`<Menu label="Más acciones" items={[{ label: "Renombrar", icon: "edit", onSelect }, { label: "Eliminar", icon: "delete", danger: true, onSelect }]} />`} palette={palette}><Menu label="Más acciones" items={[{ label: "Renombrar", icon: "edit", onSelect: () => {} }, { label: "Eliminar", icon: "delete", onSelect: () => {}, danger: true }]} /></Both>
@@ -833,6 +857,12 @@ export function Catalog() {
                     )}
                     {matchComp("Vista a pantalla completa") && (
                       <Both name="Vista a pantalla completa" description="Editor modal a ventana completa; aísla atajos globales." fileRef="controls/FullScreenDialog.tsx" specs={["z --z-dialog", "bg --c-canvas", "Escape controlable"]} code={`<FullScreenDialog open={open} onOpenChange={setOpen} title="Vista de ejemplo">\n  <p>Contenido a pantalla completa.</p>\n</FullScreenDialog>`} palette={palette}><FullScreenDemo /></Both>
+                    )}
+                    {matchComp("Ventana de alerta") && (
+                      <Both name="Ventana de alerta" description="Superficie independiente alertdialog con Escape, título, detalle, aviso opcional y acciones." fileRef="controls/AlertWindow.tsx" specs={["role=alertdialog", "useId accesible", "Escape cierra"]} code={`<AlertWindow\n  title="Recordatorio"\n  description="Hoy, 09:00"\n  actions={<Button onClick={onDone}>Hecho</Button>}\n/>`} palette={palette}><AlertWindow headingAs="p" className="!h-auto rounded-[var(--radius-md)] border border-[var(--c-border)]" title="Recordatorio de ejemplo" description="Hoy, 09:00" actions={<><Button size="sm">Abrir</Button><Button size="sm" variant="primary">Hecho</Button></>} /></Both>
+                    )}
+                    {matchComp("Marco ampliable") && (
+                      <Both name="Marco ampliable" description="Contenedor que se amplía en fixed sin desmontar su contenido, con trampa de foco, inert y Escape." fileRef="controls/ExpandableFrame.tsx" specs={["role group/dialog", "sin desmontar", "z --z-sidebar-overlay"]} code={`<ExpandableFrame expanded={expanded} onExpandedChange={setExpanded} label="Lienzo" expandedLabel="Vista ampliada">\n  {children}\n</ExpandableFrame>`} palette={palette}><ExpandableDemo /></Both>
                     )}
                   </div>
                 )}

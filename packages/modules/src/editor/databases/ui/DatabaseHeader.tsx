@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ViewType } from "@vnote/modules/content";
 import type { IconName } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
-import { Button } from "@vnote/shared/design";
-import { IconButton } from "@vnote/shared/design";
-import { Menu } from "@vnote/shared/design";
+import { Icon, IconButton, SplitButton } from "@vnote/shared/design";
 
 /** Un ícono por tipo de vista (un significado = un ícono). */
 export const VIEW_ICON: Record<ViewType, IconName> = { table: "database", list: "note", board: "board", gallery: "image", calendar: "calendar", timeline: "time" };
@@ -23,14 +20,17 @@ export function DatabaseHeader({ name, showTitle, onNewRow, onNewProperty, tools
       <div className="flex items-center gap-0.5">
         {tools}
         <IconButton icon="create" label={t("databases.newProperty")} onClick={onNewProperty} />
-        <span className="ml-1 inline-flex items-center">
-          <Button variant="primary" size="sm" onClick={onNewRow} className="rounded-r-none">{t("databases.newRow")}</Button>
-          <span aria-hidden="true" className="h-7 w-px bg-[var(--c-accent)] shadow-[inset_1px_0_0_color-mix(in_srgb,var(--c-on-accent)_30%,transparent)]" />
-          <Menu label={t("databases.moreNew")} icon="collapse" triggerClassName="!h-7 !w-7 rounded-l-none !bg-[var(--c-accent)] !text-[var(--c-on-accent)] hover:brightness-95" items={[
+        <SplitButton
+          variant="primary"
+          className="ml-1"
+          label={t("databases.newRow")}
+          onClick={onNewRow}
+          menuLabel={t("databases.moreNew")}
+          items={[
             { label: t("databases.newRow"), icon: "create", onSelect: onNewRow },
             { label: t("databases.newProperty"), icon: "tag", onSelect: onNewProperty },
-          ]} />
-        </span>
+          ]}
+        />
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export function MentionView({ pageId, title }: { pageId: string; title: string }
 
   const state = target?.state ?? "ok";
   const name = (target && target.state !== "missing" ? target.title : title).trim() || t("app.untitled");
-  const base = "rounded px-1";
+  const base = "rounded-[var(--radius-base)] px-1";
   const inline = "!h-auto !px-1 !py-0 !font-normal underline";
   if (state === "ok") {
     return (

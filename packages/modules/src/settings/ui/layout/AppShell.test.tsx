@@ -134,6 +134,14 @@ describe("adaptación a la ventana (RF-15)", () => {
     expect(document.querySelector("[data-shell-scrim]")).toBeNull();
     expect(screen.getByRole("complementary", { name: /barra lateral/i }).className).not.toContain("fixed");
   });
+  it("en modo acoplado separa overscroll-contain y border-r en el contenedor desplazable de la barra lateral", async () => {
+    setWidth(1400);
+    await renderWithI18n(<AppShell sidebar={<p>árbol</p>}><p>c</p></AppShell>);
+    const scrollBox = screen.getByRole("complementary", { name: /barra lateral/i }).firstElementChild as HTMLElement;
+    expect(scrollBox.className).not.toContain("overscroll-containborder-r");
+    expect(scrollBox.classList.contains("overscroll-contain")).toBe(true);
+    expect(scrollBox.classList.contains("border-r")).toBe(true);
+  });
   it("por debajo de 900 px nada se comprime ni se rompe: la lectura reflúa y solo se permite desplazar lo que no cabe", async () => {
     setWidth(800);
     const { container } = await renderWithI18n(<AppShell sidebar={<p>s</p>}><p>c</p></AppShell>);

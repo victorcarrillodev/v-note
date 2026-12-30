@@ -159,6 +159,22 @@ export const motion = { instant: 0, fast: 100, base: 150, slow: 220, exit: 120, 
 /** Capas, de abajo hacia arriba. */
 export const layers = { content: 0, sticky: 10, sidebarOverlay: 30, menu: 40, tooltip: 50, scrim: 55, dialog: 60, toast: 70, skipLink: 100 } as const;
 
+/** Colores de los nodos del grafo por tipo de elemento (legibles en claro y oscuro). */
+export const graphNodes = { page: "#4c8dff", subpage: "#a45cf5", board: "#18c29c", database: "#ff9f2e" } as const;
+
+/** Colores oficiales de marcas de terceros usadas en `BrandLogo`. */
+export const brandColors = {
+  googleDrive: {
+    blueDark: "#0066da",
+    green: "#00ac47",
+    red: "#ea4335",
+    greenDark: "#00832d",
+    blue: "#2684fc",
+    yellow: "#ffba00",
+  },
+  dropbox: "#0061ff",
+} as const;
+
 /** Tamaños estructurales (modales, panel lateral, popover). */
 export const sizes = { modalS: 400, modalM: 520, modalL: 720, popoverMax: 360, panelWidth: 380, drawerWidth: 560, paletteWidth: 640, sidebarWidth: 240, headerHeight: 44, readingWidth: 960, windowMargin: 24, windowMin: 900 } as const;
 

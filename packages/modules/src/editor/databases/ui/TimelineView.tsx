@@ -37,7 +37,7 @@ export function TimelineView({ controller, onOpenRow, today = new Date().toISOSt
   return (
     <div className="flex flex-col gap-2">
       {dated.length === 0 ? <p className="opacity-70">{t("databases.noDates")}</p> : (
-        <div className="overflow-x-auto rounded border">
+        <div className="overflow-x-auto rounded-[var(--radius-base)] border">
           <div style={{ width: LABEL_W + total * DAY_W }} className="relative">
             {todayX !== null && <div data-today-line aria-hidden="true" className="pointer-events-none absolute top-0 z-[var(--z-content)] h-full w-0.5 bg-[var(--c-accent)]" style={{ left: LABEL_W + todayX }} />}
             <div className="sticky top-0 z-[var(--z-sticky)] flex border-b border-[var(--c-border)] bg-[var(--c-canvas)] text-[length:var(--text-ui-small-size)]" style={{ height: 28 }}>
@@ -65,7 +65,7 @@ export function TimelineView({ controller, onOpenRow, today = new Date().toISOSt
         );
       })()}
       {undated.length > 0 && (
-        <section role="region" aria-label={t("databases.noDate")} className="rounded border p-2">
+        <section role="region" aria-label={t("databases.noDate")} className="rounded-[var(--radius-base)] border p-2">
           <h3 className="mb-1 font-semibold">{t("databases.noDate")}</h3>
           <ul className="flex flex-wrap gap-2">{undated.map((r) => <li key={r.pageId}>{titleOf(r, t("databases.untitled"))}</li>)}</ul>
         </section>
@@ -117,7 +117,7 @@ function Row({ row, date, origin, prop, controller, title, onOpenRow, onSelect }
       <div className="relative h-full flex-1">
         <Button
           variant="primary" aria-label={label} onPointerDown={begin("move")} onClick={(e) => { if (dragged.current) { dragged.current = false; return; } e.currentTarget.focus(); onSelect(); }}
-          className="vn-grab !absolute top-2 justify-start overflow-hidden rounded px-1"
+          className="vn-grab !absolute top-2 justify-start overflow-hidden rounded-[var(--radius-base)] px-1"
           style={{ left: liveLeft, width: liveWidth, touchAction: "none" }}
         >
           <span className="truncate">{title}</span>

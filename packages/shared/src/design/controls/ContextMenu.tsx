@@ -15,7 +15,7 @@ export function ContextMenu({ items, children }: { items: readonly ContextMenuIt
     <C.Root>
       <C.Trigger asChild>{children}</C.Trigger>
       <C.Portal>
-        <C.Content data-pop className="z-[var(--z-menu)] min-w-52 max-w-[var(--size-popover-max)] rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">
+        <C.Content data-pop className="z-[var(--z-menu)] min-w-52 max-w-[var(--size-popover-max)] rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">
           {items.map((it, i) => (it === "separator" ? <C.Separator key={`sep-${i}`} className={MENU_SEPARATOR} /> : <C.Item key={`${i}-${it.label}`} {...menuRow(it)} />))}
         </C.Content>
       </C.Portal>

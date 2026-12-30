@@ -233,7 +233,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
   );
 
   const coverControls = !locked && (
-    <div className="absolute z-[var(--z-sticky)] flex gap-2 transition-[top,right] duration-300 ease-out motion-reduce:transition-none" style={{ top: pad(1, 12), right: pad(1, 12) }}>
+    <div className="absolute z-[var(--z-sticky)] flex gap-2 transition-[top,right] duration-[var(--motion-slow)] ease-out motion-reduce:transition-none" style={{ top: pad(1, 12), right: pad(1, 12) }}>
       {!repositioning && (
         <CoverAdjust trigger={<Button variant="ghost" className={COVER_BTN}><Icon name="settings" size={14} />{t("cover.adjust")}</Button>}
           open={adjustOpen} onOpenChange={setAdjustOpen} style={page.style} onStyle={setStyle} onPreview={setPreview}
@@ -268,7 +268,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
           </div>
         )}
         {(imp.lowRes || (imp.error && !pickerOpen)) && (
-          <div data-testid="cover-alerts" className="pointer-events-auto relative z-[var(--z-sidebar-overlay)] flex flex-col gap-2 shadow-[var(--shadow-md,0_4px_12px_rgb(0_0_0/0.35))]">
+          <div data-testid="cover-alerts" className="pointer-events-auto relative z-[var(--z-sidebar-overlay)] flex flex-col gap-2 shadow-[var(--elevation-3)]">
           {imp.lowRes && <InlineAlert tone="warning" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t("cover.lowRes")}</InlineAlert>}
           {imp.error && !pickerOpen && <InlineAlert tone="error" onDismiss={imp.clear} dismissLabel={t("toast.close")}>{t(({ empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" } as const)[imp.error])}</InlineAlert>}
           </div>

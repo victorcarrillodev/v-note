@@ -117,7 +117,7 @@ export const databaseViewBlock = createReactBlockSpec(
   { type: "databaseView", propSchema: { databaseId: { default: "" }, viewId: { default: "" } }, content: "none" },
   {
     render: ({ block, editor }) => (
-      <div className="w-full rounded border p-2" contentEditable={false}>
+      <div className="w-full rounded-[var(--radius-base)] border p-2" contentEditable={false}>
         {block.props.databaseId === "" ? (
           <DatabasePicker onPick={(id) => editor.updateBlock(block, { props: { databaseId: id } })} />
         ) : (

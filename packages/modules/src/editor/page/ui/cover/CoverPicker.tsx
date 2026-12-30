@@ -15,7 +15,7 @@ import { UnsplashPane } from "@vnote/modules/unsplash/ui";
 const HEX = /^#[0-9a-f]{6}$/i;
 const ANGLES = [0, 45, 90, 135, 180];
 export type CoverApply = { cover: string | null; coverCredit: null };
-const SWATCH = "!h-8 !w-8 !px-0 border border-[var(--c-border-control)] transition-transform duration-100 hover:scale-110 hover:brightness-100 [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
+const SWATCH = "!h-8 !w-8 !px-0 border border-[var(--c-border-control)] transition-transform duration-[var(--motion-fast)] hover:scale-110 hover:brightness-100 [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11";
 const ERROR_KEY: Record<CoverImportError, string> = { empty: "cover.errEmpty", tooLarge: "cover.errTooLarge", unsupported: "cover.errUnsupported", corrupt: "cover.errCorrupt", save: "cover.errSave" };
 
 /** Paleta de la aplicación para portadas de color plano: los tonos de los colores de bloque (RF-2.7). */

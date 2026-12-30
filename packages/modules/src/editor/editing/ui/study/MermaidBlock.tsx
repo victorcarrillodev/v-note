@@ -3,11 +3,11 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "@vnote/shared/design";
 import { Button } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
+import { Icon, cx } from "@vnote/shared/design";
 import { MermaidDiagramEditor, drawMermaidForExport, type MermaidRender } from "@vnote/modules/diagrams/ui";
 import type { SparseDiagram } from "@vnote/modules/diagrams";
 import { parseDiagram, serializeDiagram } from "@vnote/modules/content";
-import "./study.css";
+import { STUDY_BODY, STUDY_CARD, STUDY_HEAD, STUDY_MONO, STUDY_SOURCE } from "./studyStyles";
 
 /** Puntos de partida para cada tipo de diagrama. */
 export const MERMAID_EXAMPLES = {
@@ -69,8 +69,8 @@ export function MermaidView({ code, editable, onChange, render = draw }: { code:
     return () => { alive = false; clearTimeout(timer); };
   }, [draft, dark, id, render]);
   return (
-    <div className="vn-study" contentEditable={false}>
-      <div className="vn-study-head">
+    <div className={STUDY_CARD} contentEditable={false}>
+      <div className={STUDY_HEAD}>
         <Icon name="graph" size={16} /><strong>{t("study.mermaid.slash")}</strong>
         {editable && (
           <>
@@ -85,13 +85,13 @@ export function MermaidView({ code, editable, onChange, render = draw }: { code:
           </>
         )}
       </div>
-      <div className="vn-study-body">
+      <div className={STUDY_BODY}>
         {drawing && "svg" in drawing && <div className="vn-mermaid flex justify-center overflow-x-auto" data-testid="mermaid-drawing" dangerouslySetInnerHTML={{ __html: drawing.svg }} />}
         {drawing && "error" in drawing && <p role="alert" className="whitespace-pre-wrap text-[length:var(--text-ui-small-size)] text-[var(--c-danger)]">{t("study.mermaid.error")} {drawing.error}</p>}
         {draft.trim() === "" && <p className="text-center text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("study.mermaid.empty")}</p>}
         {editable && editing && (
           <AreaInput bare
-            rows={Math.min(16, Math.max(5, draft.split("\n").length))} spellCheck={false} aria-label={t("study.mermaid.source")} placeholder={"graph TD\n  A --> B"} className="vn-study-source vn-study-mono" value={draft}
+            rows={Math.min(16, Math.max(5, draft.split("\n").length))} spellCheck={false} aria-label={t("study.mermaid.source")} placeholder={"graph TD\n  A --> B"} className={cx(STUDY_SOURCE, STUDY_MONO)} value={draft}
             onChange={(e) => change(e.target.value)} onKeyDown={(e) => e.stopPropagation()}
           />
         )}

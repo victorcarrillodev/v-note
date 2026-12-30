@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { TextField, TextArea, Select } from "@vnote/shared/design";
+import { TextField, TextArea, Select, Input, ListRow } from "@vnote/shared/design";
 import { Checkbox, Switch, Segmented } from "@vnote/shared/design";
 import { choose } from "@vnote/shared/testing";
 
@@ -24,7 +24,8 @@ describe("TextField", () => {
     render(<TextField label="Hora" value="x" onChange={() => {}} error="La hora de fin debe ser posterior" />);
     const input = screen.getByLabelText("Hora");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input.className).toContain("var(--c-danger)");
+    expect(input.className).toContain("border-[var(--c-danger)]");
+    expect(input.className).not.toContain("ring-1");
     expect(screen.getByRole("alert")).toHaveTextContent("La hora de fin debe ser posterior");
     expect(input.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
   });
@@ -39,7 +40,10 @@ describe("TextField", () => {
 describe("TextArea", () => {
   it("varias líneas con etiqueta y error", () => {
     render(<TextArea label="Notas" value="" onChange={() => {}} error="Demasiado largo" />);
-    expect(screen.getByLabelText("Notas").tagName).toBe("TEXTAREA");
+    const area = screen.getByLabelText("Notas");
+    expect(area.tagName).toBe("TEXTAREA");
+    expect(area.className).toContain("border-[var(--c-danger)]");
+    expect(area.className).not.toContain("ring-1");
     expect(screen.getByRole("alert")).toHaveTextContent("Demasiado largo");
   });
   it("crece con el contenido (filas según líneas)", () => {
@@ -92,5 +96,23 @@ describe("Checkbox, Switch y Segmented (RF-14.4, RF-14.9)", () => {
     screen.getByRole("radio", { name: "Claro" }).focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith("dark");
+  });
+});
+
+describe("Input inline y ListRow", () => {
+  it("Input inline usa foco neutro (--c-text-muted) sin acento", () => {
+    render(<Input inline aria-label="Celda" value="abc" onChange={() => {}} />);
+    const cls = screen.getByLabelText("Celda").className;
+    expect(cls).toContain("focus:border-[var(--c-text-muted)]");
+    expect(cls).not.toContain("var(--c-accent)");
+  });
+  it("ListRow con onClick responde a Enter y Espacio", async () => {
+    const onClick = vi.fn();
+    render(<ListRow onClick={onClick}>Elemento</ListRow>);
+    const row = screen.getByRole("button", { name: "Elemento" });
+    row.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 });

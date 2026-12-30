@@ -10,7 +10,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
     <A.Root open={open} onOpenChange={onOpenChange}>
       <A.Portal>
         <A.Overlay data-dialog-overlay className="fixed inset-0 z-[var(--z-scrim)] bg-[var(--c-scrim)]" />
-        <A.Content className="fixed left-1/2 top-1/3 z-[var(--z-dialog)] w-[var(--size-modal-s)] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] p-6 shadow-[var(--elevation-4)]">
+        <A.Content data-dialog-content className="fixed left-1/2 top-1/3 z-[var(--z-dialog)] w-[var(--size-modal-s)] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] p-6 shadow-[var(--elevation-4)]">
           <A.Title className="text-[length:var(--text-dialog-title-size)] font-semibold text-[var(--c-text)]">{title}</A.Title>
           <A.Description className="mt-2 text-[length:var(--text-ui-size)] text-[var(--c-text-muted)]">{description}</A.Description>
           {children && <div className="mt-3 flex flex-col gap-2 text-[length:var(--text-ui-size)]">{children}</div>}

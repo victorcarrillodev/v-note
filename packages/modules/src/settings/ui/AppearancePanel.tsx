@@ -28,8 +28,8 @@ export function AppearancePanel({ preferences }: { preferences: PreferenceStore 
           </div>
           {failed && <InlineAlert tone="warning" action={{ label: t("header.retry"), onClick: () => setFailed(!saveAppearance(preferences, a)) }}>{t("appearance.notSaved")}</InlineAlert>}
           <div data-testid="appearance-preview" data-font={a.font} data-density={a.density} className="rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-canvas)] p-4" style={{ fontFamily: `var(--font-${a.font})` }}>
-            <p className="font-semibold" style={{ fontSize: "var(--text-h3-size)" }}>{t("appearance.previewTitle")}</p>
-            <p style={{ fontSize: a.density === "compact" ? "15px" : "var(--text-reading-size)", lineHeight: a.density === "compact" ? "22px" : "var(--text-reading-line)" }}>{t("appearance.previewBody")}</p>
+            <p className="text-[length:var(--text-h3-size)] font-semibold">{t("appearance.previewTitle")}</p>
+            <p className="text-[length:var(--text-reading-size)] leading-[var(--text-reading-line)]">{t("appearance.previewBody")}</p>
           </div>
         </div>
       </ViewSection>

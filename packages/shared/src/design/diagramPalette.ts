@@ -30,6 +30,7 @@ export const strokeFor = (stored: string): string => {
 };
 
 import { accentStops, onColor, parseCustomAccent, type CustomAccent } from "./accents";
+import { colors } from "./tokens";
 
 /** Colores de paleta que se ofrecen según el uso: relleno (con blanco, marrón y rosa) o contorno/línea/texto (tinta y los tonos fuertes). */
 export const paletteFor = (role: "fill" | "stroke" | "text"): string[] =>
@@ -93,8 +94,9 @@ function mixHex(a: string, b: string, weightA: number): string {
 function accentRoleColors(accent: CustomAccent, role: DiagramSemanticRole, dark: boolean): ResolvedNodeColors {
   const [c1, c2] = accentStops(accent);
   const base = c2 && (role === "decision" || role === "entity" || role === "note") ? c2 : c1;
-  const surface = dark ? "#1f2124" : "#ffffff";
-  const ink = dark ? "#f3f4f6" : "#18181b";
+  const theme = dark ? "dark" : "light";
+  const surface = colors.card[theme];
+  const ink = colors.text[theme];
   if (role === "start" || role === "end") {
     const fill = mixHex(base, surface, dark ? 0.36 : 0.24);
     return { fill, stroke: base, text: onColor(fill) };

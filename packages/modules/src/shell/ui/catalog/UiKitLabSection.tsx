@@ -48,7 +48,7 @@ function safeCopy(text: string) {
 
 const KIT_STATS: { label: string; value: string; note: string; icon: IconName }[] = [
   { label: "Categorías", value: "5", note: "Acciones, formularios, navegación, estado, emergentes", icon: "grid" },
-  { label: "Controles de diseño", value: "47", note: "Piezas públicas en @vnote/shared/design", icon: "board" },
+  { label: "Controles de diseño", value: "49", note: "Piezas públicas en @vnote/shared/design", icon: "board" },
   { label: "Estados cubiertos", value: "7", note: "Reposo, hover, activo, deshabilitado, error, carga, vacío", icon: "check" },
   { label: "Temas por pieza", value: "2 + 10", note: "Claro, oscuro y 10 paletas activables en vivo", icon: "palette" },
 ];
@@ -85,8 +85,8 @@ const API_DATA: Record<ApiGroup, readonly ApiRow[]> = {
     { comp: "FloatingToolbar", props: "x, y, label, role, above, offset", defaults: 'role="toolbar"', contract: "No roba el foco del editor; z --z-menu; --elevation-3" },
   ],
   forms: [
-    { comp: "TextField", props: "label, value, onChange, error, type, placeholder, disabled", defaults: 'type="text"', contract: "aria-invalid + aria-describedby + role=alert en error" },
-    { comp: "TextArea", props: "label, value, onChange, error, placeholder", defaults: "3–12 filas auto", contract: "Mismo contrato de error (ring-1 danger + mensaje)" },
+    { comp: "TextField", props: "label, value, onChange, error, type, placeholder, disabled", defaults: 'type="text"', contract: "aria-invalid + aria-describedby + role=alert; border danger" },
+    { comp: "TextArea", props: "label, value, onChange, error, placeholder", defaults: "3–12 filas auto", contract: "Mismo contrato de error (border danger + mensaje)" },
     { comp: "Input", props: "inline, bare, aria-label, className", defaults: "inline=false", contract: "inline: celdas; bare: solo envolturas (SpellField, código)" },
     { comp: "AreaInput", props: "bare, rows, aria-label", defaults: "resize-y", contract: "Sin etiqueta propia; exige aria-label" },
     { comp: "Select", props: "label, value, onChange, options, error", defaults: "h-8", contract: "Envuelve Dropdown; error con !border-[var(--c-danger)]" },
@@ -104,7 +104,7 @@ const API_DATA: Record<ApiGroup, readonly ApiRow[]> = {
   nav: [
     { comp: "Tabs", props: "label, value, onChange, tabs, onEdit", defaults: "horizontal", contract: "Radix Tabs; flechas; F2/doble clic para renombrar" },
     { comp: "Card", props: "children, className", defaults: "p-4", contract: "border --c-border + --c-card + --elevation-2" },
-    { comp: "ListRow", props: "children, selected, onClick", defaults: "h-8 (28 compact)", contract: "selected usa border-l-2 --c-accent + aria-current" },
+    { comp: "ListRow", props: "children, selected, onClick", defaults: "h-8 (28 compact)", contract: "selected usa border-l-2 --c-accent + aria-current; Enter/Espacio" },
     { comp: "Disclosure", props: "summary, children", defaults: "cerrado", contract: "Nativo details/summary; chevron gira 90°" },
     { comp: "SettingsSection", props: "title, description, children", defaults: "py-4", contract: "section aria-labelledby con divisor inferior" },
     { comp: "ScrollRegion", props: "label, children", defaults: "ResizeObserver", contract: "role=region tabIndex=0; fade al desbordar" },
@@ -133,6 +133,8 @@ const API_DATA: Record<ApiGroup, readonly ApiRow[]> = {
     { comp: "SidePanel", props: "open, onClose, title, closeLabel, restoreFocus", defaults: "380 px", contract: "NO modal; desplaza #contenido en ≥ 1 280 px" },
     { comp: "FullScreenDialog", props: "open, onOpenChange, title, children", defaults: "100 % ventana", contract: "Aísla atajos globales (stopPropagation)" },
     { comp: "Lightbox", props: "open, onOpenChange, items, index", defaults: "zoom 1×–8×", contract: "Arrastre, flechas, +/-/0, Escape o clic en fondo" },
+    { comp: "AlertWindow", props: "title, description, alert, actions, onClose, headingAs", defaults: 'headingAs="h1"', contract: "role=alertdialog con useId y cierre con Escape" },
+    { comp: "ExpandableFrame", props: "expanded, onExpandedChange, label, expandedLabel, height", defaults: "inline / fixed", contract: "Amplía sin desmontar; inert, bloqueo de scroll y foco atrapado" },
   ],
   modules: [
     { comp: "DateInput", props: "value, onChange, mode, size", defaults: "editor/page/ui", contract: "Fecha nativa + Popover mensual + ChoiceMenu hora" },
@@ -371,9 +373,9 @@ export function FormsLabSection({ palette }: { palette: PaletteId | null }) {
 
       <Both
         name="Matriz de estados de campos de texto"
-        description="Reposo, placeholder, deshabilitado, error con ring-1 y error en Select con borde de peligro directo."
+        description="Reposo, placeholder, deshabilitado, error con border-[var(--c-danger)] en TextField y Select, y edición en celda inline."
         fileRef="packages/shared/src/design/controls/fields.tsx"
-        specs={["h-8 (32 px)", "border-control 1 px", "radius-md (6 px)", "hover:bg-raised"]}
+        specs={["h-8 (32 px)", "border-control 1 px", "radius-md (6 px)", "hover:border-text-muted"]}
         code={`<TextField label="Reposo" value={value} onChange={setValue} />\n<TextField label="Con error" value="x" onChange={() => {}} error="Este campo es obligatorio" />\n<Select label="Tipo" value="a" onChange={() => {}} error="Elige otra opción" options={options} />`}
         palette={palette}
       >
@@ -381,7 +383,7 @@ export function FormsLabSection({ palette }: { palette: PaletteId | null }) {
           <TextField label="Reposo con valor" value="Valor escrito" onChange={() => {}} />
           <TextField label="Con placeholder" value="" onChange={() => {}} placeholder="Escribe un título…" />
           <TextField label="Deshabilitado" value="Solo lectura" onChange={() => {}} disabled />
-          <TextField label="Con error (ring-1)" value="x" onChange={() => {}} error="Este campo es obligatorio" />
+          <TextField label="Con error (border)" value="x" onChange={() => {}} error="Este campo es obligatorio" />
           <Select
             label="Select con error (border)"
             value="a"
@@ -588,7 +590,7 @@ export function UiKitApiReferenceSection() {
             { value: "forms", label: "Formularios (15)" },
             { value: "nav", label: "Navegación (8)" },
             { value: "status", label: "Estado (9)" },
-            { value: "overlays", label: "Emergentes (10)" },
+            { value: "overlays", label: "Emergentes (12)" },
             { value: "modules", label: "Módulos (4)" },
           ]}
         />

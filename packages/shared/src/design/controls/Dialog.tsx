@@ -51,7 +51,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               guard(e);
             }}
             aria-describedby={description ? undefined : undefined}
-            className={cx("fixed left-1/2 z-[var(--z-dialog)] flex max-h-[calc(100vh-var(--space-12))] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 flex-col rounded-lg border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-4)]", tall ? "top-6" : "top-1/3", WIDTH[size])}
+            className={cx("fixed left-1/2 z-[var(--z-dialog)] flex max-h-[calc(100vh-var(--space-12))] max-w-[calc(100vw-var(--space-12))] -translate-x-1/2 flex-col rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] shadow-[var(--elevation-4)]", tall ? "top-6" : "top-1/3", WIDTH[size])}
           >
             <div className="flex shrink-0 items-center justify-between px-6 pt-6">
               <D.Title className="text-[length:var(--text-dialog-title-size)] font-semibold text-[var(--c-text)]">{title}</D.Title>

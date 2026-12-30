@@ -82,7 +82,7 @@ describe("Card, CountBadge, Progress y ListRow", () => {
     render(<Card>contenido</Card>);
     const cls = screen.getByText("contenido").className;
     expect(cls).toContain("bg-[var(--c-card)]");
-    expect(cls).toContain("rounded-md");
+    expect(cls).toContain("rounded-[var(--radius-md)]");
     expect(cls).toContain("p-4");
     expect(cls).toContain("var(--elevation-2)");
   });

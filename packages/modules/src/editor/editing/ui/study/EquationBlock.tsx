@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { Button, Tooltip } from "@vnote/shared/design";
-import { Icon } from "@vnote/shared/design";
-import "./study.css";
+import { Icon, cx } from "@vnote/shared/design";
+import { STUDY_BODY, STUDY_CARD, STUDY_HEAD, STUDY_MONO, STUDY_SOURCE } from "./studyStyles";
 
 /** Atajos para escribir lo más común sin recordar LaTeX: [lo que se ve, lo que se inserta]. */
 const SNIPPETS: [string, string][] = [
@@ -39,18 +39,18 @@ export function EquationView({ formula, editable, onChange }: { formula: string;
   if (!editing) return <div className="w-full" contentEditable={false}>{preview}</div>;
   return (
     // El foco puede moverse entre el texto y los atajos; solo al salir del bloque se cierra.
-    <div className="vn-study" contentEditable={false} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false); }}>
-      <div className="vn-study-head">
+    <div className={STUDY_CARD} contentEditable={false} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEditing(false); }}>
+      <div className={STUDY_HEAD}>
         <Icon name="equation" size={16} /><strong>{t("study.equation.slash")}</strong>
         <Button size="sm" onClick={() => setEditing(false)}>{t("study.done")}</Button>
       </div>
-      <div className="vn-study-body">
+      <div className={STUDY_BODY}>
         {preview}
         <div role="group" aria-label={t("study.equation.snippets")} className="flex flex-wrap gap-1">
           {SNIPPETS.map(([label, code]) => <Tooltip key={label} label={code}><Button size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(code)}>{label}</Button></Tooltip>)}
         </div>
         <AreaInput bare
-          ref={area} autoFocus rows={Math.max(2, draft.split("\n").length)} spellCheck={false} aria-label={t("study.equation.source")} placeholder="T(n) = O(n \log n)" className="vn-study-source vn-study-mono" value={draft}
+          ref={area} autoFocus rows={Math.max(2, draft.split("\n").length)} spellCheck={false} aria-label={t("study.equation.source")} placeholder="T(n) = O(n \log n)" className={cx(STUDY_SOURCE, STUDY_MONO)} value={draft}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); setEditing(false); } }}
         />

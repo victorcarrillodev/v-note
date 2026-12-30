@@ -38,7 +38,7 @@ export function RunOutput({
     : result.error;
   return (
     <div contentEditable={false} data-run-output className="border-t border-[var(--c-border)] bg-[var(--c-raised)] px-3 py-2 text-[length:var(--text-ui-small-size)]">
-      {result.html !== undefined && <iframe title={t("editor.run.preview")} sandbox="" srcDoc={result.html} data-run-preview className="h-64 w-full rounded border border-[var(--c-border)] [color-scheme:light] bg-[var(--c-card)]" />}
+      {result.html !== undefined && <iframe title={t("editor.run.preview")} sandbox="" srcDoc={result.html} data-run-preview className="h-64 w-full rounded-[var(--radius-base)] border border-[var(--c-border)] [color-scheme:light] bg-[var(--c-card)]" />}
       {result.stdout !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)]">{result.stdout}</pre>}
       {result.stderr !== "" && <pre className="m-0 whitespace-pre-wrap font-[family-name:var(--font-mono)] text-[var(--c-warning)]">{result.stderr}</pre>}
       {result.value !== undefined && <p className="m-0 font-[family-name:var(--font-mono)]">{t("editor.run.value")} {result.value}</p>}

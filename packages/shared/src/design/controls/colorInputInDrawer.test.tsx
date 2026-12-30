@@ -375,7 +375,7 @@ describe("ColorInput / AccentPicker dentro de Drawer y otros overlays (Spec 018 
     await user.type(hexInput, "#123");
     expect(onChange).not.toHaveBeenCalled();
     expect(hexInput).toHaveAttribute("aria-invalid", "true");
-    expect(hexInput.className).toContain("ring-[var(--c-danger)]");
+    expect(hexInput.className).toContain("border-[var(--c-danger)]");
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Usa formato #RRGGBB");

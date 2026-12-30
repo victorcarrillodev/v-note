@@ -45,13 +45,13 @@ const KIND_ICON = { note: "note", board: "board", database: "database" } as cons
 
 function FilterChip({ label, pressed, onClick }: { label: string; pressed: boolean; onClick: () => void }) {
   return (
-    <PlainButton aria-pressed={pressed} onClick={onClick} className={`inline-flex h-6 items-center gap-1 rounded-full border px-2.5 transition-colors duration-100 text-[length:var(--text-ui-small-size)] ${pressed ? "border-[var(--c-accent)] bg-[var(--chip-info-bg)] font-medium text-[var(--chip-info-fg)]" : "border-[var(--c-border-control)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"}`}>
+    <PlainButton aria-pressed={pressed} onClick={onClick} className={`inline-flex h-6 items-center gap-1 rounded-full border px-2.5 transition-colors duration-[var(--motion-fast)] text-[length:var(--text-ui-small-size)] ${pressed ? "border-[var(--c-accent)] bg-[var(--chip-info-bg)] font-medium text-[var(--chip-info-fg)]" : "border-[var(--c-border-control)] text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]"}`}>
       {pressed && <Icon name="check" size={14} />}
       {label}
     </PlainButton>
   );
 }
-const ITEM = "flex cursor-pointer items-start gap-2 rounded border-l-2 border-transparent px-2 py-1.5 text-[length:var(--text-ui-size)] data-[selected=true]:border-[var(--c-accent)] data-[selected=true]:bg-[var(--c-raised)]";
+const ITEM = "flex cursor-pointer items-start gap-2 rounded-[var(--radius-base)] border-l-2 border-transparent px-2 py-1.5 text-[length:var(--text-ui-size)] data-[selected=true]:border-[var(--c-accent)] data-[selected=true]:bg-[var(--c-raised)]";
 
 /** Paleta de comandos (RF-9): recientes y acciones sin texto, búsqueda en vivo con filtros como chips. La búsqueda es siempre del espacio abierto. */
 export function CommandPalette({ controller, open, onClose, onOpenPage, actions, onCreatePage, searchStickies, onOpenSticky }: Props) {

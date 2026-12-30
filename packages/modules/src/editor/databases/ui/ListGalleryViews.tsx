@@ -118,7 +118,7 @@ export function GalleryView({ controller, onOpenRow }: Props) {
         const m = meta[r.pageId];
         return (
           <article key={r.pageId} aria-label={title} onClick={() => onOpenRow?.(r.pageId)}
-            className={cx("group/card flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--elevation-2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0", onOpenRow && "cursor-pointer")}>
+            className={cx("group/card flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)] transition-[box-shadow,transform] duration-[var(--motion-base)] hover:-translate-y-0.5 hover:shadow-[var(--elevation-2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0", onOpenRow && "cursor-pointer")}>
             {cfg.showCover !== false && (
               <CardCover cover={m?.cover} icon={m?.icon} fit={cfg.coverFit ?? "cover"} height={CARD_COVER_H[size]}>
                 {onOpenRow && <IconButton icon="expand" label={t("databases.openRow", { title })} className="absolute right-2 top-2 bg-[var(--c-card)]/80 opacity-0 backdrop-blur-sm focus-visible:opacity-100 group-hover/card:opacity-100" onClick={(e) => { e.stopPropagation(); onOpenRow(r.pageId); }} />}

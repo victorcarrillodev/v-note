@@ -40,7 +40,7 @@ export function DataSourcePanel({ spec, issue, onChange }: { spec: ChartSpec; is
   };
 
   return (
-    <section aria-label={t("charts.source.title")} className="flex flex-col gap-2 rounded border border-[var(--c-border)] p-2">
+    <section aria-label={t("charts.source.title")} className="flex flex-col gap-2 rounded-[var(--radius-base)] border border-[var(--c-border)] p-2">
       <h3 className="font-semibold">{t("charts.source.title")}</h3>
       {dbs.length === 0 && !src && <p className="text-[var(--c-text-muted)]">{t("charts.source.noDatabases")}</p>}
       {issue && <InlineAlert tone="warning">{t(`charts.source.${issue}`)}</InlineAlert>}

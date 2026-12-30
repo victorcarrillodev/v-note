@@ -14,7 +14,7 @@ type Resolve = (url: string) => Promise<string>;
 const RESOLVED = new Map<string, string>();
 
 const MENU = "z-[var(--z-menu)] min-w-48 rounded-[var(--radius-md)] border border-[var(--c-border)] bg-[var(--c-card)] p-1 font-[family-name:var(--font-sans)] text-[length:var(--text-ui-size)] text-[var(--c-text)] shadow-[var(--elevation-3)]";
-const ITEM = "flex h-8 cursor-pointer items-center gap-2 rounded px-2 outline-none data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[highlighted]:bg-[var(--c-raised)]";
+const ITEM = "flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-base)] px-2 outline-none data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[highlighted]:bg-[var(--c-raised)]";
 const GROUP_LABEL = "px-2 pb-0.5 pt-1.5 text-[length:var(--text-label-size)] font-semibold uppercase text-[var(--c-text-muted)]";
 
 /** Menú de una imagen: tamaño en el mosaico personalizado, ajuste y quitar. Un solo botón, para que quepa en cualquier celda. */

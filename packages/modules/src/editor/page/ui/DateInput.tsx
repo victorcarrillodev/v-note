@@ -3,7 +3,6 @@ import { useState, type PointerEventHandler, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { monthGrid } from "@vnote/modules/content";
 import { Button, ChoiceMenu, Icon, Popover, Tooltip, cx } from "@vnote/shared/design";
-import "./dateInput.css";
 
 type Kind = "date" | "datetime-local" | "time";
 
@@ -65,9 +64,9 @@ export function DateInput({ type, value, onChange, "aria-label": ariaLabel, disa
           {type !== "time" && (
             <div>
               <div className="flex items-center justify-between pb-2">
-                <Button variant="ghost" size="sm" aria-label={t("databases.prevMonth")} onClick={() => step(-1)} className="vn-date-nav">‹</Button>
+                <Button variant="ghost" size="sm" aria-label={t("databases.prevMonth")} onClick={() => step(-1)} className="!h-8 !w-8 !px-0 text-[var(--c-text-muted)]">‹</Button>
                 <span className="inline-block font-semibold first-letter:uppercase">{new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${month}-01T00:00:00Z`))}</span>
-                <Button variant="ghost" size="sm" aria-label={t("databases.nextMonth")} onClick={() => step(1)} className="vn-date-nav">›</Button>
+                <Button variant="ghost" size="sm" aria-label={t("databases.nextMonth")} onClick={() => step(1)} className="!h-8 !w-8 !px-0 text-[var(--c-text-muted)]">›</Button>
               </div>
               <div className="grid grid-cols-7 gap-0.5">
                 {monthGrid(month).flat().map((d) => (

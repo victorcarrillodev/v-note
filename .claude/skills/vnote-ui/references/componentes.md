@@ -5,6 +5,7 @@
 |---|---|---|
 | `AccentPicker` | Selector de color de acento compartido: «Predeterminado» opcional, tres paletas de 66 (vivos, pastel y degradados), colores propios guardados con nombre y edición no destructiva, y selector opcional de estilo «Lleno» / «Con panel». | `controls/AccentPicker.tsx` |
 | `ActionBar` | Fila de acciones al pie de una tarjeta o bloque: el selector va a la izquierda y `end` (botones) a la derecha. | `controls/ActionBar.tsx` |
+| `AlertWindow` | Ventana de alerta independiente (por ejemplo, una ventana nativa de recordatorio): título, detalle, aviso opcional, acciones y cierre con Escape. | `controls/AlertWindow.tsx` |
 | `Button` | Botón del estándar. | `controls/Button.tsx` |
 | `PlainButton` | Botón sin estilo propio para controles de aspecto único (miniatura, muestra de color, píldora, interruptor de árbol): trae `type="button"`; el aspecto lo pones tú con tokens. | `controls/Button.tsx` |
 | `Card` | Superficie con borde y elevación para agrupar contenido relacionado. | `controls/Card.tsx` |
@@ -21,6 +22,7 @@
 | `Disclosure` | Bloque desplegable (nativo `details`: teclado y lectores de pantalla sin código extra). | `controls/Disclosure.tsx` |
 | `Drawer` | Barra lateral que entra desde la derecha y sale hacia la derecha (animaciones en `tokens.css`). | `controls/Drawer.tsx` |
 | `EmptyState` | Estado vacío: ícono, título, una línea de ayuda y, si procede, la acción que lo resuelve. | `controls/EmptyState.tsx` |
+| `ExpandableFrame` | Marco ampliable en el sitio (diagramas y mapas): al ampliar se coloca en posición fija sobre la ventana SIN desmontar su contenido, conservando estado, selección y foco; bloquea el desplazamiento, marca el resto inerte y atrapa el foco. | `controls/ExpandableFrame.tsx` |
 | `FloatingToolbar` | Panel flotante anclado a un punto de la pantalla (p. | `controls/FloatingToolbar.tsx` |
 | `FullScreenDialog` | Vista modal que ocupa toda la ventana (editor de archivo completo): foco atrapado y devuelto, fondo inerte y Escape para cerrar. | `controls/FullScreenDialog.tsx` |
 | `IconButton` | Botón solo de ícono: el nombre accesible es OBLIGATORIO (también se muestra como tooltip). | `controls/IconButton.tsx` |

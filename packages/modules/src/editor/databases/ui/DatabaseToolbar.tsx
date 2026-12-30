@@ -22,7 +22,7 @@ export function DatabaseSearch({ controller }: { controller: DatabaseController 
         placeholder={t("databases.keywordPlaceholder")}
         value={snap.keyword}
         onChange={(v) => void controller.setKeyword(v)}
-        className={cx("transition-[width,opacity] duration-200 motion-reduce:transition-none", shown ? "w-48 opacity-100" : "w-0 border-0 px-0 opacity-0")}
+        className={cx("transition-[width,opacity] duration-[var(--motion-slow)] motion-reduce:transition-none", shown ? "w-48 opacity-100" : "w-0 border-0 px-0 opacity-0")}
       />
     </span>
   );

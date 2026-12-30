@@ -105,7 +105,7 @@ export function StickyCard({
       if (tok.kind === "italic") return <em key={i}>{tok.text}</em>;
       if (tok.kind === "code") {
         return (
-          <code key={i} className="rounded bg-[var(--c-card)] px-1 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-small-size)] text-[var(--c-text)]">
+          <code key={i} className="rounded-[var(--radius-base)] bg-[var(--c-card)] px-1 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-small-size)] text-[var(--c-text)]">
             {tok.text}
           </code>
         );

@@ -296,7 +296,7 @@ export function PageEditor({ controller, pageId, assets }: { controller: Workspa
           {t("editor.saveFailed", { message: saveError })}
         </InlineAlert>
       )}
-      {lockedNotice && <p role="status" data-testid="locked-notice" className="mb-2 rounded border border-[var(--c-border)] bg-[var(--c-raised)] p-2 text-[length:var(--text-ui-small-size)]">{t("pageHeader.lockedNotice")}</p>}
+      {lockedNotice && <p role="status" data-testid="locked-notice" className="mb-2 rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-raised)] p-2 text-[length:var(--text-ui-small-size)]">{t("pageHeader.lockedNotice")}</p>}
       <InboxTriage controller={controller} pageId={pageId} />
       <LargePageNotice blocks={blocks} />
       {notes.map((n, i) => (

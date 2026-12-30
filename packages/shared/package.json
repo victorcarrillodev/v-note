@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "main": "src/index.ts",
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "exports": {
     ".": "./src/index.ts",
     "./design": "./src/design/index.ts",
+    "./design/app.css": "./src/design/app.css",
     "./i18n": "./src/i18n/index.ts",
     "./testing": "./src/testing/index.ts",
     "./feedback": "./src/feedback/index.ts",

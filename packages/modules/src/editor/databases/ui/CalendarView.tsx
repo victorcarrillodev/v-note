@@ -124,7 +124,7 @@ export function CalendarView({ controller, today, onOpenRow, now = () => Date.no
           onSave={(v) => void controller.addRow(v.title, { [prop.id]: { start: `${v.date}T${v.startTime}`, end: v.end, ...(v.remindAt ? { remind: v.remindAt } : {}), ...(v.recurrence ? { repeat: v.recurrence } : {}) } })} />
       )}
       {undated.length > 0 && (
-        <section role="region" aria-label={t("databases.noDate")} className="rounded border p-2">
+        <section role="region" aria-label={t("databases.noDate")} className="rounded-[var(--radius-base)] border p-2">
           <h3 className="mb-1 font-semibold">{t("databases.noDate")}</h3>
           <div className="flex flex-wrap gap-2">
             {undated.map((r) => <Chip key={r.pageId} row={r} prop={prop} title={titleOf(r, t("databases.untitled"))} controller={controller} onMove={move} {...(onOpenRow ? { onOpenRow } : {})} />)}
@@ -151,7 +151,7 @@ function Chip({ row, prop, title, controller, onMove, onOpenRow }: { row: QueryR
   void controller;
   const cur = dateOf(row, prop);
   return (
-    <div ref={drag.setNodeRef} {...drag.listeners} className={`flex items-center gap-1 rounded bg-[var(--selected)] px-1 ${drag.isDragging ? "opacity-50" : ""}`} style={{ touchAction: "none" }}>
+    <div ref={drag.setNodeRef} {...drag.listeners} className={`flex items-center gap-1 rounded-[var(--radius-base)] bg-[var(--c-raised)] px-1 ${drag.isDragging ? "opacity-50" : ""}`} style={{ touchAction: "none" }}>
       <Button variant="ghost" size="sm" className="!h-auto min-w-0 flex-1 justify-start truncate px-0" onClick={() => onOpenRow?.(row.pageId)}>{title}</Button>
       <DateInput type="date" aria-label={t("databases.changeDate", { title })} value={cur ? dayOf(cur.start) : ""} onPointerDown={(e) => e.stopPropagation()} onChange={(e) => e.target.value && onMove(row, e.target.value)} compact className="shrink-0" />
     </div>

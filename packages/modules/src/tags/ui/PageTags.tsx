@@ -49,7 +49,7 @@ export function PageTags({ controller, pageId }: { controller: TagsUiPort; pageI
           <Input aria-label={t("tags.search")} value={query} autoFocus onChange={(e) => { setQuery(e.target.value); setError(null); }} onKeyDown={(e) => { if (e.key === "Enter" && query.trim() !== "") { e.preventDefault(); void create(); } }} />
           {error && <p role="alert" className="text-[length:var(--text-note-size)] text-[var(--c-danger)]">{error}</p>}
           <ul role="listbox" aria-label={t("tags.options")} className="flex max-h-48 flex-col overflow-y-auto">
-            {options.map((x) => <li key={x.id} role="option" aria-selected={false} tabIndex={0} onClick={() => void assign(x.id)} onKeyDown={(e) => { if (e.key === "Enter") void assign(x.id); }} className="cursor-pointer rounded px-2 py-1 hover:bg-[var(--c-raised)]"><span className="rounded-full px-2" style={tagChipStyle(x.color)}>{x.name}</span></li>)}
+            {options.map((x) => <li key={x.id} role="option" aria-selected={false} tabIndex={0} onClick={() => void assign(x.id)} onKeyDown={(e) => { if (e.key === "Enter") void assign(x.id); }} className="cursor-pointer rounded-[var(--radius-base)] px-2 py-1 hover:bg-[var(--c-raised)]"><span className="rounded-full px-2" style={tagChipStyle(x.color)}>{x.name}</span></li>)}
           </ul>
           {query.trim() !== "" && !all.some((x) => x.name.toLowerCase() === q) && <Button variant="ghost" size="sm" onClick={() => void create()} className="justify-start text-[var(--c-accent)]">{t("tags.create", { name: query.trim() })}</Button>}
         </div>

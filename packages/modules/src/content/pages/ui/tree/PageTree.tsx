@@ -162,7 +162,7 @@ function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZon
       {...(r.hasChildren ? { "aria-expanded": r.expanded } : {})}
       {...(draggable ? drag.listeners : {})}
       onClick={onSelect}
-      className={`group flex cursor-pointer items-center gap-1 rounded border-l-2 pr-8 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)] ${selected ? "border-[var(--c-accent)] bg-[var(--c-raised)] font-medium" : "border-transparent"} ${drag.isDragging ? "opacity-50" : ""}`}
+      className={`group flex cursor-pointer items-center gap-1 rounded-[var(--radius-base)] border-l-2 pr-8 text-[length:var(--text-ui-small-size)] hover:bg-[var(--c-raised)] ${selected ? "border-[var(--c-accent)] bg-[var(--c-raised)] font-medium" : "border-transparent"} ${drag.isDragging ? "opacity-50" : ""}`}
       // `top` y no `transform`: dnd-kit mide los destinos ignorando transformaciones CSS.
       style={{ position: "absolute", top, left: 0, width: "100%", height: rowHeight, paddingLeft: 6 + treeIndent(r.depth), boxShadow: marker, touchAction: "none" }}
     >
@@ -176,8 +176,8 @@ function Row({ menu, row: r, label, selected, rowHeight, top, draggable, hintZon
       <RowIcon r={r} />
       <Tooltip label={label}><span data-row-title className="truncate" aria-hidden="true">{label}</span></Tooltip>
       {onCreateChild && (
-        <span className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-100 focus-within:opacity-100 group-hover:opacity-100">
-          <PlainButton aria-label={createLabel} onClick={(e) => { e.stopPropagation(); onCreateChild(); }} className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--c-text-muted)] hover:bg-[var(--c-card)] hover:text-[var(--c-text)]">
+        <span className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-[var(--motion-fast)] focus-within:opacity-100 group-hover:opacity-100">
+          <PlainButton aria-label={createLabel} onClick={(e) => { e.stopPropagation(); onCreateChild(); }} className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius-base)] text-[var(--c-text-muted)] hover:bg-[var(--c-card)] hover:text-[var(--c-text)]">
             <Icon name="create" />
           </PlainButton>
         </span>

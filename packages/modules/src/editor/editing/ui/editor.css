@@ -66,11 +66,11 @@
 .bn-container [data-content-type="checkListItem"] input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
+  width: var(--space-5);
+  height: var(--space-5);
   margin: 0 var(--space-2) 0 0;
   border: 2px solid var(--c-border-control);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   display: inline-grid;
   place-content: center;

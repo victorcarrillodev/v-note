@@ -1,8 +1,8 @@
 // Genera `tokens.css` a partir de `tokens.ts` (uso: `bun packages/shared/src/design/build-css.ts`). La prueba `cssTokens.test.ts` comprueba que no divergen.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { THEMES } from "@vnote/shared/design";
-import { colors, chips, blockColors, underlineColors, underlineStrength, typography, spacing, radii, elevation, motion, layers, coverGradients, sizes, pageStyle, pageFonts } from "@vnote/shared/design";
+import { THEMES, codeThemeAuto, codeThemes } from "@vnote/shared/design";
+import { colors, chips, blockColors, underlineColors, underlineStrength, typography, spacing, radii, elevation, motion, layers, coverGradients, sizes, pageStyle, pageFonts, graphNodes } from "@vnote/shared/design";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 const lines = (...l: string[]) => l.map((x) => "  " + x).join("\n");
@@ -10,6 +10,7 @@ const lines = (...l: string[]) => l.map((x) => "  " + x).join("\n");
 const colorVars = (t: "light" | "dark") => [
   ...Object.entries(colors).map(([k, v]) => `--c-${kebab(k)}: ${v[t]};`),
   "--c-on-media: #FFFFFF; /* texto sobre portada o velo oscuro: blanco en todos los temas */",
+  "--text-shadow-on-media: 0 1px 3px rgba(0, 0, 0, 0.6);",
   ...Object.entries(chips).flatMap(([k, v]) => [`--chip-${k}-fg: ${v[t].fg};`, `--chip-${k}-bg: ${v[t].bg};`]),
   ...Object.entries(blockColors).flatMap(([k, v]) => [`--block-${k}-text: ${v[t].text};`, `--block-${k}-bg: ${v[t].bg};`]),
   ...Object.entries(underlineColors).map(([k, v]) => `--underline-${k}: ${v[t]};`),
@@ -21,6 +22,17 @@ const colorVars = (t: "light" | "dark") => [
 /** Un bloque por tema de color, DESPUÉS del oscuro (misma especificidad: gana por orden). Solo los 15 colores del tema; `color-scheme` sale de la variante. */
 const paletteBlocks = THEMES.map((t) => `:root[data-palette="${t.id}"] {\n${lines(...Object.entries(t.colors).map(([k, v]) => `--c-${kebab(k)}: ${v};`))}\n}`).join("\n");
 
+const codeVars = (vars: Record<string, string>) => Object.entries(vars).map(([k, v]) => `--code-${k}: ${v};`).join(" ");
+/** Paletas del resaltado de código (`codeThemes.ts`). No redefinen `color-scheme`. */
+const codeThemeBlocks = [
+  `[data-code-block] { ${codeVars(codeThemeAuto.light)} }`,
+  `[data-theme="dark"] [data-code-block] { ${codeVars(codeThemeAuto.dark)} }`,
+  ...Object.entries(codeThemes).flatMap(([id, variants]) => [
+    `:root[data-code-theme="${id}"] [data-code-block] { ${codeVars(variants.light)} }`,
+    ...(variants.dark ? [`:root[data-theme="dark"][data-code-theme="${id}"] [data-code-block] { ${codeVars(variants.dark)} }`] : []),
+  ]),
+].join("\n");
+
 const css = `/* GENERADO por build-css.ts a partir de tokens.ts. No editar a mano. */
 :root, [data-theme="light"] {
 ${lines(...colorVars("light"))}
@@ -31,6 +43,7 @@ ${lines(
   ...Object.entries(motion).map(([k, ms]) => `--motion-${kebab(k)}: ${ms}ms;`),
   ...Object.entries(layers).map(([k, z]) => `--z-${kebab(k)}: ${z};`),
   ...Object.entries(sizes).map(([k, v]) => `--size-${kebab(k)}: ${v}px;`),
+  ...Object.entries(graphNodes).map(([k, v]) => `--graph-${kebab(k)}: ${v};`),
   ...Object.entries(pageStyle.widths).map(([k, v]) => `--page-width-${k}: ${v}px;`),
   ...Object.entries(pageStyle.textSizes).map(([k, v]) => `--page-text-${k}: ${v}px;`),
   ...Object.entries(pageStyle.leadings).map(([k, v]) => `--page-leading-${k}: ${v};`),
@@ -46,18 +59,13 @@ ${lines(
   `--font-headings: var(--font-content);`,
   `--density-pad: 0px;`,
   `color-scheme: light;`,
-  // Alias de los nombres anteriores (se retiran al terminar la migración, tarea de cierre del Hito 4).
-  `--bg: var(--c-canvas);`,
-  `--fg: var(--c-text);`,
-  `--border: var(--c-border);`,
-  `--hover: var(--c-raised);`,
-  `--selected: var(--c-raised);`,
 )}
 }
 :root[data-theme="dark"], [data-theme="dark"] {
 ${lines(...colorVars("dark"), "color-scheme: dark;")}
 }
 ${paletteBlocks}
+${codeThemeBlocks}
 :root[data-density="compact"] {
   --density-pad: -4px;
   --text-reading-size: 16px;
@@ -71,7 +79,7 @@ ${paletteBlocks}
 * { -webkit-tap-highlight-color: transparent; }
 
 /* Campos de texto con foco: borde de control reforzado y neutro, para saber dónde se escribe (el editor no lleva ninguno). */
-:is(input, textarea, select):focus-visible {
+:is(input, textarea, select):not([aria-invalid="true"]):focus-visible {
   border-color: var(--c-text-muted);
 }
 
@@ -105,6 +113,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
 /* Capa base: aspecto por defecto de los controles nativos sin clase. Va en \`@layer base\` para que cualquier utilidad de Tailwind la pueda cambiar. */
 @layer base {
   :root { accent-color: var(--c-accent); }
+  html, body, #root { height: 100%; margin: 0; background: var(--c-canvas); color: var(--c-text); font-family: var(--font-sans); font-size: var(--text-ui-size); line-height: var(--text-ui-line); }
   html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
   ::selection { background: color-mix(in srgb, var(--c-accent) 24%, transparent); }
   * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--c-text) 24%, transparent) transparent; }
@@ -155,6 +164,8 @@ input[type="checkbox"], input[type="radio"], input[type="range"], input[type="co
   textarea:where(:not([class])) { padding: var(--space-2); }
   :is(input, textarea)::placeholder { color: var(--c-text-placeholder); opacity: 1; }
   :is(input, select, textarea):where(:not([class])):disabled { opacity: 0.5; }
+  input[data-vn-date]::-webkit-calendar-picker-indicator { display: none; }
+  input[data-vn-date] { color-scheme: inherit; }
 
   /* Selector de archivo: su botón interno es un botón secundario. */
   ::file-selector-button {
@@ -192,6 +203,8 @@ body, #root, aside, main, header {
 @keyframes v-alert-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes v-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes v-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vn-chart-in { from { opacity: 0; transform: scaleY(0.6); } to { opacity: 1; transform: none; } }
+.vn-chart-anim [data-datum], .vn-chart-anim path { animation: vn-chart-in calc(var(--motion-slow) * 2) var(--ease-out) both; transform-box: fill-box; transform-origin: center bottom; }
 [data-drawer][data-state="open"] { animation: v-drawer-in var(--motion-slow) var(--ease-out); }
 [data-drawer][data-state="closed"] { animation: v-drawer-out var(--motion-slow) var(--ease-in) forwards; }
 [data-drawer-overlay][data-state="open"],

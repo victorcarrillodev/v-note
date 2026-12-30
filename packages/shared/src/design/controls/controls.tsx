@@ -15,7 +15,7 @@ export function Checkbox({ label, ariaLabel, checked, onChange, disabled = false
     <label htmlFor={id} className={cx("inline-flex min-h-6 items-center gap-2 text-[length:var(--text-ui-size)] [@media(pointer:coarse)]:min-h-11", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className)}>
       <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">
         <input id={id} type="checkbox" aria-label={ariaLabel} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
-        <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded border transition-colors duration-100", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
+        <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded-[var(--radius-base)] border transition-colors duration-[var(--motion-fast)]", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)] text-[var(--c-on-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
           {checked && <Icon name="check" size={14} />}
         </span>
       </span>
@@ -35,7 +35,7 @@ export function Radio({ name, checked, onChange, disabled = false, ariaLabel }: 
   return (
     <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-6">
       <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} {...(ariaLabel ? { "aria-label": ariaLabel } : {})} className="peer absolute inset-0 m-0 h-full w-full cursor-[inherit] opacity-0" />
-      <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded-full border transition-colors duration-100", checked ? "border-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
+      <span aria-hidden="true" className={cx("inline-flex h-full w-full items-center justify-center rounded-full border transition-colors duration-[var(--motion-fast)]", checked ? "border-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-card)]")}>
         {checked && <span className="size-2 rounded-full bg-[var(--c-accent)]" />}
       </span>
     </span>
@@ -51,7 +51,7 @@ function ColorSwatchTrigger({ label, value, ...rest }: Omit<ComponentPropsWithRe
         {...rest}
         aria-label={t("color.open", { label })}
         aria-haspopup="dialog"
-        className="peer block h-full w-full cursor-pointer rounded-full border border-[var(--c-border-control)] outline-none ring-offset-0 transition-shadow duration-100 hover:ring-2 hover:ring-[var(--c-border-control)]"
+        className="peer block h-full w-full cursor-pointer rounded-full border border-[var(--c-border-control)] outline-none ring-offset-0 transition-shadow duration-[var(--motion-fast)] hover:ring-2 hover:ring-[var(--c-border-control)]"
         style={{ background: value }}
       />
     </Tooltip>
@@ -104,7 +104,7 @@ export function ColorInput({ label, value, onChange, className }: { label: strin
                   handleOpenChange(false);
                 }
               }}
-              className={cx("h-8 w-full rounded-[var(--radius-md)] border border-[var(--c-border-control)] bg-[var(--c-card)] px-2.5 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-size)] outline-none", invalid && "ring-1 ring-[var(--c-danger)]")}
+              className={cx("h-8 w-full rounded-[var(--radius-md)] border bg-[var(--c-card)] px-2.5 font-[family-name:var(--font-mono)] text-[length:var(--text-ui-size)] outline-none transition-colors duration-[var(--motion-fast)]", invalid ? "border-[var(--c-danger)]" : "border-[var(--c-border-control)] hover:border-[var(--c-text-muted)]")}
             />
             {invalid && (
               <p id={errorId} role="alert" className="text-[length:var(--text-note-size)] text-[var(--c-danger)]">
@@ -128,7 +128,7 @@ export function Switch({ label, checked, onChange, disabled = false, describedBy
   return (
     <div className="inline-flex min-h-6 items-center gap-2 text-[length:var(--text-ui-size)]">
       <S.Root id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} {...(describedBy ? { "aria-describedby": describedBy } : {})} className={cx("relative h-5 w-9 rounded-full border disabled:cursor-not-allowed disabled:opacity-50", checked ? "border-[var(--c-accent)] bg-[var(--c-accent)]" : "border-[var(--c-border-control)] bg-[var(--c-raised)]")}>
-        <S.Thumb className={cx("block h-3.5 w-3.5 rounded-full bg-[var(--c-card)] transition-transform duration-100", checked ? "translate-x-4.5" : "translate-x-0.5")} />
+        <S.Thumb className={cx("block h-3.5 w-3.5 rounded-full bg-[var(--c-card)] transition-transform duration-[var(--motion-fast)]", checked ? "translate-x-4.5" : "translate-x-0.5")} />
       </S.Root>
       <label htmlFor={id}>{label}</label>
     </div>
@@ -149,9 +149,9 @@ export function Segmented({ label, value, onChange, options, compact }: { label:
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus());
   };
   return (
-    <TG.Root ref={root} type="single" value={value} onValueChange={(v) => v && onChange(v)} aria-label={label} onKeyDown={onKeyDown} rovingFocus={false} className="inline-flex rounded border border-[var(--c-border-control)] p-0.5">
+    <TG.Root ref={root} type="single" value={value} onValueChange={(v) => v && onChange(v)} aria-label={label} onKeyDown={onKeyDown} rovingFocus={false} className="inline-flex rounded-[var(--radius-base)] border border-[var(--c-border-control)] p-0.5">
       {options.map((o) => (
-        <TG.Item key={o.value} value={o.value} disabled={o.disabled} data-value={o.value} role="radio" aria-checked={o.value === value} className={cx("inline-flex h-7 items-center gap-1 rounded-sm text-[length:var(--text-ui-small-size)] disabled:cursor-not-allowed disabled:opacity-50", compact ? "px-2" : "px-3", o.value === value ? "bg-[var(--c-raised)] font-semibold text-[var(--c-text)]" : "text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]")}>
+        <TG.Item key={o.value} value={o.value} disabled={o.disabled} data-value={o.value} role="radio" aria-checked={o.value === value} className={cx("inline-flex h-7 items-center gap-1 rounded-[var(--radius-xs)] text-[length:var(--text-ui-small-size)] disabled:cursor-not-allowed disabled:opacity-50", compact ? "px-2" : "px-3", o.value === value ? "bg-[var(--c-raised)] font-semibold text-[var(--c-text)]" : "text-[var(--c-text-muted)] hover:bg-[var(--c-raised)]")}>
           {o.value === value && <Icon name="check" size={14} />}
           {o.label}
         </TG.Item>

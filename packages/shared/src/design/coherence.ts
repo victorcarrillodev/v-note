@@ -5,7 +5,7 @@ export type Rule = (typeof RULES)[number];
 
 export const RULE_HELP: Record<Rule, string> = {
   undefinedVar: "variable CSS que no está definida en ningún sitio: el navegador la ignora (usa los tokens de tokens.css)",
-  twScale: "escala por defecto de Tailwind (text-sm, rounded-md, shadow-lg, colores de paleta): usa --text-*-size, --radius-*, --elevation-* y --c-*",
+  twScale: "escala por defecto de Tailwind (text-sm, rounded, rounded-md, duration-150, shadow-lg, colores de paleta), sombras/rgb literales, alias heredados (--bg/--selected) o ring-[var(--c-danger)]: usa --text-*-size, --radius-*, --motion-*, --elevation-*, --text-shadow-* y --c-*",
   rawControl: "<button>/<input>/<select>/<textarea> crudo: usa Button, IconButton, TextField, TextArea o Select de @vnote/shared/design",
   ownOverlay: "modal o capa propia (fixed inset-0, role=dialog, aria-modal): usa Dialog, ConfirmDialog o Drawer",
   rawZIndex: "z-index numérico: usa las capas del sistema (--z-*)",
@@ -42,6 +42,18 @@ function inlineVisual(t: string): number {
   return n;
 }
 
+const CLASS_HINT = /(?<![\w-])(?:flex|grid|border|px-|py-|p-|h-|w-|min-h-|min-w-|truncate|cursor-|bg-\[|text-\[|hover:|focus:|data-\[)/;
+/** Cuenta `rounded` sin token únicamente dentro de literales de clases de Tailwind (no en identificadores JS ni en prosa). */
+function bareRounded(t: string): number {
+  let n = 0;
+  for (const m of t.matchAll(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g)) {
+    const body = m[0].slice(1, -1);
+    if (!CLASS_HINT.test(body)) continue;
+    n += (body.match(/(?<![\w.-])rounded(?![\w-:])/g) ?? []).length;
+  }
+  return n;
+}
+
 const PALETTE = "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone";
 /** Cuenta, por regla, las infracciones de un archivo de interfaz (TSX/TS/CSS). */
 export function scanCoherence(text: string, defined: ReadonlySet<string>): Record<Rule, number> {
@@ -49,6 +61,13 @@ export function scanCoherence(text: string, defined: ReadonlySet<string>): Recor
   return {
     undefinedVar: undefinedVars(text, defined),
     twScale:
+      bareRounded(t) +
+      count(t, /(?<![\w-])duration-\d+(?![\w-])/g) +
+      count(t, /(?<![\w-])ring-\[var\(--c-danger\)\]/g) +
+      count(t, /var\(--(?:bg|fg|border|hover|selected)\b/g) +
+      count(t, /(?<![\w-])shadow-\[(?!var\(--elevation-)/g) +
+      count(t, /\[text-shadow:(?!var\(--text-shadow-)/g) +
+      count(t, /(?<![a-zA-Z0-9-])rgba?\s*\(/g) +
       count(t, /(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/g) +
       count(t, /(?<![\w-])rounded(?:-[trbl]{1,2})?-(?:sm|md|lg|xl|2xl|3xl)(?![\w-])/g) +
       count(t, /(?<![\w-])shadow(?:-(?:sm|md|lg|xl|2xl|inner))?(?![\w-])/g) +

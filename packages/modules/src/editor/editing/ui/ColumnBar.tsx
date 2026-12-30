@@ -86,7 +86,7 @@ export function ColumnBar({ ref, row, ratioId, editor, rowId, widths, index, onS
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--c-border)]" />
         <Segmented compact label={t("columns.column")} value={String(n)} options={widths.map((_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
           onChange={(v) => { commit(); setDraft(null); setInvalid(false); onPick(Number(v) - 1); }} />
-        <Input inputMode="numeric" className={cx("!h-7 !w-12 text-right", WIDE, invalid && "ring-1 ring-[var(--c-danger)]")} aria-label={t("columns.width", { n })}
+        <Input inputMode="numeric" className={cx("!h-7 !w-12 text-right", WIDE, invalid && "!border-[var(--c-danger)]")} aria-label={t("columns.width", { n })}
           aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} value={draft ?? String(Math.round(widths[index]!))}
           onFocus={(e) => e.target.select()} onChange={(e) => { setDraft(e.target.value); setInvalid(false); }} onBlur={() => { commit(); setDraft(null); }}
           onKeyDown={(e) => {

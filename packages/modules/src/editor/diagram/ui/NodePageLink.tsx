@@ -70,7 +70,7 @@ export function NodePageLink({ page, resolve, find, open, onSet, onCreate }: Pro
           ? <p role="status" className="text-[var(--c-text-muted)]">{t("diagram.pageLink.none")}</p>
           : <ul id={listId} role="listbox" className="flex max-h-40 flex-col overflow-auto">
               {results.map((r) => (
-                <li key={r.id} role="option" aria-selected={false} tabIndex={0} className="cursor-pointer truncate rounded px-2 py-1 hover:bg-[var(--c-raised)]"
+                <li key={r.id} role="option" aria-selected={false} tabIndex={0} className="cursor-pointer truncate rounded-[var(--radius-base)] px-2 py-1 hover:bg-[var(--c-raised)]"
                   onClick={() => pick(r.id)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); pick(r.id); } }}>
                   {r.title.trim() || t("app.untitled")}

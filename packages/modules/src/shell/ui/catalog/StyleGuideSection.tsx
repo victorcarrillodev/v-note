@@ -149,9 +149,8 @@ const GOVERNANCE_RULES = [
 ] as const;
 
 const EXCEPTIONS_REF = [
-  { file: "ReminderPopup.tsx", rule: "ownOverlay", reason: "Contenido de una ventana nativa independiente; no se superpone sobre la app." },
-  { file: "CanvasFrame.tsx", rule: "ownOverlay", reason: "Vista ampliada del mismo lienzo en fixed; pasarlo a Dialog perdería estado." },
-  { file: "PageHeader.tsx", rule: "twScale (previo)", reason: "Texto sobre portada oscurecida con --c-scrim; migrable a --c-on-media." },
+  { file: "coherence.baseline.json", rule: "{}", reason: "0 excepciones de controles, tokens u overlays propios (ReminderPopup usa AlertWindow y CanvasFrame usa ExpandableFrame)." },
+  { file: "looseValues.baseline.json", rule: "{}", reason: "0 valores sueltos fuera del sistema de diseño." },
   { file: "Input / AreaInput bare", rule: "aspecto propio", reason: "Editores de código, LaTeX, SpellField, combobox y selectores de archivo ocultos." },
 ] as const;
 
@@ -192,34 +191,34 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
 
   const auditNotes = [
     {
-      severity: "warning" as const,
-      title: "Contraste brusco entre bordes",
+      severity: "info" as const,
+      title: "Contraste entre bordes estructurales y de control",
       detail: `--c-border (${colors.border.light} / ${colors.border.dark}) es muy tenue frente a --c-border-control (${colors.borderControl.light} / ${colors.borderControl.dark}), que cumple AA 3:1 en controles.`,
     },
     {
-      severity: "warning" as const,
-      title: "Errores de formulario inconsistentes",
-      detail: "TextField, TextArea y ColorInput usan ring-1 ring-[var(--c-danger)] dejando el borde neutro debajo; Select y FileNameField reemplazan border-[var(--c-danger)].",
+      severity: "success" as const,
+      title: "Errores de formulario unificados",
+      detail: "Corregido: TextField, TextArea, Select y ColorInput usan ahora border-[var(--c-danger)] de forma uniforme, conservando el borde en foco sin doble ring-1.",
     },
     {
-      severity: "info" as const,
-      title: "Hover de fondo en campos de texto",
-      detail: "INPUT, TextField, TextArea y ChoiceMenu usan hover:bg-[var(--c-raised)] sobre todo el campo en vez de ajustar ligeramente el borde.",
+      severity: "success" as const,
+      title: "Hover discreto en campos de texto",
+      detail: "Corregido: INPUT, TextField, TextArea y ColorInput refuerzan suavemente el borde a --c-text-muted con --motion-fast en lugar de cambiar todo el fondo.",
     },
     {
-      severity: "info" as const,
-      title: "Mezcla de radios en shared/design",
-      detail: "Algunos controles usan utilidades de radio por defecto de Tailwind mientras otros usan tokens var(--radius-*).",
+      severity: "success" as const,
+      title: "Radios y duraciones tokenizados",
+      detail: "Corregido: los controles de shared/design y ToastViewport usan var(--radius-*) y var(--motion-fast) en vez de utilidades por defecto de Tailwind.",
     },
     {
-      severity: "warning" as const,
-      title: "Foco de acento en Input inline",
-      detail: "fields.tsx aplica focus:border-[var(--c-accent)] en modo inline, en tensión con la regla global de foco neutro.",
+      severity: "success" as const,
+      title: "Foco neutro en Input inline",
+      detail: "Corregido: fields.tsx usa focus:border-[var(--c-text-muted)] en modo inline, alineado con la política global de foco neutro sin acento.",
     },
     {
-      severity: "error" as const,
+      severity: "success" as const,
       title: "Clase concatenada en AppShell.tsx",
-      detail: "Línea 76: overscroll-containborder-r (falta un espacio antes de border-r cuando la barra lateral está acoplada).",
+      detail: "Corregido: se separó overscroll-contain border-r mediante cx() cuando la barra lateral está acoplada.",
     },
   ];
 
@@ -963,7 +962,7 @@ export function StyleGuidePillar({ palette }: { palette: PaletteId | null }) {
         <Both
           name="Patrones reales de editor y ajustes"
           description="Bloque de cita, tarjeta de estudio y filas de ajuste ViewSection flush + VIEW_ROW."
-          fileRef="editor.css · study.css · ViewLayout.tsx"
+          fileRef="editor.css · studyStyles.ts · ViewLayout.tsx"
           code={`<ViewSection title="Ajustes" flush>\n  <div className={VIEW_ROW}>\n    <span className="flex-1">Guardado automático</span>\n    <Switch label="Activo" checked onChange={() => {}} />\n  </div>\n</ViewSection>`}
           palette={palette}
         >

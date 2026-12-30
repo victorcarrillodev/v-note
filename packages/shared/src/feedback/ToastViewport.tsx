@@ -23,7 +23,7 @@ export function ToastViewport({ store }: { store: Store }) {
               <Button size="sm" onClick={() => { toast.undo!.run(); store.dismiss(toast.id); }}>{toast.undo.label}</Button>
             </T.Action>
           )}
-          <T.Close aria-label={t("toast.close", { defaultValue: "Cerrar aviso" })} className="rounded p-1 hover:bg-[var(--c-raised)]"><Icon name="close" /></T.Close>
+          <T.Close aria-label={t("toast.close", { defaultValue: "Cerrar aviso" })} className="rounded-[var(--radius-base)] p-1 hover:bg-[var(--c-raised)]"><Icon name="close" /></T.Close>
         </T.Root>
       ))}
       </T.Viewport>

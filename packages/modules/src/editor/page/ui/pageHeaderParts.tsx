@@ -10,9 +10,9 @@ import { cx } from "@vnote/shared/design";
 export const ACTION = "gap-1.5 !text-[var(--c-text-muted)] hover:!text-[var(--c-text)] [@media(pointer:coarse)]:h-11";
 export const MENU_ITEM = "w-full justify-start gap-2 [@media(pointer:coarse)]:h-11";
 /** Botón translúcido sobre la portada: visible al pasar el puntero o con foco dentro de la cabecera; siempre en pantallas táctiles (RF-1.7). */
-export const COVER_BTN = "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2.5 text-[length:var(--text-ui-small-size)] text-[var(--c-on-media)] opacity-0 backdrop-blur-sm transition-opacity duration-100 hover:backdrop-brightness-50 focus-visible:opacity-100 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:opacity-100";
+export const COVER_BTN = "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--c-scrim)] px-2.5 text-[length:var(--text-ui-small-size)] text-[var(--c-on-media)] opacity-0 backdrop-blur-sm transition-opacity duration-[var(--motion-fast)] hover:backdrop-brightness-50 focus-visible:opacity-100 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:opacity-100";
 /** Texto blanco con sombra suave sobre la imagen oscurecida (RF-1.7, DP-16). */
-export const ON_COVER = "text-[var(--c-on-media)] [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]";
+export const ON_COVER = "text-[var(--c-on-media)] [text-shadow:var(--text-shadow-on-media)]";
 export const DEFAULT_ROUNDED_RADIUS = 16;
 export const IMAGE_TYPES = /^image\/(png|jpeg|webp)$/;
 

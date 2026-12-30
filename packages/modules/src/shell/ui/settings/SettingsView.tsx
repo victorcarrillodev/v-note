@@ -53,7 +53,7 @@ function SettingsContent({ preferences, systemInfo, dictionaries }: SettingsProp
   }, [capturing, bindings]);
 
   const SETTING = "flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-[var(--c-border)] px-4 py-3 last:border-b-0";
-  const KBD = "inline-flex min-h-6 items-center rounded border border-[var(--c-border)] bg-[var(--c-raised)] px-1.5 font-mono text-[length:var(--text-note-size)]";
+  const KBD = "inline-flex min-h-6 items-center rounded-[var(--radius-base)] border border-[var(--c-border)] bg-[var(--c-raised)] px-1.5 font-mono text-[length:var(--text-note-size)]";
 
   return (
     <>
@@ -103,7 +103,7 @@ function SettingsContent({ preferences, systemInfo, dictionaries }: SettingsProp
                 <div role="alert" className="flex flex-col gap-2">
                   <p>{t("capture.globalUnavailable")}{globalShortcut.message ? ` (${globalShortcut.message})` : ""}</p>
                   <p>{t("capture.globalHowTo")}</p>
-                  <code className="block overflow-x-auto rounded bg-[var(--c-raised)] p-2 font-mono text-[length:var(--text-ui-small-size)]">{globalShortcut.command}</code>
+                  <code className="block overflow-x-auto rounded-[var(--radius-base)] bg-[var(--c-raised)] p-2 font-mono text-[length:var(--text-ui-small-size)]">{globalShortcut.command}</code>
                   <p className={MUTED}>{t("capture.globalFallback")}</p>
                 </div>
               )}

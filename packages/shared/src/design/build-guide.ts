@@ -127,16 +127,14 @@ Cada componente existe una sola vez y cubre sus estados (reposo, hover, foco, ac
 
 ## Excepciones al estándar
 
-Toda excepción (un valor suelto, un componente propio que no usa el catálogo) debe registrarse aquí con su motivo y quién la aprobó. La prueba «sin valores sueltos» admite excepciones solo mediante \`looseValues.baseline.json\`, que únicamente puede encogerse.
+Toda excepción (un valor suelto, un componente propio que no usa el catálogo) debe registrarse aquí con su motivo y quién la aprobó. Las líneas base \`coherence.baseline.json\` y \`looseValues.baseline.json\` están vacías (\`{}\`, **0 excepciones**): todo control y overlay vive en \`@vnote/shared/design\`.
 
-Excepciones vigentes (spec 011, registradas al cerrar la migración; las líneas base \`coherence.baseline.json\` y \`cssAllowlist.json\` solo pueden encogerse):
-
-- \`reminders/ui/reminders/ReminderPopup.tsx\` (\`role="alertdialog"\`, regla \`ownOverlay\`): es el contenido de una ventana del sistema propia, no una capa sobre la app; no hay nada que superponer ni foco que atrapar, y el rol lo usan la prueba unitaria y la e2e de la ventana de recordatorios.
-- \`editor/canvas/ui/CanvasFrame.tsx\` (regla \`ownOverlay\`): la vista ampliada es el mismo lienzo puesto en \`fixed\`; pasarla a \`Dialog\` lo desmontaría y perdería el estado del diagrama dentro del editor.
-- \`editor/page/ui/PageHeader.tsx\` (\`text-white\` ×5, regla \`twScale\`): texto sobre la imagen de portada, oscurecida con \`--c-scrim\`; ningún token es blanco en ambos temas. Se retira cuando exista un token \`--c-on-media\` en todos los temas.
-- Campos \`Input\`/\`AreaInput\` con \`bare\` (aspecto propio): editores de código y LaTeX (\`EquationBlock\`, \`InlineMath\`, \`MermaidBlock\`, \`FlashcardBlock\`), edición en el globo del mapa mental, combobox de \`NodePageLink\`, selectores de archivo ocultos (\`cells\`, \`GalleryBlock\`, \`CoverPicker\`, \`IconPicker\`), fecha nativa (\`DateInput\`) y ajuste de portada (\`CoverAdjust\`).
-- Hojas \`.css\` existentes (\`cssAllowlist.json\`): estilos sobre BlockNote, el tema de sintaxis del código, gráficas, estudio, subrayado, fecha, estilo y zoom de página, repaso y la base de cada app. No se crean nuevas.
-- Piezas de sistema añadidas para cerrar la migración (spec 011, T-016): \`Input\`/\`AreaInput\` (campo sin etiqueta propia; \`inline\` para celdas, \`bare\` solo para envolturas como \`SpellField\` y los casos de arriba), \`FilePicker\`, \`Slider\` y \`PlainButton\` (botón sin estilo propio para miniaturas, muestras, píldoras y filas de árbol; si parece un botón normal, usa \`Button\`). \`SCRIM\` exporta el velo de los modales para superficies de terceros (paleta de comandos).
+- \`coherence.baseline.json\`: \`{}\` (0 excepciones). \`ReminderPopup\` usa \`AlertWindow\` y \`CanvasFrame\` usa \`ExpandableFrame\`, ambos parte de \`@vnote/shared/design\`.
+- \`looseValues.baseline.json\`: \`{}\` (0 valores sueltos).
+- Tokens de portada, grafo, marcas y sintaxis de código: \`--c-on-media\`, \`--text-shadow-on-media\`, \`--graph-*\`, \`brandColors\` y \`codeThemes\` viven en \`tokens.ts\` / \`codeThemes.ts\` / \`tokens.css\`.
+- Campos \`Input\`/\`AreaInput\` con \`bare\`: envolturas y editores especializados (\`SpellField\`, código, LaTeX, selectores ocultos).
+- Hojas \`.css\` existentes (\`cssAllowlist.json\`, 4 archivos del motor de edición, sin colores literales): \`editor.css\`, \`code.css\`, \`underline.css\` y \`pageStyle.css\`. Las apps importan \`@vnote/shared/design/app.css\`. No se crean hojas nuevas.
+- Piezas de sistema añadidas en la migración y cierre: \`Input\`/\`AreaInput\`, \`FilePicker\`, \`Slider\`, \`PlainButton\`, \`AlertWindow\`, \`ExpandableFrame\` y \`SCRIM\`.
 `;
 mkdirSync(resolve(__dirname, "../../../../docs/design"), { recursive: true });
 writeFileSync(resolve(__dirname, "../../../../docs/design/guia-de-estilo.md"), md);

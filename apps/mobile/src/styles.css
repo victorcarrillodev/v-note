@@ -1,7 +1,0 @@
-@import "tailwindcss";
-@source "../../../packages/modules/src";
-@source "../../../packages/shared/src";
-@import "../../../packages/shared/src/design/fonts.css";
-@import "../../../packages/shared/src/design/tokens.css";
-
-html, body, #root { height: 100%; margin: 0; background: var(--c-canvas); color: var(--c-text); font-family: var(--font-sans); font-size: var(--text-ui-size); line-height: var(--text-ui-line); }

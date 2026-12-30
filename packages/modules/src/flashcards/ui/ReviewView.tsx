@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ankiCsv, isDue, reviewCard, studyStats, studyStreak, localDay, type Grade } from "../domain/index";
 import type { StudyCard, StudyUiPort } from "../ports/studyUi";
-import { Button } from "@vnote/shared/design";
+import { Button, Chip } from "@vnote/shared/design";
 import { EmptyState } from "@vnote/shared/feedback";
-import "./review.css";
 
 export { localDay };
 
@@ -114,13 +113,13 @@ export function ReviewView({ controller, now, onOpenPage, saver = browserDownloa
           <div className="flex flex-col gap-1">
             <p className="text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">{t("study.review.left", { count: queue!.length })}</p>
             <div role="progressbar" aria-label={t("study.review.progress")} aria-valuemin={0} aria-valuemax={planned} aria-valuenow={answered} className="h-1.5 overflow-hidden rounded-full bg-[var(--c-raised)]">
-              <div className="h-full rounded-full bg-[var(--c-accent)] transition-[width] duration-200" style={{ width: `${planned ? (answered / planned) * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-[var(--c-accent)] transition-[width] duration-[var(--motion-slow)]" style={{ width: `${planned ? (answered / planned) * 100 : 0}%` }} />
             </div>
           </div>
-          <div className="vn-study">
-            <div className="vn-study-head">
+          <div className="w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-card)]">
+            <div className="flex items-center gap-2 border-b border-[var(--c-border)] px-3 py-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
               <Button variant="ghost" size="sm" className="mr-auto truncate underline" onClick={() => onOpenPage(card.pageId)}>{card.pageTitle || t("app.untitled")}</Button>
-              {card.reps === 0 && <span className="vn-study-chip">{t("study.card.new")}</span>}
+              {card.reps === 0 && <Chip>{t("study.card.new")}</Chip>}
             </div>
             <div className="flex min-h-56 flex-col justify-center gap-5 p-8 text-center">
               <p className="whitespace-pre-wrap text-[length:var(--text-reading-size)] font-semibold">{card.front}</p>

@@ -12,7 +12,7 @@ const overlayCss = (overlay: number): string => {
   const stops = Array.from({ length: 11 }, (_, i) => {
     const t = 1 - Math.min(1, Math.max(0, i / 10 - 0.4) / 0.6); // máximo en el 40 % inferior y nada al 100 % de la altura
     const eased = t * t * (3 - 2 * t); // smoothstep: arranque y final sin quiebres
-    return `rgba(0,0,0,${+(a * eased).toFixed(3)}) ${i * 10}%`;
+    return `color-mix(in srgb, var(--c-scrim) ${Math.round(a * eased * 100)}%, transparent) ${i * 10}%`;
   });
   return `linear-gradient(to top, ${stops.join(", ")})`;
 };

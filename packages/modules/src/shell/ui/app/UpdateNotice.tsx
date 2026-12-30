@@ -14,7 +14,7 @@ export function UpdateNotice({ check, onDownload }: { check: () => Promise<Updat
   }, [check]);
   if (!info || !info.available) return null;
   return (
-    <div role="status" className="m-2 flex items-center gap-2 rounded border border-[var(--c-accent)] bg-[var(--chip-info-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-info-fg)]">
+    <div role="status" className="m-2 flex items-center gap-2 rounded-[var(--radius-base)] border border-[var(--c-accent)] bg-[var(--chip-info-bg)] p-2 text-[length:var(--text-ui-small-size)] text-[var(--chip-info-fg)]">
       <span className="flex-1">{t("update.available", { version: info.version })}</span>
       <Button size="sm" onClick={() => onDownload(info.url)}>{t("update.download")}</Button>
       <IconButton icon="close" label={t("update.dismiss")} onClick={() => setInfo(null)} />

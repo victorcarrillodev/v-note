@@ -5,6 +5,7 @@ import { previewCsv, tableFromPreview, type CsvPreview } from "../application/im
 import { cellFromText, addColumn, addRow, parsePaste, pasteInto, removeColumn, removeRow, setCell, setHeader } from "../domain/table";
 import { checkLimits, type ChartSpec, type Table } from "../domain/spec";
 import { withTable } from "../domain/updateSpec";
+import { CHART_TABLE } from "./ChartCanvas";
 
 
 const readText = (f: Blob): Promise<string> => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result ?? "")); r.onerror = () => fail(r.error); r.readAsText(f); });
@@ -38,7 +39,7 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
     <div className="flex flex-col gap-3">
       <p className="text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">{t("charts.data.pasteHint")}</p>
       {error && <p role="alert" className="text-[var(--c-danger)]">{error}</p>}
-      <div className="max-h-72 overflow-auto rounded border border-[var(--c-border)]">
+      <div className="max-h-72 overflow-auto rounded-[var(--radius-base)] border border-[var(--c-border)]">
         <table aria-label={t("charts.data.sheet")} className="w-full border-collapse">
           <thead>
             <tr>
@@ -83,10 +84,10 @@ export function DataSheet({ spec, onChange, readOnly }: { spec: ChartSpec; onCha
         </div>
       )}
       {csv && (
-        <section aria-label={t("charts.data.csvPreview")} className="rounded border border-[var(--c-border)] p-2">
+        <section aria-label={t("charts.data.csvPreview")} className="rounded-[var(--radius-base)] border border-[var(--c-border)] p-2">
           {csv.p.ok ? (
             <>
-              <table className="vn-chart-table"><tbody>{csv.p.grid.slice(0, 5).map((row, i) => <tr key={i}>{row.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>
+              <table className={CHART_TABLE}><tbody>{csv.p.grid.slice(0, 5).map((row, i) => <tr key={i}>{row.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>
               <Checkbox label={t("charts.data.csvHeader")} checked={csv.header} onChange={(v) => setCsv({ ...csv, header: v })} />
             </>
           ) : <p role="alert" className="text-[var(--c-danger)]">{t(`charts.data.csv${csv.p.reason}`)}</p>}

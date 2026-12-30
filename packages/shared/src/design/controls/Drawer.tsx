@@ -44,7 +44,7 @@ export function Drawer({ open, onOpenChange, title, children, size = "l", modal 
           // Un control abierto dentro del panel (lista desplegable) usa el primer Escape para cerrarse, no para cerrar el panel.
           onEscapeKeyDown={(e) => { if ((e.target as Element | null)?.closest?.("[data-handles-escape]")) e.preventDefault(); }}
           onInteractOutside={(e) => { if ((e.target as Element | null)?.closest?.(keep)) e.preventDefault(); }}
-          className={cx("fixed right-0 top-0 z-[var(--z-dialog)] flex h-full max-w-full flex-col border-l border-[var(--c-border)] bg-[var(--bg)] shadow-[var(--elevation-4)]", WIDTH[size])}
+          className={cx("fixed right-0 top-0 z-[var(--z-dialog)] flex h-full max-w-full flex-col border-l border-[var(--c-border)] bg-[var(--c-canvas)] shadow-[var(--elevation-4)]", WIDTH[size])}
         >
           <div className="flex shrink-0 items-center justify-between border-b border-[var(--c-border)] px-5 py-3">
             <D.Title className="text-[length:var(--text-dialog-title-size)] font-semibold text-[var(--c-text)]">{title}</D.Title>

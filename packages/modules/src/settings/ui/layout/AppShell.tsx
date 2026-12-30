@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
-import { IconButton, hasOpenModal } from "@vnote/shared/design";
+import { IconButton, cx, hasOpenModal } from "@vnote/shared/design";
 import { sidebarMode, layoutMode, type LayoutMode } from "./layoutMode";
 
 type ShellCtx = { closeOverlay: () => void; mode: LayoutMode };
@@ -60,7 +60,7 @@ export function AppShell({ sidebar, header, children, preferences, focusMode = f
     <ShellContext.Provider value={ctx}>
       <div className={`relative h-screen w-screen bg-[var(--c-canvas)] text-[var(--c-text)] ${mode === "scroll" ? "overflow-x-auto" : "overflow-hidden"}`}>
         <div className="flex h-full" data-focus-mode={focusMode || undefined}>
-          <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[var(--z-skip-link)] focus:rounded focus:bg-[var(--c-card)] focus:px-3 focus:py-2">
+          <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[var(--z-skip-link)] focus:rounded-[var(--radius-base)] focus:bg-[var(--c-card)] focus:px-3 focus:py-2">
             {t("shell.skipToContent")}
           </a>
           {overlay && visible && <div data-shell-scrim onClick={closeOverlay} className="absolute inset-0 z-[var(--z-sidebar-overlay)] bg-[var(--c-scrim)]" />}
@@ -78,7 +78,7 @@ export function AppShell({ sidebar, header, children, preferences, focusMode = f
                 : "w-[var(--size-sidebar-width)] shrink-0 overflow-hidden bg-[var(--c-sidebar)]"
             }
           >
-            <div className={`h-full w-[var(--size-sidebar-width)] overflow-y-auto overscroll-contain${overlay ? "" : "border-r border-[var(--c-border)]"}`}>{sidebar}</div>
+            <div className={cx("h-full w-[var(--size-sidebar-width)] overflow-y-auto overscroll-contain", !overlay && "border-r border-[var(--c-border)]")}>{sidebar}</div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
             {!focusMode && <header className="flex h-[var(--size-header-height)] shrink-0 items-center gap-2 border-b border-[var(--c-border)] bg-[var(--c-canvas)] px-3">

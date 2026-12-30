@@ -167,7 +167,7 @@ export function WorkspaceManagerView({
                     }}
                   />
                 ) : (
-                  <PlainButton aria-label={t("workspace.open", { name: w.name })} aria-current={w.id === activeId ? "true" : undefined} onClick={() => onOpen(w.id)} className="truncate rounded text-left font-medium hover:underline">
+                  <PlainButton aria-label={t("workspace.open", { name: w.name })} aria-current={w.id === activeId ? "true" : undefined} onClick={() => onOpen(w.id)} className="truncate rounded-[var(--radius-base)] text-left font-medium hover:underline">
                     {w.name}
                   </PlainButton>
                 )}
