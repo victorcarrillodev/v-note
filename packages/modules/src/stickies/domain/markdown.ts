@@ -20,7 +20,7 @@ const INLINE_RE = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[\[[^\]\n]+\]\]|(?:^|
 /** Divide el cuerpo del post-it en líneas tipadas (checklist, viñeta o texto). */
 export function parseStickyLines(body: string): StickyLine[] {
   if (!body) return [];
-  return body.split("\n").map((line, lineIndex) => {
+  return body.replace(/\r\n?/g, "\n").split("\n").map((line, lineIndex) => {
     const check = CHECK_RE.exec(line);
     if (check) return { kind: "check", lineIndex, checked: check[2]!.toLowerCase() === "x", text: check[4]! };
     const bullet = BULLET_RE.exec(line);
@@ -31,7 +31,7 @@ export function parseStickyLines(body: string): StickyLine[] {
 
 /** Alterna el estado de una casilla de verificación en la línea indicada. */
 export function toggleChecklistLine(body: string, lineIndex: number): string {
-  const lines = body.split("\n");
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
   const target = lines[lineIndex];
   if (target === undefined) return body;
   const m = CHECK_RE.exec(target);

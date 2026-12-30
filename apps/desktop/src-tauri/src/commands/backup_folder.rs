@@ -35,7 +35,9 @@ pub(crate) async fn pick_backup_folder(app: tauri::AppHandle, state: State<'_, B
 #[tauri::command]
 pub(crate) fn restore_backup_folder(app: tauri::AppHandle, state: State<BackupFolder>, path: String) -> Result<bool, String> {
     let saved = vnote_db::fsutil::read_text(&backup_folder_file(&app)?)?;
-    if saved.as_deref() == Some(path.as_str()) { *state.0.lock().unwrap() = Some(path); Ok(true) } else { Ok(false) }
+    let matches = saved.as_deref() == Some(path.as_str())
+        || vnote_db::backup_fs::is_authorized_root(saved.as_deref(), &path);
+    if matches { *state.0.lock().unwrap() = Some(path); Ok(true) } else { Ok(false) }
 }
 
 /// Carpeta de respaldo por defecto: la que la persona eligió antes o, si no hay, `Documentos/<name>` (se crea y se autoriza).

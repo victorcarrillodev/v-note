@@ -31,16 +31,19 @@ impl AssetDir {
         fs::create_dir_all(&self.root).map_err(|e| e.to_string())?;
         let target = self.path(&hash);
         if !target.exists() {
-            let tmp = self.root.join(format!("{hash}.{}.tmp", std::process::id()));
+            let tmp = crate::fsutil::unique_tmp_path(&target);
             {
                 let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
                 f.write_all(data).map_err(|e| e.to_string())?;
                 f.sync_all().map_err(|e| e.to_string())?;
             }
-            fs::rename(&tmp, &target).map_err(|e| {
+            if let Err(e) = crate::fsutil::rename_with_retry(&tmp, &target) {
                 let _ = fs::remove_file(&tmp);
-                e.to_string()
-            })?;
+                // Otro hilo pudo guardar el mismo hash idéntico en paralelo (especialmente en Windows).
+                if !target.is_file() {
+                    return Err(e.to_string());
+                }
+            }
         }
         Ok((hash, data.len() as u64))
     }

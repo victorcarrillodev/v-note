@@ -129,6 +129,22 @@ export function StickyCanvas({
     }
   };
 
+  const cancelDrag = () => {
+    if (!dragRef.current) return;
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDraggingNoteId(null);
+    setDraggingGroupId(null);
+    setDragHoverGroupId(null);
+    if (d.kind !== "pan") {
+      setPreview((p) => {
+        const copy = { ...p };
+        delete copy[d.id];
+        return copy;
+      });
+    }
+  };
+
   const onPointerUp = () => {
     const d = dragRef.current;
     if (!d) return;
@@ -185,14 +201,18 @@ export function StickyCanvas({
       data-testid="sticky-canvas"
       className="relative h-[calc(100vh-16rem)] min-h-96 w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--c-border)] bg-[var(--c-sidebar)]"
       onPointerDown={(e) => {
+        if (e.button !== 0) return;
         if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.canvasStage !== undefined) {
+          e.preventDefault();
           setSelectedIds(new Set());
           dragRef.current = { kind: "pan", startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y };
-          e.currentTarget.setPointerCapture?.(e.pointerId);
+          try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
         }
       }}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={cancelDrag}
+      onLostPointerCapture={cancelDrag}
       onDoubleClick={handleDoubleClick}
     >
       {/* Indicación sutil cuando el lienzo está vacío */}
@@ -245,12 +265,14 @@ export function StickyCanvas({
                 className={cx("flex items-center gap-1 px-2.5 py-1.5", !g.collapsed && "border-b border-[var(--c-border)]")}
               >
                 <span
-                  className="vn-grab inline-flex h-6 w-6 items-center justify-center"
+                  className="vn-grab inline-flex h-6 w-6 touch-none select-none items-center justify-center"
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
                     e.stopPropagation();
                     setDraggingGroupId(g.id);
                     dragRef.current = { kind: "group-move", id: g.id, startX: e.clientX, startY: e.clientY, origX: g.x, origY: g.y };
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
                   }}
                 >
                   <Icon name="drag" size={14} />
@@ -292,11 +314,13 @@ export function StickyCanvas({
                     role="separator"
                     data-testid={`sticky-group-resize-${g.id}`}
                     aria-label={t("stickies.canvas.resizeGroup")}
-                    className="vn-resize-nwse absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-[var(--radius-xs)] text-[var(--c-text-muted)] opacity-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none group-hover/grp:opacity-100 group-focus-within/grp:opacity-100"
+                    className="vn-resize-nwse absolute bottom-1 right-1 flex h-6 w-6 touch-none select-none items-center justify-center rounded-[var(--radius-xs)] text-[var(--c-text-muted)] opacity-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none group-hover/grp:opacity-100 group-focus-within/grp:opacity-100"
                     onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
                       e.stopPropagation();
                       dragRef.current = { kind: "group-resize", id: g.id, startX: e.clientX, startY: e.clientY, origW: g.width, origH: g.height };
-                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
                     }}
                   >
                     <Icon name="expand" size={14} />
@@ -337,21 +361,25 @@ export function StickyCanvas({
                   className="h-full"
                   dragHandleProps={{
                     onPointerDown: (e: React.PointerEvent) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
                       e.stopPropagation();
                       setDraggingNoteId(n.id);
                       dragRef.current = { kind: "note-move", id: n.id, startX: e.clientX, startY: e.clientY, origX: n.x, origY: n.y };
-                      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                      try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
                     },
                   }}
                 />
                 <span
                   role="separator"
                   aria-label={t("stickies.canvas.resize")}
-                  className="vn-resize-nwse absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-[var(--radius-xs)] text-[var(--c-text-muted)] opacity-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none hover:opacity-100"
+                  className="vn-resize-nwse absolute bottom-1 right-1 flex h-6 w-6 touch-none select-none items-center justify-center rounded-[var(--radius-xs)] text-[var(--c-text-muted)] opacity-0 transition-opacity duration-[var(--motion-fast)] motion-reduce:transition-none hover:opacity-100"
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
                     e.stopPropagation();
                     dragRef.current = { kind: "note-resize", id: n.id, startX: e.clientX, startY: e.clientY, origW: n.width, origH: n.height };
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
                   }}
                 >
                   <Icon name="expand" size={14} />

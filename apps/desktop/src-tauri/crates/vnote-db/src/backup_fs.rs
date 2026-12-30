@@ -13,17 +13,27 @@ fn safe_join(root: &Path, rel: &str) -> Result<PathBuf, String> {
     Ok(rel.split('/').fold(root.to_path_buf(), |acc, p| acc.join(p)))
 }
 
+use crate::fsutil::{rename_with_retry, unique_tmp_path};
+
 /// Escribe de forma atómica (temporal en la misma carpeta + renombrar): actualiza in-place y no deja basura.
 pub fn folder_write(root: &Path, rel: &str, bytes: &[u8]) -> Result<(), String> {
     let path = safe_join(root, rel)?;
     if let Some(parent) = path.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
-    let tmp = path.with_extension(format!("{}.vnote-tmp", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
+    let tmp = unique_tmp_path(&path);
     {
         let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
         f.write_all(bytes).map_err(|e| e.to_string())?;
         f.sync_all().map_err(|e| e.to_string())?;
     }
-    fs::rename(&tmp, &path).map_err(|e| { let _ = fs::remove_file(&tmp); e.to_string() })
+    rename_with_retry(&tmp, &path).map_err(|e| { let _ = fs::remove_file(&tmp); e.to_string() })
+}
+
+/// Renombra un archivo dentro de `root` validando ambas rutas relativas.
+pub fn folder_rename(root: &Path, from: &str, to: &str) -> Result<(), String> {
+    let src = safe_join(root, from)?;
+    let dst = safe_join(root, to)?;
+    if let Some(parent) = dst.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+    rename_with_retry(&src, &dst).map_err(|e| e.to_string())
 }
 
 pub fn folder_read(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, String> {
@@ -58,7 +68,7 @@ pub fn folder_list(root: &Path) -> Result<Vec<String>, String> {
             let rel = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
             let ty = entry.file_type().map_err(|e| e.to_string())?;
             if ty.is_dir() { walk(&entry.path(), &rel, out)?; }
-            else if ty.is_file() && !name.ends_with(".vnote-tmp") { out.push(rel); }
+            else if ty.is_file() && !name.contains(".vnote-tmp") { out.push(rel); }
         }
         Ok(())
     }

@@ -13,7 +13,7 @@ import { applyCodeFiles } from "./applyCodeFiles";
 import { CodeFindBar, type CodeBar, type CodeSearch } from "./CodeFindBar";
 import { CodeLanguageField } from "./CodeLanguageField";
 import { CodeViewSettingsPanel } from "./CodeViewSettingsPanel";
-import { RunProgress, useCodeRun } from "./codeRun";
+import { RunProgress, StdinField, useCodeRun } from "./codeRun";
 import { useCodeViewSettings } from "./codeViewSettings";
 import { downloadText } from "./downloadText";
 import { createFileEditor, fileFragments, fileStatus, fileText, selectedText, type FileEditor } from "./fileEditor";
@@ -334,6 +334,7 @@ export function CodeFileView({ editor, blockId, settingsOpen, readOnly, onDraft,
     ]),
     { label: t("editor.codeView.fold"), hint: keys("Mod+Alt+P"), onSelect: () => act(commands.toggleFold) },
     { label: t("editor.codeView.goToLine"), hint: keys("Mod+G"), onSelect: () => openBar("line") },
+    ...(runner.canRun && !readOnly && runner.runnable !== "python" ? [{ label: t(runner.showStdin ? "editor.run.hideStdin" : "editor.run.showStdin"), onSelect: () => runner.setShowStdin((v) => !v) }] : []),
     ...(readOnly && !ownName ? [] : ["separator" as const]),
     ...(readOnly ? [] : [{ label: t("editor.codeFile.rename"), hint: "F2", onSelect: () => setNaming("rename") }]),
     ...(file && ownName ? [{ label: t("editor.codeFile.download"), onSelect: () => downloadText(ownName, fileText(file.state)) }] : []),
@@ -399,9 +400,10 @@ export function CodeFileView({ editor, blockId, settingsOpen, readOnly, onDraft,
           const index = status.fragments.findIndex((f) => f.key === key);
           return index < 0 ? null : createPortal(<FragmentBar index={index} total={status.fragments.length} fragmentKey={key} hidden={status.fragments[index]!.hidden} current={index === status.fragment} readOnly={readOnly} actions={fragmentActions} />, el, key);
         })}
+        {runner.canRun && file && <StdinField runner={runner} onRun={() => void runner.run(fileText(file.state))} />}
         {output && (
           <div ref={zones.output} role="region" aria-label={t("editor.codeView.output")} tabIndex={0} className="max-h-[40%] shrink-0 overflow-auto">
-            <RunOutput result={output} onClear={() => { runner.clear(); focusEditor(); }} />
+            <RunOutput result={output} onClear={() => { runner.clear(); focusEditor(); }} onSubmitInput={runner.awaitingInput ? runner.submitInput : undefined} onSendEof={runner.awaitingInput ? runner.sendEof : undefined} />
           </div>
         )}
         <div ref={zones.status} role="group" aria-label={t("editor.codeView.status")} className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 border-t border-[var(--c-border)] px-2 text-[length:var(--text-note-size)] text-[var(--c-text-muted)]">

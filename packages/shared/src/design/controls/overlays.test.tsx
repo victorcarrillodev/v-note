@@ -80,6 +80,27 @@ describe("Menu (teclado completo)", () => {
     await userEvent.click(screen.getByRole("menuitemradio", { name: /main\.py/ }));
     expect(pick).toHaveBeenCalledOnce();
   });
+  it("es no modal: no bloquea pointerEvents en body y no se cierra por focusout externo", async () => {
+    render(<TooltipProvider><Menu label="Opciones" items={items} /><button>Fuera</button></TooltipProvider>);
+    const trigger = screen.getByRole("button", { name: "Opciones" });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    expect(document.body.style.pointerEvents).not.toBe("none");
+    act(() => { menu.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: screen.getByRole("button", { name: "Fuera" }) })); });
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+  it("Tooltip sobre el disparador de Menu se cierra en pointerdown aunque preventDefault sea true", async () => {
+    render(<TooltipProvider><Menu label="Acciones" items={items} /></TooltipProvider>);
+    const trigger = screen.getByRole("button", { name: "Acciones" });
+    await userEvent.hover(trigger);
+    await act(async () => { await new Promise((r) => setTimeout(r, 550)); });
+    await userEvent.click(trigger);
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 });
 
 describe("Popover", () => {

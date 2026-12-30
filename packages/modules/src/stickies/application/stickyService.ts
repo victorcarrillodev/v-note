@@ -358,7 +358,7 @@ export class StickyService {
   async convertToPage(id: string, createPage: (title: string, markdown: string) => Promise<string>): Promise<string | null> {
     const found = await this.repo.getNote(id);
     if (!found) return null;
-    const title = found.title.trim() || found.body.split("\n")[0]?.trim() || "Sticky note";
+    const title = found.title.trim() || found.body.replace(/\r\n?/g, "\n").split("\n")[0]?.trim() || "Sticky note";
     return createPage(title, found.body);
   }
 

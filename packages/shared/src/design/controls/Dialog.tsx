@@ -41,7 +41,10 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             onCloseAutoFocus={(e) => { e.preventDefault(); opener.current?.focus(); }}
             onEscapeKeyDown={guard}
             onInteractOutside={(e) => {
-              if ((e.target as Element | null)?.closest?.("[data-pop], [data-radix-popper-content-wrapper], [data-toast-viewport]")) {
+              if (
+                (e.target as Element | null)?.closest?.("[data-pop], [data-radix-popper-content-wrapper], [data-toast-viewport]") ||
+                document.querySelector('[data-pop][data-state="open"]')
+              ) {
                 e.preventDefault();
                 return;
               }

@@ -13,8 +13,12 @@ const MUTED = "text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)
 function downloadText(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL?.(url), 1000);
 }
 
 // FileReader y no `file.text()`: funciona también en jsdom y en WebViews antiguos.

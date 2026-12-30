@@ -42,4 +42,14 @@ describe("stickies/domain/markdown", () => {
     expect(extractInlineTags(body)).toEqual(["Examen", "Sistemas"]);
     expect(extractPageLinks(body)).toEqual(["SO", "Redes"]);
   });
+
+  it("normaliza saltos de línea CRLF de Windows en checklist y texto", () => {
+    const crlf = "- [ ] Pendiente\r\n- [x] Hecho\r\nTexto";
+    expect(parseStickyLines(crlf)).toEqual([
+      { kind: "check", lineIndex: 0, checked: false, text: "Pendiente" },
+      { kind: "check", lineIndex: 1, checked: true, text: "Hecho" },
+      { kind: "text", lineIndex: 2, text: "Texto" },
+    ]);
+    expect(toggleChecklistLine(crlf, 0)).toBe("- [x] Pendiente\n- [x] Hecho\nTexto");
+  });
 });

@@ -76,4 +76,26 @@ describe("StickyGrid", () => {
     expect(screen.getByTestId("grid-group-g1")).toBeInTheDocument();
     expect(screen.queryByTestId("grid-group-g2")).toBeNull();
   });
+
+  it("reordena también con eventos de puntero (compatibilidad WebKitGTK/WebView2)", async () => {
+    const onReorder = vi.fn();
+    const notes = [makeNote("1"), makeNote("2"), makeNote("3")];
+    await renderSticky(
+      <TooltipProvider>
+        <StickyGrid notes={notes} actions={actions} onReorder={onReorder} />
+      </TooltipProvider>,
+    );
+    const card2 = screen.getByTestId("sticky-card-2").parentElement!;
+    const card3 = screen.getByTestId("sticky-card-3").parentElement!;
+    const originalElementsFromPoint = document.elementsFromPoint;
+    document.elementsFromPoint = vi.fn(() => [card3]);
+    try {
+      fireEvent.pointerDown(card2, { button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(window, { clientX: 40, clientY: 10 });
+      fireEvent.pointerUp(window);
+      expect(onReorder).toHaveBeenCalledWith(["1", "3", "2"]);
+    } finally {
+      document.elementsFromPoint = originalElementsFromPoint;
+    }
+  });
 });

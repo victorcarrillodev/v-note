@@ -1,5 +1,17 @@
 // Respaldo en carpeta local y redirección OAuth: rutas seguras, listado recursivo y petición de retorno.
-use vnote_db::backup_fs::{folder_list, folder_read, folder_remove, folder_write, is_oauth_url, redirect_target};
+use vnote_db::backup_fs::{folder_list, folder_read, folder_remove, folder_rename, folder_write, is_oauth_url, redirect_target};
+
+#[test]
+fn renombra_dentro_de_la_carpeta_y_rechaza_traversal() {
+    let t = tempfile::tempdir().unwrap();
+    let root = t.path();
+    folder_write(root, "sync-state.json.tmp", b"{\"ok\":true}").unwrap();
+    folder_rename(root, "sync-state.json.tmp", "nested/sync-state.json").unwrap();
+    assert_eq!(folder_read(root, "sync-state.json.tmp").unwrap(), None);
+    assert_eq!(folder_read(root, "nested/sync-state.json").unwrap(), Some(b"{\"ok\":true}".to_vec()));
+    assert!(folder_rename(root, "nested/sync-state.json", "../escape.json").is_err());
+    assert!(folder_rename(root, "../escape.json", "ok.json").is_err());
+}
 
 #[test]
 fn escribe_lee_lista_y_borra_dentro_de_la_carpeta() {

@@ -8,14 +8,15 @@ vi.mock("@vnote/shared", async (importOriginal) => ({
   oauthSecrets: { "google-drive": "SECRETO-APP", dropbox: "", github: "" },
 }));
 
-import { createDestination } from "./destinationFactory";
-import { MemoryKeychain } from "@vnote/shared";
+import { createDestination, oauthClientSecretAccount } from "./destinationFactory";
+import { MemoryKeychain, oauthSecrets } from "@vnote/shared";
 
 const jsonRes = (status: number, body: unknown) => ({ status, headers: { get: () => null }, json: async () => body, text: async () => JSON.stringify(body) });
 
-async function refreshBody(clientId?: string): Promise<string> {
+async function refreshBody(clientId?: string, customSecret?: string): Promise<string> {
   const keychain = new MemoryKeychain();
   await keychain.set("oauth:google-drive", "REFRESH");
+  if (customSecret) await keychain.set(oauthClientSecretAccount("google-drive"), customSecret);
   const bodies: string[] = [];
   const fetch = (async (url: string, init?: { body?: string }) => {
     if (url.includes("oauth2.googleapis.com")) {
@@ -40,9 +41,30 @@ describe("createDestination: client_secret de la app", () => {
     expect(body).toContain("client_secret=SECRETO-APP");
     expect(body).toContain("client_id=ID-APP");
   });
-  it("con un Client ID propio no envía el secreto de la app", async () => {
-    const body = await refreshBody("ID-MIO");
-    expect(body).not.toContain("client_secret");
-    expect(body).toContain("client_id=ID-MIO");
+  it("con el Client ID y secreto de la app presentes, ignora un secreto viejo del llavero", async () => {
+    const body = await refreshBody(undefined, "SECRETO-VIEJO");
+    expect(body).toContain("client_secret=SECRETO-APP");
+    expect(body).not.toContain("SECRETO-VIEJO");
+  });
+  it("sin secreto integrado, usa el secreto guardado en el llavero incluso con el Client ID por defecto", async () => {
+    const mutable = oauthSecrets as unknown as Record<string, string>;
+    const prev = mutable["google-drive"];
+    mutable["google-drive"] = "";
+    try {
+      const body = await refreshBody(undefined, "SECRETO-LLAVERO");
+      expect(body).toContain("client_secret=SECRETO-LLAVERO");
+      expect(body).toContain("client_id=ID-APP");
+    } finally {
+      mutable["google-drive"] = prev ?? "";
+    }
+  });
+  it("con un Client ID propio no envía el secreto de la app, pero sí usa el secreto propio si existe", async () => {
+    const bodyWithout = await refreshBody("ID-MIO");
+    expect(bodyWithout).not.toContain("client_secret");
+    expect(bodyWithout).toContain("client_id=ID-MIO");
+
+    const bodyWith = await refreshBody("ID-MIO", "SECRETO-MIO");
+    expect(bodyWith).toContain("client_secret=SECRETO-MIO");
+    expect(bodyWith).toContain("client_id=ID-MIO");
   });
 });

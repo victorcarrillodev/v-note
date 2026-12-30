@@ -9,6 +9,7 @@ export function UnderlineShortcut() {
     const dom = editor.domElement;
     if (!dom) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.getModifierState?.("AltGraph")) return;
       if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyU") {
         e.preventDefault();
         toggleUnderline(editor as unknown as UnderlineEditor);

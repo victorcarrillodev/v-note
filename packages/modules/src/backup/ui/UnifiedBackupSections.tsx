@@ -14,7 +14,7 @@ export const clientIdOf = (d: DestinationConfig): string => ("clientId" in d ? (
 export const accountLabelOf = (d: DestinationConfig): string => ("accountLabel" in d ? (d.accountLabel ?? "") : "");
 
 export type DestinationOption = { value: DestinationConfig["kind"]; label: string; icon: IconName; brand?: BrandName };
-export type BackupForm = { token: string; owner: string; repo: string; clientId: string; folderId: string; ghClientId: string };
+export type BackupForm = { token: string; owner: string; repo: string; clientId: string; clientSecret: string; folderId: string; ghClientId: string };
 type SetForm = (next: BackupForm) => void;
 
 export function DestinationPicker({ options, kind, onChoose }: { options: DestinationOption[]; kind: DestinationConfig["kind"]; onChoose: (k: DestinationConfig["kind"]) => void }) {
@@ -152,7 +152,7 @@ export function BackupStatusSection({
 
 export function OAuthDestinationSection({
   provider, kind, d, status, connected, accountLabel, busy, oauth, openAuthUrl, lastAuthUrl, connecting, serviceName,
-  builtInClientId, effectiveClientId, form, setForm, onConnect, onCancelConnect, onDisconnect, onSaveDestination,
+  builtInClientId, missingBuiltInSecret = false, effectiveClientId, form, setForm, onConnect, onCancelConnect, onDisconnect, onSaveDestination,
 }: {
   provider: OAuthProviderId;
   kind: DestinationConfig["kind"];
@@ -167,6 +167,7 @@ export function OAuthDestinationSection({
   connecting: boolean;
   serviceName: string;
   builtInClientId: boolean;
+  missingBuiltInSecret?: boolean;
   effectiveClientId: string;
   form: BackupForm;
   setForm: SetForm;
@@ -178,6 +179,9 @@ export function OAuthDestinationSection({
   const { t } = useTranslation();
   return (
       <div className="flex flex-col gap-3">
+        {missingBuiltInSecret && (
+          <InlineAlert tone="warning">{t("backupAll.googleSecretMissing")}</InlineAlert>
+        )}
         {connected ? (
           <div className={ACCOUNT_BAR}>
             <div className="flex min-w-0 items-center gap-2">
@@ -240,13 +244,17 @@ export function OAuthDestinationSection({
           </p>
         )}
 
-        {!builtInClientId && (
-        <details open={!effectiveClientId} className={DETAILS}>
+        {(!builtInClientId || missingBuiltInSecret) && (
+        <details open={!effectiveClientId || missingBuiltInSecret} className={DETAILS}>
           <summary className={SUMMARY}>{t("backupAll.advanced")}</summary>
           <form onSubmit={onSaveDestination} className="mt-3 flex flex-col gap-3">
             <label className={FIELD}>{t("backupAll.clientId")}
               <Input value={form.clientId || clientIdOf(d)} onChange={(e) => setForm({ ...form, clientId: e.target.value })} />
             </label>
+            <label className={FIELD}>{t("backupAll.clientSecret")}
+              <Input type="password" autoComplete="off" value={form.clientSecret} onChange={(e) => setForm({ ...form, clientSecret: e.target.value })} />
+            </label>
+            <p className={MUTED}>{t("backupAll.clientSecretHint")}</p>
             {kind === "google-drive" && (
               <label className={FIELD}>{t("backupAll.driveFolder")}
                 <Input value={form.folderId || ("folderId" in d ? d.folderId : "")} onChange={(e) => setForm({ ...form, folderId: e.target.value })} />

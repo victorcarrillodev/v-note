@@ -58,10 +58,64 @@ export function createPythonEngine(load: () => Promise<PyodideLike>) {
       };
       py.setStdout(sink("out"));
       py.setStderr(sink("err"));
-      py.setStdin({ stdin: () => null }); // input() recibe fin de archivo en vez de quedarse esperando
+      // Si hay entrada estándar, se entrega una línea por cada llamada a `input()` o `sys.stdin`; al agotarse, EOF para no bloquear el Worker.
+      const stdinRaw = (opts.stdin ?? "").replace(/\r\n?/g, "\n");
+      const stdinLines = stdinRaw === "" ? [] : stdinRaw.endsWith("\n") ? stdinRaw.slice(0, -1).split("\n") : stdinRaw.split("\n");
+      let stdinIndex = 0;
+      py.setStdin({ stdin: () => (stdinIndex < stdinLines.length ? `${stdinLines[stdinIndex++]!}\n` : null) });
+      const interactive = opts.interactiveInput === true;
+      const seedLiteral = typeof opts.randomSeed === "number" && Number.isFinite(opts.randomSeed) ? String(Math.trunc(opts.randomSeed)) : "None";
       const dictType = py.globals.get("dict") as (() => PyProxy) & PyProxy;
+      const helper = dictType();
       const ns = dictType();
       dictType.destroy?.();
+      // Envoltorio temporal de `builtins.input` en un dict auxiliar (no contamina `globals()` del usuario).
+      // `_VNoteInputNeeded` hereda de `BaseException` para que un `except Exception:` del usuario no oculte la solicitud interactiva.
+      py.runPython(
+        `import builtins as _vnote_builtins, sys as _vnote_sys
+_vnote_state = {"needed": False, "prompt": "", "orig_input": _vnote_builtins.input}
+class _VNoteInputNeeded(BaseException):
+    pass
+def _vnote_input(prompt=""):
+    text = "" if prompt is None else str(prompt)
+    if text:
+        _vnote_sys.stdout.write(text)
+        _vnote_sys.stdout.flush()
+    line = _vnote_sys.stdin.readline()
+    if line == "":
+        _vnote_state["prompt"] = text
+        if ${interactive ? "True" : "False"}:
+            _vnote_state["needed"] = True
+            raise _VNoteInputNeeded()
+        raise EOFError("EOF when reading a line")
+    if line.endswith("\\n"):
+        line = line[:-1]
+    if line.endswith("\\r"):
+        line = line[:-1]
+    if ${interactive ? "True" : "False"}:
+        _vnote_sys.stdout.write(line + "\\n")
+        _vnote_sys.stdout.flush()
+    return line
+_vnote_builtins.input = _vnote_input
+_vnote_seed = ${seedLiteral}
+if _vnote_seed is not None:
+    try:
+        import random as _vnote_random
+        _vnote_random.seed(_vnote_seed)
+    except Exception:
+        pass
+`,
+        { globals: helper },
+      );
+      const readState = () => {
+        try {
+          const needed = py.runPython("bool(_vnote_state['needed'])", { globals: helper }) === true;
+          const prompt = String(py.runPython("_vnote_state['prompt']", { globals: helper }) ?? "");
+          return { needed, prompt };
+        } catch {
+          return { needed: false, prompt: "" };
+        }
+      };
       try {
         const result = py.runPython(code, { globals: ns });
         let value: string | undefined;
@@ -77,11 +131,24 @@ export function createPythonEngine(load: () => Promise<PyodideLike>) {
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         if (output.truncated()) return done({ ok: false, truncated: true });
-        return done({ ok: false, error: lastLine(message) });
+        const state = readState();
+        if (state.needed) {
+          flush(py);
+          return done({ ok: false, needsInput: true, inputPrompt: state.prompt });
+        }
+        const error = lastLine(message);
+        const needsInput = /\bEOFError\b/.test(error);
+        return done({
+          ok: false,
+          error,
+          ...(needsInput ? { needsInput: true, ...(state.prompt !== "" ? { inputPrompt: state.prompt } : {}) } : {}),
+        });
       } finally {
+        try { py.runPython("_vnote_builtins.input = _vnote_state['orig_input']", { globals: helper }); } catch { /* restaurar mejor esfuerzo */ }
         py.setStdout(discard); py.setStderr(discard);
         flush(py);
         ns.destroy?.();
+        helper.destroy?.();
       }
     },
   };

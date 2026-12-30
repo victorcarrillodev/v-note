@@ -8,6 +8,12 @@ export type RunOptions = {
   maxOutputChars?: number;
   /** Tope de memoria del intérprete (solo JavaScript; Python se limita por tiempo). */
   memoryBytes?: number;
+  /** Entrada estándar (una línea por cada lectura de `input()`/`stdin`). */
+  stdin?: string;
+  /** Habilita captura interactiva de `input()` sin error para pedir el dato en consola. */
+  interactiveInput?: boolean;
+  /** Semilla estable de `random` entre turnos de una misma sesión interactiva. */
+  randomSeed?: number;
 };
 
 export type RunResult = {
@@ -29,6 +35,10 @@ export type RunResult = {
   limitMs?: number;
   /** Vista previa en HTML ya saneado (HTML y Markdown): se muestra en un marco aislado, sin scripts ni red. */
   html?: string;
+  /** El programa intentó leer entrada estándar y no había datos suficientes (p. ej. `input()` en Python). */
+  needsInput?: boolean;
+  /** Texto del prompt pasado a `input(prompt)` cuando faltó una línea de entrada. */
+  inputPrompt?: string;
   /** Código de salida del programa (lenguajes nativos). */
   exitCode?: number;
   /** Duración total (ms). */

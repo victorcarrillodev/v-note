@@ -138,7 +138,8 @@ export function ColumnRow({ block, editor, slotRef }: { block: { id: string; chi
   const cancel = () => { drag.current = null; setPreview(null); };
   const down = (i: number) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* algunos WebViews rechazan captura sintética */ }
     const gaps = (saved.length - 1) * e.currentTarget.getBoundingClientRect().width;
     drag.current = { i, x: e.clientX, start: saved, px: (row.current!.getBoundingClientRect().width - gaps) / 100, last: null };
   };
@@ -163,12 +164,12 @@ export function ColumnRow({ block, editor, slotRef }: { block: { id: string; chi
       data-editing={cursor ? "" : undefined} data-bar={shown ? "" : undefined} data-active-column={shown && marked ? index + 1 : undefined}>
       <div className="vn-columns" ref={slotRef} />
       {editable && widths.slice(1).map((_, i) => (
-        <Handle key={i} className="vn-column-handle vn-resize-ew" data-dragging={live?.handle === i ? "" : undefined}
+        <Handle key={i} className="vn-column-handle vn-resize-ew touch-none" data-dragging={live?.handle === i ? "" : undefined}
           style={{ left: `calc((100% - ${widths.length - 1} * var(--vn-column-gap)) * ${before(i)} + ${i} * var(--vn-column-gap))` }}
           aria-label={t("columns.resize", { a: i + 1, b: i + 2 })} aria-description={t("columns.resizeHint")}
           aria-valuenow={Math.round(widths[i]!)} aria-valuemin={MIN_COLUMN_WIDTH} aria-valuemax={Math.round(widths[i]! + widths[i + 1]! - MIN_COLUMN_WIDTH)}
           aria-valuetext={t("columns.resizeValue", { a: i + 1, wa: Math.round(widths[i]!), b: i + 2, wb: Math.round(widths[i + 1]!) })}
-          onKey={onHandleKey(i)} onBlur={settle} onPointerDown={down(i)} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
+          onKey={onHandleKey(i)} onBlur={settle} onPointerDown={down(i)} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}>
           <span aria-hidden="true" className="vn-column-mark" />
           {live?.handle === i && (
             <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap">

@@ -13,6 +13,7 @@ import {
   listGitHubRepos,
   pollGitHubDeviceToken,
   requestGitHubDeviceCode,
+  oauthClientSecretAccount,
   oauthSecretOf,
   resolveOAuthClientId,
   type DestResult,
@@ -100,6 +101,8 @@ type Props = {
   legacyWorkspaces?: (() => Promise<string[]>) | undefined;
   /** Abre la pantalla de revisión de conflictos (RF-106). */
   onOpenConflicts?: (() => void) | undefined;
+  /** Destino preseleccionado al abrir desde Bienvenida u otra vista. */
+  initialDestination?: DestinationConfig["kind"] | undefined;
 };
 
 const destinationKey = destinationIdentityKey;
@@ -128,11 +131,25 @@ export function UnifiedBackupPanel({
   onRevertRollback,
   legacyWorkspaces,
   onOpenConflicts,
+  initialDestination,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const [cfg, setCfg] = useState<UnifiedConfig>(() => loadUnifiedConfig(preferences));
+  const [cfg, setCfg] = useState<UnifiedConfig>(() => {
+    const loaded = loadUnifiedConfig(preferences);
+    if (!initialDestination || loaded.destination.kind === initialDestination) return loaded;
+    const destination: DestinationConfig =
+      initialDestination === "local-folder"
+        ? { kind: "local-folder" }
+        : initialDestination === "github"
+          ? { kind: "github", owner: "", repo: "" }
+          : initialDestination === "google-drive"
+            ? { kind: "google-drive", clientId: "", folderId: "root" }
+            : { kind: "dropbox", clientId: "" };
+    return { ...loaded, destination };
+  });
   const [status, setStatus] = useState(controller.status());
-  const [form, setForm] = useState({ token: "", owner: "", repo: "", clientId: "", folderId: "", ghClientId: "" });
+  const [form, setForm] = useState({ token: "", owner: "", repo: "", clientId: "", clientSecret: "", folderId: "", ghClientId: "" });
+  const [hasCustomSecret, setHasCustomSecret] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -178,11 +195,27 @@ export function UnifiedBackupPanel({
   const cfgRef = useRef(cfg);
   cfgRef.current = cfg;
 
-  /** Almacén de tokens OAuth del proveedor, con el secreto de la app solo si el Client ID es el de la app. */
+  /** Almacén de tokens OAuth del proveedor, con el secreto de la app si existe; si no, usa el secreto propio del llavero. */
+  const resolveEffectiveSecret = useCallback(async (p: OAuthProviderId, clientId: string): Promise<string> => {
+    const builtIn = oauthSecretOf(p, clientId).clientSecret ?? "";
+    if (builtIn) return builtIn;
+    return ((await keychain.get(oauthClientSecretAccount(p)).catch(() => null))?.trim()) ?? "";
+  }, [keychain]);
+
   const makeTokenStore = useCallback(
-    (p: OAuthProviderId, clientId: string) => new OAuthTokenStore({ keychain, fetch, provider: p, clientId, ...oauthSecretOf(p, clientId) }),
+    (p: OAuthProviderId, clientId: string, clientSecret?: string) =>
+      new OAuthTokenStore({ keychain, fetch, provider: p, clientId, ...(clientSecret ? { clientSecret } : oauthSecretOf(p, clientId)) }),
     [keychain, fetch],
   );
+
+  useEffect(() => {
+    if (!provider) { setHasCustomSecret(false); return; }
+    let live = true;
+    void keychain.get(oauthClientSecretAccount(provider)).then((v) => {
+      if (live) setHasCustomSecret(Boolean(v?.trim()));
+    }).catch(() => { if (live) setHasCustomSecret(false); });
+    return () => { live = false; };
+  }, [provider, keychain]);
 
   const commit = useCallback((next: UnifiedConfig) => {
     const prev = cfgRef.current;
@@ -196,7 +229,8 @@ export function UnifiedBackupPanel({
   const loadDriveState = useCallback(async (clientId: string, currentDest: Extract<DestinationConfig, { kind: "google-drive" }>, currentCfg: UnifiedConfig) => {
     if (!clientId) return;
     try {
-      const store = makeTokenStore("google-drive", clientId);
+      const secret = await resolveEffectiveSecret("google-drive", clientId);
+      const store = makeTokenStore("google-drive", clientId, secret);
       const tok = await store.getAccessToken();
       if (!tok) return;
       if (!currentDest.folderId || currentDest.folderId === "root") {
@@ -349,11 +383,20 @@ export function UnifiedBackupPanel({
       } else if (kind === "google-drive") {
         let folderId = form.folderId.trim() || ("folderId" in d ? d.folderId : "") || "root";
         let folderName = ("folderName" in d ? d.folderName : undefined);
+        const savedClientId = form.clientId.trim() || clientIdOf(d);
+        const resolvedClientId = resolveOAuthClientId("google-drive", savedClientId);
+        let secret = await resolveEffectiveSecret("google-drive", resolvedClientId);
+        if (form.clientSecret.trim()) {
+          secret = form.clientSecret.trim();
+          await keychain.set(oauthClientSecretAccount("google-drive"), secret);
+          setHasCustomSecret(true);
+          controller.destinationChanged();
+        }
         // Sin carpeta explícita: usa (o crea) la carpeta dedicada «v-note-backup» en la raíz
         // de Google Drive para no esparcir los respaldos por toda la unidad.
         if (!folderId || folderId === "root") {
           try {
-            const store = makeTokenStore("google-drive", form.clientId.trim() || clientIdOf(d));
+            const store = makeTokenStore("google-drive", resolvedClientId, secret);
             const tok = await store.getAccessToken();
             if (tok) {
               const ensured = await ensureDriveBackupFolder(fetch, tok);
@@ -368,13 +411,19 @@ export function UnifiedBackupPanel({
           ...cfg,
           destination: {
             kind,
-            clientId: form.clientId.trim() || clientIdOf(d),
+            clientId: savedClientId,
             folderId,
             ...(folderName ? { folderName } : {}),
             ...(accountLabelOf(d) ? { accountLabel: accountLabelOf(d) } : {}),
           },
         });
+        setForm((f) => ({ ...f, clientSecret: "" }));
       } else if (kind === "dropbox") {
+        if (form.clientSecret.trim()) {
+          await keychain.set(oauthClientSecretAccount("dropbox"), form.clientSecret.trim());
+          setHasCustomSecret(true);
+          controller.destinationChanged();
+        }
         commit({
           ...cfg,
           destination: {
@@ -383,6 +432,7 @@ export function UnifiedBackupPanel({
             ...(accountLabelOf(d) ? { accountLabel: accountLabelOf(d) } : {}),
           },
         });
+        setForm((f) => ({ ...f, clientSecret: "" }));
       }
       setMsg({ tone: "success", text: t("backupAll.saved") });
       await runInspectDestination();
@@ -415,7 +465,8 @@ export function UnifiedBackupPanel({
     cancelled.current = false;
     let r: Awaited<ReturnType<typeof connectOAuth>>;
     try {
-      r = await connectOAuth({ port: trackedPort ?? oauth, fetch, provider, clientId: effectiveClientId, ...oauthSecretOf(provider, effectiveClientId), keychain });
+      const secret = await resolveEffectiveSecret(provider, effectiveClientId);
+      r = await connectOAuth({ port: trackedPort ?? oauth, fetch, provider, clientId: effectiveClientId, ...(secret ? { clientSecret: secret } : {}), keychain });
       if (r.ok) controller.destinationChanged();
     } catch (err) {
       r = { ok: false, message: err instanceof Error ? err.message : String(err) };
@@ -433,12 +484,9 @@ export function UnifiedBackupPanel({
         let folderId = d.kind === "google-drive" ? d.folderId : "root";
         let folderName = d.kind === "google-drive" ? d.folderName : undefined;
         try {
-          const tok = await makeTokenStore("google-drive", effectiveClientId).getAccessToken();
-          if (tok) {
-            if (!folderId || folderId === "root") {
-              const ensured = await ensureDriveBackupFolder(fetch, tok);
-              if (ensured.ok) { folderId = ensured.value.id; folderName = ensured.value.name; }
-            }
+          if (!folderId || folderId === "root") {
+            const ensured = await ensureDriveBackupFolder(fetch, r.accessToken);
+            if (ensured.ok) { folderId = ensured.value.id; folderName = ensured.value.name; }
           }
         } catch { /* mejor esfuerzo */ }
         commit({
@@ -779,7 +827,14 @@ export function UnifiedBackupPanel({
             <OAuthDestinationSection
               provider={provider} kind={kind} d={d} status={status} connected={connected} accountLabel={accountLabel} busy={busy}
               oauth={oauth} openAuthUrl={openAuthUrl} lastAuthUrl={lastAuthUrl} connecting={connecting} serviceName={serviceName}
-              builtInClientId={builtInClientId} effectiveClientId={effectiveClientId} form={form} setForm={setForm}
+              builtInClientId={builtInClientId}
+              missingBuiltInSecret={
+                provider === "google-drive" &&
+                builtInClientId &&
+                effectiveClientId === resolveOAuthClientId("google-drive") &&
+                !(oauthSecretOf("google-drive", effectiveClientId).clientSecret || hasCustomSecret)
+              }
+              effectiveClientId={effectiveClientId} form={form} setForm={setForm}
               onConnect={() => void connect()} onCancelConnect={cancelConnect} onDisconnect={() => setConfirmDisconnect(true)}
               onSaveDestination={(e) => void saveDestination(e)}
             />

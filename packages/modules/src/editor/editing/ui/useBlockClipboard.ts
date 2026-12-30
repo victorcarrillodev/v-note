@@ -112,7 +112,10 @@ export function useBlockClipboard(editor: LooseEditor) {
     try { clip = readClipboard(data.getData("blocknote/html"), editor); } catch { /* ilegible: se usa el HTML saneado */ }
     // El código solo admite texto, salvo que se acabe de copiar ese mismo bloque con el asa: el cursor quedó dentro, pero se quiere repetirlo.
     const repeats = clip?.kind === "node" && selection.empty && clip.ids.has(editor.getTextCursorPosition().block.id);
-    if (editor.isEditable && text && selection instanceof TextSelection && $from.sameParent($to) && parent.type.spec.code && !repeats) { view.pasteText(text); return true; }
+    if (editor.isEditable && text && selection instanceof TextSelection && $from.sameParent($to) && parent.type.spec.code && !repeats) {
+      view.pasteText(text.replace(/\r\n?/g, "\n"));
+      return true;
+    }
     const inline = clip?.kind === "inline";
     if (!clip || inline !== onlyInline) return false;
     if (!editor.isEditable) return true;
@@ -139,7 +142,10 @@ export function useBlockClipboard(editor: LooseEditor) {
     if (e.button !== 0 || !content || !block || editor.schema.blockSchema[block.type].content !== "none") return;
     if (start.closest(OWN_GESTURE) || /grab|resize|crosshair/.test(getComputedStyle(start).cursor)) return;
     const { clientX, clientY } = e, gesture = new AbortController(), { signal } = gesture;
+    const cancel = () => gesture.abort();
     window.addEventListener("dragstart", (d) => d.preventDefault(), { capture: true, signal }); // la imagen se arrastraría como archivo
+    window.addEventListener("blur", cancel, { signal });
+    window.addEventListener("pointercancel", cancel, { signal });
     window.addEventListener("mouseup", (up) => {
       gesture.abort();
       if (Math.hypot(up.clientX - clientX, up.clientY - clientY) < THRESHOLD_PX || !content.contains(up.target as Node)) return;

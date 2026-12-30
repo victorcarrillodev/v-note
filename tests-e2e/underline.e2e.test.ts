@@ -132,17 +132,19 @@ describe("subrayado con estilo (navegador real)", () => {
     await sleep(300);
     await openPanel(p);
     await choose(p, "Difuminado"); await choose(p, "Naranja");
-    // Copia y pega con eventos de portapapeles reales del editor: se captura lo que ProseMirror escribe al copiar y se vuelve a entregar al pegar.
+    // Copia y pega reales con el portapapeles del navegador (Ctrl+C / Ctrl+V): evita depender de listeners en burbuja que useBlockClipboard detiene con stopPropagation().
     await p.eval("document.querySelector('.bn-editor').focus()");
     await selectAll(p);
     await sleep(300);
-    await p.eval(`(() => { window.__clip = null; document.addEventListener('copy', (e) => { window.__clip = Object.fromEntries([...e.clipboardData.types].map((t) => [t, e.clipboardData.getData(t)])); }, { once: true }); document.execCommand('copy'); })()`);
-    expect(await p.eval<boolean>("!!window.__clip && Object.keys(window.__clip).length > 0")).toBe(true);
+    await p.send("Input.dispatchKeyEvent", { type: "rawKeyDown", commands: ["copy"], key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
+    await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
+    await sleep(300);
     await p.eval("(() => { const e = document.querySelector('.bn-editor'); e.focus(); const s = getSelection(); s.selectAllChildren(e); s.collapseToEnd(); })()");
     await p.key("Enter", "Enter", 13);
     await p.waitFor("document.querySelectorAll('.bn-editor .bn-block-content').length >= 2"); // el bloque nuevo ya existe y el cursor está en él
     await sleep(400);
-    await p.eval(`(() => { const dt = new DataTransfer(); for (const [t, v] of Object.entries(window.__clip)) dt.setData(t, v); document.querySelector('.bn-editor').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
+    await p.send("Input.dispatchKeyEvent", { type: "rawKeyDown", commands: ["paste"], key: "v", code: "KeyV", windowsVirtualKeyCode: 86, modifiers: 2 });
+    await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "v", code: "KeyV", windowsVirtualKeyCode: 86, modifiers: 2 });
     await p.waitFor("document.querySelectorAll('.bn-editor .ul').length >= 2", 8000);
     expect(await spans(p)).toEqual(["soft:orange:copia", "soft:orange:copia"]);
   }, 120000);

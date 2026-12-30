@@ -193,7 +193,7 @@ export function codePlugin(label: string, options: CodePluginOptions = {}): { pl
         // Con la lista de sugerencias abierta, Enter sin modificador sigue aceptando la sugerencia.
         const mod = event.ctrlKey || event.metaKey;
         if (event.key === "Enter" && !event.shiftKey && !event.altKey && !event.isComposing && (mod || !popup.open) && newLine(view)) return true;
-        if (event.key === " " && (event.ctrlKey || event.metaKey) && cursorInCode(view.state)) {
+        if (event.key === " " && (event.ctrlKey || event.metaKey) && !event.altKey && !event.getModifierState?.("AltGraph") && cursorInCode(view.state)) {
           explicit = true; dismissedAt = -1; refresh(view); explicit = false;
           return popup.open;
         }

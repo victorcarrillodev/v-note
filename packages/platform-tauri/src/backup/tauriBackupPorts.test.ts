@@ -45,4 +45,17 @@ describe("TauriOAuthPort", () => {
     await port.cancel();
     expect(calls.at(-1)?.cmd).toBe("oauth_cancel");
   });
+
+  it("cancela la espera si falla al abrir el navegador sin dejar rechazo huérfano", async () => {
+    const { calls, invoke } = fake((cmd) => {
+      if (cmd === "oauth_listen") return 4567;
+      if (cmd === "oauth_wait") return Promise.reject(new Error("cancelado"));
+      if (cmd === "open_oauth_url") return Promise.reject(new Error("no browser"));
+      return null;
+    });
+    const port = new TauriOAuthPort(invoke);
+    await port.prepare();
+    await expect(port.authorize("https://accounts.google.com/o/oauth2/v2/auth?state=s", port.redirectUri)).rejects.toThrow("no browser");
+    expect(calls.map((c) => c.cmd)).toEqual(["oauth_listen", "oauth_wait", "open_oauth_url", "oauth_cancel"]);
+  });
 });

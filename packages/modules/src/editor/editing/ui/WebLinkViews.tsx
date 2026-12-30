@@ -71,7 +71,7 @@ export function LinkCardView({ block, editor }: { block: Ed; editor: Ed }) {
         </div>
       ) : (
         <>
-          <a data-link-card href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-28 flex-col-reverse items-stretch text-[var(--c-text)] no-underline sm:flex-row">
+          <a data-link-card href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (services?.openUrl) { e.preventDefault(); services.openUrl(url); } }} className="flex min-h-28 flex-col-reverse items-stretch text-[var(--c-text)] no-underline sm:flex-row">
             <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
               <strong className="line-clamp-2 font-semibold leading-snug">{title || hostOf(url)}</strong>
               {description && <span className={`${MUTED} line-clamp-2`}>{description}</span>}
@@ -146,7 +146,7 @@ export function LinkMentionView({ url, title, editor }: { url: string; title: st
   return (
     <span ref={setEl} contentEditable={false} data-link-mention={url} className="inline-flex items-baseline gap-0.5">
       <Tooltip label={url}>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[24ch] items-center gap-1 rounded-[var(--radius-full)] bg-[var(--chip-info-bg)] px-2 leading-normal text-[var(--chip-info-fg)] no-underline hover:underline">
+        <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (services?.openUrl) { e.preventDefault(); services.openUrl(url); } }} className="inline-flex max-w-[24ch] items-center gap-1 rounded-[var(--radius-full)] bg-[var(--chip-info-bg)] px-2 leading-normal text-[var(--chip-info-fg)] no-underline hover:underline">
           <Icon name="link" size={14} /><span className="truncate">{title || hostOf(url)}</span>
         </a>
       </Tooltip>

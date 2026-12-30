@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PreferenceStore } from "@vnote/modules/settings/ui";
-import { IconButton } from "@vnote/shared/design";
+import { IconButton, hasOpenModal } from "@vnote/shared/design";
 import { sidebarMode, layoutMode, type LayoutMode } from "./layoutMode";
 
 type ShellCtx = { closeOverlay: () => void; mode: LayoutMode };
@@ -44,7 +44,8 @@ export function AppShell({ sidebar, header, children, preferences, focusMode = f
   // Atajo del marco (Ctrl/Cmd + \) y Escape para cerrar el panel superpuesto.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.getModifierState("AltGraph") && e.key === "\\") { e.preventDefault(); toggle(); }
+      if (hasOpenModal() || document.querySelector("[data-fullscreen-dialog]")) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState("AltGraph") && e.key === "\\") { e.preventDefault(); toggle(); }
       else if (e.key === "Escape" && focusMode && !e.defaultPrevented) onExitFocus?.();
       else if (e.key === "Escape" && overlay && overlayOpen) setOverlayOpen(false);
     };

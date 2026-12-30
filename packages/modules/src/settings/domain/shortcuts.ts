@@ -49,8 +49,11 @@ export function comboFromEvent(e: KeyEventLike): string | null {
   if (e.ctrlKey || e.metaKey) parts.push("Mod");
   if (e.altKey) parts.push("Alt");
   if (e.shiftKey) parts.push("Shift");
-  const shifted = e.shiftKey && e.code ? SHIFTED_PUNCTUATION[e.code] : undefined;
-  parts.push(shifted ?? (e.key === " " ? "Space" : e.key));
+  // En teclado español la tecla física `Slash` es `-`/`_`: solo se normaliza a `/` si realmente produce `/` o `?`.
+  const slashIsForeign = e.code === "Slash" && e.key !== "/" && e.key !== "?";
+  const shifted = e.shiftKey && e.code && !slashIsForeign ? SHIFTED_PUNCTUATION[e.code] : undefined;
+  const key = e.code === "NumpadDivide" ? "/" : shifted ?? (e.key === " " ? "Space" : e.key);
+  parts.push(key);
   return normalizeCombo(parts.join("+"));
 }
 

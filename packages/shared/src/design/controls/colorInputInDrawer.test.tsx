@@ -156,6 +156,8 @@ describe("ColorInput / AccentPicker dentro de Drawer y otros overlays (Spec 018 
     expect(pop).toBeInTheDocument();
     expect(drawer.className).toContain("z-[var(--z-dialog)]");
     expect(pop.className).toContain("z-[calc(var(--z-dialog)+5)]");
+    expect(pop.className).toContain("max-h-[var(--radix-popover-content-available-height)]");
+    expect(pop.className).toContain("overflow-y-auto");
 
     await user.click(within(pop).getByRole("button", { name: "#ef4444" }));
     expect(screen.getByRole("dialog", { name: "Opciones de la página" })).toBeInTheDocument();
@@ -284,6 +286,21 @@ describe("ColorInput / AccentPicker dentro de Drawer y otros overlays (Spec 018 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByRole("dialog", { name: "Editar" })).toBeInTheDocument();
     expect(colorBtn).toHaveFocus();
+  });
+
+  it("Dialog dirty={true}: clic en el velo con ColorInput abierto no dispara confirmación de descarte", async () => {
+    const user = userEvent.setup();
+    await renderWithDictionaries(<DialogWithColorInput dirty={true} />, dict);
+
+    await user.click(screen.getByRole("button", { name: "Abrir diálogo" }));
+    const dlg = await screen.findByRole("dialog", { name: "Editar" });
+    await user.click(within(dlg).getByRole("button", { name: "Elegir Color" }));
+    await screen.findByLabelText("Hex");
+
+    const overlay = document.querySelector<HTMLElement>("[data-dialog-overlay]")!;
+    await user.pointer({ keys: "[MouseLeft]", target: overlay });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Editar" })).toBeInTheDocument();
   });
 
   it("SidePanel: abrir ColorInput, cambiar color y cerrar con Escape mantiene abierto el SidePanel", async () => {

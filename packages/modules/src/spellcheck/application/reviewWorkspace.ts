@@ -11,7 +11,7 @@ export async function reviewPages(pages: readonly PageText[], analyze: (text: st
   for (const p of pages) {
     const byKind: PageReview["byKind"] = {};
     let total = 0;
-    for (const line of [p.title, ...p.text.split("\n")]) {
+    for (const line of [p.title, ...p.text.split(/\r?\n/)]) {
       if (!line.trim()) continue;
       for (const f of await analyze(line, p)) {
         if (f.isError === false) continue;

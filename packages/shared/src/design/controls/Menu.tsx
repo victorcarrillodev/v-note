@@ -14,11 +14,15 @@ export type MenuItem = {
 /** Menú de acciones con teclado completo (flechas, Inicio, Fin, búsqueda por letra, Escape devuelve el foco). */
 export function Menu({ label, items, icon = "more", triggerClassName }: { label: string; items: readonly (MenuItem | "separator")[]; icon?: IconName; triggerClassName?: string }) {
   return (
-    <D.Root>
-      <D.Trigger asChild><IconButton icon={icon} label={label} {...(triggerClassName ? { className: triggerClassName } : {})} /></D.Trigger>
+    <D.Root modal={false}>
+      <D.Trigger asChild><IconButton icon={icon} label={label} onMouseDown={(e) => e.stopPropagation()} {...(triggerClassName ? { className: triggerClassName } : {})} /></D.Trigger>
       <D.Portal>
         {/* Sobre los paneles, como `ChoiceMenu`: con `--z-menu` quedaría detrás de un `SidePanel` o `Drawer`. */}
         <D.Content data-pop sideOffset={4} align="end"
+          // No modal (como `ChoiceMenu` y `GalleryBlock`): evita bloquear scroll/puntero del editor en Windows y que `focusout` remonte bloques.
+          onFocusOutside={(e) => e.preventDefault()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           // Si la acción ya llevó el foco a otro lugar (un campo para renombrar), no se devuelve al botón.
           onCloseAutoFocus={(e) => { if (document.activeElement && document.activeElement !== document.body) e.preventDefault(); }}
           className="z-[calc(var(--z-dialog)+10)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[var(--size-popover-max)] overflow-y-auto rounded-md border border-[var(--c-border)] bg-[var(--c-card)] p-1 text-[length:var(--text-ui-size)] shadow-[var(--elevation-3)]">

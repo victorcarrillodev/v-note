@@ -105,6 +105,7 @@ export function createFileEditor(host: HTMLElement, options: FileEditorOptions):
     "Mod+Y": () => redo,
     "Mod+/": () => commands.toggleComment,
     "Mod+Shift+/": () => commands.toggleComment, // en teclado español «/» es Shift+7
+    "Mod+Shift+7": () => commands.toggleComment, // en Windows con teclado ES, Ctrl+Shift+7 suele reportar key="7"
     "Alt+ArrowUp": () => commands.moveLines(-1),
     "Alt+ArrowDown": () => commands.moveLines(1),
     "Tab": () => commands.indentMore(settings.indent),

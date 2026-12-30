@@ -2,12 +2,20 @@
 // Uso: bun run installer [--windows]  (--windows: desde Linux, cruza a Windows con cargo-xwin + NSIS; solo .exe)
 // Uso: bun run installer   (Linux: .deb/.AppImage[/.rpm]; Windows: .exe NSIS y .msi)
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { brandOverrides } from "./brand-overrides.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const envLocalPath = join(root, ".env.local");
+const envLocal = existsSync(envLocalPath) ? readFileSync(envLocalPath, "utf8") : "";
+const hasGoogleSecret = Boolean(process.env.VITE_GOOGLE_CLIENT_SECRET?.trim()) || /^VITE_GOOGLE_CLIENT_SECRET\s*=\s*\S+/m.test(envLocal);
+if (!hasGoogleSecret) {
+  const msg = "Falta VITE_GOOGLE_CLIENT_SECRET (en el entorno o en .env.local). Sin él, la conexión con Google Drive fallará en el instalador generado.";
+  if (process.env.CI) { console.error(msg); process.exit(1); }
+  console.warn(`ADVERTENCIA: ${msg}`);
+}
 const desktop = join(root, "apps/desktop");
 const { version } = JSON.parse(readFileSync(join(desktop, "src-tauri/tauri.conf.json"), "utf8"));
 const out = join(root, "releases", version);

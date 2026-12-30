@@ -24,7 +24,7 @@ const FONT = 'font-family="system-ui, sans-serif" font-size="13"';
 export function wrapText(text: string, max: number): string[] {
   const width = Math.max(1, Math.floor(max));
   const out: string[] = [];
-  for (const raw of text.split("\n")) {
+  for (const raw of text.split(/\r?\n/)) {
     if (raw.trim() === "") { if (text.includes("\n") && raw === "" && text.trim() !== "") out.push(""); continue; }
     let line = "";
     for (let word of raw.split(/\s+/).filter(Boolean)) {

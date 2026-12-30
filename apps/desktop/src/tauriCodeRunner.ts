@@ -48,7 +48,7 @@ export class TauriCodeRunner implements RunnerApi {
     const stop = () => void this.invoke("run_native_cancel", { id }).catch(() => {});
     opts.signal?.addEventListener("abort", stop, { once: true });
     try {
-      const o = (await this.invoke("run_native", { id, lang, code, timeoutMs: limitMs, maxOutput: opts.maxOutputChars ?? DEFAULT_MAX_OUTPUT })) as Outcome;
+      const o = (await this.invoke("run_native", { id, lang, code, timeoutMs: limitMs, maxOutput: opts.maxOutputChars ?? DEFAULT_MAX_OUTPUT, ...(opts.stdin !== undefined ? { stdin: opts.stdin } : {}) })) as Outcome;
       const r: RunResult = { ok: o.ok, stdout: o.stdout, stderr: o.stderr, ms: o.ms };
       if (o.exit_code !== null) r.exitCode = o.exit_code;
       if (o.timed_out) { r.timedOut = true; r.limitMs = limitMs; }

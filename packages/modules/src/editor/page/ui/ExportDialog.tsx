@@ -17,11 +17,15 @@ export type ExportRuntime = {
   printHtml(html: string): Promise<void>;
 };
 
-/** Nombre de archivo seguro a partir del título: sin separadores de ruta ni caracteres reservados. */
+const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/** Nombre de archivo seguro a partir del título: sin separadores de ruta, puntos finales ni nombres reservados de Windows. */
 export function exportFileName(title: string, ext: string): string {
   // eslint-disable-next-line no-control-regex
-  const base = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 80).trim();
-  return `${base || "Sin título"}.${ext}`;
+  const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 80).replace(/[. ]+$/, "").trim();
+  const base = cleaned || "Sin título";
+  const safe = WINDOWS_RESERVED_NAME.test(base) ? `_${base}` : base;
+  return `${safe}.${ext}`;
 }
 
 type Phase = "idle" | "running" | "done";

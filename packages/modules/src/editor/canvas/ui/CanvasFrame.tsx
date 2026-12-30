@@ -92,7 +92,8 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
   };
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
     drag.current = { startY: e.clientY, startH: saved, last: saved };
   };
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -192,7 +193,7 @@ export function CanvasFrame({ testId, label, height, defaultHeight, onHeightChan
         <div
           role="separator" aria-orientation="horizontal" aria-label={t("canvas.frame.resize")} aria-description={t("canvas.frame.resizeHint")}
           aria-valuenow={shown} aria-valuemin={MIN_HEIGHT} aria-valuemax={MAX_HEIGHT} tabIndex={0}
-          onKeyDown={keyResize} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
+          onKeyDown={keyResize} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
           style={{ touchAction: "none" }}
           className="vn-resize-ns flex h-2.5 shrink-0 items-center justify-center border-t border-[var(--c-border)] transition-colors duration-100 hover:bg-[var(--c-raised)] focus-visible:bg-[var(--c-raised)] [@media(pointer:coarse)]:h-5"
         >

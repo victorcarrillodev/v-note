@@ -77,7 +77,15 @@ async function postToken(fetch: FetchLike, provider: OAuthProviderId, params: Re
   let json: Record<string, unknown> = {};
   try { json = (await res.json()) as Record<string, unknown>; } catch { /* cuerpo vacío */ }
   if (res.status < 200 || res.status >= 300 || typeof json.access_token !== "string") {
-    return { ok: false, message: String(json.error_description ?? json.error ?? `HTTP ${res.status}`), retryable: res.status >= 500 || res.status === 429 };
+    const raw = String(json.error_description ?? json.error ?? `HTTP ${res.status}`);
+    const message = /client_secret is missing|invalid_client/i.test(raw)
+      ? "Esta compilación no tiene configurado el secreto de Google Drive (o el secreto es inválido). Configura credenciales propias en Opciones avanzadas o usa un instalador oficial."
+      : /redirect_uri_mismatch/i.test(raw)
+        ? "La dirección de retorno no coincide con la configurada en el cliente OAuth."
+        : /invalid_grant/i.test(raw)
+          ? "El código de autorización caducó o ya fue usado; inténtalo de nuevo."
+          : raw;
+    return { ok: false, message, retryable: res.status >= 500 || res.status === 429 };
   }
   return {
     ok: true,
@@ -213,7 +221,7 @@ export async function connectOAuth(i: {
   clientId: string;
   clientSecret?: string;
   keychain: Keychain;
-}): Promise<{ ok: true; account?: OAuthAccountInfo } | { ok: false; message: string }> {
+}): Promise<{ ok: true; accessToken: string; account?: OAuthAccountInfo } | { ok: false; message: string }> {
   try { await i.port.prepare?.(); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : String(e) }; }
   const { verifier, challenge } = await generatePkce();
   const state = randomToken(16);
@@ -244,5 +252,5 @@ export async function connectOAuth(i: {
     ...(i.clientSecret ? { clientSecret: i.clientSecret } : {}),
   }).saveRefreshToken(t.refreshToken);
   const account = await fetchOAuthAccount(i.fetch, i.provider, t.accessToken);
-  return account ? { ok: true, account } : { ok: true };
+  return account ? { ok: true, accessToken: t.accessToken, account } : { ok: true, accessToken: t.accessToken };
 }

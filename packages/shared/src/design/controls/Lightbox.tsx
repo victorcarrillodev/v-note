@@ -66,9 +66,15 @@ export function Lightbox({ open, onOpenChange, items, index, onIndexChange }: {
             className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden ${zoom > 1 ? "cursor-move" : "cursor-pointer"}`}
             onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}
             onWheel={(e) => setZ(zoom + (e.deltaY < 0 ? STEP : -STEP))}
-            onPointerDown={(e) => { if (zoom > 1) { drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; e.currentTarget.setPointerCapture(e.pointerId); } }}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || zoom <= 1) return;
+              drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+              try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
+            }}
             onPointerMove={(e) => { const d = drag.current; if (d) setPan({ x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y }); }}
             onPointerUp={() => { drag.current = null; }}
+            onPointerCancel={() => { drag.current = null; }}
+            onLostPointerCapture={() => { drag.current = null; }}
           >
             {item.render ? (
               <div

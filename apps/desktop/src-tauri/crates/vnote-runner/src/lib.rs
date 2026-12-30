@@ -1,6 +1,6 @@
 //! Ejecuta código con las herramientas instaladas en el equipo (Bash, Rust, Go, Java, C++, PHP).
 use serde::{Deserialize, Serialize};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Request { pub lang: String, pub code: String, pub timeout_ms: u64, pub max_output: usize }
+pub struct Request { pub lang: String, pub code: String, pub timeout_ms: u64, pub max_output: usize, #[serde(default)] pub stdin: Option<String> }
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Outcome {
@@ -29,26 +29,62 @@ struct Step { program: &'static str, args: &'static [&'static str], local: bool 
 
 /// Archivo de entrada y pasos de cada lenguaje. `None` = lenguaje que no se ejecuta con herramientas locales.
 fn recipe(lang: &str) -> Option<(&'static str, Vec<Step>)> {
+    const OUT_BIN: &str = if cfg!(windows) { "main.exe" } else { "main" };
     Some(match lang {
         "bash" => ("main.sh", vec![Step { program: "bash", args: &["main.sh"], local: false }]),
-        "rust" => ("main.rs", vec![Step { program: "rustc", args: &["-o", "main", "main.rs"], local: false }, Step { program: "./main", args: &[], local: true }]),
-        "cpp" => ("main.cpp", vec![Step { program: "g++", args: &["-std=c++17", "-o", "main", "main.cpp"], local: false }, Step { program: "./main", args: &[], local: true }]),
+        "rust" => ("main.rs", vec![Step { program: "rustc", args: &["-o", OUT_BIN, "main.rs"], local: false }, Step { program: "./main", args: &[], local: true }]),
+        "cpp" => ("main.cpp", vec![Step { program: "g++", args: &["-std=c++17", "-o", OUT_BIN, "main.cpp"], local: false }, Step { program: "./main", args: &[], local: true }]),
         "go" => ("main.go", vec![Step { program: "go", args: &["run", "main.go"], local: false }]),
-        "java" => ("Main.java", vec![Step { program: "java", args: &["Main.java"], local: false }]),
+        "java" => ("Main.java", vec![Step { program: "java", args: &["-Dfile.encoding=UTF-8", "Main.java"], local: false }]),
         "php" => ("main.php", vec![Step { program: "php", args: &["main.php"], local: false }]),
         _ => return None,
     })
 }
 
+/// Detecta el stub WSL (`Windows\System32\bash.exe` o `SysWOW64\bash.exe`) para preferir Git Bash en Windows.
+fn is_wsl_bash_stub(path: &Path) -> bool {
+    let lower = path.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
+    lower.ends_with("\\system32\\bash.exe") || lower.ends_with("\\syswow64\\bash.exe")
+}
+
 fn find_tool(tool: &str, path: &str) -> Option<std::path::PathBuf> {
-    let exts: &[&str] = if cfg!(windows) { &["", ".exe", ".cmd", ".bat"] } else { &[""] };
+    // En Windows, `.exe`/`.cmd`/`.bat` van antes que `""` para no tomar scripts POSIX sin extensión (Git Bash/MSYS2/Scoop).
+    let exts: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat", ""] } else { &[""] };
+    if cfg!(windows) && tool == "bash" {
+        let mut wsl_fallback: Option<std::path::PathBuf> = None;
+        for p in std::env::split_paths(path).flat_map(|d| exts.iter().map(move |e| d.join(format!("{tool}{e}")))) {
+            if !p.is_file() { continue; }
+            if is_wsl_bash_stub(&p) {
+                if wsl_fallback.is_none() { wsl_fallback = Some(p); }
+            } else {
+                return Some(p);
+            }
+        }
+        let candidates = [
+            std::env::var_os("ProgramFiles").map(|b| std::path::PathBuf::from(b).join("Git\\bin\\bash.exe")),
+            std::env::var_os("ProgramFiles").map(|b| std::path::PathBuf::from(b).join("Git\\usr\\bin\\bash.exe")),
+            std::env::var_os("ProgramFiles(x86)").map(|b| std::path::PathBuf::from(b).join("Git\\bin\\bash.exe")),
+            std::env::var_os("LOCALAPPDATA").map(|b| std::path::PathBuf::from(b).join("Programs\\Git\\bin\\bash.exe")),
+        ];
+        if let Some(git_bash) = candidates.into_iter().flatten().find(|p| p.is_file()) {
+            return Some(git_bash);
+        }
+        return wsl_fallback;
+    }
     std::env::split_paths(path).flat_map(|d| exts.iter().map(move |e| d.join(format!("{tool}{e}")))).find(|p| p.is_file())
 }
 
 /// Entorno mínimo: solo lo que las herramientas necesitan para funcionar. Nada de variables de la persona (tokens, claves…).
 fn clean_env(cmd: &mut Command, path: &str, dir: &Path) {
-    cmd.env_clear().env("PATH", path).env("LANG", "C.UTF-8").env("TMPDIR", dir).env("TEMP", dir).env("TMP", dir);
-    for k in ["HOME", "USERPROFILE", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "GOCACHE", "GOPATH", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME"] {
+    cmd.env_clear().env("PATH", path).env("LANG", "C.UTF-8").env("PYTHONUTF8", "1").env("TMPDIR", dir).env("TEMP", dir).env("TMP", dir);
+    for k in [
+        "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+        "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "OS",
+        "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "COMMONPROGRAMFILES",
+        "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS",
+        "INCLUDE", "LIB", "VSINSTALLDIR",
+        "GOCACHE", "GOPATH", "CARGO_HOME", "RUSTUP_HOME", "JAVA_HOME",
+    ] {
         if let Some(v) = std::env::var_os(k) { cmd.env(k, v); }
     }
 }
@@ -140,7 +176,8 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
     }
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let dir = std::env::temp_dir().join(format!("vnote-run-{}-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::SeqCst), started.elapsed().as_nanos()));
-    if let Err(e) = make_private_dir(&dir).and_then(|_| std::fs::write(dir.join(file), &req.code)) {
+    let normalized_code = req.code.replace("\r\n", "\n").replace('\r', "\n");
+    if let Err(e) = make_private_dir(&dir).and_then(|_| std::fs::write(dir.join(file), &normalized_code)) {
         let _ = std::fs::remove_dir_all(&dir);
         return finish(Outcome { stderr: format!("No se pudo preparar la ejecución: {e}"), ..Default::default() });
     }
@@ -148,34 +185,49 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
     let over = Arc::new(AtomicBool::new(false));
     let mut out = Outcome::default();
     let last = steps.len() - 1;
+    let stdin_bytes = req.stdin.as_deref().filter(|s| !s.is_empty()).map(|s| s.replace("\r\n", "\n").replace('\r', "\n").into_bytes());
     for (i, s) in steps.iter().enumerate() {
         let program = if s.local { dir.join(if cfg!(windows) { "main.exe" } else { "main" }) } else { find_tool(s.program, path).unwrap() };
         let mut cmd = Command::new(&program);
-        cmd.args(s.args).current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let pipe_stdin = i == last && stdin_bytes.is_some();
+        cmd.args(s.args).current_dir(&dir).stdin(if pipe_stdin { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
         clean_env(&mut cmd, path, &dir);
         hide_console(&mut cmd);
         #[cfg(unix)]
         { use std::os::unix::process::CommandExt; cmd.process_group(0); }
         let mut child = match cmd.spawn() { Ok(c) => c, Err(e) => { out.stderr = format!("No se pudo iniciar «{}»: {e}", s.program); break; } };
+        if pipe_stdin {
+            if let (Some(mut child_in), Some(data)) = (child.stdin.take(), stdin_bytes.clone()) {
+                std::thread::spawn(move || { let _ = child_in.write_all(&data); });
+            }
+        }
         let so = drain(child.stdout.take().unwrap(), req.max_output, over.clone());
         let se = drain(child.stderr.take().unwrap(), req.max_output, over.clone());
         let status = loop {
-            if let Ok(Some(st)) = child.try_wait() { kill_tree(&mut child); break Some(st); }
+            if let Ok(Some(st)) = child.try_wait() {
+                #[cfg(unix)]
+                kill_tree(&mut child);
+                break Some(st);
+            }
             if cancel.load(Ordering::SeqCst) { kill_tree(&mut child); let _ = child.wait(); out.cancelled = true; break None; }
             if Instant::now() >= deadline { kill_tree(&mut child); let _ = child.wait(); out.timed_out = true; break None; }
             if over.load(Ordering::SeqCst) { kill_tree(&mut child); let _ = child.wait(); out.truncated = true; break None; }
             std::thread::sleep(Duration::from_millis(10));
         };
         let (o, e) = (so.join().unwrap_or_default(), se.join().unwrap_or_default());
-        out.stdout = String::from_utf8_lossy(&o).into_owned();
-        out.stderr = String::from_utf8_lossy(&e).into_owned();
+        out.stdout = String::from_utf8_lossy(&o).replace("\r\n", "\n").replace('\r', "\n");
+        out.stderr = String::from_utf8_lossy(&e).replace("\r\n", "\n").replace('\r', "\n");
         if over.load(Ordering::SeqCst) { out.truncated = true; }
         match status {
             Some(st) => { out.exit_code = st.code(); if !st.success() { break; } if i == last { out.ok = true; } }
             None => break,
         }
     }
-    let _ = std::fs::remove_dir_all(&dir);
+    // En Windows, Defender puede retener `main.exe` unos milisegundos tras salir.
+    for attempt in 0..3 {
+        if std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() { break; }
+        if attempt < 2 { std::thread::sleep(Duration::from_millis(20)); }
+    }
     finish(out)
 }
 
@@ -183,7 +235,7 @@ pub fn run_with_path(req: &Request, cancel: &AtomicBool, path: &str) -> Outcome 
 mod tests {
     use super::*;
 
-    fn req(lang: &str, code: &str) -> Request { Request { lang: lang.into(), code: code.into(), timeout_ms: 20_000, max_output: 10_000 } }
+    fn req(lang: &str, code: &str) -> Request { Request { lang: lang.into(), code: code.into(), timeout_ms: 20_000, max_output: 10_000, stdin: None } }
     fn go(lang: &str, code: &str) -> Outcome { run(&req(lang, code), &AtomicBool::new(false)) }
     fn has(tool: &str) -> bool { std::env::var_os("PATH").map(|p| std::env::split_paths(&p).any(|d| d.join(tool).is_file())).unwrap_or(false) }
 
@@ -325,5 +377,20 @@ mod tests {
         let o = go("bash", "stat -c %a .");
         let mode = u32::from_str_radix(o.stdout.trim(), 8).unwrap();
         assert_eq!(mode & 0o077, 0, "permisos {:o}", mode);
+    }
+    #[test]
+    fn bash_recibe_stdin_y_normaliza_crlf() {
+        let mut r = req("bash", "read -r nombre\r\necho \"hola $nombre\"\r\n");
+        r.stdin = Some("Ana\r\n".into());
+        let o = run(&r, &AtomicBool::new(false));
+        assert!(o.ok, "{:?}", o);
+        assert_eq!(o.stdout, "hola Ana\n");
+    }
+    #[test]
+    fn detecta_el_stub_wsl_de_bash_en_windows() {
+        assert!(is_wsl_bash_stub(Path::new(r"C:\Windows\System32\bash.exe")));
+        assert!(is_wsl_bash_stub(Path::new(r"c:\windows\syswow64\BASH.EXE")));
+        assert!(!is_wsl_bash_stub(Path::new(r"C:\Program Files\Git\bin\bash.exe")));
+        assert!(!is_wsl_bash_stub(Path::new("/usr/bin/bash")));
     }
 }

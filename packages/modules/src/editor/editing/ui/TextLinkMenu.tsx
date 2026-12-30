@@ -70,7 +70,7 @@ export function TextLinkMenu({ editor, services }: { editor: Ed; services: Webli
       <div onBlur={editUrl}><TextField label={t("weblinks.fields.url")} type="url" value={href} onChange={setHref} /></div>
       <FormSwitch current="text" url={hit.href} onPick={pick} />
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => window.open(hit.href, "_blank", "noopener,noreferrer")}>{t("weblinks.open")}</Button>
+        <Button size="sm" onClick={() => (services?.openUrl ? services.openUrl(hit.href) : window.open(hit.href, "_blank", "noopener,noreferrer"))}>{t("weblinks.open")}</Button>
         <Button size="sm" onClick={copy} aria-live="polite">{copied ? t("weblinks.copied") : t("weblinks.copy")}</Button>
         <Button size="sm" variant="danger" onClick={remove}>{t("weblinks.remove")}</Button>
       </div>

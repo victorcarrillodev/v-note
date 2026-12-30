@@ -210,7 +210,8 @@ export function useSnapshotActions({
       a.click();
       a.remove();
     } finally {
-      URL.revokeObjectURL(url);
+      // Diferido: revocar síncronamente corta la descarga en WebView2 (Windows).
+      setTimeout(() => URL.revokeObjectURL?.(url), 1000);
     }
   }, [appBackupService, clock]);
 

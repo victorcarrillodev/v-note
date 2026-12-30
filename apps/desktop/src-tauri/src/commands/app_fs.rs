@@ -97,38 +97,68 @@ pub(crate) fn export_save_file(app: tauri::AppHandle, file_name: String, base64:
 /// Exportar a PDF (RF-24, T-409): carga el documento exportado en una ventana propia y abre el diálogo de impresión del sistema («Guardar como PDF»).
 #[tauri::command]
 pub(crate) fn print_html(app: tauri::AppHandle, html: String) -> Result<(), String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
     use tauri::webview::PageLoadEvent;
-    let path = std::env::temp_dir().join(format!("vnote-print-{}.html", std::process::id()));
+    static PRINT_SEQ: AtomicU64 = AtomicU64::new(0);
+    let seq = PRINT_SEQ.fetch_add(1, Ordering::SeqCst);
+    let path = std::env::temp_dir().join(format!("vnote-print-{}-{seq}.html", std::process::id()));
     std::fs::write(&path, html).map_err(|e| e.to_string())?;
     let url = tauri::Url::from_file_path(&path).map_err(|_| "ruta de impresión no válida".to_string())?;
     if let Some(old) = app.get_webview_window("print") { let _ = old.close(); }
+    let cleanup_path = path.clone();
     WebviewWindowBuilder::new(&app, "print", WebviewUrl::External(url))
         .title("Documento exportado")
         .inner_size(800.0, 600.0)
         .on_page_load(move |webview, payload| {
             if !matches!(payload.event(), PageLoadEvent::Finished) { return; }
             let wv = webview.clone();
-            let file = path.clone();
             std::thread::spawn(move || {
                 let _ = wv.print();
+                // En Windows WebView2, `print()` es asíncrono: cerrar de inmediato aborta el diálogo de impresión.
+                #[cfg(not(target_os = "windows"))]
                 let _ = wv.close();
-                let _ = std::fs::remove_file(file);
             });
         })
         .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map(|win| {
+            win.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Destroyed) {
+                    let _ = std::fs::remove_file(&cleanup_path);
+                }
+            });
+        })
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&path);
+            e.to_string()
+        })
 }
 
 pub(crate) fn open_in_browser(url: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
-    let (cmd, args) = ("xdg-open", [url]);
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(url);
+        // En AppImage, estas variables pueden hacer que el navegador del sistema falle al cargar sus propias bibliotecas.
+        for var in ["LD_LIBRARY_PATH", "GIO_EXTRA_MODULES", "APPIMAGE", "APPDIR", "PYTHONHOME", "PYTHONPATH"] {
+            c.env_remove(var);
+        }
+        c
+    };
     #[cfg(target_os = "macos")]
-    let (cmd, args) = ("open", [url]);
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(url);
+        c
+    };
     // `explorer` no abre direcciones con parámetros (como la de autorización de Google); el manejador de protocolos sí.
     #[cfg(target_os = "windows")]
-    let (cmd, args) = ("rundll32", ["url.dll,FileProtocolHandler", url]);
-    std::process::Command::new(cmd).args(args).spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut cmd = {
+        use std::os::windows::process::CommandExt;
+        let mut c = std::process::Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", url]).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        c
+    };
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Abre en el navegador la página de descarga de una versión nueva. Solo acepta páginas de GitHub Releases.
@@ -145,5 +175,48 @@ pub(crate) fn open_unsplash_url(url: String) -> Result<(), String> {
     open_in_browser(&url)
 }
 
+/// Abre en el navegador del sistema una liga web externa (`http://` o `https://`).
+#[tauri::command]
+pub(crate) fn open_web_url(url: String) -> Result<(), String> {
+    if !vnote_db::fsutil::is_web_url(&url) { return Err("Dirección no permitida".into()); }
+    open_in_browser(&url)
+}
+
 #[tauri::command]
 pub(crate) fn workspace_remove(dir: String) -> Result<(), String> { fsutil::remove_workspace_files(std::path::Path::new(&dir)) }
+
+// ---- Almacén local de estado en disco (`<app_data_dir>/state/`): evita el límite de ~5 MB de localStorage ----
+
+fn state_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let standard = vnote_db::fsutil::standard_data_dir(current_os(), &data_dir_env(), &app.config().identifier);
+    let default = match standard {
+        Some(p) => Ok(p),
+        None => app.path().app_data_dir(),
+    };
+    Ok(dir_from(app, "VNOTE_DATA_DIR", default)?.join("state"))
+}
+
+#[tauri::command]
+pub(crate) fn state_fs_read(app: tauri::AppHandle, path: String) -> Result<Option<String>, String> {
+    let dir = state_dir(&app)?;
+    vnote_db::backup_fs::folder_read(&dir, &path).map(|o| o.map(|b| b64().encode(b)))
+}
+
+#[tauri::command]
+pub(crate) fn state_fs_write(app: tauri::AppHandle, path: String, data: String) -> Result<(), String> {
+    let dir = state_dir(&app)?;
+    let bytes = b64().decode(data).map_err(|e| e.to_string())?;
+    vnote_db::backup_fs::folder_write(&dir, &path, &bytes)
+}
+
+#[tauri::command]
+pub(crate) fn state_fs_rename(app: tauri::AppHandle, from: String, to: String) -> Result<(), String> {
+    let dir = state_dir(&app)?;
+    vnote_db::backup_fs::folder_rename(&dir, &from, &to)
+}
+
+#[tauri::command]
+pub(crate) fn state_fs_remove(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let dir = state_dir(&app)?;
+    vnote_db::backup_fs::folder_remove(&dir, &path)
+}

@@ -1,6 +1,6 @@
 // T-105 (pruebas primero): utilidades de archivos del espacio de trabajo (configuración atómica y borrado acotado).
 use std::path::PathBuf;
-use vnote_db::fsutil::{atomic_write, read_text, remove_workspace_files, standard_data_dir, is_release_url, is_unsplash_url, write_new_unique, write_new_unique_bytes, DataDirEnv, Os};
+use vnote_db::fsutil::{atomic_write, read_text, remove_workspace_files, standard_data_dir, is_release_url, is_unsplash_url, is_web_url, write_new_unique, write_new_unique_bytes, DataDirEnv, Os};
 
 #[test]
 fn escribe_de_forma_atomica_y_lee_de_vuelta() {
@@ -185,7 +185,19 @@ fn write_new_unique_bytes_guarda_binarios_de_graficas_sin_sobrescribir() {
 #[test]
 fn write_new_unique_bytes_rechaza_extensiones_y_nombres_no_permitidos() {
     let t = tempfile::tempdir().unwrap();
-    for bad in ["x.exe", "x.html", ".png", "../x.png", "a/b.png", "a\\b.png", "", "x.png:evil", "x"] {
+    for bad in ["x.exe", "x.html", ".png", "../x.png", "a/b.png", "a\\b.png", "", "x.png:evil", "x", "CON.png", "nul.png", "a?b.png", "nota .png"] {
         assert!(write_new_unique_bytes(t.path(), bad, b"x", &["png", "svg", "csv"]).is_err(), "debería rechazar {bad:?}");
+    }
+    for bad_html in ["CON.html", "aux.txt.html", "a?b.html", "nota .html", "nota..html"] {
+        assert!(write_new_unique(t.path(), bad_html, "x").is_err(), "debería rechazar {bad_html:?}");
+    }
+}
+
+#[test]
+fn solo_abre_direcciones_web_http_o_https() {
+    assert!(is_web_url("https://example.com/a?b=1"));
+    assert!(is_web_url("http://localhost:3000"));
+    for bad in ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "https://", "http://", "https://a b", "https://a\nb", ""] {
+        assert!(!is_web_url(bad), "debería rechazar {bad:?}");
     }
 }

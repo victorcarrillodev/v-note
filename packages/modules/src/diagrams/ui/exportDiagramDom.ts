@@ -42,12 +42,22 @@ export async function copyDiagramPng(svg: string, background: ExportBackground, 
   }
 }
 
+const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+const safeFileName = (name: string): string => {
+  const cleaned = name.replace(/[\\/:*?"<>|]/g, "_").replace(/[. ]+$/, "").trim() || "diagrama";
+  return WINDOWS_RESERVED_NAME.test(cleaned) ? `_${cleaned}` : cleaned;
+};
+
 /** Descarga por el navegador cuando la plataforma no inyecta un `DiagramFileSaver`. */
 export const browserDiagramSaver: DiagramFileSaver = {
   async save(name, data) {
     const url = URL.createObjectURL(data);
     const a = document.createElement("a");
-    a.href = url; a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    a.href = url;
+    a.download = safeFileName(name);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   },
 };

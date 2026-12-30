@@ -13,6 +13,7 @@ use commands::*;
 fn tick_count() -> u64 { ticker::EMITTED.load(std::sync::atomic::Ordering::SeqCst) }
 
 static TRAY_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static FORCE_QUIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn show_main(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -58,15 +59,17 @@ fn show_reminder(app: tauri::AppHandle, workspace_id: String, page_id: String, t
     if !reminder_window_allowed() { return Ok(()); }
     if let Some(old) = app.get_webview_window("reminder") { let _ = old.close(); }
     let url = reminder::reminder_url(&workspace_id, &page_id, &task_id, &title, &when);
-    WebviewWindowBuilder::new(&app, "reminder", WebviewUrl::App(url.into()))
+    let builder = WebviewWindowBuilder::new(&app, "reminder", WebviewUrl::App(url.into()))
         .title("Recordatorio")
         .inner_size(380.0, 150.0)
         .always_on_top(true)
         .focused(false)
-        // GNOME/Wayland ignora `focused(false)` y da el foco a toda ventana nueva; sin foco posible, el recordatorio no se lo quita a la app en uso.
-        .focusable(false)
         .skip_taskbar(true)
-        .resizable(false)
+        .resizable(false);
+    // GNOME/Wayland ignora `focused(false)` y da el foco a toda ventana nueva; en Windows `focusable(false)` impide pulsar los botones.
+    #[cfg(target_os = "linux")]
+    let builder = builder.focusable(false);
+    builder
         .build()
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -119,7 +122,15 @@ fn build_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
             "capture" => show_capture(app),
-            "quit" => app.exit(0),
+            "quit" => {
+                // RF-104: cerrar vía ventana para que el frontend alcance a sincronizar antes de salir.
+                FORCE_QUIT.store(true, Ordering::SeqCst);
+                if let Some(w) = app.get_webview_window("main") {
+                    if w.close().is_err() { app.exit(0); }
+                } else {
+                    app.exit(0);
+                }
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -179,7 +190,11 @@ fn main() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // La ventana de captura se cierra de verdad (se vuelve a crear en la siguiente captura).
-                if window.label() == "main" && TRAY_OK.load(Ordering::SeqCst) && std::env::var("VNOTE_QUIT_ON_CLOSE").map_or(true, |v| v.is_empty()) {
+                if window.label() == "main"
+                    && TRAY_OK.load(Ordering::SeqCst)
+                    && !FORCE_QUIT.load(Ordering::SeqCst)
+                    && std::env::var("VNOTE_QUIT_ON_CLOSE").map_or(true, |v| v.is_empty())
+                {
                     api.prevent_close();
                     let _ = window.hide();
                 }
@@ -193,7 +208,7 @@ fn main() {
             commands::db::db_open, commands::db::db_exec, commands::db::db_query, commands::db::db_begin, commands::db::db_commit, commands::db::db_rollback, commands::db::db_close,
             commands::runner::run_native, commands::runner::run_native_cancel, commands::assets::link_fetch,
             commands::assets::asset_put, commands::assets::asset_get, commands::assets::asset_has, commands::assets::asset_delete, commands::assets::asset_list,
-            commands::app_fs::app_dirs, commands::app_fs::config_read, commands::app_fs::config_write, commands::app_fs::path_exists, commands::app_fs::reveal_path, commands::app_fs::open_release_url, commands::app_fs::open_unsplash_url, commands::app_fs::export_save, commands::app_fs::export_save_file, show_reminder, open_task, commands::app_fs::workspace_remove,
+            commands::app_fs::app_dirs, commands::app_fs::config_read, commands::app_fs::config_write, commands::app_fs::path_exists, commands::app_fs::reveal_path, commands::app_fs::open_release_url, commands::app_fs::open_unsplash_url, commands::app_fs::open_web_url, commands::app_fs::export_save, commands::app_fs::export_save_file, commands::app_fs::state_fs_read, commands::app_fs::state_fs_write, commands::app_fs::state_fs_rename, commands::app_fs::state_fs_remove, show_reminder, open_task, commands::app_fs::workspace_remove,
             commands::keychain::keychain_set, commands::keychain::keychain_get, commands::keychain::keychain_delete,
             commands::backup_folder::pick_backup_folder, commands::backup_folder::restore_backup_folder, commands::backup_folder::default_backup_folder, commands::backup_folder::folder_read, commands::backup_folder::folder_write, commands::backup_folder::folder_remove, commands::backup_folder::folder_list, commands::oauth::oauth_listen, commands::oauth::oauth_wait, commands::oauth::oauth_cancel, commands::oauth::open_oauth_url,
             tick_count, window_visible, open_capture, capture_shortcut_set, exe_path, commands::app_fs::print_html, commands::system::system_info, commands::ai::ai_post

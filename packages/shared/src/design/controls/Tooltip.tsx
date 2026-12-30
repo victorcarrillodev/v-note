@@ -18,7 +18,13 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
       <T.Trigger
         asChild
         onFocus={(e) => { if (isReturningFocus()) e.preventDefault(); }}
-        onPointerDown={() => { pressed.current = true; }}
+        onPointerDown={() => {
+          pressed.current = true;
+          setOpen(false);
+          const reset = () => { pressed.current = false; };
+          window.addEventListener("pointerup", reset, { once: true });
+          window.addEventListener("pointercancel", reset, { once: true });
+        }}
         onPointerUp={() => { pressed.current = false; }}
         onPointerLeave={() => { pressed.current = false; }}
       >{children}</T.Trigger>

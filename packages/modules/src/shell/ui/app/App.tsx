@@ -1,7 +1,7 @@
 import { newId } from "@vnote/shared";
 import { coreText } from "@vnote/shared/i18n";
 import { UpdateNotice } from "./UpdateNotice";
-import { Button, Dialog, InlineAlert, SAVED_ACCENTS_EVENT, loadSavedAccents } from "@vnote/shared/design";
+import { Button, Dialog, InlineAlert, SAVED_ACCENTS_EVENT, hasOpenModal, loadSavedAccents } from "@vnote/shared/design";
 import { commitImport } from "@vnote/modules/import";
 import { ImportView } from "@vnote/modules/import/ui";
 import { GlobalShortcutProvider, useGlobalShortcut } from "@vnote/modules/capture/ui";
@@ -164,6 +164,7 @@ function Main({
   const [activeStickyNoteId, setActiveStickyNoteId] = useState<string | null>(null);
   const [stickiesVersion, setStickiesVersion] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [backupInitialDest, setBackupInitialDest] = useState<"local-folder" | "google-drive" | "dropbox" | "github" | undefined>(undefined);
   const [conflictReviewOpen, setConflictReviewOpen] = useState(false);
   const [conflictReviewInitialId, setConflictReviewInitialId] = useState<string | undefined>(undefined);
   const openConflictReview = useCallback((initialId?: string) => {
@@ -327,8 +328,9 @@ function Main({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+      if (hasOpenModal() || document.querySelector("[data-fullscreen-dialog]")) return;
       const combo = comboFromEvent(e);
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n" && openedRef.current) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.getModifierState?.("AltGraph") && e.shiftKey && e.key.toLowerCase() === "n" && openedRef.current) {
         e.preventDefault();
         setQuickStickyOpen(true);
         return;
@@ -409,7 +411,8 @@ function Main({
     }
   };
 
-  const openCloudBackupSetup = () => {
+  const openCloudBackupSetup = (destination?: "local-folder" | "google-drive" | "dropbox" | "github") => {
+    setBackupInitialDest(destination);
     if (unified && unifiedBackup) setView("backup");
     else if (backup) {
       setRestoreSource(backup.createRestoreSource());
@@ -764,14 +767,14 @@ function Main({
   if (view === "workspaces" && noWorkspaces && !opened) {
     return (
       <GlobalShortcutProvider value={shortcutState}>
-        <main id="contenido" className="min-h-screen w-screen overflow-y-auto bg-[var(--c-canvas)]">
+        <main id="contenido" className="min-h-screen w-full overflow-y-auto bg-[var(--c-canvas)]">
           <WelcomeScreen
             busy={onboardingBusy}
             error={error}
             onStartLocal={() => void startLocalOnboarding()}
-            onConnectGoogleDrive={openCloudBackupSetup}
-            onConnectGitHub={openCloudBackupSetup}
-            onOtherOptions={openCloudBackupSetup}
+            onConnectGoogleDrive={() => openCloudBackupSetup("google-drive")}
+            onConnectGitHub={() => openCloudBackupSetup("github")}
+            onOtherOptions={() => openCloudBackupSetup()}
           />
         </main>
       </GlobalShortcutProvider>
@@ -823,9 +826,9 @@ function Main({
           busy={onboardingBusy}
           error={error}
           onStartLocal={() => void startLocalOnboarding()}
-          onConnectGoogleDrive={openCloudBackupSetup}
-          onConnectGitHub={openCloudBackupSetup}
-          onOtherOptions={openCloudBackupSetup}
+          onConnectGoogleDrive={() => openCloudBackupSetup("google-drive")}
+          onConnectGitHub={() => openCloudBackupSetup("github")}
+          onOtherOptions={() => openCloudBackupSetup()}
         />
       )}
       {view === "workspaces" && !(noWorkspaces && !opened) && (
@@ -838,8 +841,8 @@ function Main({
           onDeleted={(id) => void afterWorkspaceDeleted(id)}
           onUpdated={() => setWorkspacesVersion((v) => v + 1)}
           showSyncBanner={Boolean(unified && !loadUnifiedConfig(preferences).continuous && preferences.get("onboarding_storage_choice") !== "local" && preferences.get("onboarding_storage_choice") !== "dismissed")}
-          onConnectDrive={() => setView("backup")}
-          onConnectGitHub={() => setView("backup")}
+          onConnectDrive={() => { setBackupInitialDest("google-drive"); setView("backup"); }}
+          onConnectGitHub={() => { setBackupInitialDest("github"); setView("backup"); }}
           onDismissSyncPrompt={() => { preferences.set("onboarding_storage_choice", "dismissed"); setWorkspacesVersion((v) => v + 1); }}
           {...(revealLocation ? { onRevealLocation: revealLocation } : {})}
           {...(pickFolder ? { pickFolder } : {})}
@@ -925,6 +928,7 @@ function Main({
           oauth={unifiedBackup.oauth}
           openAuthUrl={unifiedBackup.openAuthUrl}
           platform={backup.platform}
+          initialDestination={backupInitialDest}
           onRestoreAll={() => setView("restoreAll")}
           legacyWorkspaces={legacyBackupWorkspaces}
           onOpenConflicts={() => openConflictReview()}

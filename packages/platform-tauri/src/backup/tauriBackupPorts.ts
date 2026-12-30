@@ -45,7 +45,13 @@ export class TauriOAuthPort implements OAuthPort {
     // Rust solo acepta el retorno que traiga este `state`: una petición ajena al puerto local no gasta el intento.
     const state = new URL(authUrl).searchParams.get("state") ?? "";
     const waiting = this.invoke("oauth_wait", { expectedState: state }) as Promise<string>;
-    await this.invoke("open_oauth_url", { url: authUrl });
+    try {
+      await this.invoke("open_oauth_url", { url: authUrl });
+    } catch (e) {
+      waiting.catch(() => {});
+      await this.cancel().catch(() => {});
+      throw e;
+    }
     return `http://127.0.0.1:${this.port}${await waiting}`;
   }
 

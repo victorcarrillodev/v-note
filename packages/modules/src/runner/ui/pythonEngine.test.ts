@@ -43,7 +43,56 @@ describe("Python aislado", () => {
     expect(r.stdout).toBe("False\n");
     const i = await engine.run("input('?')");
     expect(i.ok).toBe(false);
+    expect(i.needsInput).toBe(true);
+    expect(i.inputPrompt).toBe("?");
     expect(i.error).toMatch(/EOFError|input/);
+  }, 60_000);
+
+  it("admite input() único, múltiples input() con conversión, líneas vacías y CRLF", async () => {
+    const one = await engine.run('n = input("Nombre: ")\nprint(f"Hola {n}")', { stdin: "Ana" });
+    expect(one).toMatchObject({ ok: true, stdout: "Nombre: Hola Ana\n" });
+
+    const two = await engine.run('a = int(input("A: "))\nb = int(input("B: "))\nprint(a + b)', { stdin: "12\n30" });
+    expect(two).toMatchObject({ ok: true, stdout: "A: B: 42\n" });
+
+    const empty = await engine.run('a = input()\nb = input()\nprint(repr((a, b)))', { stdin: "\r\nAna\r\n" });
+    expect(empty).toMatchObject({ ok: true, stdout: "('', 'Ana')\n" });
+  }, 60_000);
+
+  it("admite input() interactivo por turnos, randomSeed estable y except Exception no oculta la solicitud", async () => {
+    const code = 'nombre = input("Nombre: ")\nedad = int(input("Edad: "))\nprint(f"{nombre}:{edad}")';
+    const t1 = await engine.run(code, { interactiveInput: true });
+    expect(t1).toMatchObject({ ok: false, needsInput: true, inputPrompt: "Nombre: ", stdout: "Nombre: " });
+    expect(t1.error).toBeUndefined();
+
+    const t2 = await engine.run(code, { interactiveInput: true, stdin: "Vic\n" });
+    expect(t2).toMatchObject({ ok: false, needsInput: true, inputPrompt: "Edad: ", stdout: "Nombre: Vic\nEdad: " });
+    expect(t2.error).toBeUndefined();
+
+    const t3 = await engine.run(code, { interactiveInput: true, stdin: "Vic\n25\n" });
+    expect(t3).toMatchObject({ ok: true, stdout: "Nombre: Vic\nEdad: 25\nVic:25\n" });
+
+    const game = 'import random\nn = random.randint(1, 100)\ng = int(input("Adivina: "))\nprint(n, g)';
+    const g1 = await engine.run(game, { interactiveInput: true, randomSeed: 42 });
+    const g2 = await engine.run(game, { interactiveInput: true, randomSeed: 42, stdin: "7\n" });
+    const g3 = await engine.run(game, { interactiveInput: true, randomSeed: 42, stdin: "7\n" });
+    expect(g1.needsInput).toBe(true);
+    expect(g2.ok).toBe(true);
+    expect(g2.stdout).toBe(g3.stdout);
+
+    const wrapped = 'try:\n    x = input("Dato: ")\nexcept Exception:\n    print("NO_DEBE_CAPTURAR")';
+    const w = await engine.run(wrapped, { interactiveInput: true });
+    expect(w).toMatchObject({ ok: false, needsInput: true, inputPrompt: "Dato: " });
+    expect(w.stdout).not.toContain("NO_DEBE_CAPTURAR");
+  }, 60_000);
+
+  it("admite sys.stdin.read() y no contamina globals() ni builtins.input", async () => {
+    const r = await engine.run("import sys\nprint(sys.stdin.read().strip())", { stdin: "uno\ndos" });
+    expect(r).toMatchObject({ ok: true, stdout: "uno\ndos\n" });
+
+    const clean = await engine.run("import builtins\nprint([k for k in globals() if 'vnote' in k], builtins.input.__module__)");
+    expect(clean.ok).toBe(true);
+    expect(clean.stdout).toContain("[] ");
   }, 60_000);
 
   it("la salida sin salto de línea de una ejecución no se cuela en la siguiente (ni tras truncar)", async () => {

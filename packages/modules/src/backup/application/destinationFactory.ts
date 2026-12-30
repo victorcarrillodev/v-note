@@ -19,6 +19,8 @@ export type DestinationConfig =
   | { kind: "github"; owner: string; repo: string; branch?: string; accountLabel?: string };
 
 export const GITHUB_BACKUP_ACCOUNT = "github:backup";
+export const OAUTH_CLIENT_SECRET_PREFIX = "oauth:client-secret:";
+export const oauthClientSecretAccount = (provider: OAuthProviderId): string => `${OAUTH_CLIENT_SECRET_PREFIX}${provider}`;
 /** Cuenta del llavero con la contraseña del respaldo cifrado (RF-17): nunca va a la configuración, los registros ni el respaldo. */
 export const BACKUP_PASSWORD_ACCOUNT = "backup.password";
 
@@ -82,13 +84,19 @@ async function createRawDestination(cfg: DestinationConfig, d: DestinationDeps):
     case "google-drive": {
       const clientId = resolveOAuthClientId("google-drive", cfg.clientId);
       if (!clientId || !cfg.folderId.trim()) return bad("Faltan el client ID o la carpeta de Google Drive");
-      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId, ...oauthSecretOf("google-drive", clientId) });
+      const builtInSecret = oauthSecretOf("google-drive", clientId).clientSecret;
+      const customSecret = builtInSecret ? "" : ((await d.keychain.get(oauthClientSecretAccount("google-drive")).catch(() => null))?.trim() ?? "");
+      const clientSecret = builtInSecret || customSecret;
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "google-drive", clientId, ...(clientSecret ? { clientSecret } : {}) });
       return ok(new GoogleDriveDestination({ fetch: d.fetch, getAccessToken: (forceRefresh) => tokens.getAccessToken(forceRefresh), folderId: cfg.folderId.trim() }));
     }
     case "dropbox": {
       const clientId = resolveOAuthClientId("dropbox", cfg.clientId);
       if (!clientId) return bad("Falta el client ID de Dropbox");
-      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId, ...oauthSecretOf("dropbox", clientId) });
+      const builtInSecret = oauthSecretOf("dropbox", clientId).clientSecret;
+      const customSecret = builtInSecret ? "" : ((await d.keychain.get(oauthClientSecretAccount("dropbox")).catch(() => null))?.trim() ?? "");
+      const clientSecret = builtInSecret || customSecret;
+      const tokens = new OAuthTokenStore({ keychain: d.keychain, fetch: d.fetch, provider: "dropbox", clientId, ...(clientSecret ? { clientSecret } : {}) });
       return ok(new DropboxDestination({ fetch: d.fetch, getAccessToken: (forceRefresh) => tokens.getAccessToken(forceRefresh), ...(cfg.basePath ? { basePath: cfg.basePath } : {}) }));
     }
     case "github": {

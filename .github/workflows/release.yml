@@ -44,16 +44,34 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Check Google OAuth secret
+        shell: bash
+        env:
+          VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$VITE_GOOGLE_CLIENT_SECRET" ]; then
+            echo "::error::Falta el secreto GOOGLE_CLIENT_SECRET en Settings > Secrets and variables > Actions. Sin él, Google Drive rechazará el intercambio de tokens."
+            exit 1
+          fi
+
+      - name: Generate Tauri brand config
+        id: brand
+        shell: bash
+        run: |
+          echo "config=$(node scripts/brand-overrides.mjs)" >> "$GITHUB_OUTPUT"
+
       - name: Build Tauri Desktop
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
           TAURI_PASSWORD: ${{ secrets.TAURI_PASSWORD }}
+          VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         with:
           projectPath: apps/desktop
           # MSI y RPM no admiten versiones con «-beta.N»: Windows solo NSIS (.exe) y Linux solo .deb y AppImage.
-          args: --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || matrix.platform == 'ubuntu-latest' && ' --bundles deb,appimage' || '' }}
+          args: --config '${{ steps.brand.outputs.config }}' --target ${{ matrix.target }}${{ matrix.platform == 'windows-latest' && ' --bundles nsis' || matrix.platform == 'ubuntu-latest' && ' --bundles deb,appimage' || '' }}
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4

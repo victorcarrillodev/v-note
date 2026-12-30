@@ -32,7 +32,12 @@ export function FragmentBar({ index, total, fragmentKey, hidden, current, readOn
       {!readOnly && (
         <IconButton
           icon="drag" label={t("editor.codeView.drag", { n })} aria-description={t("editor.codeView.dragHelp")} data-fragment-handle={fragmentKey} className={`${SMALL} cursor-grab touch-none`}
-          onPointerDown={(e) => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); press.current = { y: e.clientY, active: false }; }}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* algunos WebViews rechazan captura sintética */ }
+            press.current = { y: e.clientY, active: false };
+          }}
           onPointerMove={(e) => {
             const p = press.current;
             // Activo sin arrastre en el editor: se canceló con Esc y no se reanuda hasta volver a pulsar.
@@ -42,6 +47,7 @@ export function FragmentBar({ index, total, fragmentKey, hidden, current, readOn
           }}
           onPointerUp={() => end(true)}
           onPointerCancel={() => end(false)}
+          onLostPointerCapture={() => end(false)}
           onKeyDown={(e) => {
             if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             e.preventDefault();

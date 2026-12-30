@@ -6,7 +6,7 @@ import { MemoryAssetStore, PageService, assetUrl, type Block } from "@vnote/modu
 import { updateFor } from "@vnote/modules/content/testing/builders";
 import { renderWithI18n } from "../../session/ui/testSupport/renderWithI18n";
 import { makeController } from "../../session/ui/testSupport/withController";
-import { ExportDialog, type ExportRuntime } from "./ExportDialog";
+import { ExportDialog, exportFileName, type ExportRuntime } from "./ExportDialog";
 
 async function setup(opts: { children?: boolean } = {}) {
   const { controller } = await makeController();
@@ -51,6 +51,12 @@ describe("diálogo de exportar (T-412)", () => {
     await waitFor(() => expect(runtime.saveHtml).toHaveBeenCalled());
     const name = (runtime.saveHtml as ReturnType<typeof vi.fn>).mock.calls[0]![0] as string;
     expect(name).toMatch(/^[^/\\:*?"<>|]+\.html$/);
+  });
+  it("exportFileName evita nombres reservados y puntos finales de NTFS en Windows", () => {
+    expect(exportFileName("CON", "html")).toBe("_CON.html");
+    expect(exportFileName("aux.", "html")).toBe("_aux.html");
+    expect(exportFileName("nota. ", "html")).toBe("nota.html");
+    expect(exportFileName("a:b?c*", "html")).toBe("a_b_c_.html");
   });
   it("con páginas hijas el documento las incluye con su índice", async () => {
     const { user, runtime } = await setup({ children: true });

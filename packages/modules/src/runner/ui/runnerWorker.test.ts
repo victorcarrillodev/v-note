@@ -31,7 +31,7 @@ vi.mock("pyodide", () => ({
     const dict = Object.assign(() => ({ destroy() {} }), { destroy() {} });
     return {
       globals: { get: () => dict },
-      runPython: (code: string) => { if (!code.startsWith("import sys")) seen.push(scope.fetch, scope.XMLHttpRequest); },
+      runPython: (code: string) => { if (!code.startsWith("import sys") && !code.includes("_vnote_builtins")) seen.push(scope.fetch, scope.XMLHttpRequest); },
       setStdout() {}, setStderr() {}, setStdin() {},
     };
   },

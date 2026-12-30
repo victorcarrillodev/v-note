@@ -66,8 +66,8 @@ ${paletteBlocks}
 :root[data-font="serif"] { --font-content: var(--font-serif); }
 :root[data-font="mono"] { --font-content: var(--font-mono); }
 
-/* Foco sin resaltado: ningún componente dibuja contorno ni anillo (decisión del usuario, 2026-12-10). El contraste forzado del sistema sí lo muestra. */
-*:focus, *:focus-visible { outline: none; }
+/* Foco sin resaltado: ningún componente dibuja contorno ni anillo (decisión del usuario, 2026-12-10). En @layer base para no pisar utilidades de estado (aria-checked:outline en muestras de color). */
+@layer base { *:focus, *:focus-visible { outline: none; } }
 * { -webkit-tap-highlight-color: transparent; }
 
 /* Campos de texto con foco: borde de control reforzado y neutro, para saber dónde se escribe (el editor no lleva ninguno). */

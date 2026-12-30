@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryKeychain, ok, oauthDefaults } from "@vnote/shared";
+import { MemoryKeychain, ok, oauthDefaults, oauthSecrets } from "@vnote/shared";
 import type { LocalSyncState, RemoteManifest, SyncStateStore } from "@vnote/modules/backup";
 import { renderWithI18n } from "./testSupport/renderWithI18n";
 import { MemoryPreferences } from "@vnote/modules/settings/ui";
@@ -227,11 +227,68 @@ describe("UnifiedBackupPanel", () => {
   });
 
   it("Google Drive no pide Client ID, ID de carpeta ni configuración avanzada: solo «Conectar»", async () => {
-    const { user } = await setup();
-    await user.click(screen.getByRole("radio", { name: "Google Drive" }));
-    expect(screen.getByRole("button", { name: "Conectar con Google Drive" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Client ID de OAuth")).not.toBeInTheDocument();
-    expect(screen.queryByText("Configuración avanzada")).not.toBeInTheDocument();
+    const secrets = oauthSecrets as unknown as Record<string, string>;
+    const prev = secrets["google-drive"];
+    secrets["google-drive"] = "sec_app";
+    try {
+      const { user } = await setup();
+      await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+      expect(screen.getByRole("button", { name: "Conectar con Google Drive" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("Client ID de OAuth")).not.toBeInTheDocument();
+      expect(screen.queryByText("Configuración avanzada")).not.toBeInTheDocument();
+    } finally {
+      secrets["google-drive"] = prev ?? "";
+    }
+  });
+
+  it("Google Drive avisa y muestra configuración avanzada cuando falta el secreto OAuth en la compilación", async () => {
+    const secrets = oauthSecrets as unknown as Record<string, string>;
+    const prev = secrets["google-drive"];
+    secrets["google-drive"] = "";
+    try {
+      const { user } = await setup();
+      await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+      expect(screen.getByText(/no incluye el secreto OAuth predeterminado/i)).toBeInTheDocument();
+      expect(screen.getByLabelText("Client ID de OAuth")).toBeInTheDocument();
+      expect(screen.getByLabelText(/Client Secret de OAuth/i)).toBeInTheDocument();
+    } finally {
+      secrets["google-drive"] = prev ?? "";
+    }
+  });
+
+  it("Google Drive envía el Client Secret guardado en el llavero al conectar si falta el secreto integrado", async () => {
+    const secrets = oauthSecrets as unknown as Record<string, string>;
+    const prev = secrets["google-drive"];
+    secrets["google-drive"] = "";
+    const tokenBodies: string[] = [];
+    const keychain = new MemoryKeychain();
+    await keychain.set("oauth:client-secret:google-drive", "sec_custom_llavero");
+    const f = async (url: string, init?: { body?: string }) => {
+      if (url.includes("oauth2.googleapis.com/token")) {
+        tokenBodies.push(String(init?.body ?? ""));
+        return { status: 200, headers: { get: () => null }, json: async () => ({ access_token: "acc", refresh_token: "ref", expires_in: 3600 }), text: async () => "" };
+      }
+      return { status: 200, headers: { get: () => null }, json: async () => ({ files: [{ id: "folder-1", name: "v-note-backup" }] }), text: async () => "" };
+    };
+    try {
+      const { user } = await setup({
+        keychain,
+        fetch: f as never,
+        oauth: {
+          redirectUri: "http://127.0.0.1:1/cb",
+          authorize: async (authUrl) => {
+            const st = new URL(authUrl).searchParams.get("state") ?? "";
+            return `http://127.0.0.1:1/cb?code=c1&state=${st}`;
+          },
+        },
+      });
+      await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+      await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
+      await waitFor(() => expect(tokenBodies).toHaveLength(1));
+      expect(tokenBodies[0]).toContain("client_secret=sec_custom_llavero");
+    } finally {
+      secrets["google-drive"] = prev ?? "";
+    }
   });
 
   describe("con Client ID de la app incluido (sin configuración técnica)", () => {

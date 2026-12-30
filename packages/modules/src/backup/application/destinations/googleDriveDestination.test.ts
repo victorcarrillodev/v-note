@@ -277,4 +277,60 @@ describe("GoogleDriveDestination (T-032, T-033, T-034)", () => {
     expect(res.ok).toBe(true);
     expect(getAccessToken).toHaveBeenCalledWith(true);
   });
+
+  it("renueva el token ante 401 en ensureDriveBackupFolder (root), DELETE y listRevisions", async () => {
+    const calls: string[] = [];
+    let folderAttempts = 0;
+    let deleteAttempts = 0;
+    let revAttempts = 0;
+    const fakeFetch = async (url: string, init?: { method?: string }) => {
+      const method = init?.method ?? "GET";
+      calls.push(`${method} ${url}`);
+      if (method === "GET" && url.includes("application%2Fvnd.google-apps.folder")) {
+        folderAttempts++;
+        if (folderAttempts === 1) return { status: 401, headers: { get: () => null }, text: async () => "expired", json: async () => ({}) };
+        return { status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({ files: [{ id: "auto-folder", name: "v-note-backup" }] }) };
+      }
+      if (method === "GET" && url.includes("name%3D'backup-manifest.json'")) {
+        return { status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({ files: [{ id: "mid-1" }] }) };
+      }
+      if (method === "GET" && url.includes("/files/mid-1?alt=media")) {
+        const body = JSON.stringify({ version: 4, revision: "r1", updatedAt: 100, files: { "old.md": { sha256: "s", size: 1, remoteId: "rid-old" } } });
+        return { status: 200, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) };
+      }
+      if (method === "DELETE" && url.includes("/files/rid-old")) {
+        deleteAttempts++;
+        if (deleteAttempts === 1) return { status: 401, headers: { get: () => null }, text: async () => "expired", json: async () => ({}) };
+        return { status: 204, headers: { get: () => null }, text: async () => "", json: async () => ({}) };
+      }
+      if (method === "PATCH" && url.includes("uploadType=media")) {
+        return { status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({ id: "mid-1" }) };
+      }
+      if (method === "GET" && url.includes("/files/mid-1/revisions")) {
+        revAttempts++;
+        if (revAttempts === 1) return { status: 401, headers: { get: () => null }, text: async () => "expired", json: async () => ({}) };
+        return { status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({ revisions: [{ id: "rv1", modifiedTime: "2026-01-01T00:00:00.000Z" }] }) };
+      }
+      return { status: 200, headers: { get: () => null }, text: async () => "", json: async () => ({}) };
+    };
+    const getAccessToken = vi.fn(async (force?: boolean) => (force ? "fresh-tok" : "stale-tok"));
+    const drive = new GoogleDriveDestination({ fetch: fakeFetch as never, getAccessToken, folderId: "root" });
+
+    const manifest = await drive.readManifest();
+    expect(manifest.ok).toBe(true);
+    expect(folderAttempts).toBe(2);
+
+    const applied = await drive.applyChanges({
+      put: [],
+      remove: ["old.md"],
+      nextManifest: { version: 4, revision: "r2", updatedAt: 200, files: {} },
+    });
+    expect(applied.ok).toBe(true);
+    expect(deleteAttempts).toBe(2);
+
+    const revs = await drive.listRevisions();
+    expect(revs.ok).toBe(true);
+    expect(revAttempts).toBe(2);
+    expect(getAccessToken).toHaveBeenCalledWith(true);
+  });
 });

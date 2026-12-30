@@ -114,11 +114,20 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       drag.line?.remove();
     };
 
+    const cancelDrag = () => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      d.line?.remove();
+    };
+
     document.addEventListener("dragstart", onDragStart, true);
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("pointermove", onPointerMove, true);
     document.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("pointercancel", cancelDrag, true);
+    window.addEventListener("blur", cancelDrag);
     return () => {
       drag?.line?.remove();
       drag = null;
@@ -127,6 +136,8 @@ export function usePointerBlockDrag(editor: BlockNoteEditor<any, any, any>, bloc
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("pointercancel", cancelDrag, true);
+      window.removeEventListener("blur", cancelDrag);
     };
   }, [editor]);
 }

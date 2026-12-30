@@ -117,7 +117,7 @@ describe("connectOAuth", () => {
     };
     const f = async () => jsonRes(200, { access_token: "A", refresh_token: "R", expires_in: 3600 });
     const r = await connectOAuth({ port, fetch: f as never, provider: "dropbox", clientId: "cid", keychain: kc });
-    expect(r).toEqual({ ok: true });
+    expect(r).toEqual({ ok: true, accessToken: "A" });
     expect(prepared).toBe(true);
     expect(await kc.get("oauth:dropbox")).toBe("R");
   });
@@ -157,6 +157,6 @@ describe("connectOAuth", () => {
       return jsonRes(200, { user: { displayName: "Ana", emailAddress: "ana@example.com" } });
     };
     const r = await connectOAuth({ port, fetch: f as never, provider: "google-drive", clientId: "cid", keychain: kc });
-    expect(r).toEqual({ ok: true, account: { name: "Ana", email: "ana@example.com" } });
+    expect(r).toEqual({ ok: true, accessToken: "A", account: { name: "Ana", email: "ana@example.com" } });
   });
 });

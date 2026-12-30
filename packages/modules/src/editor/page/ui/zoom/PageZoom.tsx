@@ -45,7 +45,7 @@ export function PageZoom({ preferences, children }: { preferences: PreferenceSto
     if (!target) return;
     const onWheel = (e: WheelEvent) => {
       // `defaultPrevented`: otro componente (lienzo, grafo) ya usó este gesto para su propio zoom.
-      if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
       e.preventDefault();
       travel.current += e.deltaY;
       if (Math.abs(travel.current) < WHEEL_THRESHOLD) return;

@@ -36,30 +36,48 @@ const toB64 = (b: Uint8Array) => {
 };
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-/** Almacén local de archivos de estado/rollback en el escritorio (con respaldo en memoria si el almacenamiento falla). */
+/**
+ * Almacén local de estado/rollback/diccionario en disco vía Tauri (`<app_data_dir>/state/`).
+ * Evita el tope de ~5 MB de `localStorage` y migra transparentemente cualquier dato previo guardado ahí.
+ */
 function createDesktopFsPort(prefix = "vnote:syncfs:"): TauriFsPort {
   const mem = new Map<string, Uint8Array>();
   return {
     async readFile(path) {
       try {
-        const raw = localStorage.getItem(prefix + path);
-        if (raw !== null) return fromB64(raw);
-      } catch { /* fallback memoria */ }
+        const disk = await invoke<string | null>("state_fs_read", { path });
+        if (disk !== null && disk !== undefined) return fromB64(disk);
+      } catch {
+        const hit = mem.get(path);
+        if (hit) return new Uint8Array(hit);
+      }
+      // Migración única desde localStorage (versiones anteriores).
+      try {
+        const legacy = localStorage.getItem(prefix + path);
+        if (legacy !== null) {
+          const bytes = fromB64(legacy);
+          await invoke("state_fs_write", { path, data: legacy }).catch(() => {});
+          try { localStorage.removeItem(prefix + path); } catch { /* ignorar */ }
+          mem.set(path, new Uint8Array(bytes));
+          return bytes;
+        }
+      } catch { /* sin localStorage */ }
       const hit = mem.get(path);
       return hit ? new Uint8Array(hit) : null;
     },
     async writeFile(path, bytes) {
       const copy = new Uint8Array(bytes);
       mem.set(path, copy);
-      try { localStorage.setItem(prefix + path, toB64(copy)); } catch { /* cuota/modo privado */ }
+      await invoke("state_fs_write", { path, data: toB64(copy) });
     },
     async renameFile(from, to) {
-      const existing = await this.readFile(from);
-      if (existing) await this.writeFile(to, existing);
-      await this.removeFile(from);
+      const hit = mem.get(from);
+      if (hit) { mem.set(to, hit); mem.delete(from); }
+      await invoke("state_fs_rename", { from, to });
     },
     async removeFile(path) {
       mem.delete(path);
+      await invoke("state_fs_remove", { path });
       try { localStorage.removeItem(prefix + path); } catch { /* ignorar */ }
     },
   };
@@ -172,7 +190,11 @@ async function start() {
   const windowClose = new TauriWindowClose(getCurrentWindow());
   const spell = await spellServices(desktopFs, preferences);
   const charts = chartServices();
-  const weblinks = { fetcher: new TauriLinkFetcher(invoke), settings: () => loadLinkSettings(preferences) };
+  const weblinks = {
+    fetcher: new TauriLinkFetcher(invoke),
+    settings: () => loadLinkSettings(preferences),
+    openUrl: (url: string) => void invoke("open_web_url", { url }).catch(() => {}),
+  };
   createRoot(document.getElementById("root")!).render(
     <I18nextProvider i18n={i18n}>
       <SpellcheckProvider value={spell}>

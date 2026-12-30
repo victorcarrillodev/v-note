@@ -35,3 +35,11 @@ describe("configuración de marca del instalador", () => {
     expect(windows[0].dragDropEnabled).toBe(false);
   });
 });
+
+describe("workflow de publicación de escritorio", () => {
+  it("inyecta VITE_GOOGLE_CLIENT_SECRET y aplica brand-overrides en release.yml", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
+    expect(workflow).toContain("VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}");
+    expect(workflow).toContain("scripts/brand-overrides.mjs");
+  });
+});

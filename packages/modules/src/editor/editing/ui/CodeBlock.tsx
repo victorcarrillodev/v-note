@@ -5,7 +5,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { findLanguage, languageOfFile } from "./code/languages";
 import { CodeLanguageField, useLanguageLabel } from "./code/CodeLanguageField";
 import { downloadText } from "./code/downloadText";
-import { RunProgress, useCodeRun } from "./code/codeRun";
+import { RunProgress, StdinField, useCodeRun } from "./code/codeRun";
 import { CodeViewContext } from "./code/CodeViewContext";
 import { FileNameField } from "./code/FileNameField";
 import { useCaretGuard, type CaretEditor } from "./code/useCaretGuard";
@@ -157,6 +157,7 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
     { label: t("editor.codeFile.newFile"), icon: "create", onSelect: () => setNaming("new") },
   ];
   const moreItems: HeaderItems = [
+    ...(canRun && editable && runner.runnable !== "python" ? [{ label: t(runner.showStdin ? "editor.run.hideStdin" : "editor.run.showStdin"), onSelect: () => { setCollapsed(false); runner.setShowStdin((v) => !v); } }] : []),
     ...(file && editable ? [
       { label: t("editor.codeFile.rename"), onSelect: () => setNaming("rename") },
       { label: t("editor.codeFile.hide"), onSelect: () => setHidden(true) },
@@ -175,12 +176,12 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
   return (
     <div data-code-block {...(file ? { "data-code-file": file.name } : {})} className={`w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--c-border)] ${hidden ? "border-dashed" : ""} ${file ? "border-l-4 border-l-[var(--c-accent)] [border-left-style:solid]" : ""}`}>
       {hidden ? (
-        <div ref={bar} contentEditable={false} data-code-bar className="flex min-h-8 items-center justify-between gap-2 px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
+        <div ref={bar} contentEditable={false} data-code-bar onMouseDown={(e) => e.stopPropagation()} className="flex min-h-8 items-center justify-between gap-2 px-2 text-[length:var(--text-ui-small-size)] text-[var(--c-text-muted)]">
           {title}
           <Button variant="ghost" size="sm" aria-label={t("editor.codeFile.showAria", { label: labelAria })} onClick={() => setHidden(false)}>{t("editor.codeFile.show")}</Button>
         </div>
       ) : (
-        <div ref={bar} contentEditable={false} data-code-bar className={`@container flex min-h-9 flex-wrap items-center gap-1 bg-[var(--c-card)] px-2 py-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] ${collapsed ? "" : "border-b border-[var(--c-border)]"}`}>
+        <div ref={bar} contentEditable={false} data-code-bar onMouseDown={(e) => e.stopPropagation()} className={`@container flex min-h-9 flex-wrap items-center gap-1 bg-[var(--c-card)] px-2 py-1 text-[length:var(--text-ui-small-size)] text-[var(--c-text)] ${collapsed ? "" : "border-b border-[var(--c-border)]"}`}>
           {/* Un solo grupo que cede ancho: un nombre largo se recorta y las acciones bajan de fila solo si el bloque es estrecho. */}
           <div className={`flex min-w-0 flex-1 basis-60 items-center gap-1 ${naming ? "flex-wrap" : ""}`}>
             <IconButton icon={collapsed ? "expand" : "collapse"} label={t(collapsed ? "editor.codeFile.expand" : "editor.codeFile.collapse")} aria-expanded={!collapsed} className={ICON_SM} onClick={() => setCollapsed(!collapsed)} />
@@ -228,7 +229,8 @@ export function CodeBlockView({ block, editor, contentRef }: { block: CodeBlock;
             <code ref={attach} data-code-content spellCheck={false} className="block whitespace-pre font-[family-name:var(--font-mono)] " />
           </pre>
         </div>
-        {output && <RunOutput result={output} onClear={runner.clear} />}
+        {canRun && <StdinField runner={runner} onRun={() => run()} />}
+        {output && <RunOutput result={output} onClear={runner.clear} onSubmitInput={runner.awaitingInput ? runner.submitInput : undefined} onSendEof={runner.awaitingInput ? runner.sendEof : undefined} />}
       </div>
     </div>
   );

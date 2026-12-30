@@ -56,6 +56,7 @@ impl Database {
         }
         let conn = if in_memory { Connection::open_in_memory() } else { Connection::open(path) }.map_err(|e| e.to_string())?;
         if !in_memory {
+            conn.busy_timeout(std::time::Duration::from_millis(5000)).map_err(|e| e.to_string())?;
             conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
             conn.pragma_update(None, "synchronous", "FULL").map_err(|e| e.to_string())?;
         }

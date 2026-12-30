@@ -141,9 +141,10 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
     if (next) { e.preventDefault(); setRepositioning(next); }
   };
   const onDragStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!repositioning) return;
+    if (!repositioning || e.button !== 0) return;
+    e.preventDefault();
     drag.current = { start: repositioning, x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* captura sintética */ }
   };
   const onDragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current, el = coverRef.current;
@@ -293,7 +294,7 @@ export function PageHeader({ controller, pageId, onExport, assets, workspaceName
             {coverControls}
             {repositioning && (
               <div ref={areaRef} role="group" tabIndex={0} aria-label={t("cover.repositionArea")} data-testid="reposition-area" onKeyDown={onRepositionKey}
-                onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={() => { drag.current = null; }}
+                onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}
                 className="absolute inset-0 z-[var(--z-sticky)] cursor-grab touch-none active:cursor-grabbing" />
             )}
             {repositionBar}

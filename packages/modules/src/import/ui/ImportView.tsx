@@ -51,7 +51,7 @@ export function ImportView({ store, assets, clock, onOpen, parentId }: { store: 
         files = zip.value;
         title ||= picked[0]!.name.replace(/\.zip$/i, "");
       } else {
-        const withPath = picked.map((f) => ({ f, rel: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name }));
+        const withPath = picked.map((f) => ({ f, rel: ((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name).replace(/\\/g, "/") }));
         const root = withPath[0]?.rel.includes("/") ? withPath[0]!.rel.split("/")[0]! : "";
         title ||= root || t("import.defaultName");
         files = await Promise.all(withPath.map(async ({ f, rel }) => ({ path: root && rel.startsWith(`${root}/`) ? rel.slice(root.length + 1) : rel, data: await readBytes(f) })));

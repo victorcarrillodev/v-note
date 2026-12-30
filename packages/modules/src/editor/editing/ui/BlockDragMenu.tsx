@@ -159,7 +159,9 @@ const FIRST_LINE_POSITION: ComponentProps<typeof SideMenuController>["floatingUI
         const text = (reference as { contextElement?: Element }).contextElement?.querySelector(".bn-inline-content");
         if (!text) return {};
         const top = text.getBoundingClientRect().top - reference.getBoundingClientRect().top;
-        return { y: y + top + (parseFloat(getComputedStyle(text).lineHeight) - rects.floating.height) / 2 };
+        const cs = getComputedStyle(text);
+        const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 16) * 1.2;
+        return { y: y + top + (lh - rects.floating.height) / 2 };
       },
     }],
   },

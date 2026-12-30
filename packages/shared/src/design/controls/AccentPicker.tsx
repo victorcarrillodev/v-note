@@ -33,9 +33,9 @@ type Tab = "vivid" | "pastel" | "gradient" | "mine";
 const TABS: Tab[] = ["vivid", "pastel", "gradient", "mine"];
 
 const GRID_SWATCH =
-  "aspect-square w-full rounded-full aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)] [@media(pointer:coarse)]:min-h-9";
+  "aspect-square w-full rounded-full border border-[var(--c-border-control)] aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-1 aria-checked:outline-[var(--c-text)] [@media(pointer:coarse)]:min-h-9";
 const SWATCH =
-  "h-7 w-7 rounded-full aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-2 aria-checked:outline-[var(--c-text)] [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9";
+  "h-7 w-7 rounded-full border border-[var(--c-border-control)] aria-checked:outline aria-checked:outline-2 aria-checked:outline-offset-2 aria-checked:outline-[var(--c-text)] [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9";
 
 export interface AccentPickerProps {
   value: Accent;

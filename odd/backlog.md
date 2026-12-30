@@ -5,6 +5,7 @@ Lista de pendientes por hacer, ordenada por impacto. Origen: recomendaciones del
 ## Para que sea confiable
 - [x] B-1 Verificación real en escritorio: abrir la app con la CSP, probar respaldo a carpeta y a GitHub de punta a punta, y Drive/Dropbox con client ID propio (hoy solo con simuladores). _(verificación manual omitida por decisión del usuario, 2026-12-20)_
 - [ ] B-2 Instalador de Windows y aviso de actualizaciones: publicar con `package.yml` (ver `release-readiness` T-4). Sin firma, Windows muestra advertencia.
+- [ ] B-17 Auto-updater e instalador Windows personalizado (futura spec): agregar actualización automática en la app de escritorio (`tauri-plugin-updater`, firma criptográfica `.sig` + `latest.json` en GitHub Releases y aviso/descarga/instalación desde la UI) y personalizar el instalador `.exe` (NSIS) con los logos, ícono y gráficos de marca (`installerIcon`, `headerImage`, `sidebarImage` y pantallas personalizadas en español/inglés).
 - [x] B-3 Cifrado opcional del respaldo con contraseña (hoy va en claro al destino). → spec `015-v-note-plataforma-y-flujo-ia` RF-16 a RF-18, T-052 a T-060 (AES-GCM + PBKDF2, contraseña en el llavero).
 - [x] B-4 Historial de versiones por página: volver a una versión anterior del contenido. → spec `015-v-note-plataforma-y-flujo-ia` RF-12 a RF-15, T-040 a T-051 (panel «Versiones» en el menú de la página).
 

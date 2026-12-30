@@ -111,7 +111,7 @@ export function useUnifiedBackup({
   // RF-104: al cerrar la ventana se sincroniza lo pendiente con un límite de tiempo; si no alcanza, sube en el siguiente inicio.
   useEffect(() => {
     if (!unified || !windowClose) return;
-    return windowClose.onBeforeClose(() => void unified.flushOnClose(), { timeoutMs: DEFAULT_WINDOW_CLOSE_TIMEOUT_MS });
+    return windowClose.onBeforeClose(() => unified.flushOnClose().then(() => undefined), { timeoutMs: DEFAULT_WINDOW_CLOSE_TIMEOUT_MS });
   }, [unified, windowClose]);
 
   const [syncStatus, setSyncStatus] = useState<UnifiedBackupStatus>({ state: "idle", lastSyncAt: null });

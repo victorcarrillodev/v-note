@@ -76,7 +76,7 @@ export function ColorInput({ label, value, onChange, className }: { label: strin
   const handleOpenChange = (o: boolean) => { setOpen(o); if (!o) setText(value); };
   return (
     <span className={cx("relative inline-block size-8 shrink-0 [@media(pointer:coarse)]:size-11", className)}>
-      <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} tabIndex={-1} className="sr-only" />
+      <input type="color" aria-label={label} aria-hidden="true" value={value} onChange={(e) => onChange(e.target.value)} tabIndex={-1} className="sr-only" />
       <Popover open={open} onOpenChange={handleOpenChange} align="start" trigger={<ColorSwatchTrigger label={label} value={value} />}>
         <div className="flex w-56 flex-col gap-2">
           <div role="group" aria-label={label} className="grid grid-cols-8 gap-1">

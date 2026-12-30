@@ -33,13 +33,21 @@ export const browserSaver: FileSaver = {
   async save(name, data) {
     const url = URL.createObjectURL(data);
     const a = document.createElement("a");
-    a.href = url; a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL?.(url), 1000);
   },
 };
 
 export type ExportKind = "png" | "pngTransparent" | "svg" | "csv";
-export const safeName = (title: string): string => (title.trim().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "grafica").slice(0, 60);
+const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+export const safeName = (title: string): string => {
+  const base = (title.trim().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "grafica").slice(0, 60);
+  return WINDOWS_RESERVED_NAME.test(base) ? `_${base}` : base;
+};
 
 /** Exporta sin alterar la gráfica; devuelve el motivo si falla (RF-7.5). */
 export async function exportChart(kind: ExportKind, a: { scene: Scene; theme: ThemeColors; title: string; desc: string; table: Table; saver: FileSaver }): Promise<{ ok: true } | { ok: false; reason: string }> {

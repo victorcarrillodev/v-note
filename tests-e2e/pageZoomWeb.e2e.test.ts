@@ -31,10 +31,10 @@ describe("zoom de página (web)", () => {
     // Los controles conservan su tamaño y no aparece desplazamiento horizontal.
     expect(await buttonFont()).toBe(fontBefore);
     expect(await p.eval<boolean>("(() => { const m = document.querySelector('main'); return m.scrollWidth <= m.clientWidth; })()")).toBe(true);
-    // Un clic en el texto ampliado deja el cursor donde se hizo clic.
+    // Un clic en el texto ampliado deja el cursor dentro de ese párrafo (el corrector puede partir el nodo de texto en varios).
     await p.click(".bn-editor .bn-inline-content");
     await sleep(200);
-    expect(await p.eval<boolean>("!!getSelection().anchorNode?.textContent?.includes('texto de prueba')")).toBe(true);
+    expect(await p.eval<boolean>("!!getSelection().anchorNode?.parentElement?.closest('.bn-inline-content')?.textContent?.includes('texto de prueba')")).toBe(true);
     const shot = await p.send("Page.captureScreenshot", {});
     (await import("node:fs")).writeFileSync(process.env.SHOT ?? "/dev/null", Buffer.from(shot.data, "base64"));
 

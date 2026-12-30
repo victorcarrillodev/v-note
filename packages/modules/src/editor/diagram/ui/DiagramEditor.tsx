@@ -387,9 +387,10 @@ function Inner({ value, onChange, editable = true }: { value: string; onChange: 
   const onKeyDown = (e: ReactKeyboardEvent) => {
     e.stopPropagation(); // el editor de la nota no debe interpretar estas teclas
     if (ro) return;
+    const altGr = e.getModifierState?.("AltGraph") === true;
     // Ctrl/Cmd + Mayús + K muestra u oculta los paneles de la vista ampliada (como en diagrams.net).
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setPanelsOn((v) => !v); return; }
-    const mod = e.ctrlKey || e.metaKey;
+    if (!altGr && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setPanelsOn((v) => !v); return; }
+    const mod = !altGr && (e.ctrlKey || e.metaKey);
     const inField = (e.target as HTMLElement).closest("input, textarea, select") !== null;
     const letter = (l: string) => e.key.toLowerCase() === l || e.code === `Key${l.toUpperCase()}`;
     const soleNode = !inField && !selectedEdge && selectedNodeIds().length === 1 ? selectedNodeIds()[0] : undefined;

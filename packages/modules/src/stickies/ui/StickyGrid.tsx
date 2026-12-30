@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CountBadge, MUTED, accentSwatch, cx } from "@vnote/shared/design";
 import { reorderGridIds } from "../domain/layout";
 import type { StickyGroup, StickyNote } from "../domain/types";
 import { StickyCard, type StickyCardActions } from "./StickyCard";
+
+const POINTER_THRESHOLD_PX = 6;
+const INTERACTIVE_SELECTOR = "button, input, textarea, select, a, [role='button']";
 
 /** Cuadrícula responsiva de sticky notes: agrupa por secciones de grupo si existen, o separa fijadas y otras. */
 export function StickyGrid({
@@ -23,15 +26,66 @@ export function StickyGrid({
 }) {
   const { t } = useTranslation();
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const pointerDrag = useRef<{ id: string; startX: number; startY: number; active: boolean; overId: string | null } | null>(null);
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
+  const onReorderRef = useRef(onReorder);
+  onReorderRef.current = onReorder;
+
+  useEffect(() => {
+    const cancel = () => {
+      if (!pointerDrag.current) return;
+      pointerDrag.current = null;
+      setDraggingId(null);
+    };
+    const onMove = (e: PointerEvent) => {
+      const d = pointerDrag.current;
+      if (!d) return;
+      if (!d.active) {
+        if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < POINTER_THRESHOLD_PX) return;
+        d.active = true;
+        setDraggingId(d.id);
+      }
+      const hit = (document.elementsFromPoint?.(e.clientX, e.clientY) ?? [])
+        .map((el) => el.closest?.("[data-grid-note-id]")?.getAttribute("data-grid-note-id") ?? null)
+        .find((id): id is string => Boolean(id && id !== d.id));
+      d.overId = hit ?? null;
+    };
+    const onUp = () => {
+      const d = pointerDrag.current;
+      pointerDrag.current = null;
+      if (!d) return;
+      setDraggingId(null);
+      if (d.active && d.overId && d.overId !== d.id) {
+        onReorderRef.current(reorderGridIds(notesRef.current.map((n) => n.id), d.id, d.overId));
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+    };
+  }, []);
 
   const renderList = (list: readonly StickyNote[]) => (
     <div className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((note) => (
         <div
           key={note.id}
+          data-grid-note-id={note.id}
           draggable={reorderable}
           className={cx(draggingId === note.id && "opacity-60")}
-          onDragStart={() => setDraggingId(note.id)}
+          onPointerDown={(e) => {
+            if (!reorderable || e.button !== 0) return;
+            if ((e.target as Element | null)?.closest?.(INTERACTIVE_SELECTOR)) return;
+            pointerDrag.current = { id: note.id, startX: e.clientX, startY: e.clientY, active: false, overId: null };
+          }}
+          onDragStart={() => { pointerDrag.current = null; setDraggingId(note.id); }}
           onDragOver={(e) => {
             if (reorderable && draggingId && draggingId !== note.id) e.preventDefault();
           }}
