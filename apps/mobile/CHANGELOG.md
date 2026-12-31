@@ -1,5 +1,20 @@
 # @vnote/mobile
 
+## 0.5.3-beta.0
+
+### Patch Changes
+
+- Release 0.5.3-beta.0:
+  
+  - Pantalla de bienvenida editorial renovada a sangre completa: mitad izquierda de borde a borde con 5 videos dinámicos HD optimizados (`1080×1080 @ 30fps`, 30 s c/u, sin barra superpuesta) en selección aleatoria inicial y reproducción secuencial continua, y mitad derecha con logotipo protagonista (`52px`), títulos ampliados y sin etiqueta de privacidad redundante.
+  - Cada video abre las ventanas y funciones desde el primer cuadro (`0.0s`), rota entre 3 mundos de patrones geométricos y orgánicos (Bauhaus, Pop-Modern, Memphis, Chevron y Material 3) y muestra transiciones orgánicas claro ↔ oscuro.
+  - Carga más rápida y robusta: activos empaquetados mediante importación estática explícita, prioridad a MP4 H.264 `+faststart` con respaldo WebM VP9, póster WebP inmediato sin parpadeos y compatibilidad verificada en Windows (WebView2, respaldo sin códecs N/KN, `prefers-reduced-motion` y binarios en `.gitattributes`).
+- Updated dependencies []:
+  - @vnote/modules@0.5.3-beta.0
+  - @vnote/platform-tauri@0.5.3-beta.0
+  - @vnote/platform-web@0.5.3-beta.0
+  - @vnote/shared@0.5.3-beta.0
+
 ## 0.5.2-beta.0
 
 ### Patch Changes
