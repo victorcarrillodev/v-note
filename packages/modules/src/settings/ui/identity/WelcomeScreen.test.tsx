@@ -47,4 +47,11 @@ describe("WelcomeScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Restaurar desde GitHub" }));
     expect(onRestore).toHaveBeenCalled();
   });
+  it("muestra la vitrina de videos de bienvenida junto al logotipo grande y sin la etiqueta de privacidad", async () => {
+    const { container } = await renderWithI18n(<WelcomeScreen onStartLocal={() => {}} />);
+    expect(container.querySelector("[data-logo-symbol]")).not.toBeNull();
+    expect(container.querySelector("video[data-welcome-video]")).not.toBeNull();
+    expect(screen.queryByText(/Privado y sin conexión/)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).className).toContain("--text-page-title-size");
+  });
 });

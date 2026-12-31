@@ -3,4 +3,7 @@
 *.ico binary
 *.icns binary
 *.png binary
+*.webp binary
+*.mp4 binary
+*.webm binary
 releases/** filter=lfs diff=lfs merge=lfs -text

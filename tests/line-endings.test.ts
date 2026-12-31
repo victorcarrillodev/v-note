@@ -18,4 +18,22 @@ describe("saltos de línea en Windows (CRLF)", () => {
     expect(lines).toHaveLength(2);
     for (const l of lines) expect(l).toMatch(/: eol: lf$/);
   });
+
+  it("git marca los videos y pósters de bienvenida como binarios (sin conversión CRLF)", () => {
+    const out = execFileSync(
+      "git",
+      [
+        "check-attr",
+        "binary",
+        "--",
+        "packages/modules/src/settings/ui/identity/videos/welcome-1-bauhaus-codigo.mp4",
+        "packages/modules/src/settings/ui/identity/videos/welcome-1-bauhaus-codigo.webm",
+        "packages/modules/src/settings/ui/identity/videos/welcome-1-bauhaus-codigo-poster.webp",
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    const lines = out.trim().split(/\r?\n/);
+    expect(lines).toHaveLength(3);
+    for (const l of lines) expect(l).toMatch(/: binary: set$/);
+  });
 });

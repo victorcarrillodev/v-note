@@ -69,3 +69,50 @@ describe("workflow de publicación de escritorio", () => {
     expect(workflow).toContain("scripts/brand-overrides.mjs");
   });
 });
+
+describe("videos de bienvenida en Windows (WebView2 y Tauri)", () => {
+  const stems = [
+    "welcome-1-bauhaus-codigo",
+    "welcome-2-pop-diagramas",
+    "welcome-3-memphis-estudio",
+    "welcome-4-chevron-datos",
+    "welcome-5-material-temas",
+  ];
+
+  it("la CSP de Tauri permite media-src e img-src locales para http://tauri.localhost y blob:", () => {
+    const { csp } = JSON.parse(read("tauri.conf.json")).app.security;
+    expect(csp["media-src"]).toContain("'self'");
+    expect(csp["media-src"]).toContain("blob:");
+    expect(csp["img-src"]).toContain("'self'");
+    expect(csp["img-src"]).toContain("data:");
+  });
+
+  it("los 5 videos empaquetados tienen cabeceras válidas y los MP4 llevan faststart (moov antes de mdat)", () => {
+    for (const stem of stems) {
+      const mp4 = readFileSync(new URL(`../packages/modules/src/settings/ui/identity/videos/${stem}.mp4`, import.meta.url));
+      const webm = readFileSync(new URL(`../packages/modules/src/settings/ui/identity/videos/${stem}.webm`, import.meta.url));
+      const poster = readFileSync(new URL(`../packages/modules/src/settings/ui/identity/videos/${stem}-poster.webp`, import.meta.url));
+
+      // ISO BMFF MP4: ftyp en el inicio y átomo moov antes de mdat (+faststart para WebView2 sin Range seek al final)
+      expect(mp4.subarray(4, 8).toString("ascii")).toBe("ftyp");
+      const moovIdx = mp4.indexOf(Buffer.from("moov"));
+      const mdatIdx = mp4.indexOf(Buffer.from("mdat"));
+      expect(moovIdx).toBeGreaterThan(0);
+      expect(mdatIdx).toBeGreaterThan(moovIdx);
+
+      // WebM (EBML magic bytes 0x1A 0x45 0xDF 0xA3)
+      expect([...webm.subarray(0, 4)]).toEqual([0x1a, 0x45, 0xdf, 0xa3]);
+
+      // WebP poster (RIFF .... WEBP)
+      expect(poster.subarray(0, 4).toString("ascii")).toBe("RIFF");
+      expect(poster.subarray(8, 12).toString("ascii")).toBe("WEBP");
+    }
+  });
+
+  it(".gitattributes marca mp4, webm y webp como binarios para evitar corrupción CRLF en Windows", () => {
+    const attrs = readFileSync(new URL("../.gitattributes", import.meta.url), "utf8");
+    expect(attrs).toMatch(/^\*\.mp4\s+binary\s*$/m);
+    expect(attrs).toMatch(/^\*\.webm\s+binary\s*$/m);
+    expect(attrs).toMatch(/^\*\.webp\s+binary\s*$/m);
+  });
+});

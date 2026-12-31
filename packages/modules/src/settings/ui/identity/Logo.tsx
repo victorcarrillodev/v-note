@@ -19,11 +19,11 @@ export function Logo({ size = 24, label }: { size?: number; label?: string }) {
 }
 
 /** Logotipo completo: símbolo + nombre del producto. */
-export function Wordmark({ size = 24 }: { size?: number }) {
+export function Wordmark({ size = 24, textClassName }: { size?: number; textClassName?: string }) {
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-3">
       <Logo size={size} />
-      <span data-logo-name className="font-semibold text-[var(--c-text)]">{brand.name}</span>
+      <span data-logo-name className={textClassName ?? "font-semibold text-[var(--c-text)]"}>{brand.name}</span>
     </span>
   );
 }

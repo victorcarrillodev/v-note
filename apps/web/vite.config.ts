@@ -30,7 +30,7 @@ export default defineConfig({
       includeAssets: ["icons/*.png"],
       workbox: {
         // Todo lo necesario para arrancar sin red: código, estilos, el .wasm de SQLite y el worker.
-        globPatterns: ["**/*.{js,css,html,wasm,png,svg,woff,woff2,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,wasm,png,webp,svg,woff,woff2,webmanifest}"],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
