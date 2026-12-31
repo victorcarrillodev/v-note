@@ -1,6 +1,6 @@
 // Integración del respaldo y la restauración en la aplicación (T-204, T-208, T-218, T-220; RF-19): vistas, ticks y avisos de la web.
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock, MemoryKeychain } from "@vnote/shared";
@@ -90,7 +90,8 @@ describe("restauración en la aplicación", () => {
     const { user } = await mount();
     await user.click(await screen.findByRole("button", { name: "Restaurar desde GitHub" }));
     await user.click(await screen.findByRole("button", { name: "Cancelar" }));
-    expect(await screen.findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
   });
 });
 
@@ -99,7 +100,8 @@ describe("respaldo y restauración de extremo a extremo (T-221; RF-15, RF-17)", 
   it("crea una página, la respalda, y la restaura como espacio nuevo con la misma página", async () => {
     const m = await mount();
     const { user, gh, tick, workspaces } = m;
-    await user.click(await screen.findByRole("button", { name: "Nueva página" }));
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await user.click(await within(side).findByRole("button", { name: "Nueva página" }));
     const title = await screen.findByLabelText("Título de la página");
     await user.type(title, "Receta de mole{Enter}");
     await waitFor(() => expect(screen.getAllByRole("treeitem", { name: "Receta de mole" }).length).toBeGreaterThan(0));
@@ -125,6 +127,6 @@ describe("respaldo y restauración de extremo a extremo (T-221; RF-15, RF-17)", 
     expect(await screen.findByRole("treeitem", { name: "Receta de mole" })).toBeInTheDocument();
     const list = await workspaces.list();
     expect(list.ok && list.value.map((w) => w.name).sort()).toEqual(["Personal", "Restaurado"]);
-    expect(await screen.findByText("Restaurado")).toBeInTheDocument(); // el espacio abierto es el restaurado
+    expect(await within(side).findByText("Restaurado")).toBeInTheDocument(); // el espacio abierto es el restaurado
   });
 });

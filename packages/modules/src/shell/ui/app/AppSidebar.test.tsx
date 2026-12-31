@@ -16,7 +16,8 @@ async function mount(backup = false) {
   await workspaces.create({ name: "Personal" });
   const i18n = await createI18n();
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={new MemoryPreferences()} /></I18nextProvider>);
-  await screen.findByRole("button", { name: "Nueva página" });
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
   void backup;
 }
 
@@ -30,7 +31,8 @@ describe("barra lateral de la aplicación", () => {
   });
   it("el campo «Buscar» abre la paleta", async () => {
     await mount();
-    await userEvent.click(screen.getByRole("button", { name: /Buscar/ }));
+    const side = screen.getByRole("complementary", { name: /barra lateral/i });
+    await userEvent.click(within(side).getByRole("button", { name: /Buscar/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
   it("no hay funciones colaborativas: nada de Invitar miembros, Actualizaciones, Compartir, permisos ni cuentas", async () => {

@@ -283,9 +283,47 @@ describe("UnifiedBackupPanel", () => {
         },
       });
       await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+      // Aun con el secreto guardado en el llavero, «Configuración avanzada» sigue accesible para actualizarlo.
+      expect(screen.getByText("Configuración avanzada")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
       await waitFor(() => expect(tokenBodies).toHaveLength(1));
       expect(tokenBodies[0]).toContain("client_secret=sec_custom_llavero");
+    } finally {
+      secrets["google-drive"] = prev ?? "";
+    }
+  });
+
+  it("Google Drive usa y guarda en el llavero el Client Secret escrito aunque se pulse «Conectar» sin guardar antes", async () => {
+    const secrets = oauthSecrets as unknown as Record<string, string>;
+    const prev = secrets["google-drive"];
+    secrets["google-drive"] = "";
+    const tokenBodies: string[] = [];
+    const keychain = new MemoryKeychain();
+    const f = async (url: string, init?: { body?: string }) => {
+      if (url.includes("oauth2.googleapis.com/token")) {
+        tokenBodies.push(String(init?.body ?? ""));
+        return { status: 200, headers: { get: () => null }, json: async () => ({ access_token: "acc", refresh_token: "ref", expires_in: 3600 }), text: async () => "" };
+      }
+      return { status: 200, headers: { get: () => null }, json: async () => ({ files: [{ id: "folder-1", name: "v-note-backup" }] }), text: async () => "" };
+    };
+    try {
+      const { user } = await setup({
+        keychain,
+        fetch: f as never,
+        oauth: {
+          redirectUri: "http://127.0.0.1:1/cb",
+          authorize: async (authUrl) => {
+            const st = new URL(authUrl).searchParams.get("state") ?? "";
+            return `http://127.0.0.1:1/cb?code=c1&state=${st}`;
+          },
+        },
+      });
+      await user.click(screen.getByRole("radio", { name: "Google Drive" }));
+      await user.type(screen.getByLabelText(/Client Secret de OAuth/i), "sec_escrito_directo");
+      await user.click(screen.getByRole("button", { name: "Conectar con Google Drive" }));
+      await waitFor(() => expect(tokenBodies).toHaveLength(1));
+      expect(tokenBodies[0]).toContain("client_secret=sec_escrito_directo");
+      expect(await keychain.get("oauth:client-secret:google-drive")).toBe("sec_escrito_directo");
     } finally {
       secrets["google-drive"] = prev ?? "";
     }

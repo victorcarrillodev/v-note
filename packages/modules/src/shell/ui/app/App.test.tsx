@@ -1,7 +1,7 @@
 // T-104/T-105 (prueba primero): la aplicación compuesta funciona de punta a punta con puertos en memoria.
 import { brand } from "@vnote/shared";
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock } from "@vnote/shared";
@@ -83,7 +83,8 @@ describe("App", () => {
   });
   it("crear una página abre su encabezado y el cuerpo inyectado por el cascarón", async () => {
     const { user } = await mount({ existing: ["Personal"] });
-    await user.click(await screen.findByRole("button", { name: "Nueva página" }));
+    const sidebar = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await user.click(within(sidebar).getByRole("button", { name: "Nueva página" }));
     expect(await screen.findByRole("textbox", { name: "Título de la página" })).toBeInTheDocument();
     expect(await screen.findByTestId("body")).toHaveTextContent(/cuerpo de/);
   });
@@ -94,10 +95,11 @@ describe("App", () => {
   });
   it("sin página abierta el área principal invita a elegir o crear una página, y su botón crea y abre una", async () => {
     const { user } = await mount({ existing: ["Personal"] });
-    expect(await screen.findByRole("heading", { name: "Ninguna página abierta" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Crear página" }));
+    const main = await screen.findByRole("main");
+    expect(await within(main).findByRole("heading", { name: "Personal" })).toBeInTheDocument();
+    await user.click(within(main).getByRole("button", { name: "Nueva página" }));
     expect(await screen.findByRole("textbox", { name: "Título de la página" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Ninguna página abierta" })).toBeNull();
+    expect(within(main).queryByRole("heading", { name: "Personal" })).toBeNull();
   });
   it("navega a la papelera y de vuelta", async () => {
     const { user } = await mount({ existing: ["Personal"] });

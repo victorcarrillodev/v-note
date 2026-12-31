@@ -4,16 +4,17 @@ El nombre del producto sale de `brand.config.json`; los scripts lo pasan a Tauri
 
 ## Generarlos en GitHub Actions (método recomendado)
 
-Workflow: `.github/workflows/package.yml` (Linux y Windows en paralelo).
+Workflow: `.github/workflows/release.yml` (Linux, Windows y macOS en paralelo).
 
-1. **A mano:** GitHub → *Actions* → *package* → *Run workflow*; o `gh workflow run package.yml`.
-2. **Con versión:** `git tag v0.1.0 && git push origin v0.1.0` (cualquier tag `v*`).
-3. Al terminar, bajar los artefactos de la ejecución: `gh run download <id>` (o desde la web).
+1. **Con versión:** `git tag v0.5.2 && git push origin v0.5.2` (cualquier tag `v*` o `@vnote/desktop@*`).
+2. El workflow genera la configuración de marca en un archivo temporal (`scripts/brand-overrides.mjs --out ...`), compila cada plataforma, verifica el `.exe` de Windows con `scripts/verify-nsis.mjs` y publica el Release de GitHub con los instaladores adjuntos.
+3. Si solo necesitas los artefactos de la ejecución: `gh run download <id>` (o desde la pestaña *Actions*).
 
 | Artefacto | Contenido |
 | --- | --- |
-| `instaladores-ubuntu-latest` | `.deb`, `.AppImage`, `.rpm` |
-| `instaladores-windows-latest` | `*-setup.exe` (NSIS, es/en) y `.msi` |
+| `v-note-linux` | `.deb`, `.AppImage` |
+| `v-note-windows` | `*-setup.exe` (NSIS, es/en, con WebView2 `embedBootstrapper`) |
+| `v-note-mac` | `.dmg` |
 
 Antes de cada versión, subir `version` en `apps/desktop/src-tauri/tauri.conf.json` (y en `package.json` de `apps/desktop`).
 
@@ -21,7 +22,7 @@ Antes de cada versión, subir `version` en `apps/desktop/src-tauri/tauri.conf.js
 
 - **Linux:** `bun run installer` → `releases/<versión>/` (`.deb`, `.AppImage`, `.rpm` si hay `rpmbuild`). Para instalarlo en el sistema, ver la sección siguiente. `releases/` se versiona con Git LFS (`.gitattributes`) porque el AppImage supera los 100 MB de GitHub; requiere `git lfs install`.
 - **Windows (en Windows):** `bun run installer` → `.exe` NSIS y `.msi` en `releases/<versión>/`.
-- **Windows desde Linux:** no funciona con el `nsis` de AUR (es de 64 bits y el plugin de Tauri es de 32): `Plugin not found ... SemverCompare`. Usar Actions.
+- **Windows desde Linux (`bun run installer:windows`):** requiere `cargo-xwin`, `clang`, `lld` y un `makensis` compilado con **`NSIS_MAX_STRLEN=1024`** y **sin `NSIS_CONFIG_LOG`**. El paquete `nsis` de Arch Linux se compila con `NSIS_MAX_STRLEN=8192` y `NSIS_CONFIG_LOG`, lo que provoca una incompatibilidad ABI con los stubs estándar `x86-unicode` (`1024`) y genera un instalador que reporta **0 KB** y no extrae la app en Windows. `scripts/build-installer.mjs` valida automáticamente `makensis -HDRINFO` antes de compilar y verifica el `.exe` resultante con `scripts/verify-nsis.mjs` antes de copiarlo a `releases/<versión>/`. Si no tienes un `makensis` compatible, usa GitHub Actions (`.github/workflows/release.yml`).
 
 ## Instalar en Linux (AppImage, solo tu usuario)
 

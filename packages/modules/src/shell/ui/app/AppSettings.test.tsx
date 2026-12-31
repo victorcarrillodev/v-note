@@ -23,8 +23,9 @@ async function mount(prefs = new MemoryPreferences()) {
   const i18n = await createI18n();
   const user = userEvent.setup();
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={prefs} /></I18nextProvider>);
-  await screen.findByRole("button", { name: "Nueva página" });
-  return { user, prefs };
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
+  return { user, prefs, side };
 }
 
 describe("ajustes en la aplicación", () => {
@@ -35,7 +36,7 @@ describe("ajustes en la aplicación", () => {
     expect(screen.getByRole("group", { name: "Tema" })).toBeInTheDocument();
   });
   it("los ajustes se abren como barra lateral modal sobre la página y se cierran con Escape o con Cerrar", async () => {
-    const { user } = await mount();
+    const { user, side } = await mount();
     const button = screen.getByRole("button", { name: "Ajustes" });
     await user.click(button);
     const panel = await screen.findByRole("dialog", { name: "Ajustes" });
@@ -44,7 +45,7 @@ describe("ajustes en la aplicación", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ajustes" })).toBeNull());
     expect(button).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    expect(within(side).getByRole("button", { name: "Nueva página" })).toBeInTheDocument();
     await user.click(button);
     await user.click(within(await screen.findByRole("dialog", { name: "Ajustes" })).getByRole("button", { name: "Cerrar" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ajustes" })).toBeNull());
@@ -75,7 +76,8 @@ describe("diccionarios en los ajustes (spec 018)", () => {
           <App services={{ workspaces, clock }} preferences={new MemoryPreferences()} />
         </SpellcheckProvider>
       </I18nextProvider>);
-    await screen.findByRole("button", { name: "Nueva página" });
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByRole("button", { name: "Nueva página" });
     if (withPage) await user.click(await screen.findByRole("treeitem", { name: "Procesos" }));
     await user.click(screen.getByRole("button", { name: "Ajustes" }));
     const panel = within(await screen.findByRole("region", { name: "Diccionario personal" }));

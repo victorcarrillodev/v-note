@@ -17,33 +17,34 @@ async function mount() {
   const i18n = await createI18n();
   const user = userEvent.setup();
   render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={new MemoryPreferences()} renderPageBody={(id) => <div data-testid="editor">{id}</div>} /></I18nextProvider>);
-  await screen.findByRole("button", { name: "Nueva página" });
-  return { user };
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
+  return { user, side };
 }
 
 describe("bases de datos en la aplicación", () => {
   it("«Nueva base de datos» crea una página de base de datos y la abre con su tabla", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nueva base de datos" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nueva base de datos" }));
     expect(await screen.findByRole("button", { name: "Nueva fila" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Tabla", selected: true })).toBeInTheDocument();
     expect(screen.queryByTestId("editor")).toBeNull(); // la página de una base no usa el editor de texto
   });
   it("una fila de la base se abre como página completa con el editor", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nueva base de datos" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nueva base de datos" }));
     await user.click(await screen.findByRole("button", { name: "Nueva fila" }));
     await user.click(await screen.findByRole("button", { name: /^Abrir / }));
     expect(await screen.findByTestId("editor")).toBeInTheDocument();
   });
   it("«Nuevo tablero» crea un tablero con sus tres columnas", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nuevo tablero" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nuevo tablero" }));
     for (const n of ["Por hacer", "En curso", "Hecho"]) expect(await screen.findByRole("group", { name: n })).toBeInTheDocument();
   });
   it("crear una tarjeta y abrirla muestra su página con el editor completo (T-286)", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nuevo tablero" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nuevo tablero" }));
     const col = await screen.findByRole("group", { name: "Por hacer" });
     await user.click(within(col).getByRole("button", { name: "Nueva tarjeta" }));
     await user.type(within(col).getByLabelText("Título de la nueva tarjeta"), "Mi tarjeta{Enter}");
@@ -52,10 +53,10 @@ describe("bases de datos en la aplicación", () => {
     expect(screen.getByLabelText("Título de la página")).toHaveValue("Mi tarjeta");
   });
   it("las bases aparecen en el árbol y al volver a seleccionarlas se reabren", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nueva base de datos" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nueva base de datos" }));
     await screen.findByRole("button", { name: "Nueva fila" });
-    await user.click(screen.getByRole("button", { name: "Nueva página" }));
+    await user.click(within(side).getByRole("button", { name: "Nueva página" }));
     await waitFor(() => expect(screen.getByTestId("editor")).toBeInTheDocument());
     const items = screen.getAllByRole("treeitem");
     await user.click(items[0]!);

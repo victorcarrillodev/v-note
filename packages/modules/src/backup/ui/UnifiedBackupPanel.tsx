@@ -465,9 +465,17 @@ export function UnifiedBackupPanel({
     cancelled.current = false;
     let r: Awaited<ReturnType<typeof connectOAuth>>;
     try {
-      const secret = await resolveEffectiveSecret(provider, effectiveClientId);
+      const typedSecret = form.clientSecret.trim();
+      const secret = typedSecret || (await resolveEffectiveSecret(provider, effectiveClientId));
       r = await connectOAuth({ port: trackedPort ?? oauth, fetch, provider, clientId: effectiveClientId, ...(secret ? { clientSecret: secret } : {}), keychain });
-      if (r.ok) controller.destinationChanged();
+      if (r.ok) {
+        if (typedSecret) {
+          await keychain.set(oauthClientSecretAccount(provider), typedSecret);
+          setHasCustomSecret(true);
+          setForm((f) => ({ ...f, clientSecret: "" }));
+        }
+        controller.destinationChanged();
+      }
     } catch (err) {
       r = { ok: false, message: err instanceof Error ? err.message : String(err) };
     } finally {
@@ -833,6 +841,10 @@ export function UnifiedBackupPanel({
                 builtInClientId &&
                 effectiveClientId === resolveOAuthClientId("google-drive") &&
                 !(oauthSecretOf("google-drive", effectiveClientId).clientSecret || hasCustomSecret)
+              }
+              showAdvanced={
+                !builtInClientId ||
+                (provider === "google-drive" && !oauthSecretOf("google-drive", effectiveClientId).clientSecret)
               }
               effectiveClientId={effectiveClientId} form={form} setForm={setForm}
               onConnect={() => void connect()} onCancelConnect={cancelConnect} onDisconnect={() => setConfirmDisconnect(true)}

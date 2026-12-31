@@ -79,7 +79,7 @@ async function postToken(fetch: FetchLike, provider: OAuthProviderId, params: Re
   if (res.status < 200 || res.status >= 300 || typeof json.access_token !== "string") {
     const raw = String(json.error_description ?? json.error ?? `HTTP ${res.status}`);
     const message = /client_secret is missing|invalid_client/i.test(raw)
-      ? "Esta compilación no tiene configurado el secreto de Google Drive (o el secreto es inválido). Configura credenciales propias en Opciones avanzadas o usa un instalador oficial."
+      ? "Esta compilación no tiene configurado el secreto de Google Drive (o el secreto es inválido). Configura credenciales propias en Configuración avanzada o usa un instalador oficial."
       : /redirect_uri_mismatch/i.test(raw)
         ? "La dirección de retorno no coincide con la configurada en el cliente OAuth."
         : /invalid_grant/i.test(raw)

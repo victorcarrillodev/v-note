@@ -1,6 +1,6 @@
 // E-062 (RF-2.8): al abrir el espacio se borran en segundo plano los archivos sin uso.
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock, MemoryKeychain } from "@vnote/shared";
 import { MemoryAssetStore, type AssetStore } from "@vnote/modules/content";
@@ -42,12 +42,14 @@ describe("limpieza de archivos al abrir el espacio (E-062)", () => {
     const store = new MemoryAssetStore();
     const orphan = (await store.put(new Uint8Array([1, 2, 3]))).hash;
     await mount(() => store);
-    await screen.findByText("Personal");
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    await within(side).findByText("Personal");
     await waitFor(async () => expect(await store.has(orphan)).toBe(false));
   });
   it("si el almacén falla, el espacio se abre igual", async () => {
     const broken = Object.assign(Object.create(new MemoryAssetStore()) as MemoryAssetStore, { list: async () => { throw new Error("sin acceso"); } });
     await mount(() => broken);
-    expect(await screen.findByText("Personal")).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByText("Personal")).toBeInTheDocument();
   });
 });

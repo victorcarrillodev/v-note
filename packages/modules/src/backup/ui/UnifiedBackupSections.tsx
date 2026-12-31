@@ -152,7 +152,7 @@ export function BackupStatusSection({
 
 export function OAuthDestinationSection({
   provider, kind, d, status, connected, accountLabel, busy, oauth, openAuthUrl, lastAuthUrl, connecting, serviceName,
-  builtInClientId, missingBuiltInSecret = false, effectiveClientId, form, setForm, onConnect, onCancelConnect, onDisconnect, onSaveDestination,
+  builtInClientId, missingBuiltInSecret = false, showAdvanced, effectiveClientId, form, setForm, onConnect, onCancelConnect, onDisconnect, onSaveDestination,
 }: {
   provider: OAuthProviderId;
   kind: DestinationConfig["kind"];
@@ -168,6 +168,7 @@ export function OAuthDestinationSection({
   serviceName: string;
   builtInClientId: boolean;
   missingBuiltInSecret?: boolean;
+  showAdvanced?: boolean;
   effectiveClientId: string;
   form: BackupForm;
   setForm: SetForm;
@@ -244,7 +245,7 @@ export function OAuthDestinationSection({
           </p>
         )}
 
-        {(!builtInClientId || missingBuiltInSecret) && (
+        {(showAdvanced ?? (!builtInClientId || missingBuiltInSecret)) && (
         <details open={!effectiveClientId || missingBuiltInSecret} className={DETAILS}>
           <summary className={SUMMARY}>{t("backupAll.advanced")}</summary>
           <form onSubmit={onSaveDestination} className="mt-3 flex flex-col gap-3">

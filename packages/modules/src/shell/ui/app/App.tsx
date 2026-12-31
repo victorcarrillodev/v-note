@@ -1056,6 +1056,11 @@ function Main({
               setQuickStickyLinkedPage(pageTitle);
               setQuickStickyOpen(true);
             }}
+            onOpenSearch={() => setPaletteOpen(true)}
+            onOpenCapture={() => setCaptureOpen(true)}
+            {...(stickyService ? { onCreateSticky: () => { setQuickStickyLinkedPage(null); setQuickStickyOpen(true); } } : {})}
+            bindings={loadBindings(preferences)}
+            platform={detectPlatform()}
             {...(exporter ? { exporter } : {})}
           />
         </PageZoom>

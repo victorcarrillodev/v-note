@@ -1,7 +1,12 @@
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(new URL(`../apps/desktop/src-tauri/${p}`, import.meta.url), "utf8");
+const readRoot = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 describe("escritorio en Windows", () => {
   const main = read("src/main.rs");
@@ -60,13 +65,138 @@ describe("configuración de marca del instalador", () => {
     expect(windows.map(({ title, ...w }: { title: string }) => w)).toEqual(base.map(({ title, ...w }: { title: string }) => w));
     expect(windows[0].dragDropEnabled).toBe(false);
   });
+
+  it("incluye bundle.publisher y bundle.copyright no vacíos derivados de brand.config.json (RF-2)", async () => {
+    // @ts-expect-error script .mjs sin tipos
+    const { brandOverrides } = await import("../scripts/brand-overrides.mjs");
+    const brand = JSON.parse(readRoot("brand.config.json"));
+    const expectedBrand = brand.publisher || brand.name;
+    const overrides = JSON.parse(brandOverrides());
+    expect(typeof overrides.bundle?.publisher).toBe("string");
+    expect(overrides.bundle.publisher.trim().length).toBeGreaterThan(0);
+    expect(overrides.bundle.publisher).toContain(expectedBrand);
+    expect(typeof overrides.bundle?.copyright).toBe("string");
+    expect(overrides.bundle.copyright.trim().length).toBeGreaterThan(0);
+    expect(overrides.bundle.copyright).toContain(expectedBrand);
+    expect(readRoot("scripts/brand-overrides.mjs")).not.toContain(`"${brand.name}"`);
+  });
+
+  it("brand-overrides.mjs soporta --out <archivo> para escribir el JSON en disco (RF-2)", () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), "vnote-brand-"));
+    const outFile = join(tmpDir, "tauri.brand.json");
+    try {
+      const r = spawnSync(process.execPath, [fileURLToPath(new URL("../scripts/brand-overrides.mjs", import.meta.url)), "--out", outFile], {
+        encoding: "utf8",
+      });
+      expect(r.status).toBe(0);
+      expect(existsSync(outFile)).toBe(true);
+      const parsed = JSON.parse(readFileSync(outFile, "utf8"));
+      expect(parsed.productName).toBeTruthy();
+      expect(parsed.bundle?.publisher).toBeTruthy();
+      expect(parsed.bundle?.copyright).toBeTruthy();
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("configuración NSIS y WebView2 en tauri.conf.json (RF-1)", () => {
+  const conf = JSON.parse(read("tauri.conf.json"));
+
+  it("usa embedBootstrapper para WebView2 (no downloadBootstrapper)", () => {
+    expect(conf.bundle.windows.webviewInstallMode.type).toBe("embedBootstrapper");
+  });
+
+  it("mantiene installMode en both y define installerIcon y uninstallerIcon", () => {
+    expect(conf.bundle.windows.nsis.installMode).toBe("both");
+    expect(conf.bundle.windows.nsis.installerIcon).toBe("icons/icon.ico");
+    expect(conf.bundle.windows.nsis.uninstallerIcon).toBe("icons/icon.ico");
+  });
 });
 
 describe("workflow de publicación de escritorio", () => {
   it("inyecta VITE_GOOGLE_CLIENT_SECRET y aplica brand-overrides en release.yml", () => {
-    const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
+    const workflow = readRoot(".github/workflows/release.yml");
     expect(workflow).toContain("VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}");
     expect(workflow).toContain("scripts/brand-overrides.mjs");
+  });
+
+  it("genera archivo JSON con brand-overrides --out, pasa --config sin JSON inline y ejecuta verify-nsis.mjs en windows-latest (RF-2/RF-3)", () => {
+    const workflow = readRoot(".github/workflows/release.yml");
+    expect(workflow).toMatch(/scripts\/brand-overrides\.mjs\s+--out\s+"?[^\s"]+\.json"?/);
+    expect(workflow).not.toMatch(/--config\s+'[^']*'/);
+    expect(workflow).toMatch(/--config\s+"?[^\s'"]+\.json"?|--config\s+\$\{\{\s*steps\.brand\.outputs\./);
+    const steps = workflow.split(/\n\s+- name:/);
+    const verifyStep = steps.find((s) => s.includes("scripts/verify-nsis.mjs"));
+    expect(verifyStep).toBeDefined();
+    expect(verifyStep).toContain("windows-latest");
+  });
+
+  it("build-installer.mjs pasa --config por archivo JSON, verifica makensis en --windows y valida los .exe generados (RF-2/RF-3)", () => {
+    const script = readRoot("scripts/build-installer.mjs");
+    expect(script).not.toMatch(/["']--config["']\s*,\s*brandOverrides\(\)/);
+    expect(script).toMatch(/\.json/);
+    expect(script).toMatch(/writeFileSync|--out|writeBrandOverrides/);
+    expect(script).toContain("verify-nsis.mjs");
+    expect(script).toMatch(/inspectMakensisHdrInfo|HDRINFO|checkMakensis/);
+    expect(script).toMatch(/verifyNsisExe|verify-nsis\.mjs/);
+  });
+});
+
+describe("verificador de instaladores NSIS (RF-3)", () => {
+  const verifyNsisUrl = "../scripts/verify-nsis.mjs";
+
+  it("inspectMakensisHdrInfo acepta NSIS_MAX_STRLEN=1024 sin NSIS_CONFIG_LOG y rechaza 8192 o NSIS_CONFIG_LOG", async () => {
+    const { inspectMakensisHdrInfo } = await import(verifyNsisUrl);
+
+    const validHdr = [
+      "Size of first header is 28 bytes.",
+      "Size of main header is 300 bytes.",
+      "Size of each section is 2072 bytes.",
+      "Defined symbols: __GLOBAL__,NSIS_CHAR_SIZE=2,NSIS_CONFIG_CRC_SUPPORT,NSIS_MAX_STRLEN=1024,NSIS_PTR_SIZE=4",
+    ].join("\n");
+    const validResult = inspectMakensisHdrInfo(validHdr);
+    expect(validResult.ok).toBe(true);
+    expect(validResult.errors ?? []).toHaveLength(0);
+
+    const badStrlenHdr = [
+      "Size of first header is 28 bytes.",
+      "Size of main header is 300 bytes.",
+      "Size of each section is 16408 bytes.",
+      "Defined symbols: __GLOBAL__,NSIS_CHAR_SIZE=2,NSIS_CONFIG_CRC_SUPPORT,NSIS_MAX_STRLEN=8192,NSIS_PTR_SIZE=4",
+    ].join("\n");
+    const badStrlenResult = inspectMakensisHdrInfo(badStrlenHdr);
+    expect(badStrlenResult.ok).toBe(false);
+    expect((badStrlenResult.errors ?? []).join("\n")).toMatch(/8192|NSIS_MAX_STRLEN/i);
+
+    const badLogHdr = [
+      "Size of first header is 28 bytes.",
+      "Size of main header is 300 bytes.",
+      "Size of each section is 2072 bytes.",
+      "Defined symbols: __GLOBAL__,NSIS_CHAR_SIZE=2,NSIS_CONFIG_LOG,NSIS_MAX_STRLEN=1024,NSIS_PTR_SIZE=4",
+    ].join("\n");
+    const badLogResult = inspectMakensisHdrInfo(badLogHdr);
+    expect(badLogResult.ok).toBe(false);
+    expect((badLogResult.errors ?? []).join("\n")).toMatch(/NSIS_CONFIG_LOG/i);
+  });
+
+  it("verifyNsisExe aprueba el instalador recompilado 0.5.2-beta.0 (ABI 1024, sección Install > 0 KB, ícono y embedBootstrapper)", async () => {
+    const { verifyNsisExe } = await import(verifyNsisUrl);
+    expect(typeof verifyNsisExe).toBe("function");
+
+    const setupExe = fileURLToPath(new URL("../releases/0.5.2-beta.0/v-note_0.5.2-beta.0_x64-setup.exe", import.meta.url));
+    if (!existsSync(setupExe) || statSync(setupExe).size <= 1_000_000) {
+      // En checkouts sin Git LFS hidratado el archivo es un puntero de texto (< 1000 bytes).
+      return;
+    }
+
+    const report = await verifyNsisExe(setupExe);
+    expect(report.errors).toEqual([]);
+    expect(report.ok).toBe(true);
+    expect(report.details.stubMaxStrlen).toBe(1024);
+    expect(report.details.headerMaxStrlen).toBe(1024);
+    const installSec = report.details.sections?.find((s: { name: string }) => s.name.toLowerCase() === "install");
+    expect(installSec?.size_kb).toBeGreaterThan(10_000);
   });
 });
 

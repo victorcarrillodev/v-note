@@ -1,6 +1,6 @@
 // La paleta de comandos en la aplicación (RF-5): atajo, apertura de páginas y acciones.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock, MemoryKeychain } from "@vnote/shared";
@@ -60,8 +60,9 @@ async function mount(opts: { withUnifiedBackup?: boolean } = {}) {
       />
     </I18nextProvider>,
   );
-  await screen.findByRole("button", { name: "Nueva página" });
-  return { user, prefs };
+  const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+  await within(side).findByRole("button", { name: "Nueva página" });
+  return { user, prefs, side };
 }
 
 afterEach(() => {
@@ -90,10 +91,10 @@ describe("paleta en la aplicación", () => {
     await waitFor(() => expect(prefs.get("theme")).toMatch(/^(light|dark)$/));
   });
   it("buscar y elegir una página la abre", async () => {
-    const { user } = await mount();
-    await user.click(screen.getByRole("button", { name: "Nueva página" }));
+    const { user, side } = await mount();
+    await user.click(within(side).getByRole("button", { name: "Nueva página" }));
     await user.type(await screen.findByLabelText("Título de la página"), "Presupuesto{Enter}");
-    await user.click(screen.getByRole("button", { name: "Nueva página" }));
+    await user.click(within(side).getByRole("button", { name: "Nueva página" }));
     await waitFor(() => expect((screen.getByLabelText("Título de la página") as HTMLInputElement).value).toBe(""));
     await user.keyboard("{Control>}k{/Control}");
     await user.type(await screen.findByPlaceholderText(/Busca páginas/), "presu");

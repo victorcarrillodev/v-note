@@ -1,6 +1,6 @@
 // T-151 (prueba primero): si otra ventana ya edita el espacio, esta avisa y no permite editar; se puede reintentar (CL-22).
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { FakeClock } from "@vnote/shared";
@@ -36,7 +36,8 @@ describe("un solo editor por espacio (T-151, CL-22)", () => {
   it("si nadie más lo tiene, se abre y se puede editar", async () => {
     const lock = new FakeLock();
     await mount(lock, false);
-    expect(await screen.findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
   it("si otra ventana lo está editando, avisa y no ofrece editar", async () => {
@@ -52,7 +53,8 @@ describe("un solo editor por espacio (T-151, CL-22)", () => {
     await screen.findByRole("alert");
     lock.externallyHeld.delete(`workspace:${id}`);
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
   it("sin bloqueo disponible (escritorio) abre normalmente", async () => {
@@ -61,6 +63,7 @@ describe("un solo editor por espacio (T-151, CL-22)", () => {
     await workspaces.create({ name: "Personal" });
     const i18n = await createI18n();
     render(<I18nextProvider i18n={i18n}><App services={{ workspaces, clock }} preferences={new MemoryPreferences()} /></I18nextProvider>);
-    expect(await screen.findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
+    const side = await screen.findByRole("complementary", { name: "Barra lateral" });
+    expect(await within(side).findByRole("button", { name: "Nueva página" })).toBeInTheDocument();
   });
 });
