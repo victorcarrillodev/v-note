@@ -1,12 +1,17 @@
 # Tareas 021 — Versión móvil (Android)
 
 ## Fase 0 — Viabilidad
-- [ ] T-001 Instalar JDK 17, Android SDK/NDK y targets de Rust; documentarlo en `apps/mobile/src-tauri/README.md`. _(documentado; falta instalar)_
-- [ ] T-002 `tauri android init` en `apps/mobile`; APK de depuración abre en emulador (RF-1). _(contenedor escrito y `cargo check` en escritorio; falta Android)_
-- [ ] T-003 Extraer `crates/vnote-commands`; escritorio sin cambios (RNF-2); SQLite nativo en Android (RF-2). _(crate extraído, pruebas Rust en verde; falta probar en Android)_
+- [x] T-001 Instalar JDK 17, Android SDK/NDK y targets de Rust; documentarlo en `apps/mobile/src-tauri/README.md`. _(instalado 2027-01-01 en la carpeta personal)_
+- [x] T-002 `tauri android init` en `apps/mobile`; APK de depuración abre en emulador (RF-1). _(2027-01-01: APK x86_64 abre en emulador API 36; arm64 compila, sin probar en teléfono)_
+- [x] T-003 Extraer `crates/vnote-commands`; escritorio sin cambios (RNF-2); SQLite nativo en Android (RF-2). _(2027-01-01: en emulador crea el espacio en SQLite nativo y el texto persiste tras forzar cierre; escritorio verificado solo con pruebas)_
 - [ ] T-004 Prueba de concepto: BlockNote con teclado, selección e IME en un teléfono real.
 - [ ] T-005 Prueba de concepto: OAuth PKCE con enlace de app en Drive y Dropbox (RF-22).
 - [ ] T-006 Decisión de continuar con la persona usuaria, con la evidencia de T-004 y T-005.
+
+### Hallazgos en emulador (para fase 1 y 2)
+- La cabecera queda bajo la barra de estado: faltan áreas seguras (RF-13, T-013).
+- El teclado tapa el cursor (RF-11, T-021).
+- Se muestran atajos de teclado y «Haz clic», propios de escritorio (RF-9, T-024).
 
 ## Fase 1 — Base
 - [ ] T-010 Composición de `apps/mobile` sobre `platform-tauri`, quitando la copia de web.
