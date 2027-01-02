@@ -1,6 +1,6 @@
 # apps/mobile
 
-Estado: **frontend ensamblado; falta el contenedor nativo** (Android/iOS).
+Estado: **contenedor Tauri escrito; falta generar y probar Android** (spec 021).
 
 Ensamblado de la app móvil: monta la misma UI responsiva (`@vnote/modules/shell/ui`) con los módulos y los adaptadores de `platform-web` (SQLite/OPFS en el webview), sin lógica de negocio. `bun run --cwd apps/mobile dev` la sirve en el puerto 1450 y `build` genera `dist/`.
 

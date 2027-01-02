@@ -4822,6 +4822,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vnote-commands"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "tauri",
+ "ureq",
+ "vnote-db",
+ "vnote-links",
+]
+
+[[package]]
 name = "vnote-db"
 version = "0.0.1"
 dependencies = [
@@ -4851,6 +4865,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "ureq",
+ "vnote-commands",
  "vnote-db",
  "vnote-links",
  "vnote-runner",

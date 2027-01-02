@@ -10,6 +10,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2",
     "@vnote/modules": "workspace:*",
     "@vnote/platform-tauri": "workspace:*",
     "@vnote/platform-web": "workspace:*",

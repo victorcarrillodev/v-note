@@ -12,7 +12,7 @@ import { iconMap } from "@vnote/shared/design";
 
 const root = resolve(__dirname, "../../../../../..");
 
-describe("catálogo (RF-17.2)", () => {
+describe("catálogo (RF-17.2)", { timeout: 60_000 }, () => {
   it("muestra cada token de color con su valor claro y oscuro", async () => {
     await renderWithI18n(<Catalog />);
     const sec = screen.getByRole("region", { name: "Colores" });
@@ -48,7 +48,9 @@ describe("catálogo (RF-17.2)", () => {
   it("estados del botón: reposo, deshabilitado y carga", async () => {
     await renderWithI18n(<Catalog />);
     const sec = screen.getByRole("region", { name: "Componentes" });
-    expect(within(sec).getAllByRole("button", { name: /Deshabilitado/ }).length).toBeGreaterThan(0);
+    // Sin `getAllByRole`: calcular nombres accesibles en todo el catálogo tarda más que el límite con la suite completa.
+    const disabled = [...sec.querySelectorAll("button")].filter((b) => /Deshabilitado/.test(b.getAttribute("aria-label") ?? b.textContent ?? ""));
+    expect(disabled.length).toBeGreaterThan(0);
     expect(within(sec).getAllByText("estado: carga").length).toBeGreaterThan(0);
   });
   it("axe: sin infracciones graves en el catálogo (sin contraste, que se mide en navegador real)", async () => {

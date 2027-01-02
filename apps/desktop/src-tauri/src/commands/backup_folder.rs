@@ -1,17 +1,17 @@
 use tauri::{Manager, State};
 use std::path::PathBuf;
+use vnote_commands::b64;
 use base64::Engine as _;
 
 // ---- Respaldo en carpeta local (acotado a la carpeta elegida) y retorno de OAuth por bucle local ----
 
-pub(crate) fn b64() -> base64::engine::GeneralPurpose { base64::engine::general_purpose::STANDARD }
 
 /// Única carpeta de respaldo autorizada: la que la persona eligió en el diálogo nativo (se recuerda en la configuración de la app).
 #[derive(Default)]
 pub(crate) struct BackupFolder(pub(crate) std::sync::Mutex<Option<String>>);
 
 pub(crate) fn backup_folder_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(super::app_fs::dir_from(app, "VNOTE_CONFIG_DIR", app.path().app_config_dir())?.join("backup-folder.txt"))
+    Ok(vnote_commands::storage::dir_from(app, "VNOTE_CONFIG_DIR", app.path().app_config_dir())?.join("backup-folder.txt"))
 }
 
 pub(crate) fn check_root(state: &State<BackupFolder>, root: &str) -> Result<(), String> {

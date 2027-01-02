@@ -1,5 +1,10 @@
 # apps/mobile/src-tauri
 
-Reservado para el contenedor nativo móvil (Tauri 2). **Aún no se usa**: por ahora el proyecto es solo escritorio y web.
+Contenedor Tauri 2 de Android (spec 021). Registra los comandos compartidos de `apps/desktop/src-tauri/crates/vnote-commands`.
 
-Cuando se retome móvil (requiere Android SDK/NDK o Xcode): `bun run tauri android init` / `ios init` dentro de `apps/mobile`, y los adaptadores nativos en `packages/platform-tauri/src/os/android|ios`.
+Estado: compila en el escritorio (`cargo check`); **aún no se ha generado ni probado el proyecto Android**.
+
+## Preparar el entorno (T-001)
+1. JDK 17, y Android SDK (platform-tools, platform 35, build-tools) y NDK; definir `JAVA_HOME`, `ANDROID_HOME` y `NDK_HOME`.
+2. `rustup target add aarch64-linux-android x86_64-linux-android`
+3. En `apps/mobile`: `bun run tauri android init` y `bun run tauri android dev`.

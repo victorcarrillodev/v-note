@@ -1,10 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { invoke } from "@tauri-apps/api/core";
 import { I18nextProvider } from "react-i18next";
 import { MemoryKeychain, brand, systemClock } from "@vnote/shared";
 import { type SqlStore } from "@vnote/modules/content";
 import { WorkspaceManager } from "@vnote/modules/workspaces";
 import { type UnsplashFetch } from "@vnote/modules/unsplash";
 import { BackupService, BackupWorkerClient, GitHubTokenStore, RestoreSource, type FetchLike } from "@vnote/modules/backup";
+import { TauriAppConfigStore, TauriAssetStore, TauriWorkspaceStorage } from "@vnote/platform-tauri";
 import { LazyAssetStore, LocalStorageConfigStore, OpfsAssetStore, WebInstanceLock, WebRollbackStore, WebSyncStateStore, WebWorkspaceStorage, type DirLike } from "@vnote/platform-web";
 import { App, LocalStoragePreferences, PageEditor, WebNotifier, createI18n, webExportRuntime } from "@vnote/modules/shell/ui";
 import "@vnote/shared/design/app.css";
@@ -20,8 +22,11 @@ function backupWorkerClient(): BackupWorkerClient | undefined {
   return backupWorker;
 }
 
+/** Dentro del contenedor nativo los datos van a SQLite y archivos propios (spec 021, RF-2); en el navegador, a OPFS. */
+const native = "__TAURI_INTERNALS__" in window;
+
 /** Adjuntos del espacio en su propia carpeta de OPFS. */
-const assetsFor = (location: string) =>
+const opfsAssetsFor = (location: string) =>
   new LazyAssetStore(async () => {
     const root = await navigator.storage.getDirectory();
     const dir = await root.getDirectoryHandle(`assets-${location.replace(/[^a-zA-Z0-9]+/g, "_")}`, { create: true });
@@ -33,8 +38,10 @@ const tickMs = (() => { const v = Number(new URLSearchParams(location.search).ge
 
 async function start() {
   document.title = brand.name;
-  const storage = new WebWorkspaceStorage(() => new Worker(new URL("../../../packages/platform-web/src/assets/opfsWorker.ts", import.meta.url), { type: "module" }));
-  const workspaces = new WorkspaceManager(new LocalStorageConfigStore(), storage, systemClock);
+  const tauriStorage = native ? await TauriWorkspaceStorage.create(invoke) : null;
+  const storage = tauriStorage ?? new WebWorkspaceStorage(() => new Worker(new URL("../../../packages/platform-web/src/assets/opfsWorker.ts", import.meta.url), { type: "module" }));
+  const workspaces = new WorkspaceManager(native ? new TauriAppConfigStore(invoke) : new LocalStorageConfigStore(), storage, systemClock);
+  const assetsFor = tauriStorage ? (location: string) => new TauriAssetStore(invoke, tauriStorage.assetsDir(location)) : opfsAssetsFor;
   // En la web el token vive solo en memoria (no hay llavero): hay que reconectar al reabrir la app.
   const keychain = new MemoryKeychain();
   const backup = {

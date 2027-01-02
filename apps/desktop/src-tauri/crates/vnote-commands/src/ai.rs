@@ -17,7 +17,7 @@ fn allowed(url: &str) -> bool {
 }
 
 #[derive(Serialize)]
-pub(crate) struct AiReply {
+pub struct AiReply {
     status: u16,
     body: String,
 }
@@ -38,7 +38,7 @@ fn post(url: &str, headers: &[(String, String)], body: &str) -> Result<AiReply, 
 
 /// POST JSON a un proveedor del asistente. Las claves llegan en `headers` y no se registran.
 #[tauri::command]
-pub(crate) async fn ai_post(url: String, headers: Vec<(String, String)>, body: String) -> Result<AiReply, String> {
+pub async fn ai_post(url: String, headers: Vec<(String, String)>, body: String) -> Result<AiReply, String> {
     if !allowed(&url) {
         return Err("Destino del asistente no permitido".into());
     }

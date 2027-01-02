@@ -12,3 +12,5 @@ graphify-out/
 # Secretos locales de compilación (p. ej. VITE_GOOGLE_CLIENT_SECRET)
 .env.local
 .env.*.local
+
+apps/mobile/src-tauri/gen/schemas/

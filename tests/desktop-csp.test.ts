@@ -30,7 +30,7 @@ describe("CSP de la app de escritorio", () => {
 
   it("el asistente sale por Rust: sus destinos no están en la CSP y coinciden con la lista blanca de `ai_post` (spec 015, RF-25)", () => {
     const settings = readFileSync(join(root, "packages/modules/src/assistant/domain/settings.ts"), "utf8");
-    const rust = readFileSync(join(root, "apps/desktop/src-tauri/src/commands/ai.rs"), "utf8");
+    const rust = readFileSync(join(root, "apps/desktop/src-tauri/crates/vnote-commands/src/ai.rs"), "utf8");
     const origins = (src: string) => [...new Set([...src.matchAll(/"(https?:\/\/[^"/]+)[^"]*"/g)].map((m) => m[1]!))].sort();
     expect(origins(settings)).toHaveLength(5);
     expect(origins(rust.slice(0, rust.indexOf("#[cfg(test)]")))).toEqual(origins(settings));

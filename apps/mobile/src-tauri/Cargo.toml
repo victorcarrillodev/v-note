@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "vnote-mobile"
+version = "0.5.3-beta.0"
+edition = "2021"
+
+# La biblioteca es lo que carga Android (spec 021); el binario solo sirve para probar en el escritorio.
+[lib]
+name = "vnote_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+vnote-commands = { path = "../../desktop/src-tauri/crates/vnote-commands" }
